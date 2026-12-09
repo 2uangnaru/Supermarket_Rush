@@ -17,7 +17,7 @@ Hybrid-casual Competitive Match Puzzle về hai bà nội trợ tranh hàng sale
 3. Direct Rescue: học lấy hàng trước AI. Cạnh tranh.
 4. Gravity Rescue: hàng cần nằm trong vùng đỏ, chưa thể match trực tiếp; match phía dưới cho hàng rơi ra khỏi zone rồi collect. Aha moment.
 5. Critical Rescue: có nguy cơ mất hàng thiết yếu, vẫn có lời giải công bằng, người chơi suýt thua rồi thắng nhờ hiểu luật.
-Board cụ thể chưa được xác minh bằng solver theo progression V3. Không sử dụng storyboard cũ làm chứng cứ.
+5 board prototype đã được kiểm tra logic BFS/replay (xem levels/prototype_levels.json và Sprint 0 spec); chưa human playtest, không phải production-ready. Không sử dụng storyboard cũ làm chứng cứ.
 L6–15 đề xuất: luyện gravity, swap rescue, cascade, đánh đổi, critical threat; xen level giải tỏa và tổng hợp. Chỉ chốt sau playtest.
 
 ## Art và UI
@@ -51,3 +51,6 @@ Refill hữu hạn theo cột hay không refill; dead-board (lose/shuffle); move
 
 ## Next task
 Đọc AGENTS.md và tài liệu này; kiểm tra repo, chọn hoặc xác nhận engine; lập spec state machine và các quy tắc chưa chốt dưới dạng giả định; làm logic và solver, 5 level kiểm chứng, sau đó vertical slice. Commit nhỏ, test trước push, không force push. Báo chính xác phần hoàn thành và blocker.
+
+## Mobile-first update
+Chủ dự án xác nhận game mobile, Android/iOS portrait; Unity/C# là hướng sản xuất, HTML chỉ để kiểm chứng. Bắt buộc responsive phone/tablet, Safe Area, board fit vuông, UI/touch thích ứng, avatar-only khi không đủ reaction room. Xem MOBILE_RESPONSIVE_SPEC.md. Đã đưa C# layout scaffold lên Git và kiểm tra 200 trường hợp bằng JS reference. Chưa tạo Unity project hoàn chỉnh, chưa compile C#, chưa scene/device QA. Core C# port là bước tiếp theo; chưa thay đổi luật prototype.
