@@ -63,3 +63,6 @@ New authoritative fixture in levels/prototype_levels.json; replaces previous L2 
 
 ## Level 5 balance update
 Authoritative fixture: levels/prototype_levels.json. Changed three non-milk cells only (board 6x6), kept 6 milk demand and exact stock, 2x3 red zone and countdown 2. No first move collects milk or removes all milk from zone. Two moves necessary for rescue (margin 0). Sample replay wins on turn 5 after AI misses on turn 2. Winning openings 3/13 -> 9/13, winning terminal states 36 -> 105, BFS states 1530 -> 3068. Bot Random 2.92%, Greedy 5.67%, Objective 21.67%, Rescue 35%, Lookahead 100%; not human rates. L1–4 unchanged. L3 is acceptable as teaching fixture; L4 candidate search did not find a sufficiently improved board preserving its constraints; retain and review after playtest. L5 still needs human usability test and post-rescue dead-board review. Next: progression 6–15 drafts, not release levels.
+
+## 15-level prototype progression
+L1–5 unchanged; L6–15 added to canonical JSON and synced Unity Resources. 15 sample replay wins; 10,147 BFS states; 75 exact bot policies. Read PROGRESSION_15.md for current rhythm, metrics, limitations. L8/L15 deliberately mirrored variants; L4/L8 and L12/L13 still need playtest. Prototype only; no new mechanics or release acceptance. Next Game Feel/analytics/visual integration.
