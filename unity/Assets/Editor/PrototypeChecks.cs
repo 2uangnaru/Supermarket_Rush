@@ -33,7 +33,7 @@ namespace SupermarketRush.EditorTools
                     s=result.State;
                     Require(before-s.Board.Count(c=>c!='.')==removed,"Stock conservation");
                     Require(RuleEngine.Matches(s.Board.ToCharArray(),l.rows,l.columns).Length==0,"Stable board");
-                    if(l.id==2&&s.Turn==2)Require(RuleEngine.Warnings(l,s).Single().countdown==2,"L2 warning trigger");
+                    if(l.id==2&&s.Turn==1)Require(RuleEngine.Warnings(l,s).Single().countdown==1,"L2 warning trigger");
                 }
                 Require(s.Outcome==Outcome.Win,"Replay win L"+l.id);
                 if(l.id==2)Require(grabbed==1,"L2 grab");
