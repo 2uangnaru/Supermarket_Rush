@@ -31,7 +31,7 @@ namespace SupermarketRush.Checks
             Check(RuleEngine.Matches("TTTTTTTTT".ToCharArray(),3,3).Length==9,"Overlap union");
             Check(RuleEngine.Matches("....".ToCharArray(),2,2).Length==0,"Empty never matches");
             Check(new string(RuleEngine.Gravity("T.C..M..".ToCharArray(),4,2))=="....T.CM","Gravity order");
-            int[] winning={4,1,5,3,3};int[] losing={0,6,2,2,10};
+            int[] winning={4,6,5,3,3};int[] losing={0,2,2,2,10};
             int total=0;
             foreach(var l in catalog.levels)
             {
@@ -55,18 +55,19 @@ namespace SupermarketRush.Checks
                 total+=report.States;
                 log("L"+l.id+": "+report.States+" states; winning/losing first moves "+a.WinningFirstMoves+"/"+a.LosingFirstMoves);
             }
-            var l2=L(2);var before=Replay(l2,1);
+            var l2=L(2);var before=RuleEngine.Start(l2);
             Check(RuleEngine.Warnings(l2,before).Length==0,"L2 no premature warning");
-            before=Replay(l2,2);var w=RuleEngine.Warnings(l2,before).Single();
-            Check(w.triggerTurn+w.countdown-before.Turn==2,"Full countdown on trigger");
+            before=Replay(l2,1);var w=RuleEngine.Warnings(l2,before).Single();
+            Check(w.triggerTurn+w.countdown-before.Turn==1,"Full countdown on trigger");
             var rejected=RuleEngine.Play(l2,before,new Move(1,1,1,1));
-            Check(RuleEngine.Warnings(l2,rejected.State).Single()==w&&rejected.State.Turn==2,"Invalid doesn't tick");
-            before=Replay(l2,3);Check(w.triggerTurn+w.countdown-before.Turn==1,"Countdown 1");
-            var grab=RuleEngine.Play(l2,before,l2.expectedSolution[3]);
+            Check(RuleEngine.Warnings(l2,rejected.State).Single()==w&&rejected.State.Turn==1,"Invalid doesn't tick");
+            var grab=RuleEngine.Play(l2,before,l2.expectedSolution[1]);
+            Check(RuleEngine.Warnings(l2,grab.State).Length==0,"Warning resolved");
             Check(grab.State.Stolen==1&&grab.Frames.Count(f=>f.Kind==FrameKind.Grab)==1,"L2 one grab at due turn");
             var stolen=grab.Frames.Single(f=>f.Kind==FrameKind.Grab);
             Check(stolen.Target=='M'&&stolen.Cells.Length==1&&w.zone.Any(p=>RuleEngine.Index(l2,p.row,p.column)==stolen.Cells[0]),"Target and fixed zone");
-            Check(grab.State.Remaining['M']==0,"No negative goals");
+            Check(grab.State.Remaining['M']==1&&grab.State.Board.Count(c=>c=='M')>=1,"Milk surplus after steal");
+            Check(RuleEngine.Play(l2,grab.State,l2.expectedSolution[2]).State.Outcome==Outcome.Win,"Win after steal");
             var l3=L(3);l3.rivalEvents[0].countdown=1;
             var early=RuleEngine.Play(l3,RuleEngine.Start(l3),l3.expectedSolution[0]);
             Check(early.State.Outcome==Outcome.Win&&!early.Frames.Any(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss),"Win before rival");
@@ -122,11 +123,11 @@ namespace SupermarketRush.Checks
             Check(editor.Solve().MinMoves==3,"Draft solver");
             double[,] expectedWins={
                 {1,1,1,1,1},
-                {1.0/14,1,1,1,0},
+                {0.36328125,1,1,2.0/3,1},
                 {0.2738095238095238,1,1,1,1},
                 {0.036736111111111115,1.0/15,1.0/15,0,1},
                 {0.002473796048876735,0,0,0,0}};
-            int[,] expectedStates={{18,18,3,3,3},{60,6,6,6,9},{98,4,2,2,2},{145,32,32,9,4},{1530,4,4,7,24}};
+            int[,] expectedStates={{18,18,3,3,3},{80,11,11,13,11},{98,4,2,2,2},{145,32,32,9,4},{1530,4,4,7,24}};
             foreach(var l in catalog.levels)
             {
                 var d=DifficultyControl.Evaluate(l,100000);
@@ -139,7 +140,7 @@ namespace SupermarketRush.Checks
                     Check(Math.Abs(bot.Win-expectedWins[l.id-1,p])<1e-9&&bot.States==expectedStates[l.id-1,p],"Bot reference parity L"+l.id+" "+bot.Profile);
                     Check(bot.ExpectedTurns>=1&&bot.ExpectedStolen>=0,"Bot metric range");
                 }
-                if(l.id==2)Check(d.Flags.Contains("TEACHING_LEVEL_TOO_NARROW"),"Narrow tutorial flag");
+                if(l.id==2)Check(!d.Flags.Contains("TEACHING_LEVEL_TOO_NARROW")&&d.WinningFirstMoveRatio>=.7&&d.Bots.Single(b=>b.Profile==BotProfile.Objective).Win>=.9,"Forgiving teaching level");
                 if(l.id==5)Check(d.Flags.Contains("NO_RESCUE_BUFFER"),"No rescue buffer flag");
                 var limited=BotSimulation.Evaluate(l,BotProfile.Random,1);
                 Check(!limited.Complete&&Math.Abs(limited.Unknown-1)<1e-9,"Bot budget unknown");
