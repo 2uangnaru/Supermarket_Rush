@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "levels": [
+    {
+      "id": 1,
+      "name": "First Shopping",
+      "board": [
+        "METE",
+        "ETCC",
+        "ETCE",
+        "CMTE"
+      ],
+      "designIntent": "Học swap và match 3; AI xuất hiện và phản ứng nhưng chưa lấy hàng.",
+      "verification": {
+        "states": 18,
+        "winningTerminalStates": 12,
+        "minMoves": 1,
+        "validFirstMoves": 4,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 4,
+      "columns": 4,
+      "goals": [
+        {
+          "item": "T",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [],
+      "expectedSolution": [
+        {
+          "r1": 1,
+          "c1": 2,
+          "r2": 1,
+          "c2": 3
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Shopping Rival",
+      "board": [
+        "TCMTM",
+        "EECEC",
+        "MCMTM",
+        "TTMEC",
+        "TMTTM"
+      ],
+      "designIntent": "Square match; AI lấy 1 sữa dư ở lượt 4, sau khi đã hoàn thành mục tiêu sữa trên đường mẫu; vẫn thắng ở lượt 5.",
+      "verification": {
+        "states": 60,
+        "winningTerminalStates": 1,
+        "minMoves": 5,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          1
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "T",
+          "count": 7
+        },
+        {
+          "item": "M",
+          "count": 6
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 2,
+          "countdown": 2,
+          "target": "M",
+          "capacity": 1,
+          "zone": [
+            {
+              "row": 4,
+              "column": 1
+            },
+            {
+              "row": 4,
+              "column": 2
+            },
+            {
+              "row": 5,
+              "column": 1
+            },
+            {
+              "row": 5,
+              "column": 2
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 5,
+          "c1": 2,
+          "r2": 5,
+          "c2": 3
+        },
+        {
+          "r1": 4,
+          "c1": 3,
+          "r2": 4,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 4,
+          "c2": 5
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
+        },
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 3,
+          "c2": 4
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Grab It First",
+      "board": [
+        "CEMET",
+        "EMTCE",
+        "CEMET",
+        "CTMCE",
+        "TECTE"
+      ],
+      "designIntent": "Direct Rescue. Match 4 sữa trước AI; kết thúc ngay khi đủ mục tiêu.",
+      "verification": {
+        "states": 98,
+        "winningTerminalStates": 5,
+        "minMoves": 1,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "M",
+          "count": 4
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "target": "M",
+          "capacity": 1,
+          "zone": [
+            {
+              "row": 1,
+              "column": 1
+            },
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 1
+            },
+            {
+              "row": 2,
+              "column": 2
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 2,
+          "r2": 2,
+          "c2": 3
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Save the Milk",
+      "board": [
+        "ETTCE",
+        "TEMMT",
+        "CECTC",
+        "TMTCE",
+        "TMTET"
+      ],
+      "designIntent": "Gravity Rescue: không có nước đầu thu sữa; match phô mai bên dưới giúp sữa thoát vùng đỏ; AI hụt ở lượt 2.",
+      "verification": {
+        "states": 145,
+        "winningTerminalStates": 7,
+        "minMoves": 3,
+        "validFirstMoves": 5,
+        "firstMovesCollectingMilk": 0,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "M",
+          "count": 4
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "target": "M",
+          "capacity": 2,
+          "zone": [
+            {
+              "row": 1,
+              "column": 3
+            },
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 4
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 3,
+          "c1": 4,
+          "r2": 4,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 4,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 5,
+          "c2": 2
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Last Chance",
+      "board": [
+        "ECCTMC",
+        "TMMECE",
+        "CEECTM",
+        "TCECCE",
+        "CMTECT",
+        "CCMETE"
+      ],
+      "designIntent": "Critical Rescue: cần hai nước để giải cứu toàn bộ sữa trong zone. Không lượt dự phòng. Mọi trạng thái thắng tìm được không mất sữa.",
+      "verification": {
+        "states": 1530,
+        "winningTerminalStates": 36,
+        "minMoves": 7,
+        "validFirstMoves": 13,
+        "firstMovesCollectingMilk": 0,
+        "minMilkInZoneAfterFirstMove": 1,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 6,
+      "columns": 6,
+      "goals": [
+        {
+          "item": "M",
+          "count": 6
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "target": "M",
+          "capacity": 2,
+          "zone": [
+            {
+              "row": 1,
+              "column": 3
+            },
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 1,
+              "column": 5
+            },
+            {
+              "row": 2,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 5
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 3,
+          "c2": 4
+        },
+        {
+          "r1": 3,
+          "c1": 4,
+          "r2": 3,
+          "c2": 5
+        },
+        {
+          "r1": 4,
+          "c1": 3,
+          "r2": 4,
+          "c2": 4
+        },
+        {
+          "r1": 5,
+          "c1": 5,
+          "r2": 6,
+          "c2": 5
+        },
+        {
+          "r1": 3,
+          "c1": 6,
+          "r2": 4,
+          "c2": 6
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 4,
+          "c2": 3
+        },
+        {
+          "r1": 6,
+          "c1": 3,
+          "r2": 6,
+          "c2": 4
+        }
+      ]
+    }
+  ]
+}
