@@ -354,6 +354,765 @@
           "c2": 3
         }
       ]
+    },
+    {
+      "id": 6,
+      "name": "Fresh Start",
+      "board": [
+        "ETEMM",
+        "CMMEE",
+        "TMTEM",
+        "ECCME",
+        "CETMC"
+      ],
+      "designIntent": "Nghỉ sau Critical Rescue: không AI lấy hàng; lời giải mẫu tạo cascade nhiều đợt.",
+      "verification": {
+        "states": 81,
+        "winningTerminalStates": 32,
+        "minMoves": 2,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "M",
+          "count": 5
+        },
+        {
+          "item": "C",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [],
+      "expectedSolution": [
+        {
+          "r1": 3,
+          "c1": 5,
+          "r2": 4,
+          "c2": 5
+        },
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 5,
+          "c2": 1
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Cheese First",
+      "board": [
+        "MCEEC",
+        "MTTMC",
+        "TETTE",
+        "CTMTC",
+        "CCMMT"
+      ],
+      "designIntent": "Thu phô mai bị đe dọa bằng match/cascade, kết hợp mục tiêu cà chua.",
+      "verification": {
+        "states": 340,
+        "winningTerminalStates": 56,
+        "minMoves": 2,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "C",
+          "count": 7
+        },
+        {
+          "item": "T",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [
+        {
+          "target": "C",
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "zone": [
+            {
+              "row": 1,
+              "column": 1
+            },
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 1
+            },
+            {
+              "row": 2,
+              "column": 2
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 3,
+          "c1": 1,
+          "r2": 3,
+          "c2": 2
+        },
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 3,
+          "c2": 4
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Eggs on the Move",
+      "board": [
+        "MCTTC",
+        "TEEMT",
+        "CTCMC",
+        "MCTET",
+        "TMTET"
+      ],
+      "designIntent": "Biến thể luyện tập L4, đổi bố cục đối xứng và loại hàng: thả hàng xuống khỏi vùng đỏ, không cần ăn hàng mục tiêu ở lượt đầu.",
+      "verification": {
+        "states": 89,
+        "winningTerminalStates": 4,
+        "minMoves": 3,
+        "validFirstMoves": 4,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "E",
+          "count": 4
+        }
+      ],
+      "rivalEvents": [
+        {
+          "target": "E",
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "zone": [
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 1,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 3
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 3,
+          "c1": 2,
+          "r2": 4,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 5,
+          "r2": 4,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "A Little Extra",
+      "board": [
+        "MTTMM",
+        "ETCEE",
+        "MEEMC",
+        "CECCE",
+        "TTMCE"
+      ],
+      "designIntent": "Có hàng trứng dư; lời giải mẫu cho phép AI lấy một món rồi vẫn thắng. Không bắt buộc chịu mất hàng.",
+      "verification": {
+        "states": 172,
+        "winningTerminalStates": 65,
+        "minMoves": 3,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "E",
+          "count": 6
+        },
+        {
+          "item": "M",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [
+        {
+          "target": "E",
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "zone": [
+            {
+              "row": 4,
+              "column": 2
+            },
+            {
+              "row": 4,
+              "column": 3
+            },
+            {
+              "row": 5,
+              "column": 2
+            },
+            {
+              "row": 5,
+              "column": 3
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 1,
+          "r2": 2,
+          "c2": 2
+        },
+        {
+          "r1": 3,
+          "c1": 5,
+          "r2": 4,
+          "c2": 5
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Busy Checkout",
+      "board": [
+        "ETMCT",
+        "CEMET",
+        "TMETE",
+        "CMMCE",
+        "CCMMC",
+        "MMTCT"
+      ],
+      "designIntent": "Board chữ nhật 6 hàng × 5 cột, hai mục tiêu và cảnh báo sau lượt 1; replay có tương tác AI trước khi thắng.",
+      "verification": {
+        "states": 1482,
+        "winningTerminalStates": 521,
+        "minMoves": 3,
+        "validFirstMoves": 15,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "rows": 6,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "C",
+          "count": 5
+        },
+        {
+          "item": "E",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [
+        {
+          "target": "C",
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 1,
+          "zone": [
+            {
+              "row": 5,
+              "column": 2
+            },
+            {
+              "row": 5,
+              "column": 3
+            },
+            {
+              "row": 6,
+              "column": 2
+            },
+            {
+              "row": 6,
+              "column": 3
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 1,
+          "r2": 3,
+          "c2": 1
+        },
+        {
+          "r1": 2,
+          "c1": 2,
+          "r2": 2,
+          "c2": 3
+        },
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 2,
+          "c2": 5
+        },
+        {
+          "r1": 5,
+          "c1": 4,
+          "r2": 5,
+          "c2": 5
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Easy Basket",
+      "board": [
+        "TTECM",
+        "CTTMT",
+        "TMECC",
+        "ETTMC",
+        "MMCMT"
+      ],
+      "designIntent": "Nhịp nghỉ thứ hai; combo/cascade và hai mục tiêu, không AI lấy hàng.",
+      "verification": {
+        "states": 172,
+        "winningTerminalStates": 91,
+        "minMoves": 2,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "T",
+          "count": 5
+        },
+        {
+          "item": "M",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [],
+      "expectedSolution": [
+        {
+          "r1": 5,
+          "c1": 3,
+          "r2": 5,
+          "c2": 4
+        },
+        {
+          "r1": 5,
+          "c1": 4,
+          "r2": 5,
+          "c2": 5
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Slip Away",
+      "board": [
+        "ETTEE",
+        "CMTMT",
+        "MTCTC",
+        "CCMMT",
+        "TMETE"
+      ],
+      "designIntent": "Swap trực tiếp sữa ra ngoài vùng đỏ đồng thời tạo match; lời giải mẫu tiếp tục hoàn thành mục tiêu.",
+      "verification": {
+        "states": 390,
+        "winningTerminalStates": 21,
+        "minMoves": 2,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "M",
+          "count": 6
+        }
+      ],
+      "rivalEvents": [
+        {
+          "target": "M",
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "zone": [
+            {
+              "row": 1,
+              "column": 1
+            },
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 1
+            },
+            {
+              "row": 2,
+              "column": 2
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 2,
+          "r2": 2,
+          "c2": 3
+        },
+        {
+          "r1": 3,
+          "c1": 3,
+          "r2": 4,
+          "c2": 3
+        },
+        {
+          "r1": 3,
+          "c1": 3,
+          "r2": 3,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 5,
+          "c2": 1
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Chain Reaction",
+      "board": [
+        "METCT",
+        "ECCEC",
+        "MMEEM",
+        "TEMTM",
+        "CCTCT"
+      ],
+      "designIntent": "Lượt đầu cascade nhiều wave đưa phô mai khỏi vùng đỏ; các đường thắng khác vẫn hợp lệ.",
+      "verification": {
+        "states": 310,
+        "winningTerminalStates": 42,
+        "minMoves": 2,
+        "validFirstMoves": 6,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "C",
+          "count": 7
+        }
+      ],
+      "rivalEvents": [
+        {
+          "target": "C",
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "zone": [
+            {
+              "row": 1,
+              "column": 1
+            },
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 1
+            },
+            {
+              "row": 2,
+              "column": 2
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
+        },
+        {
+          "r1": 3,
+          "c1": 2,
+          "r2": 3,
+          "c2": 3
+        },
+        {
+          "r1": 4,
+          "c1": 3,
+          "r2": 5,
+          "c2": 3
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Shopping Together",
+      "board": [
+        "TEMTM",
+        "MTCMT",
+        "CEMTT",
+        "CTCCE",
+        "TCTCM"
+      ],
+      "designIntent": "Củng cố hai mục tiêu và AI; nhiều đường thắng, làm nhẹ nhịp trước finale.",
+      "verification": {
+        "states": 193,
+        "winningTerminalStates": 107,
+        "minMoves": 2,
+        "validFirstMoves": 9,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "rows": 5,
+      "columns": 5,
+      "goals": [
+        {
+          "item": "T",
+          "count": 4
+        },
+        {
+          "item": "C",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [
+        {
+          "target": "T",
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 1,
+          "zone": [
+            {
+              "row": 2,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 3,
+              "column": 3
+            },
+            {
+              "row": 3,
+              "column": 4
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 1,
+          "c1": 4,
+          "r2": 1,
+          "c2": 5
+        },
+        {
+          "r1": 2,
+          "c1": 3,
+          "r2": 2,
+          "c2": 4
+        },
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 3,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 5,
+          "c2": 2
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Final Shopping Duel",
+      "board": [
+        "CMTETE",
+        "ECEMMT",
+        "MTCEEC",
+        "ECCECT",
+        "TCETMC",
+        "ETTMCE"
+      ],
+      "designIntent": "Biến thể L5 đối xứng, thêm mục tiêu phô mai; giữ critical rescue hai lượt và 6 sữa exact stock. Finale thử nghiệm.",
+      "verification": {
+        "states": 3509,
+        "winningTerminalStates": 156,
+        "minMoves": 5,
+        "validFirstMoves": 13,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "rows": 6,
+      "columns": 6,
+      "goals": [
+        {
+          "item": "M",
+          "count": 6
+        },
+        {
+          "item": "C",
+          "count": 4
+        }
+      ],
+      "rivalEvents": [
+        {
+          "target": "M",
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "zone": [
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 1,
+              "column": 3
+            },
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 4
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 2,
+          "c2": 3
+        },
+        {
+          "r1": 2,
+          "c1": 2,
+          "r2": 3,
+          "c2": 2
+        },
+        {
+          "r1": 3,
+          "c1": 1,
+          "r2": 4,
+          "c2": 1
+        },
+        {
+          "r1": 5,
+          "c1": 6,
+          "r2": 5,
+          "c2": 5
+        },
+        {
+          "r1": 5,
+          "c1": 4,
+          "r2": 6,
+          "c2": 4
+        }
+      ]
     }
   ]
 }
