@@ -120,6 +120,31 @@ namespace SupermarketRush.Checks
             editor.Stop();
             Check(!editor.IsPlaying&&!editor.CanUndoMove,"Stop clears simulation");
             Check(editor.Solve().MinMoves==3,"Draft solver");
+            double[,] expectedWins={
+                {1,1,1,1,1},
+                {1.0/14,1,1,1,0},
+                {0.2738095238095238,1,1,1,1},
+                {0.036736111111111115,1.0/15,1.0/15,0,1},
+                {0.002473796048876735,0,0,0,0}};
+            int[,] expectedStates={{18,18,3,3,3},{60,6,6,6,9},{98,4,2,2,2},{145,32,32,9,4},{1530,4,4,7,24}};
+            foreach(var l in catalog.levels)
+            {
+                var d=DifficultyControl.Evaluate(l,100000);
+                Check(d.Bots.Length==5,"Five bot profiles");
+                Check(Math.Abs(d.WinningFirstMoveRatio.Value-(double)winning[l.id-1]/(winning[l.id-1]+losing[l.id-1]))<1e-9,"Winning ratio");
+                foreach(var bot in d.Bots)
+                {
+                    int p=(int)bot.Profile;
+                    Check(bot.Complete&&Math.Abs(bot.Win+bot.StockLoss+bot.DeadBoardLoss+bot.OtherLoss+bot.Unknown-1)<1e-9,"Probability conservation");
+                    Check(Math.Abs(bot.Win-expectedWins[l.id-1,p])<1e-9&&bot.States==expectedStates[l.id-1,p],"Bot reference parity L"+l.id+" "+bot.Profile);
+                    Check(bot.ExpectedTurns>=1&&bot.ExpectedStolen>=0,"Bot metric range");
+                }
+                if(l.id==2)Check(d.Flags.Contains("TEACHING_LEVEL_TOO_NARROW"),"Narrow tutorial flag");
+                if(l.id==5)Check(d.Flags.Contains("NO_RESCUE_BUFFER"),"No rescue buffer flag");
+                var limited=BotSimulation.Evaluate(l,BotProfile.Random,1);
+                Check(!limited.Complete&&Math.Abs(limited.Unknown-1)<1e-9,"Bot budget unknown");
+                log("Bot L"+l.id+": "+string.Join(", ",d.Bots.Select(b=>b.Profile+" "+b.Win.ToString("P1"))));
+            }
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
