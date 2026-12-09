@@ -1,0 +1,30 @@
+name: Core unit checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run JavaScript reference tests
+        run: |
+          node tests/core.test.mjs
+          node tests/expanded-reference.test.mjs
+          node tests/mobile-layout-reference.mjs
+      - name: Check Unity fixture sync
+        run: |
+          node tools/sync-unity-fixtures.mjs
+          git diff --exit-code -- unity/Assets/Resources/PrototypeLevels.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Compile and run actual C# core checks
+        run: dotnet run --project tests/dotnet/SupermarketRush.Checks.csproj --configuration Release
