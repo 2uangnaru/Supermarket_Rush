@@ -18,6 +18,7 @@ jobs:
         run: |
           node tests/core.test.mjs
           node tests/expanded-reference.test.mjs
+          node tests/bot-reference.test.mjs
           node tests/mobile-layout-reference.mjs
       - name: Check Unity fixture sync
         run: |
