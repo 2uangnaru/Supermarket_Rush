@@ -27,3 +27,6 @@ In Unity, open Supermarket Rush > Level Editor. Load any of the 5 fixture levels
 Standalone C# unit checks now also cover LevelDraft clone isolation, edit undo, zone and board resize, simulation restrictions, invalid/valid moves, replay capture and solver. CI tests pure C# logic, NOT Unity EditorWindow compilation or its graphical interaction. Still pending actual Unity editor QA, integration of exported drafts into canonical catalog, per-wave warning visualization, bulk generation, production art, tutorial and mobile device checks. Do not infer that passing unit tests proves a working Unity UI.
 
 Level 2 regression now verifies warning on turn 1, grab on turn 2 and victory on turn 3. Reference suite rerun: 122 expanded assertions; new C# CI status in Actions.
+
+## Tutorial V1
+See [Tutorial System](../docs/TUTORIAL_SYSTEM.md). Mobile scene shows contextual tutorial text and a verified green-outline swap for the teaching levels. All valid moves remain allowed. L5 starts text-only; help appears after two invalid attempts or via manual Hint. Expanded standalone checks include TutorialGuide. UI compilation/readability/device playtest remains pending. No level fixtures changed in this step.
