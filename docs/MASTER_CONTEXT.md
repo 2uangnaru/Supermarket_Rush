@@ -1,0 +1,53 @@
+# Supermarket Rush — Master Context (V3.0 handoff)
+
+## Product
+Hybrid-casual Competitive Match Puzzle về hai bà nội trợ tranh hàng sale. Tầm nhìn Relaxing Puzzle with Playful Rivalry: dễ hiểu, snappy, satisfying, vui, có chiến thuật và công bằng. MVP 10–20 level (ưu tiên 15), kiểm chứng 5 level đầu trước. CPI, D1 và khả năng chơi tiếp là mục tiêu kiểm chứng, không phải kết quả đã đạt.
+
+## Quyết định thiết kế
+- Core đã chọn: swap hai ô liền kề 4 hướng, match ngang/dọc 3+ hoặc vuông 2×2, thu thập, gravity thẳng xuống, cascade. Invalid swap đảo lại không mất lượt. Match chồng lấp chỉ tính mỗi ô một lần. Chưa cần special power-up từ match 4/5.
+- Shopping List của player; đối thủ có mục tiêu tranh hàng. Red Zone là vùng tọa độ cố định, không đi theo món hàng. Countdown theo nước hợp lệ; AI chộp trực tiếp món đúng loại còn trong vùng sau khi player resolve hết cascade, giới hạn số lượng công khai. Player win trước khi AI thực hiện nếu đã đủ mục tiêu. Các chi tiết timing/target vẫn phải kiểm chứng.
+- USP: Threat & Rescue. Dùng Match bên dưới để hàng cần thiết rơi khỏi vùng đỏ, hoặc direct match, swap rescue, cascade rescue, sacrifice, double threat. Mỗi vùng đỏ có design intent, lời giải, số lượt cứu tối thiểu, hậu quả rõ, không AI lấy ngẫu nhiên hoặc sửa kết quả bí mật.
+- AI mặc định có cảnh báo và hành vi theo lượt, không lấy khi player suy nghĩ; ưu tiên event/script deterministic do GD thiết kế trong MVP.
+- Hàng dư = stock còn lại (board + refill hữu hạn nếu có) − nhu cầu còn thiếu. Threat = expected steal − hàng dư. Rescue margin = countdown − số nước cứu tối thiểu. Đây là chỉ số thiết kế, không đảm bảo có lời giải.
+- Thiết kế ngược từ lời giải: chọn bài học, đặt hàng cần cứu, threat/countdown, nước cứu, trạng thái match tiếp theo, lựa chọn gây phân tâm hợp lý, fill board, solver và playtest. Không bắt buộc booster để thắng.
+
+## 5 level đầu đã được duyệt về mục đích
+1. Swap và match 3, AI hiện diện nhưng chưa lấy hàng. Thỏa mãn.
+2. Square 2×2, AI bắt đầu chộp hàng dư; đề xuất board 5×5, 4 loại hàng, mục tiêu sữa và cà chua; sau hai nước hợp lệ cảnh báo sữa trong 2 lượt; vẫn đủ stock và có đường thắng sau khi bị lấy. Bất ngờ, không phạt nặng.
+3. Direct Rescue: học lấy hàng trước AI. Cạnh tranh.
+4. Gravity Rescue: hàng cần nằm trong vùng đỏ, chưa thể match trực tiếp; match phía dưới cho hàng rơi ra khỏi zone rồi collect. Aha moment.
+5. Critical Rescue: có nguy cơ mất hàng thiết yếu, vẫn có lời giải công bằng, người chơi suýt thua rồi thắng nhờ hiểu luật.
+Board cụ thể chưa được xác minh bằng solver theo progression V3. Không sử dụng storyboard cũ làm chứng cứ.
+L6–15 đề xuất: luyện gravity, swap rescue, cascade, đánh đổi, critical threat; xen level giải tỏa và tổng hợp. Chỉ chốt sau playtest.
+
+## Art và UI
+Đã duyệt hướng polished 3D stylized casual: item to, bo tròn, bóng sạch, không noise, không outline đen cứng; khay gỗ nâu ấm, nền siêu thị tím hồng làm mờ, UI hồng/xanh/vàng bo góc. Hai nhân vật: player mũm mĩm tóc cuốn lô áo hồng tạp dề vàng, rival khăn tím áo tím; biểu cảm hài hước, không chế giễu ngoại hình. Sáu grocery: cà chua đỏ, phô mai vàng, hộp/chai sữa xanh, rau xanh, thịt hồng, khay trứng.
+Màn dọc: Shopping List, turn indicator, VS progress và avatar phía trên, board lớn giữa, booster đáy. Board lớn 7x8 là đề xuất, không mặc định khó hơn. Giữ tất cả ô nhìn thấy, không để nhân vật che board. Ảnh gốc đã duyệt ở chat, chưa được nhập vào repo tại thời điểm handoff; không coi mô tả chữ là asset final.
+
+## Game feel: Adaptive Dual Character Feedback
+Hai phía đều phản ứng, cường độ tùy sự kiện, không bắt cả hai bật lớn mỗi lượt.
+- Idle: avatar nhẹ; match thường: micro reaction 200–350ms; combo 3/AI hụt/giải cứu: dynamic pop-in 450–700ms; combo lớn hoặc tranh sát nút: signature 700–1000ms. Timing đề xuất cần tune.
+- Match 3 pop + collect trail; square 2x2 gom bốn món đồng bộ (có thể hai tay gom); gravity nhanh, bounce nhẹ; cascade không lặp hand animation; AI chộp từ bên phải bằng tay áo tím, vật bị chộp thực sự rời board rồi gravity; player phía trái. Player cứu sát nút: tay player nhanh hơn, rival hụt; chỉ là feedback, không quyết định logic.
+- Combo = số wave match trong cùng một lượt; micro feedback cho combo 2, pop-in cả hai cho 3+, Shopping Fever là cảm xúc, chưa phải buff.
+- Một major reaction/lượt, cooldown thử 2–3 lượt; gộp event, không chặn input riêng để diễn. Không lặp voice, không camera rung/zoom thường xuyên. Chỉ khóa input khi board chưa ổn định; art, HUD, board cố định trong animation.
+- Player vui / rival tiếc khi player có lợi; rival đắc ý / player ngạc nhiên khi AI có lợi. Không quá mức gây stress.
+
+## Chưa chốt / cần quyết định kỹ thuật
+Refill hữu hạn theo cột hay không refill; dead-board (lose/shuffle); move limit; AI cascade credit; AI hoàn thành list có kết thúc level không; booster reserve/swap và unlock; inventory visibility; engine/version. Đề xuất prototype dùng dữ liệu deterministic, stock hữu hạn, không timer realtime; mọi giả định ghi rõ trước khi code. Không dùng refill ngẫu nhiên vô hạn. Các booster và shop sau khi core ổn.
+
+## Prototype acceptance
+- Tách rule engine và rendering; có level JSON/config, replay và solver dùng cùng luật.
+- 5 level thật với đường thắng, nhánh sai, design intent, số nước tối thiểu và chứng minh stock đủ. L2 cần thắng được dù AI lấy hàng dư; L4 có đường Gravity Rescue; L5 threat có thể tránh.
+- Unit test match 3/4/5, square, union overlapping, invalid swap, gravity, cascade, countdown, zone fixed, target type, cap, win precedence, stock conservation và dead board.
+- Solver và bot Random/Greedy/Objective/Rescue/Lookahead để phân tích. Kiểm tra tất cả level có lời giải không booster; báo số trạng thái tìm kiếm hoặc giới hạn.
+- Vertical slice với HUD, 2 nhân vật, red-zone, grab, reaction, win/lose; art placeholder phải ghi rõ. Chưa build được không được báo build pass.
+- Tracking: level start/end/quit, valid/invalid move, cascade depth, threat warning/rescue/steal, stock deficit, next move time, input during lock, quit after steal, retry, D1, reach L5/L10. A/B reaction intensity giữ nguyên level và AI. Mục tiêu tham khảo D1 40–45%+, L1 completion 90%+, reach L5 65%+, L10 40%+, CPI so benchmark studio; chưa có data.
+
+## Decision log
+- V1: concept Supermarket Showdown, Shopping List Battle + Supermarket Rush, tap collect/group, Cart Clash dự phòng.
+- V2: bỏ tap group/drag connect làm core; chọn swap match + square, gravity, cascade và Red Zone.
+- V3: chọn art gameplay đã duyệt, Dynamic Character option C, feedback hai phía; threat/rescue có chủ đích; AI bắt đầu lấy ở L2, L3 direct, L4 gravity, L5 critical. Chưa khóa parameter và chưa xác minh 5 board.
+- 09/12/2026: chuyển giao repo GitHub. Tài liệu này là bản tổng hợp ngữ cảnh chat, chưa thay thế file Word GDD đầy đủ hoặc art gốc. Không có code game tại thời điểm viết.
+
+## Next task
+Đọc AGENTS.md và tài liệu này; kiểm tra repo, chọn hoặc xác nhận engine; lập spec state machine và các quy tắc chưa chốt dưới dạng giả định; làm logic và solver, 5 level kiểm chứng, sau đó vertical slice. Commit nhỏ, test trước push, không force push. Báo chính xác phần hoàn thành và blocker.
