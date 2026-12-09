@@ -75,3 +75,6 @@ Opt-in local JSONL playtest events, no network or SDK. See ANALYTICS_TRACKING.md
 
 ## Game Feel V2
 Goal-specific item flights, optional hand approach/retreat, audio slot routing and optional mobile vibration source integrated. See FEEDBACK_V2.md. No level data changes. Standalone tests extended; Unity/device QA and actual production assets pending.
+
+## Mobile flow V1
+Home, sequential local progress, Settings, Win/Lose flow and separate debug mode source added. See MOBILE_FLOW.md and CODEX_HANDOFF.md. No gameplay or level changes. Unity runtime validation remains pending.

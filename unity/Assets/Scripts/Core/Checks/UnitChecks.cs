@@ -322,6 +322,19 @@ namespace SupermarketRush.Checks
                 }
                 Check(totalFlights==l.goals.Sum(g=>g.count),"Full replay flights match goals");
             }
+            var flow=new ProgressFlow(15,-5);
+            Check(flow.Cleared==0&&flow.ContinueLevel==1&&!flow.CanPlay(2),"Fresh progress locked");
+            Check(flow.CanPlay(15,true)&&!flow.CanPlay(16,true),"Debug navigation bounds");
+            Check(!flow.RecordResult(1,Outcome.Lose)&&!flow.RecordResult(1,Outcome.Win,true)&&flow.Cleared==0,"No unlock on loss/debug");
+            Check(!flow.RecordResult(3,Outcome.Win),"No skipping");
+            for(int id=1;id<=15;id++)
+            {
+                Check(flow.CanPlay(id)&&flow.RecordResult(id,Outcome.Win),"Sequential unlock");
+                Check(!flow.RecordResult(id,Outcome.Win),"Replay cannot advance twice");
+                Check(flow.ContinueLevel==Math.Min(15,id+1),"Next level bounds");
+            }
+            Check(flow.Complete&&!flow.RecordResult(16,Outcome.Win),"Campaign complete");
+            Check(new ProgressFlow(15,99).Cleared==15&&new ProgressFlow(15,7).ContinueLevel==8,"Saved progress sanitization");
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)

@@ -54,3 +54,6 @@ FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2
 
 ## Feedback V2 extension
 See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 and SFX_01–09. ANIM_12 now implemented as credited-item flight in source. HAND_01/02 use approach/hold/retreat tween; final art clips remain pending. Existing IDs unchanged.
+
+## Mobile flow IDs
+See MOBILE_FLOW.md for HOME_, SET_, WIN_, LOSE_ modal and button IDs. Existing IDs unchanged.

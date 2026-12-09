@@ -26,3 +26,6 @@ Read docs/VISUAL_ASSET_ANIMATION_MAP.md before any asset or animation change. St
 
 ## Atomic changes
 Commit interdependent source, fixture, generated mirror and test updates together. Verify the exact main HEAD workflow, not a previous commit. Do not suppress failing tests or force-push. Analytics V1 is opt-in local-only; never commit tester logs.
+
+## Codex handoff
+Read docs/CODEX_HANDOFF.md for local acceptance gates. Never infer a running local agent or Unity build from GitHub connection/CI. Preserve user local edits; verify HEAD and actual Unity compile separately.

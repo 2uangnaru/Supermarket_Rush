@@ -45,3 +45,6 @@ Enable **Enable Local Tracking** on MobilePrototype Inspector before Play. See [
 
 ## Feedback V2
 See [Feedback V2](../docs/FEEDBACK_V2.md). Goal-specific collection flights and optional hand tweens are integrated in source. Import optional sprites/audio by stable ID; enableSound/sfxVolume and enableHaptics in Inspector. Actual assets and Unity device verification pending.
+
+## Normal mobile flow and Codex handoff
+Default starts Home. Enable Debug Play Mode in MobilePrototype inspector to retain previous Prev/Next/Undo/Hint tools without unlocking normal progress. Settings persist locally; see [mobile flow](../docs/MOBILE_FLOW.md) and [Codex local acceptance checklist](../docs/CODEX_HANDOFF.md). Unity UI and persistence not yet verified on device.
