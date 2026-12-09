@@ -21,6 +21,9 @@ namespace SupermarketRush.Mobile
         private int pointerCell=-1;
         private bool busy;
         [SerializeField] private FeelSettings feel=new FeelSettings();
+        [SerializeField] private bool showVisualIds;
+        private string activeAnimationId="";
+        private Image playerHand,rivalHand;
         private int lastMajorTurn=-100, visualEpoch, reactionToken;
         private readonly List<RectTransform> itemVisuals=new List<RectTransform>();
         private readonly List<Image> groceryImages=new List<Image>();
@@ -92,6 +95,10 @@ namespace SupermarketRush.Mobile
             layout=canvasGO.AddComponent<MobileResponsiveLayout>();
             layout.Configure(safe,header,board,footer,reaction,grid);
             layout.LayoutChanged+=()=>{CancelGesture();visualEpoch++;ResetVisualTransforms();};
+            // These are optional sprite overlays, never input targets. Follow cell positions at runtime.
+            playerHand=SpriteSlot(safe,VisualIds.PlayerHand,0,0,0,0);
+            rivalHand=SpriteSlot(safe,VisualIds.RivalHand,0,0,0,0);
+            playerHand.enabled=false;rivalHand.enabled=false;
             if(FindObjectOfType<EventSystem>()==null)
                 new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
         }
@@ -110,6 +117,7 @@ namespace SupermarketRush.Mobile
         private void ResetVisualTransforms()
         {
             foreach(var r in itemVisuals){if(r!=null){r.anchoredPosition=Vector2.zero;r.localScale=Vector3.one;}}
+            if(playerHand!=null)playerHand.enabled=false;if(rivalHand!=null)rivalHand.enabled=false;
         }
         private Text Label(RectTransform parent,string name,Color color,int maxSize)
         {
@@ -137,6 +145,7 @@ namespace SupermarketRush.Mobile
         private void Load(int i)
         {
             if(busy)return;
+            activeAnimationId="";ResetVisualTransforms();
             levelIndex=i;level=catalog.levels[i];state=RuleEngine.Start(level);
             undo.Clear();selected=-1;CancelGesture();
             for(int j=board.childCount-1;j>=0;j--){var old=board.GetChild(j);old.gameObject.SetActive(false);Destroy(old.gameObject);}
@@ -172,7 +181,7 @@ namespace SupermarketRush.Mobile
         {
             var warnings=RuleEngine.Warnings(level,state);
             var zone=new HashSet<int>(warnings.SelectMany(e=>e.zone.Select(p=>RuleEngine.Index(level,p.row,p.column))));
-            title.text="Level "+level.id+"  |  Turn "+state.Turn;
+            title.text=(showVisualIds?VisualIds.Title+" / ":"")+"Level "+level.id+"  |  Turn "+state.Turn+(showVisualIds&&!string.IsNullOrEmpty(activeAnimationId)?" / "+activeAnimationId:"");
             goals.text=string.Join("    ",level.goals.Select(g=>Item(g.item[0])+" "+(g.count-remaining[g.item[0]])+"/"+g.count));
             warning.text=string.Join(" / ",warnings.Select(e=>"Rival: "+Item(e.target[0])+" x"+e.capacity+" in "+(e.triggerTurn+e.countdown-state.Turn)+" moves"));
             tutorialText.text=busy?"":tutorialCue?.Text??"";
@@ -185,7 +194,7 @@ namespace SupermarketRush.Mobile
                 string groceryId=VisualIds.Grocery(b[j]);
                 VisualSlot.Optional(groceryImages[j],groceryId);
                 VisualSlot.Mark(groceryImages[j],groceryId??"ITEM_EMPTY");
-                tileLabels[j].text=Item(b[j]);tileLabels[j].enabled=!groceryImages[j].enabled;
+                tileLabels[j].text=showVisualIds?(groceryId??"EMPTY")+"\n"+(j/level.columns+1)+","+(j%level.columns+1):Item(b[j]);tileLabels[j].enabled=showVisualIds||!groceryImages[j].enabled;
                 tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&tutorialCue.Cells.Contains(j);
             }
             foreach(var button in controls)button.interactable=!busy;
@@ -231,7 +240,7 @@ namespace SupermarketRush.Mobile
             int i=RuleEngine.Index(level,move.r1,move.c1),j=RuleEngine.Index(level,move.r2,move.c2);
             if(i<0||j<0||i==j||feel.reducedMotion)yield break;
             // Non-blocking invalid feedback; interrupted immediately by the next render/turn.
-            int epoch=++visualEpoch;
+            ResetVisualTransforms();int epoch=++visualEpoch;
             float duration=feel.Duration(VisualIds.Invalid),elapsed=0;
             while(elapsed<duration&&!busy&&epoch==visualEpoch)
             {
@@ -244,13 +253,16 @@ namespace SupermarketRush.Mobile
         }
         private IEnumerator TweenFrame(Level current,string before,Frame frame)
         {
-            string id=FeelPlanner.AnimationId(current,before,frame);
+            string id=FeelPlanner.AnimationId(current,before,frame);activeAnimationId=id;
             float duration=feel.Duration(id);int epoch=visualEpoch;
             bool remove=frame.Kind==FrameKind.Match||frame.Kind==FrameKind.Grab;
             var motions=FeelPlanner.Motions(current,before,frame);
             Vector2[] offsets=new Vector2[motions.Length];
             if(remove)
             {
+                var hand=frame.Kind==FrameKind.Grab?rivalHand:playerHand;
+                bool showHand=frame.Kind==FrameKind.Grab||id==VisualIds.Square;
+                if(showHand&&frame.Cells.Length>0&&!feel.reducedMotion)PlaceHand(hand,frame.Cells[0]);
                 // Animate existing visuals, then apply the exact removal snapshot.
                 for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
                 {
@@ -274,6 +286,19 @@ namespace SupermarketRush.Mobile
                 ResetVisualTransforms();
             }
         }
+        private void PlaceHand(Image hand,int cell)
+        {
+            if(hand==null||cell<0||cell>=tileImages.Count)return;
+            string id=hand==rivalHand?VisualIds.RivalHand:VisualIds.PlayerHand;
+            VisualSlot.Optional(hand,id);
+            if(!hand.enabled)return;
+            var rect=hand.rectTransform;
+            rect.anchorMin=rect.anchorMax=new Vector2(.5f,.5f);
+            rect.pivot=new Vector2(.5f,.5f);
+            rect.sizeDelta=Vector2.one*layout.CellSize*.95f;
+            rect.position=tileImages[cell].rectTransform.position;
+            // During frame resolution only. Actual hand approach/grip/exit clip is an art task.
+        }
         private IEnumerator Animate(TurnResult next)
         {
             visualEpoch++;ResetVisualTransforms();busy=true;reactionToken++;
@@ -286,7 +311,7 @@ namespace SupermarketRush.Mobile
                 if(f.Kind==FrameKind.Miss)result.text="Nice Save!";
                 yield return TweenFrame(level,before,f);before=f.Board;
             }
-            state=next.State;busy=false;
+            state=next.State;busy=false;activeAnimationId="";
             var plan=FeelPlanner.Reaction(next,lastMajorTurn);
             if(plan.Intensity>=2)lastMajorTurn=state.Turn;
             SetFaces(plan.Player,plan.Rival);
