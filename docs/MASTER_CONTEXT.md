@@ -82,3 +82,4 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 ## Decision Log — kiểm tra Unity và hoàn thiện scene
 - 09/12/2026 — ĐÃ TRIỂN KHAI: bổ sung module Audio và AudioListener cho scene UI khi chưa có listener. Scene MobilePrototype được lưu cùng GUID và đăng ký trong danh sách scene chung của Build Profiles. Menu tạo scene cũng đăng ký được scene đã có.
 - 09/12/2026 — ĐÃ TRIỂN KHAI: swipe dùng tọa độ local và ngưỡng theo kích thước ô. Gesture đang giữ bị hủy khi rời board, có thêm ngón tay hoặc layout đổi. Tình huống kiểm thử và các gate còn mở được ghi trong CODEX_HANDOFF.md.
+- 09/12/2026 — ĐÃ TRIỂN KHAI: trên board ổn định, kiểm tra swap ở hai ô thay đổi. Solver tìm nước thắng và solver báo cáo dùng chung luật, với BFS đầy đủ cho báo cáo Level Editor. Hint xác minh replay hoặc tìm đường thắng đầu tiên và chia phần tìm kiếm qua nhiều frame trong Unity. Giữ luật, thứ tự duyệt nước đi, 15 fixture và các ID.

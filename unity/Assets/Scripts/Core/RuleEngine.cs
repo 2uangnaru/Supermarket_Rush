@@ -55,16 +55,47 @@ namespace SupermarketRush.Core
         public static int Index(Level l,int r,int c) => r>=1&&r<=l.rows&&c>=1&&c<=l.columns?(r-1)*l.columns+c-1:-1;
         public static int[] Matches(char[] b,int rows,int cols)
         {
-            var hits=new HashSet<int>();
+            bool[] hits=null;
+            int count=0;
             for(int r=0;r<rows;r++) for(int c=0;c<cols;c++)
             {
                 int i=r*cols+c; char v=b[i]; if(v=='.') continue;
-                if(c+2<cols&&b[i+1]==v&&b[i+2]==v){hits.Add(i);hits.Add(i+1);hits.Add(i+2);}
-                if(r+2<rows&&b[i+cols]==v&&b[i+2*cols]==v){hits.Add(i);hits.Add(i+cols);hits.Add(i+2*cols);}
-                if(r+1<rows&&c+1<cols&&b[i+1]==v&&b[i+cols]==v&&b[i+cols+1]==v)
-                {hits.Add(i);hits.Add(i+1);hits.Add(i+cols);hits.Add(i+cols+1);}
+                if(c+2<cols&&IsLine(b,i,1,v)){Mark(i);Mark(i+1);Mark(i+2);}
+                if(r+2<rows&&IsLine(b,i,cols,v)){Mark(i);Mark(i+cols);Mark(i+2*cols);}
+                if(r+1<rows&&c+1<cols&&IsSquare(b,i,cols,v))
+                {Mark(i);Mark(i+1);Mark(i+cols);Mark(i+cols+1);}
             }
-            return hits.OrderBy(i=>i).ToArray();
+            if(count==0)return Array.Empty<int>();
+            var matches=new int[count];
+            for(int i=0,j=0;i<hits.Length;i++)
+                if(hits[i])matches[j++]=i;
+            return matches;
+
+            void Mark(int index)
+            {
+                hits=hits??new bool[rows*cols];
+                if(hits[index])return;
+                hits[index]=true;
+                count++;
+            }
+        }
+        private static bool IsLine(char[] board,int start,int step,char value)
+            =>board[start]==value&&board[start+step]==value&&board[start+2*step]==value;
+        private static bool IsSquare(char[] board,int start,int columns,char value)
+            =>board[start]==value&&board[start+1]==value&&board[start+columns]==value&&board[start+columns+1]==value;
+
+        private static bool HasMatchAt(char[] board,int rows,int columns,int row,int column)
+        {
+            char item=board[row*columns+column];
+            // A new match on a stable board must contain one of the swapped cells.
+            for(int c=Math.Max(0,column-2);c<=Math.Min(column,columns-3);c++)
+                if(IsLine(board,row*columns+c,1,item))return true;
+            for(int r=Math.Max(0,row-2);r<=Math.Min(row,rows-3);r++)
+                if(IsLine(board,r*columns+column,columns,item))return true;
+            for(int r=Math.Max(0,row-1);r<=Math.Min(row,rows-2);r++)
+                for(int c=Math.Max(0,column-1);c<=Math.Min(column,columns-2);c++)
+                    if(IsSquare(board,r*columns+c,columns,item))return true;
+            return false;
         }
         public static char[] Gravity(char[] b,int rows,int cols)
         {
@@ -95,16 +126,36 @@ namespace SupermarketRush.Core
         }
         public static List<Move> ValidMoves(Level l,string board)
         {
-            var result=new List<Move>(); var b=board.ToCharArray();
-            for(int r=1;r<=l.rows;r++)for(int c=1;c<=l.columns;c++)
-            { Test(r,c,r,c+1); Test(r,c,r+1,c); }
+            var result=new List<Move>();
+            var cells=board.ToCharArray();
+            // Retain whole-board matching for callers inspecting an unresolved board.
+            bool stable=Matches(cells,l.rows,l.columns).Length==0;
+            FindMoves(l,cells,result,stable);
             return result;
-            void Test(int r,int c,int x,int y)
+        }
+        private static bool FindMoves(Level level,char[] board,List<Move> moves=null,bool stable=true)
+        {
+            int rows=level.rows,columns=level.columns;
+            for(int row=0;row<rows;row++)
+                for(int col=0;col<columns;col++)
+                {
+                    if(col+1<columns&&Test(row,col,row,col+1)&&moves==null)return true;
+                    if(row+1<rows&&Test(row,col,row+1,col)&&moves==null)return true;
+                }
+            return moves!=null&&moves.Count>0;
+
+            bool Test(int row,int col,int nextRow,int nextCol)
             {
-                int i=Index(l,r,c),j=Index(l,x,y);
-                if(j<0||b[i]=='.'||b[j]=='.'||b[i]==b[j])return;
-                var v=(char[])b.Clone(); char t=v[i];v[i]=v[j];v[j]=t;
-                if(Matches(v,l.rows,l.columns).Length>0)result.Add(new Move(r,c,x,y));
+                int from=row*columns+col,to=nextRow*columns+nextCol;
+                char first=board[from],second=board[to];
+                if(first=='.'||second=='.'||first==second)return false;
+                board[from]=second;board[to]=first;
+                bool valid=stable
+                    ?HasMatchAt(board,rows,columns,row,col)||HasMatchAt(board,rows,columns,nextRow,nextCol)
+                    :Matches(board,rows,columns).Length>0;
+                board[from]=first;board[to]=second;
+                if(valid&&moves!=null)moves.Add(new Move(row+1,col+1,nextRow+1,nextCol+1));
+                return valid;
             }
         }
         private static bool Won(Dictionary<char,int> g)=>g.Values.All(v=>v==0);
@@ -113,7 +164,7 @@ namespace SupermarketRush.Core
             string board=new string(b);
             if(Won(g))return new State(board,g,t,stolen,Outcome.Win,null);
             if(g.Any(p=>b.Count(c=>c==p.Key)<p.Value))return new State(board,g,t,stolen,Outcome.Lose,"stock");
-            if(ValidMoves(l,board).Count==0)return new State(board,g,t,stolen,Outcome.Lose,"dead-board");
+            if(!FindMoves(l,b))return new State(board,g,t,stolen,Outcome.Lose,"dead-board");
             return new State(board,g,t,stolen,Outcome.Playing,null);
         }
         public static State Start(Level l)
@@ -121,37 +172,53 @@ namespace SupermarketRush.Core
         public static RivalEvent[] Warnings(Level l,State s)=>s.Outcome!=Outcome.Playing?Array.Empty<RivalEvent>():
             (l.rivalEvents??Array.Empty<RivalEvent>()).Where(e=>s.Turn>=e.triggerTurn&&s.Turn<e.triggerTurn+e.countdown).ToArray();
 
-        private static char[] Resolve(Level l,char[] b,Dictionary<char,int> g,List<Frame> frames,string source)
+        private static char[] Resolve(Level l,char[] b,Dictionary<char,int> g,List<Frame> frames,string source,int[] matches=null)
         {
-            while(true)
+            matches=matches??Matches(b,l.rows,l.columns);
+            while(matches.Length>0)
             {
-                int[] m=Matches(b,l.rows,l.columns);if(m.Length==0)return b;
-                var counts=new Dictionary<char,int>();
-                foreach(int i in m){char v=b[i];counts[v]=counts.TryGetValue(v,out int n)?n+1:1;if(g.ContainsKey(v))g[v]=Math.Max(0,g[v]-1);b[i]='.';}
-                frames.Add(new Frame(FrameKind.Match,b,g,source,m,counts:counts));
-                b=Gravity(b,l.rows,l.columns);frames.Add(new Frame(FrameKind.Gravity,b,g,source));
+                var counts=frames==null?null:new Dictionary<char,int>();
+                foreach(int i in matches)
+                {
+                    char item=b[i];
+                    if(counts!=null)counts[item]=counts.TryGetValue(item,out int count)?count+1:1;
+                    if(g.TryGetValue(item,out int remaining))g[item]=Math.Max(0,remaining-1);
+                    b[i]='.';
+                }
+                frames?.Add(new Frame(FrameKind.Match,b,g,source,matches,counts:counts));
+                b=Gravity(b,l.rows,l.columns);
+                frames?.Add(new Frame(FrameKind.Gravity,b,g,source));
+                matches=Matches(b,l.rows,l.columns);
             }
+            return b;
         }
         public static TurnResult Play(Level l,State s,Move m)
         {
-            var invalid=new TurnResult(false,s);
-            if(s.Outcome!=Outcome.Playing||m==null)return invalid;
+            var frames=new List<Frame>();
+            var next=Advance(l,s,m,frames);
+            return new TurnResult(next!=null,next??s,frames);
+        }
+        internal static State Advance(Level l,State s,Move m,List<Frame> frames=null)
+        {
+            if(s.Outcome!=Outcome.Playing||m==null)return null;
             int i=Index(l,m.r1,m.c1),j=Index(l,m.r2,m.c2);
-            if(i<0||j<0||Math.Abs(m.r1-m.r2)+Math.Abs(m.c1-m.c2)!=1||s.Board[i]=='.'||s.Board[j]=='.'||s.Board[i]==s.Board[j])return invalid;
+            if(i<0||j<0||Math.Abs(m.r1-m.r2)+Math.Abs(m.c1-m.c2)!=1||s.Board[i]=='.'||s.Board[j]=='.'||s.Board[i]==s.Board[j])return null;
             var b=s.Board.ToCharArray();char t=b[i];b[i]=b[j];b[j]=t;
-            if(Matches(b,l.rows,l.columns).Length==0)return invalid;
-            var g=s.CopyGoal();var frames=new List<Frame>{new Frame(FrameKind.Swap,b,g,"player",new[]{i,j})};
-            b=Resolve(l,b,g,frames,"player");int turn=s.Turn+1,stolen=s.Stolen;
+            var matches=Matches(b,l.rows,l.columns);
+            if(matches.Length==0)return null;
+            var g=s.CopyGoal();
+            frames?.Add(new Frame(FrameKind.Swap,b,g,"player",new[]{i,j}));
+            b=Resolve(l,b,g,frames,"player",matches);int turn=s.Turn+1,stolen=s.Stolen;
             if(!Won(g))foreach(var e in l.rivalEvents??Array.Empty<RivalEvent>())
             {
                 if(turn!=e.triggerTurn+e.countdown)continue;
                 char target=e.target[0];int[] cells=e.zone.Select(p=>Index(l,p.row,p.column)).OrderBy(k=>k).Where(k=>b[k]==target).Take(e.capacity).ToArray();
                 foreach(int k in cells)b[k]='.';stolen+=cells.Length;
-                frames.Add(new Frame(cells.Length>0?FrameKind.Grab:FrameKind.Miss,b,g,"rival",cells,target));
-                if(cells.Length>0){b=Gravity(b,l.rows,l.columns);frames.Add(new Frame(FrameKind.Gravity,b,g,"rival"));b=Resolve(l,b,g,frames,"rival");}
+                frames?.Add(new Frame(cells.Length>0?FrameKind.Grab:FrameKind.Miss,b,g,"rival",cells,target));
+                if(cells.Length>0){b=Gravity(b,l.rows,l.columns);frames?.Add(new Frame(FrameKind.Gravity,b,g,"rival"));b=Resolve(l,b,g,frames,"rival");}
                 if(Won(g))break;
             }
-            return new TurnResult(true,Verdict(l,b,g,turn,stolen),frames);
+            return Verdict(l,b,g,turn,stolen);
         }
     }
 
@@ -163,25 +230,72 @@ namespace SupermarketRush.Core
     public static class Solver
     {
         public static SearchResult Solve(Level l,State initial=null,int budget=100000)
+            =>Search(l,initial,budget,false).Single();
+
+        // A null step lets a caller pause between transitions. Full reports exhaust the same BFS.
+        internal static IEnumerable<SearchResult> Search(Level l,State initial,int budget,bool stopAtFirstWin)
         {
             if(budget<1)throw new ArgumentOutOfRangeException(nameof(budget));
             initial=initial??RuleEngine.Start(l);
-            var queue=new List<(State state,Move[] path)>{(initial,Array.Empty<Move>())};
-            var seen=new HashSet<string>{initial.Key};var steals=new HashSet<int>();
-            var result=new SearchResult{ValidFirstMoves=RuleEngine.ValidMoves(l,initial.Board).Count};
+            var queue=new List<(State State,int Parent,Move Move,int Depth)>{(initial,-1,null,0)};
+            var seen=new HashSet<string>{initial.Key};
+            var steals=new HashSet<int>();
+            var firstMoves=RuleEngine.ValidMoves(l,initial.Board);
+            var result=new SearchResult{ValidFirstMoves=firstMoves.Count};
             for(int k=0;k<queue.Count;k++)
             {
-                var node=queue[k];var s=node.state;
-                if(s.Outcome==Outcome.Win){result.WinningTerminalStates++;steals.Add(s.Stolen);if(result.Solution==null){result.Solution=node.path;result.MinMoves=node.path.Length;}continue;}
-                if(s.Outcome==Outcome.Lose)continue;
-                foreach(var move in RuleEngine.ValidMoves(l,s.Board))
+                var node=queue[k];
+                var s=node.State;
+                if(s.Outcome==Outcome.Win)
                 {
-                    var next=RuleEngine.Play(l,s,move).State;if(seen.Contains(next.Key))continue;
-                    if(queue.Count>=budget){result.Status="unknown";result.States=queue.Count;result.WinningStealCounts=steals.OrderBy(x=>x).ToArray();return result;}
-                    seen.Add(next.Key);queue.Add((next,node.path.Concat(new[]{move}).ToArray()));
+                    RecordWin(k);
+                    if(stopAtFirstWin){yield return Complete("solvable");yield break;}
+                    continue;
+                }
+                if(s.Outcome==Outcome.Lose)continue;
+                var moves=k==0?firstMoves:RuleEngine.ValidMoves(l,s.Board);
+                foreach(var move in moves)
+                {
+                    var next=RuleEngine.Advance(l,s,move);
+                    if(seen.Add(next.Key))
+                    {
+                        if(queue.Count>=budget){yield return Complete("unknown");yield break;}
+                        queue.Add((next,k,move,node.Depth+1));
+                        if(stopAtFirstWin&&next.Outcome==Outcome.Win)
+                        {
+                            RecordWin(queue.Count-1);
+                            yield return Complete("solvable");
+                            yield break;
+                        }
+                    }
+                    if(stopAtFirstWin)yield return null;
                 }
             }
-            result.Status=result.WinningTerminalStates>0?"solvable":"unsolvable";result.States=queue.Count;result.WinningStealCounts=steals.OrderBy(x=>x).ToArray();return result;
+            yield return Complete(result.WinningTerminalStates>0?"solvable":"unsolvable");
+
+            void RecordWin(int index)
+            {
+                result.WinningTerminalStates++;
+                steals.Add(queue[index].State.Stolen);
+                if(result.Solution!=null)return;
+                var path=new Move[queue[index].Depth];
+                for(int i=path.Length-1;i>=0;i--)
+                {
+                    var node=queue[index];
+                    path[i]=node.Move;
+                    index=node.Parent;
+                }
+                result.Solution=path;
+                result.MinMoves=path.Length;
+            }
+
+            SearchResult Complete(string status)
+            {
+                result.Status=status;
+                result.States=queue.Count;
+                result.WinningStealCounts=steals.OrderBy(x=>x).ToArray();
+                return result;
+            }
         }
     }
 }

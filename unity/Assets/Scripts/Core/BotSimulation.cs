@@ -35,11 +35,11 @@ namespace SupermarketRush.Core
             }
         }
 
-        private static int Risk(Level level, State before,State next)
+        private static int Risk(Level level,RivalEvent[] warnings,State next)
         {
             // Only use threats already advertised at the time of the choice.
             int risk=0;
-            foreach(var e in RuleEngine.Warnings(level,before))
+            foreach(var e in warnings)
             {
                 char target=e.target[0];
                 int demand=next.Remaining.TryGetValue(target,out int n)?n:0;
@@ -53,6 +53,8 @@ namespace SupermarketRush.Core
         private static List<Choice> Candidates(Level level,State state)
         {
             var list=new List<Choice>();
+            var warnings=RuleEngine.Warnings(level,state);
+            int demand=state.Remaining.Values.Sum();
             foreach(var m in RuleEngine.ValidMoves(level,state.Board))
             {
                 var result=RuleEngine.Play(level,state,m);
@@ -60,8 +62,8 @@ namespace SupermarketRush.Core
                 var next=result.State;
                 list.Add(new Choice{Next=next,
                     Collected=result.Frames.Where(f=>f.Kind==FrameKind.Match&&f.Source=="player").Sum(f=>f.Cells.Length),
-                    GoalGain=state.Remaining.Values.Sum()-next.Remaining.Values.Sum(),
-                    Risk=Risk(level,state,next),Stolen=next.Stolen-state.Stolen});
+                    GoalGain=demand-next.Remaining.Values.Sum(),
+                    Risk=Risk(level,warnings,next),Stolen=next.Stolen-state.Stolen});
             }
             return list;
         }
@@ -99,7 +101,8 @@ namespace SupermarketRush.Core
             int expanded=0;
             Mass Visit(State s)
             {
-                if(memo.TryGetValue(s.Key,out var cached))return cached;
+                string key=s.Key;
+                if(memo.TryGetValue(key,out var cached))return cached;
                 if(expanded>=stateBudget)return new Mass{Unknown=1};
                 expanded++;
                 Mass result=new Mass();
@@ -114,17 +117,23 @@ namespace SupermarketRush.Core
                 {
                     var choices=Candidates(level,s);
                     if(choices.Count==0)throw new InvalidOperationException("Playing state without legal moves.");
-                    var ranked=choices.Select(c=>new{Choice=c,Score=Score(level,c,profile)}).ToArray();
-                    long best=ranked.Max(x=>x.Score);
-                    var selected=ranked.Where(x=>x.Score==best).Select(x=>x.Choice).ToArray();
+                    long best=long.MinValue;
+                    var selected=new List<Choice>();
+                    foreach(var choice in choices)
+                    {
+                        long score=Score(level,choice,profile);
+                        if(score<best)continue;
+                        if(score>best){best=score;selected.Clear();}
+                        selected.Add(choice);
+                    }
                     foreach(var c in selected)
                     {
                         var m=Visit(c.Next);
                         m.Turns+=1;m.Stolen+=c.Stolen;
-                        result.Add(m,1.0/selected.Length);
+                        result.Add(m,1.0/selected.Count);
                     }
                 }
-                memo[s.Key]=result;return result;
+                memo[key]=result;return result;
             }
             var mass=Visit(initial);
             return new BotReport{Profile=profile,States=expanded,Win=mass.Win,StockLoss=mass.Stock,

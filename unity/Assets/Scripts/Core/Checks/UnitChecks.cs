@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SupermarketRush.Core;
 using SupermarketRush.Mobile;
@@ -23,6 +24,11 @@ namespace SupermarketRush.Checks
                     var p=RuleEngine.Play(l,s,m);Check(p.Valid,"Replay L"+l.id);
                     Check(s.Board.Count(x=>x!='.')-p.State.Board.Count(x=>x!='.')==
                         p.Frames.Where(f=>f.Kind==FrameKind.Match||f.Kind==FrameKind.Grab).Sum(f=>f.Cells.Length),"Conservation");
+                    var stateOnly=RuleEngine.Advance(l,s,m);
+                    Check(stateOnly.Key==p.State.Key&&stateOnly.Outcome==p.State.Outcome&&stateOnly.Reason==p.State.Reason,
+                        "Search and presentation resolve the same turn");
+                    Check(RuleEngine.ValidMoves(l,p.State.Board).Select(Coordinates).SequenceEqual(
+                        ReferenceMoves(l,p.State.Board)),"Legal moves agree after a replay transition");
                     s=p.State;
                 }
                 return s;
@@ -31,12 +37,27 @@ namespace SupermarketRush.Checks
             Check(RuleEngine.Matches("TTT".ToCharArray(),3,1).Length==3,"Vertical 3");
             Check(RuleEngine.Matches("TTTT".ToCharArray(),2,2).Length==4,"Square");
             Check(RuleEngine.Matches("TTTTTTTTT".ToCharArray(),3,3).Length==9,"Overlap union");
+            Check(RuleEngine.Matches("TCTTTTCTT".ToCharArray(),3,3).SequenceEqual(new[]{2,3,4,5,7,8}),
+                "Line and square overlap returns sorted unique cell indices");
             Check(RuleEngine.Matches("....".ToCharArray(),2,2).Length==0,"Empty never matches");
             Check(new string(RuleEngine.Gravity("T.C..M..".ToCharArray(),4,2))=="....T.CM","Gravity order");
             int[] winning={4,6,5,3,9,7,11,3,8,13,10,7,3,9,9};int[] losing={0,2,2,2,4,0,1,1,0,2,0,3,3,0,4};
             Check(catalog.levels.Length==15&&catalog.levels.Select(l=>l.id).SequenceEqual(Enumerable.Range(1,15)),"15 consecutive levels");
             Check(catalog.levels.Select(l=>string.Concat(l.board)).Distinct().Count()==15,"Distinct authored boards");
             int total=0;
+            var random=new Random(412);
+            for(int rows=4;rows<=8;rows++)
+                for(int columns=4;columns<=8;columns++)
+                    for(int sample=0;sample<5;sample++)
+                    {
+                        var size=new Level{rows=rows,columns=columns};
+                        var cells=new char[rows*columns];
+                        const string items="TMCELS.";
+                        for(int j=0;j<cells.Length;j++)cells[j]=items[random.Next(items.Length)];
+                        var board=new string(cells);
+                        Check(RuleEngine.ValidMoves(size,board).Select(Coordinates).SequenceEqual(ReferenceMoves(size,board)),
+                            "Legal moves agree at board boundaries, with holes and unresolved matches");
+                    }
             foreach(var l in catalog.levels)
             {
                 var s=RuleEngine.Start(l);
@@ -52,6 +73,12 @@ namespace SupermarketRush.Checks
                 Check(report.Status=="solvable"&&report.States==v.states&&report.MinMoves==v.minMoves&&
                     report.ValidFirstMoves==v.validFirstMoves&&report.WinningTerminalStates==v.winningTerminalStates&&
                     report.WinningStealCounts.SequenceEqual(v.winningStealCounts),"BFS parity L"+l.id);
+                var first=Solver.Search(l,s,100000,true).First(step=>step!=null);
+                Check(first.Status=="solvable"&&first.States<=report.States&&
+                    first.Solution.Select(Coordinates).SequenceEqual(report.Solution.Select(Coordinates)),
+                    "First-win search and full BFS agree on the shortest replay");
+                Check(Solver.Search(l,s,1,true).First(step=>step!=null).Status=="unknown",
+                    "First-win search preserves the unknown result at budget exhaustion");
                 var a=LevelAnalysis.Analyze(l,totalBudget:100000);
                 Check(a.WinningFirstMoves==winning[l.id-1]&&a.LosingFirstMoves==losing[l.id-1]&&a.UnknownFirstMoves==0,"Branch parity L"+l.id);
                 Check(a.MinMoves==v.minMoves,"Analysis min moves");
@@ -217,6 +244,9 @@ namespace SupermarketRush.Checks
             Check(assisted.Cells.Length==2&&Solver.Solve(critical,RuleEngine.Play(critical,criticalStart,assisted.SuggestedMove).State).Status=="solvable","Adaptive hint after two invalid moves");
             var explicitCue=TutorialGuide.GetCue(critical,criticalStart,explicitHint:true);
             Check(explicitCue.Cells.Length==2,"Explicit assistance");
+            var steps=TutorialGuide.PlanCue(critical,criticalStart,2,false,out var initialCue).ToArray();
+            Check(initialCue.Cells.Length==0&&steps.Length>1&&steps.Take(steps.Length-1).All(c=>c==null)&&
+                steps.Last().Cells.SequenceEqual(assisted.Cells),"Tutorial exposes pause points before publishing a verified cue");
             var wrongState=RuleEngine.ValidMoves(critical,criticalStart.Board)
                 .Select(m=>RuleEngine.Play(critical,criticalStart,m).State)
                 .First(s=>Solver.Solve(critical,s).Status=="unsolvable");
@@ -345,6 +375,26 @@ namespace SupermarketRush.Checks
                 cases++;
             }
             log("PASS: "+assertions+" assertions, "+total+" BFS states, "+cases+" layout cases");
+        }
+
+        private static (int,int,int,int) Coordinates(Move move)
+            =>(move.r1,move.c1,move.r2,move.c2);
+
+        private static IEnumerable<(int,int,int,int)> ReferenceMoves(Level level,string board)
+        {
+            for(int row=1;row<=level.rows;row++)
+                for(int col=1;col<=level.columns;col++)
+                    foreach(var target in new[]{(row,col+1),(row+1,col)})
+                    {
+                        int from=RuleEngine.Index(level,row,col);
+                        int to=RuleEngine.Index(level,target.Item1,target.Item2);
+                        if(to<0||board[from]=='.'||board[to]=='.'||board[from]==board[to])continue;
+                        var swapped=board.ToCharArray();
+                        swapped[from]=board[to];
+                        swapped[to]=board[from];
+                        if(RuleEngine.Matches(swapped,level.rows,level.columns).Length>0)
+                            yield return (row,col,target.Item1,target.Item2);
+                    }
         }
     }
 }

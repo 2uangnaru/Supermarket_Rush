@@ -21,3 +21,7 @@ Separate concise tutorial line in the safe-area Header; actual target/countdown 
 
 ## Verification
 Standalone C# checks cover initial lessons, assistance level, real square creation, direct/Gravity rescue, winning continuation of suggestions, no state mutations, alternate legal moves, warning without forced swap, terminal states and no misleading hint on a known losing branch. CI compiles actual pure C# core; it does not compile or exercise Unity MonoBehaviour/Canvas. Existing regression tests must still pass.
+
+## Tối ưu Hint
+
+Hiện nội dung hướng dẫn ngay. Luồng tìm nước gợi ý kiểm tra lại một đoạn replay mẫu từ trạng thái thực nếu áp dụng được, hoặc dừng BFS khi tìm được đường thắng đầu tiên. Unity chia công việc theo ngân sách khoảng 2 ms mỗi frame và giữ input hoạt động. Bấm lại Hint trên cùng trạng thái dùng chung tiến trình tìm hoặc kết quả đã có. Đổi lượt hoặc rời board hủy tìm kiếm cũ. Solver báo cáo cho Level Editor vẫn duyệt đầy đủ.

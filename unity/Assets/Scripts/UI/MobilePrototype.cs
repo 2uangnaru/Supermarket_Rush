@@ -50,7 +50,13 @@ namespace SupermarketRush.Mobile
         private RectTransform board, safe, header, footer, reaction;
         private Text title, goals, warning, playerFace, rivalFace, result, reactionText, tutorialText;
         private TutorialCue tutorialCue;
+        private State tutorialSearchState;
+        private Coroutine tutorialSearch;
+        private bool showHintResult;
+        private const double TutorialSliceMilliseconds=2;
         private int invalidAttempts;
+        private Canvas canvas;
+        private readonly Vector3[] safeCorners=new Vector3[4];
         private readonly List<Outline> tutorialOutlines=new List<Outline>();
         private MobileResponsiveLayout layout;
         private readonly List<Image> tileImages=new List<Image>();
@@ -95,7 +101,7 @@ namespace SupermarketRush.Mobile
         {
             var canvasGO=new GameObject("PrototypeCanvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             canvasGO.transform.SetParent(transform,false);
-            var canvas=canvasGO.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+            canvas=canvasGO.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             var scaler=canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1080,1920);scaler.matchWidthOrHeight=.5f;
             var root=canvasGO.GetComponent<RectTransform>();
@@ -234,7 +240,46 @@ namespace SupermarketRush.Mobile
         }
         private void RefreshTutorial(bool explicitHint=false)
         {
-            tutorialCue=TutorialGuide.GetCue(level,state,invalidAttempts,explicitHint);
+            if(ReferenceEquals(tutorialSearchState,state))return;
+            CancelTutorialSearch();
+            var steps=TutorialGuide.PlanCue(level,state,invalidAttempts,explicitHint,out tutorialCue);
+            if(steps==null)return;
+            tutorialSearchState=state;
+            tutorialSearch=StartCoroutine(CompleteTutorial(steps));
+        }
+        private IEnumerator CompleteTutorial(IEnumerable<TutorialCue> steps)
+        {
+            yield return null;
+            var slice=System.Diagnostics.Stopwatch.StartNew();
+            foreach(var cue in steps)
+            {
+                if(cue!=null)
+                {
+                    tutorialCue=cue;
+                    tutorialSearch=null;
+                    RenderTutorial();
+                    if(showHintResult)ShowHintStatus();
+                    yield break;
+                }
+                if(slice.Elapsed.TotalMilliseconds>=TutorialSliceMilliseconds)
+                {
+                    yield return null;
+                    slice.Restart();
+                }
+            }
+        }
+        private void CancelTutorialSearch()
+        {
+            if(tutorialSearch!=null)StopCoroutine(tutorialSearch);
+            tutorialSearch=null;
+            tutorialSearchState=null;
+            showHintResult=false;
+        }
+        private void RenderTutorial()
+        {
+            tutorialText.text=busy?"":tutorialCue?.Text??"";
+            for(int j=0;j<tutorialOutlines.Count;j++)
+                tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&Array.IndexOf(tutorialCue.Cells,j)>=0;
         }
         private void Render(string b,IReadOnlyDictionary<char,int> remaining)
         {
@@ -243,19 +288,19 @@ namespace SupermarketRush.Mobile
             title.text=(showVisualIds?VisualIds.Title+" / ":"")+"Level "+level.id+"  |  Turn "+state.Turn+(showVisualIds&&!string.IsNullOrEmpty(activeAnimationId)?" / "+activeAnimationId:"");
             foreach(var g in level.goals)goalSlots[g.item[0]].text=Item(g.item[0])+" "+(g.count-remaining[g.item[0]])+"/"+g.count;
             warning.text=string.Join(" / ",warnings.Select(e=>"Rival: "+Item(e.target[0])+" x"+e.capacity+" in "+(e.triggerTurn+e.countdown-state.Turn)+" moves"));
-            tutorialText.text=busy?"":tutorialCue?.Text??"";
             for(int j=0;j<b.Length;j++)
             {
-                var bgId=zone.Contains(j)?VisualIds.RedZone:VisualIds.Tile;
-                Color tileColor=j==selected?new Color32(239,225,100,255):zone.Contains(j)?Danger:b[j]=='.'?Empty:Tile;
+                bool threatened=zone.Contains(j);
+                var bgId=threatened?VisualIds.RedZone:VisualIds.Tile;
+                Color tileColor=j==selected?new Color32(239,225,100,255):threatened?Danger:b[j]=='.'?Empty:Tile;
                 VisualSlot.Skin(tileImages[j],bgId,tileColor);
-                if(j==selected||b[j]=='.'||zone.Contains(j)&&VisualSlot.Find(bgId)==null)tileImages[j].color=tileColor;
+                if(j==selected||b[j]=='.')tileImages[j].color=tileColor;
                 string groceryId=VisualIds.Grocery(b[j]);
                 VisualSlot.Optional(groceryImages[j],groceryId);
                 VisualSlot.Mark(groceryImages[j],groceryId??"ITEM_EMPTY");
                 tileLabels[j].text=showVisualIds?(groceryId??"EMPTY")+"\n"+(j/level.columns+1)+","+(j%level.columns+1):Item(b[j]);tileLabels[j].enabled=showVisualIds||!groceryImages[j].enabled;
-                tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&tutorialCue.Cells.Contains(j);
             }
+            RenderTutorial();
             foreach(var button in controls)button.interactable=!busy;
         }
         public void PointerDown(int index,PointerEventData e)
@@ -313,9 +358,11 @@ namespace SupermarketRush.Mobile
             if(busy||screen!="game"||state==null)return;
             long inputAt=tracker?.InputStarted()??0;
             selected=-1;var next=RuleEngine.Play(level,state,move);
-            if(!next.Valid){PlaySound(FeedbackPlanner.InvalidSound);tracker?.Invalid();invalidAttempts++;result.text="No match - turn unchanged";RefreshTutorial();Render(state.Board,state.Remaining);StartCoroutine(InvalidFeedback(move));return;}
+            if(!next.Valid){PlaySound(FeedbackPlanner.InvalidSound);tracker?.Invalid();invalidAttempts++;showHintResult=false;result.text="No match - turn unchanged";RefreshTutorial();Render(state.Board,state.Remaining);StartCoroutine(InvalidFeedback(move));return;}
             invalidAttempts=0;
-            undo.Push(state);StartCoroutine(Animate(next,inputAt));
+            CancelTutorialSearch();
+            if(debugPlayMode)undo.Push(state);
+            StartCoroutine(Animate(next,inputAt));
         }
         private IEnumerator InvalidFeedback(Move move)
         {
@@ -399,13 +446,12 @@ namespace SupermarketRush.Mobile
         private void MoveHand(Image hand,int cell,float p,int side)
         {
             if(!hand.enabled)return;
-            var canvas=board.GetComponentInParent<Canvas>();
             float d=layout.CellSize*canvas.scaleFactor*1.25f;
             var pos=tileImages[cell].rectTransform.position;
             pos.x+=side*d*FeedbackPlanner.HandOffset(p);
-            var corners=new Vector3[4];safe.GetWorldCorners(corners);
+            safe.GetWorldCorners(safeCorners);
             float half=layout.CellSize*canvas.scaleFactor*.475f;
-            pos.x=Mathf.Clamp(pos.x,corners[0].x+half,corners[2].x-half);
+            pos.x=Mathf.Clamp(pos.x,safeCorners[0].x+half,safeCorners[2].x-half);
             hand.rectTransform.position=pos;
         }
         private void PrepareFlight(int index,CollectionFlight f)
@@ -506,6 +552,7 @@ namespace SupermarketRush.Mobile
         private void ShowHome()
         {
             if(busy)return;
+            CancelTutorialSearch();
             tracker?.Quit("home");reactionToken++;visualEpoch++;ResetVisualTransforms();
             screen="home";
             var p=OpenModal("HOME_01","SUPERMARKET RUSH");
@@ -563,8 +610,15 @@ namespace SupermarketRush.Mobile
         {
             if(state.Outcome!=Outcome.Playing)return;
             tracker?.Hint();selected=-1;RefreshTutorial(true);
-            result.text=tutorialCue.SuggestedMove!=null?"Hint: swap outlined items":"No verified hint available";
+            showHintResult=tutorialSearch!=null;
+            if(showHintResult)result.text="Checking for a winning move...";
+            else ShowHintStatus();
             Render(state.Board,state.Remaining);
+        }
+        private void ShowHintStatus()
+        {
+            showHintResult=false;
+            result.text=tutorialCue.SuggestedMove!=null?"Hint: swap outlined items":"No verified hint available";
         }
     }
 

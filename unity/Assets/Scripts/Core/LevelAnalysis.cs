@@ -56,7 +56,7 @@ namespace SupermarketRush.Core
             report.ValidFirstMoves=moves.Count;
             foreach(var move in moves)
             {
-                var next=RuleEngine.Play(level,initial,move).State;
+                var next=RuleEngine.Advance(level,initial,move);
                 var b=new BranchReport{Move=move,ImmediateReason=next.Reason,Stolen=next.Stolen-initial.Stolen};
                 if(warning!=null)b.TargetInZoneAfterMove=TargetInZone(next,warning);
                 if(next.Outcome==Outcome.Win){b.Status="solvable";b.MinMovesAfter=0;}
@@ -106,7 +106,7 @@ namespace SupermarketRush.Core
                     foreach(var m in RuleEngine.ValidMoves(level,s.Board))
                     {
                         if(report.StatesExamined>=totalBudget){truncated=true;break;}
-                        var next=RuleEngine.Play(level,s,m).State;
+                        var next=RuleEngine.Advance(level,s,m);
                         report.StatesExamined++;
                         if(seen.Add(next.Key))q.Enqueue(next);
                     }
