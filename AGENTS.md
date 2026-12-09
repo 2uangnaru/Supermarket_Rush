@@ -1,0 +1,19 @@
+# Supermarket Rush — chỉ dẫn cho AI / team
+Nguồn gốc: thiết kế đã thảo luận đến GDD V3.0 (09/12/2026). Đây là bộ ngữ cảnh chuyển giao, không phải game đã build. Đọc [Master Context](docs/MASTER_CONTEXT.md) trước khi sửa logic.
+
+## Product mindset (không tự ý đổi)
+- Competitive Match Puzzle: thư giãn, satisfying, hài hước, cạnh tranh công bằng. Người chơi thắng vì hiểu puzzle, không vì AI nhường hay vì phản xạ nhanh.
+- USP: dùng Gravity cứu hàng khỏi Red Zone; AI là một phần của thiết kế level chứ không phải bộ phá game ngẫu nhiên. Mỗi threat có mục đích, cách cứu, hậu quả và đường thắng kiểm chứng được.
+- Core được chọn: swap 4 hướng giữa hai ô liền kề; match ngang/dọc từ 3 món hoặc vuông 2x2; thu thập union các ô match, gravity và cascade. Không quay lại tap group/drag connect nếu chưa được chủ dự án duyệt.
+- AI bắt đầu tranh hàng ở level 2; vùng đỏ cố định theo tọa độ trong thời gian cảnh báo, countdown theo lượt hợp lệ, công bố loại hàng; không lấy giữa cascade hoặc khi người chơi đang suy nghĩ.
+- Hai nhân vật đều có feedback: avatar mặc định, dynamic reaction ở sự kiện có ý nghĩa, cả bên được lợi lẫn bên bị mất đều phản ứng phù hợp. Không che board, không khóa input chỉ để phát reaction.
+- Art: polished stylized 3D casual sạch, không noise, đúng visual gameplay đã duyệt (xem Master Context). Không tự đổi nhân vật, góc nhìn, palette hoặc layout sang style khác.
+- MVP 10–20 level, mục tiêu 15; trước hết chứng minh core fun bằng 5 level, không mở rộng shop/meta/ads/skin/mechanic hàng loạt.
+
+## Quy tắc làm việc
+1. Phân biệt rõ ĐÃ DUYỆT, ĐỀ XUẤT, CHƯA CHỐT, ĐÃ KIỂM CHỨNG. Ghi thay đổi vào Decision Log trong Master Context.
+2. Đọc repo/engine/version hiện có trước khi chọn công nghệ; không tự giả định Unity project tồn tại. Nếu chưa có project, đề xuất lựa chọn rõ ràng và ghi giả định.
+3. Logic deterministic, tách presentation; level data và solver dùng cùng rule engine. Không random refill không kiểm soát, không thay đổi AI âm thầm, không dùng animation để quyết định logic.
+4. Tạo level từ design intent và lời giải ngược; kiểm tra các nhánh sai, trạng thái vô nghiệm, số lượt tối thiểu và đường thắng không booster.
+5. Ưu tiên playable vertical slice gồm 5 level và test; báo rõ asset placeholder, test nào đã chạy, lỗi hoặc giới hạn. Không tuyên bố build/push/solver thành công nếu chưa xác minh.
+6. Giữ tài liệu tiếng Việt, thuật ngữ chuyên ngành tiếng Anh khi cần. Commit nhỏ rõ ràng; không force push, không ghi đè công việc người khác. Không đưa thông tin cá nhân, token, secret hay dữ liệu ngoài dự án vào repo.
