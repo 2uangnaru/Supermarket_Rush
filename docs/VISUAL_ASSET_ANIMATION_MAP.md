@@ -1,0 +1,53 @@
+# Visual slot map & animation review — stable ID contract
+
+Đây là bản đồ vị trí dùng khi chủ dự án feedback asset/animation. Tên ID là khóa ổn định, KHÔNG phụ thuộc resolution hoặc level. Không đổi ID khi thay asset. Code logic, fixture, solver không được sửa chỉ vì đổi art.
+
+## Screen slots
+| ID | Location | Current binding / status |
+|---|---|---|
+| BG_01 | Full viewport supermarket background | Sprite, preserve aspect, placeholder fallback; production crop/bleed tune pending |
+| HUD_01 | Header panel | Sprite background |
+| HUD_02 | Top title / turn | Text node; logo art/setting slot pending |
+| HUD_03 | Shopping List | Text node; individual icons/goal fly endpoints pending |
+| CHAR_01 | Left player avatar | Optional sprite beside player label |
+| CHAR_02 | Right rival avatar | Optional sprite beside rival label |
+| HUD_04 | AI warning / target / countdown | Text node |
+| HUD_05 | Tutorial hint | Text node |
+| BOARD_01 | Central board backing | Sprite background |
+| BOARD_02 | Normal tile | Sprite resource key, shared by each cell |
+| BOARD_03 | Red zone tile | Sprite resource key, shared by threatened cells |
+| CELL_R02_C03 | Example row 2 column 3 | Runtime hierarchy name, 1-based from top-left; actual position responsive |
+| CHAR_03 | Left player pop-in | Optional sprite, only if safe reaction space exists |
+| CHAR_04 | Right rival pop-in | Optional sprite, same constraint |
+| REACT_01 | Reaction strip, between board and footer | Grouped caption / pop-in parent; may be inactive on compact screen |
+| HUD_06 | Bottom control strip | Sprite background; current debug buttons, booster production art pending |
+| HUD_07 | Feedback/result text | Text node |
+| HAND_01 | Player hand over match target | Optional temporary single-cell overlay for square match, not final hand animation |
+| HAND_02 | Rival hand over stolen target | Optional temporary single-cell overlay during grab; not final approach/grip/exit |
+
+## Grocery IDs (all occurrences use same sprite)
+ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITEM_06 steak. Current 15 levels use first four. Use sprite artwork with transparent background. ITEM_EMPTY is a debug node, not an asset request.
+
+## Animation IDs
+| ID | Trigger | Source / current state |
+|---|---|---|
+| ANIM_01 | Valid swap | 140 ms, two item visuals tween |
+| ANIM_02 | Invalid swap | 200 ms, small nonblocking shake; rollback engine unchanged |
+| ANIM_03 | Line match | 180 ms, shrink before removal |
+| ANIM_04 | Square 2x2 | 220 ms, shrink + optional HAND_01 overlay |
+| ANIM_05 | Gravity | 200 ms, move actual item visuals down using column mapping |
+| ANIM_06 | Cascade | Repeat match/gravity waves; no extra input lock; reserved ID for future dedicated VFX |
+| ANIM_07 | Rival grab | 380 ms, remove target + optional HAND_02 overlay |
+| ANIM_08 | Rival miss | 300 ms, snapshot/feedback; final hand motion pending |
+| ANIM_09 | Dual reaction | 650 ms, major 900 ms; grouped feedback, no extra input lock, pop-in only if space |
+| ANIM_10 | Win | Terminal priority paired reaction; final celebration pending |
+| ANIM_11 | Lose | Terminal priority paired reaction; final animation pending |
+| ANIM_12 | Collect to list | 250 ms reserved tuning field; actual fly-to-goal tween pending |
+
+FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2. Reduced motion bypasses tweens. Combo counts player match waves per turn, not item count. Major nonterminal reaction cooldown 3 valid turns, terminal win/lose overrides. Resolve board first; reaction does not lock input. These are prototype timings, not final acceptance. Actual UI/animation clips, mobile frame pacing, touch QA need Unity.
+
+## How to replace / review
+- Sprite import: Assets/Resources/Visuals/<ID>.png, Texture Type Sprite (2D and UI), Single, apply. Only sprite-bound rows above automatically load. Text nodes, reserved animation IDs and future prefab clips require code/prefab work; no false claim of full drop-in animation replacement.
+- Play mode hierarchy: MobilePrototype/PrototypeCanvas/SafeArea, named IDs on panel/sprite nodes. Each cell named CELL_Rxx_Cxx, GrocerySprite child named ITEM_xx at runtime. Inspector VisualSlot contains ID. Enable Show Visual Ids on MobilePrototype before Play to display item IDs/coordinates and current frame ID. For exact animation review, include level/turn and screenshot or clip.
+- Example feedback: "ITEM_02 thay sữa", "CHAR_02 đổi expression", "ANIM_05 nhanh hơn 20%", "LV12 CELL_R02_C02 HAND_02 bị lệch". Asset substitutions should preserve original approved 3D casual style and aspect; don't modify board rules.
+- Original approved images/animations are still not in repo. No placeholder should be mistaken for approved art. The ID map is authoritative for future edits; extend with new IDs instead of renaming. See FeelPlanner.cs and VisualSlot.cs.
