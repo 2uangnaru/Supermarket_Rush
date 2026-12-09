@@ -1,0 +1,97 @@
+using System;
+using System.Linq;
+using SupermarketRush.Core;
+using SupermarketRush.Mobile;
+
+namespace SupermarketRush.Checks
+{
+    // Shared assertions: .NET console and Unity Editor. No Unity dependencies.
+    public static class UnitChecks
+    {
+        public static void Run(LevelCatalog catalog, Action<string> log)
+        {
+            int assertions=0;
+            void Check(bool ok,string message){assertions++;if(!ok)throw new InvalidOperationException(message);}
+            Level L(int id)=>catalog.levels.Single(x=>x.id==id);
+            State Replay(Level l,int count)
+            {
+                var s=RuleEngine.Start(l);
+                foreach(var m in l.expectedSolution.Take(count))
+                {
+                    var p=RuleEngine.Play(l,s,m);Check(p.Valid,"Replay L"+l.id);
+                    Check(s.Board.Count(x=>x!='.')-p.State.Board.Count(x=>x!='.')==
+                        p.Frames.Where(f=>f.Kind==FrameKind.Match||f.Kind==FrameKind.Grab).Sum(f=>f.Cells.Length),"Conservation");
+                    s=p.State;
+                }
+                return s;
+            }
+            Check(RuleEngine.Matches("TTTTT".ToCharArray(),1,5).Length==5,"Line 5");
+            Check(RuleEngine.Matches("TTT".ToCharArray(),3,1).Length==3,"Vertical 3");
+            Check(RuleEngine.Matches("TTTT".ToCharArray(),2,2).Length==4,"Square");
+            Check(RuleEngine.Matches("TTTTTTTTT".ToCharArray(),3,3).Length==9,"Overlap union");
+            Check(RuleEngine.Matches("....".ToCharArray(),2,2).Length==0,"Empty never matches");
+            Check(new string(RuleEngine.Gravity("T.C..M..".ToCharArray(),4,2))=="....T.CM","Gravity order");
+            int[] winning={4,1,5,3,3};int[] losing={0,6,2,2,10};
+            int total=0;
+            foreach(var l in catalog.levels)
+            {
+                var s=RuleEngine.Start(l);
+                Check(s.Outcome==Outcome.Playing,"Stable start L"+l.id);
+                foreach(var m in new[]{new Move(1,1,1,1),new Move(0,1,1,1),new Move(1,1,2,2)})
+                {
+                    var p=RuleEngine.Play(l,s,m);
+                    Check(!p.Valid&&ReferenceEquals(p.State,s)&&p.Frames.Count==0,"Invalid move unchanged");
+                }
+                Check(Replay(l,l.expectedSolution.Length).Outcome==Outcome.Win,"Expected replay win L"+l.id);
+                var report=Solver.Solve(l);
+                var v=l.verification;
+                Check(report.Status=="solvable"&&report.States==v.states&&report.MinMoves==v.minMoves&&
+                    report.ValidFirstMoves==v.validFirstMoves&&report.WinningTerminalStates==v.winningTerminalStates&&
+                    report.WinningStealCounts.SequenceEqual(v.winningStealCounts),"BFS parity L"+l.id);
+                var a=LevelAnalysis.Analyze(l,totalBudget:100000);
+                Check(a.WinningFirstMoves==winning[l.id-1]&&a.LosingFirstMoves==losing[l.id-1]&&a.UnknownFirstMoves==0,"Branch parity L"+l.id);
+                Check(a.MinMoves==v.minMoves,"Analysis min moves");
+                Check(Solver.Solve(l,budget:1).Status=="unknown","Budget is not unsolvable");
+                total+=report.States;
+                log("L"+l.id+": "+report.States+" states; winning/losing first moves "+a.WinningFirstMoves+"/"+a.LosingFirstMoves);
+            }
+            var l2=L(2);var before=Replay(l2,1);
+            Check(RuleEngine.Warnings(l2,before).Length==0,"L2 no premature warning");
+            before=Replay(l2,2);var w=RuleEngine.Warnings(l2,before).Single();
+            Check(w.triggerTurn+w.countdown-before.Turn==2,"Full countdown on trigger");
+            var rejected=RuleEngine.Play(l2,before,new Move(1,1,1,1));
+            Check(RuleEngine.Warnings(l2,rejected.State).Single()==w&&rejected.State.Turn==2,"Invalid doesn't tick");
+            before=Replay(l2,3);Check(w.triggerTurn+w.countdown-before.Turn==1,"Countdown 1");
+            var grab=RuleEngine.Play(l2,before,l2.expectedSolution[3]);
+            Check(grab.State.Stolen==1&&grab.Frames.Count(f=>f.Kind==FrameKind.Grab)==1,"L2 one grab at due turn");
+            var stolen=grab.Frames.Single(f=>f.Kind==FrameKind.Grab);
+            Check(stolen.Target=='M'&&stolen.Cells.Length==1&&w.zone.Any(p=>RuleEngine.Index(l2,p.row,p.column)==stolen.Cells[0]),"Target and fixed zone");
+            Check(grab.State.Remaining['M']==0,"No negative goals");
+            var l3=L(3);l3.rivalEvents[0].countdown=1;
+            var early=RuleEngine.Play(l3,RuleEngine.Start(l3),l3.expectedSolution[0]);
+            Check(early.State.Outcome==Outcome.Win&&!early.Frames.Any(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss),"Win before rival");
+            l3.rivalEvents[0].countdown=2;
+            foreach(int id in new[]{4,5})
+            {
+                var l=L(id);var s=Replay(l,1);
+                Check(s.Remaining['M']==l.goals.Single().count,"Rescue not direct collect");
+                var next=RuleEngine.Play(l,s,l.expectedSolution[1]);
+                Check(next.Frames.Count(f=>f.Kind==FrameKind.Miss)==1&&next.State.Stolen==0,"Rescue miss L"+id);
+            }
+            var a5=LevelAnalysis.Analyze(L(5),totalBudget:100000);
+            Check(a5.MinSafeMoves==2&&a5.RescueMargin==0,"Critical rescue two moves");
+            var a4=LevelAnalysis.Analyze(L(4),totalBudget:100000);
+            Check(a4.MinSafeMoves==1&&a4.RescueMargin==1,"Gravity rescue margin");
+            double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
+            int cases=0;
+            for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
+            {
+                double w0=screens[i,0],h=screens[i,1];var g=MobileGeometry.Fit(w0,h,r,c);
+                Check(g.Cell>0&&g.Board.X>=0&&g.Board.X+g.Board.W<=w0+1e-6&&g.Board.Y>=g.Footer.Y+g.Footer.H&&g.Board.Y+g.Board.H<=g.Header.Y+1e-6,"Layout fit");
+                Check(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cell");
+                cases++;
+            }
+            log("PASS: "+assertions+" assertions, "+total+" BFS states, "+cases+" layout cases");
+        }
+    }
+}
