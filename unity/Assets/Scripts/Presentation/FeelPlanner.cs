@@ -13,6 +13,10 @@ namespace SupermarketRush.Presentation
             Board="BOARD_01", Tile="BOARD_02", RedZone="BOARD_03", Footer="HUD_06",
             Reaction="REACT_01", PlayerHand="HAND_01", RivalHand="HAND_02",
             PlayerPop="CHAR_03", RivalPop="CHAR_04", Result="HUD_07";
+        public const string Logo="HUD_08", Settings="HUD_09", Turn="HUD_10", Versus="HUD_11",
+            PlayerProgress="HUD_12", RivalProgress="HUD_13",
+            BoosterLeft="HUD_14", BoosterCenter="HUD_15", BoosterRight="HUD_16";
+        public const string BoardFrame="BOARD_04";
         public const string Swap="ANIM_01", Invalid="ANIM_02", Match="ANIM_03",
             Square="ANIM_04", Gravity="ANIM_05", Cascade="ANIM_06", Grab="ANIM_07",
             Miss="ANIM_08", Dual="ANIM_09", Win="ANIM_10", Lose="ANIM_11", Collect="ANIM_12";
@@ -24,6 +28,7 @@ namespace SupermarketRush.Presentation
         public static string Cell(int row,int col)=>"CELL_R"+row.ToString("00")+"_C"+col.ToString("00");
         public static readonly string[] SlotIds={Background,Header,Title,Goals,Player,Rival,Warning,Tutorial,
             Board,Tile,RedZone,Footer,Reaction,PlayerHand,RivalHand,PlayerPop,RivalPop,Result,
+            Logo,Settings,Turn,Versus,PlayerProgress,RivalProgress,BoosterLeft,BoosterCenter,BoosterRight,BoardFrame,
             "ITEM_01","ITEM_02","ITEM_03","ITEM_04","ITEM_05","ITEM_06"};
     }
     [Serializable] public sealed class FeelSettings

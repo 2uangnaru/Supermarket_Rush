@@ -39,7 +39,7 @@ namespace SupermarketRush.Mobile
             if (cell <= 0) throw new ArgumentOutOfRangeException("Board cannot fit.");
             double bw = columns * cell + (columns - 1) * gridGap;
             double bh = rows * cell + (rows - 1) * gridGap;
-            double by = playBottom + (playHeight - bh) * 0.54;
+            double by = playTop - bh;
             double reactionH = Math.Max(0, by - playBottom);
             return new MobileGeometry(
                 new LayoutRect(x, 0, w, h),

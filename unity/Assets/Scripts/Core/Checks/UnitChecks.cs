@@ -369,8 +369,11 @@ namespace SupermarketRush.Checks
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
             {
-                double w0=screens[i,0],h=screens[i,1];var g=MobileGeometry.Fit(w0,h,r,c);
-                Check(g.Cell>0&&g.Board.X>=0&&g.Board.X+g.Board.W<=w0+1e-6&&g.Board.Y>=g.Footer.Y+g.Footer.H&&g.Board.Y+g.Board.H<=g.Header.Y+1e-6,"Layout fit");
+                double safeWidth=screens[i,0],safeHeight=screens[i,1];
+                var g=MobileGeometry.Fit(safeWidth,safeHeight,r,c);
+                Check(g.Cell>0&&g.Board.X>=0&&g.Board.X+g.Board.W<=safeWidth+1e-6&&g.Board.Y>=g.Footer.Y+g.Footer.H&&
+                    Math.Abs(g.Header.Y-g.Board.Y-g.Board.H-safeHeight*.02)<1e-6&&
+                    g.Reaction.Y+g.Reaction.H<=g.Board.Y+1e-6,"Board fits below the HUD and above the reaction area");
                 Check(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cell");
                 cases++;
             }

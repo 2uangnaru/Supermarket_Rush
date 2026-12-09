@@ -23,3 +23,8 @@ Standalone CI does not compile MonoBehaviours or EditorWindow. Current art/audio
 - Đo trước/sau trên Unity Editor `6000.0.80f1` chạy Mono trên PC. Xử lý lượt p95 giảm từ 0,052 xuống 0,023 ms. Tìm nước hợp lệ p95 giảm từ 0,050 xuống 0,009 ms. Ca Hint chậm nhất trên 485 trạng thái thực giảm từ 32,5 xuống 8,3 ms. Bàn 8×8 thử tải dùng 175 ms CPU trung vị so với 979 ms trước đây, khi đo tìm kiếm đến khi hoàn tất. Runtime phân bổ công việc Hint qua nhiều frame. Đây là số đo thuật toán trong Editor.
 - Bốn suite JavaScript, fixture mirror và hai menu Unity checks pass. Unity Expanded Checks chạy 2.569 assertion, đối chiếu 10.147 BFS states, 75 kết quả bot và 200 ca layout. Play Mode pass đường thắng của 15 level, Retry, lưu tiến độ, cache Hint và hủy hint khi rời board. .NET 8 build pass. Windows Application Control chặn chạy tập tin test .NET local.
 - Play Mode chạy thêm bàn 8×8 thử tải. Tìm Hint trải qua 100 frame trong lần đo và board vẫn nhận tap khi đang tìm. APK QA tối ưu build bằng bản pin và pass xác minh chữ ký. ADB chưa có thiết bị để đo FPS/GC hoặc kiểm tra touch thật.
+
+## Bố cục gameplay theo GDD V3 chương 15
+
+- Đã kiểm tra ảnh Play Mode trên Unity `6000.0.80f1` ở 320×568, 390×844, 412×915 và 768×1024. HUD và khung ngoài giữ khoảng cách với board, các ô vẫn vuông, footer có ba vị trí booster placeholder. Các kích thước có inset nằm trong 200 ca geometry reference.
+- Play Mode pass replay của 15 level, lượt thắng/thua và Retry, thanh VS cập nhật theo hàng đã gom/chộp, cùng Settings, Back, Restart và Home. Unity Expanded Checks pass 2.569 assertion. Bố cục dùng placeholder và hỗ trợ sprite qua Visual ID. Cần thiết bị thật để kiểm tra thao tác và Safe Area ở cấp hệ điều hành.

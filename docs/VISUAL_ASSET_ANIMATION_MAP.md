@@ -7,8 +7,8 @@
 |---|---|---|
 | BG_01 | Full viewport supermarket background | Sprite, preserve aspect, placeholder fallback; production crop/bleed tune pending |
 | HUD_01 | Header panel | Sprite background |
-| HUD_02 | Top title / turn | Text node; logo art/setting slot pending |
-| HUD_03 | Shopping List | Text node; individual icons/goal fly endpoints pending |
+| HUD_02 | Top-left title | Text placeholder for the logo; shows level in debug |
+| HUD_03 | Top-center Shopping List | Container for goal counters and optional grocery sprites; flights use the existing GOAL_ITEM_ IDs |
 | CHAR_01 | Left player avatar | Optional sprite beside player label |
 | CHAR_02 | Right rival avatar | Optional sprite beside rival label |
 | HUD_04 | AI warning / target / countdown | Text node |
@@ -16,12 +16,20 @@
 | BOARD_01 | Central board backing | Sprite background |
 | BOARD_02 | Normal tile | Sprite resource key, shared by each cell |
 | BOARD_03 | Red zone tile | Sprite resource key, shared by threatened cells |
+| BOARD_04 | Outer board frame | Optional sprite behind BOARD_01; responsive padding outside the grid |
 | CELL_R02_C03 | Example row 2 column 3 | Runtime hierarchy name, 1-based from top-left; actual position responsive |
 | CHAR_03 | Left player pop-in | Optional sprite, only if safe reaction space exists |
 | CHAR_04 | Right rival pop-in | Optional sprite, same constraint |
 | REACT_01 | Reaction strip, between board and footer | Grouped caption / pop-in parent; may be inactive on compact screen |
-| HUD_06 | Bottom control strip | Sprite background; current debug buttons, booster production art pending |
+| HUD_06 | Bottom control strip | Sprite background; booster placeholders in normal mode and authoring controls in debug |
 | HUD_07 | Feedback/result text | Text node |
+| HUD_08 | Top-left logo | Optional sprite above the title fallback |
+| HUD_09 | Top-right gameplay Settings | Button with optional sprite and gear/text fallback |
+| HUD_10 | Turn counter below Settings | Panel with label and total valid turns played |
+| HUD_11 | VS strip above the board | Container for avatars, reaction labels and two meters |
+| HUD_12 | Player progress track | Collected goal items divided by total goal items |
+| HUD_13 | Rival progress track | Items stolen divided by the sum of scripted steal caps, with an empty bar when capacity is zero |
+| HUD_14–16 | Booster strip, left to right | Optional sprites for three inactive placeholders |
 | HAND_01 | Player hand over match target | Optional temporary single-cell overlay for square match, not final hand animation |
 | HAND_02 | Rival hand over stolen target | Optional temporary single-cell overlay during grab; not final approach/grip/exit |
 
