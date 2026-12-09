@@ -9,7 +9,7 @@ Competitive Match Puzzle — puzzle thư giãn, cạnh tranh vui nhộn giữa h
 4. [5 level fixtures](levels/prototype_levels.json) — board, goal, AI event, lời giải, kết quả kiểm chứng logic.
 
 ## Phạm vi hiện tại
-5 board đã được replay và kiểm tra bằng mô phỏng BFS độc lập (không refill, không booster). Tất cả có lời giải; L2 có 1 sữa bị lấy trên mọi trạng thái thắng tìm được, L4 không có nước đầu ăn sữa, L5 cần 2 lượt để giải cứu toàn bộ sữa trong zone. Chưa có project/engine, chưa có bản chơi được hay playtest.
+5 board đã được replay và kiểm tra bằng mô phỏng BFS độc lập (không refill, không booster). Tất cả có lời giải; L2 có 1 sữa bị lấy trên mọi trạng thái thắng tìm được, L4 không có nước đầu ăn sữa, L5 cần 2 lượt để giải cứu toàn bộ sữa trong zone. Đã có core engine JavaScript độc lập, BFS và web playtest harness; chưa có Unity project, chưa kiểm thử trực tiếp giao diện trong trình duyệt hay human playtest.
 L2 trên đường mẫu bị lấy sữa khi mục tiêu sữa đã hoàn thành: phù hợp giới thiệu AI không phạt nặng, nhưng cần review cảm xúc người chơi. L3 có thể thắng trước khi AI thực hiện, cần review thời lượng tutorial.
 Các số BFS là số trạng thái theo cách định nghĩa key trong Sprint 0, không phải số đường thắng khác nhau.
 
@@ -30,3 +30,17 @@ MVP art: 2 nhân vật, 6 grocery, board, UI. Dynamic Dual Reaction cả hai ph�
  
 ## Definition of done mỗi sprint
 Có thay đổi commit được kiểm tra, hướng dẫn chạy, test/replay hoặc ghi rõ blocker và các test chưa chạy, screenshot/video cho phần visual. Báo branch, commit, giả định mới, rủi ro, mục cần chủ dự án duyệt. Không tự coi tài liệu hoặc bản wireframe là implementation.
+
+## Chạy core prototype hiện tại (Sprint 01–03)
+Lựa chọn tạm thời: JavaScript ES modules + HTML/CSS thuần, không dependency, dùng để kiểm chứng gameplay trước khi quyết định engine production. Không phải art/engine production.
+
+```bash
+git clone https://github.com/2uangnaru/Supermarket_Rush.git
+cd Supermarket_Rush
+python -m http.server 8000
+```
+Mở http://localhost:8000/prototype/ trong trình duyệt. Không mở HTML bằng file:// vì phải tải JSON qua HTTP. Chạm hai ô liền kề hoặc vuốt để swap, chọn level, dùng Undo, Hint, Solver Step, Analyze cho GD. Emoji chỉ là placeholder. Reaction là biểu cảm đơn giản; chưa có art tay grab, animation final hay audio.
+
+Chạy test core (Node.js hỗ trợ ES modules): `node tests/core.test.mjs`. Core và logic replay/BFS đã được thực thi trong môi trường JavaScript độc lập: 5/5 thắng theo fixture, tổng 1851 trạng thái, đúng số nước tối thiểu và AI grab/miss dự kiến; script Node và giao diện chưa được chạy trực tiếp trong môi trường Node/browser ở lần commit này. Không coi đây là UI QA pass.
+
+Tiếp theo: kiểm thử thực tế UI, bổ sung Level Editor import/export, replay/debug và metric rescue/nhánh thắng thua theo Sprint 0; hoàn thiện unit tests countdown, stock/deadboard, AI tie-break, AI cascade, win precedence, input và edge cases. Art reference gốc và GDD Word chưa upload. Chỉ mở rộng production sau review Core Fun.
