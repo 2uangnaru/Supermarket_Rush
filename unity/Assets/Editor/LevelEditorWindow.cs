@@ -19,6 +19,7 @@ namespace SupermarketRush.EditorTools
         private Vector2 scroll;
         private SearchResult solved;
         private AnalysisReport analysis;
+        private DifficultyReport difficulty;
         private const string Palette="TMCELS.";
 
         [MenuItem("Supermarket Rush/Level Editor")]
@@ -32,7 +33,7 @@ namespace SupermarketRush.EditorTools
         {
             fixtureIndex=i;draft=new LevelDraft(catalog.levels[i]);Clear();
         }
-        private void Clear(){selected=-1;frameIndex=-1;solved=null;analysis=null;notice="";}
+        private void Clear(){selected=-1;frameIndex=-1;solved=null;analysis=null;difficulty=null;notice="";}
         private void Run(Action action)
         {
             try{action();notice="";}catch(Exception e){notice=e.Message;}Repaint();
@@ -167,6 +168,21 @@ namespace SupermarketRush.EditorTools
                 EditorGUILayout.LabelField("Winning / losing / unknown: "+analysis.WinningFirstMoves+" / "+analysis.LosingFirstMoves+" / "+analysis.UnknownFirstMoves);
                 EditorGUILayout.LabelField("Threat "+(analysis.Threat?.ToString()??"—")+" | safe moves "+(analysis.MinSafeMoves?.ToString()??"—")+" | margin "+(analysis.RescueMargin?.ToString()??"—"));
                 foreach(var b in analysis.Branches)EditorGUILayout.LabelField(MoveText(b.Move)+"  "+b.Status+"  remaining moves "+(b.MinMovesAfter?.ToString()??"—"));
+            }
+            using(new EditorGUI.DisabledScope(draft.IsPlaying))
+                if(GUILayout.Button("Evaluate difficulty and 5 bot profiles"))
+                    Run(()=>difficulty=DifficultyControl.Evaluate(draft.Snapshot(),budget));
+            if(difficulty!=null)
+            {
+                EditorGUILayout.HelpBox("Exact policy probabilities (uniform tie-break). Not human win rates. Turns/stolen are partial expectations if search is incomplete.",MessageType.Info);
+                EditorGUILayout.LabelField("Opening trap ratio: "+(difficulty.TrapRatio?.ToString("P1")??"unknown"));
+                foreach(var bot in difficulty.Bots)
+                {
+                    EditorGUILayout.LabelField(bot.Profile+" | win "+bot.Win.ToString("P1")+" | unknown "+bot.Unknown.ToString("P1"));
+                    EditorGUILayout.LabelField("  Stock loss "+bot.StockLoss.ToString("P1")+" | dead board "+bot.DeadBoardLoss.ToString("P1")+
+                        " | turns "+bot.ExpectedTurns.ToString("F2")+" | stolen "+bot.ExpectedStolen.ToString("F2"),EditorStyles.wordWrappedLabel);
+                }
+                foreach(var flag in difficulty.Flags)EditorGUILayout.HelpBox(flag,MessageType.Warning);
             }
             if(GUILayout.Button("Export draft JSON (separate file)"))
             {
