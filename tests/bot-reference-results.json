@@ -298,5 +298,605 @@
         "stolen": 0
       }
     ]
+  },
+  {
+    "id": 6,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 81,
+        "win": 0.7948979591836733,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.20510204081632652,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3.0503401360544213,
+        "stolen": 0
+      },
+      {
+        "profile": "Greedy",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Objective",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Rescue",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 340,
+        "win": 0.35759572768501346,
+        "stockLoss": 0.45670093795093797,
+        "deadBoardLoss": 0.18570333436404868,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2.8861225670823885,
+        "stolen": 0.45670093795093797
+      },
+      {
+        "profile": "Greedy",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Objective",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Rescue",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 89,
+        "win": 0.062263257575757576,
+        "stockLoss": 0.375,
+        "deadBoardLoss": 0.5627367424242424,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3.1313446969696965,
+        "stolen": 0.375
+      },
+      {
+        "profile": "Greedy",
+        "states": 20,
+        "win": 0.125,
+        "stockLoss": 0.375,
+        "deadBoardLoss": 0.5,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0.375
+      },
+      {
+        "profile": "Objective",
+        "states": 20,
+        "win": 0.125,
+        "stockLoss": 0.375,
+        "deadBoardLoss": 0.5,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0.375
+      },
+      {
+        "profile": "Rescue",
+        "states": 9,
+        "win": 0,
+        "stockLoss": 0,
+        "deadBoardLoss": 1,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3.5,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 172,
+        "win": 0.869890873015873,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.13010912698412697,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3.645486111111111,
+        "stolen": 0.6425595238095237
+      },
+      {
+        "profile": "Greedy",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      },
+      {
+        "profile": "Objective",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      },
+      {
+        "profile": "Rescue",
+        "states": 5,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 8,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 1482,
+        "win": 0.6904532434056243,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.3095467565943756,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 4.328168963840354,
+        "stolen": 0.6805628718723957
+      },
+      {
+        "profile": "Greedy",
+        "states": 7,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      },
+      {
+        "profile": "Objective",
+        "states": 7,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      },
+      {
+        "profile": "Rescue",
+        "states": 7,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 7,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 172,
+        "win": 0.8181746031746031,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.18182539682539683,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3.284734126984127,
+        "stolen": 0
+      },
+      {
+        "profile": "Greedy",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Objective",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Rescue",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 390,
+        "win": 0.08494212962962963,
+        "stockLoss": 0.11666666666666667,
+        "deadBoardLoss": 0.7983912037037036,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3.208575837742504,
+        "stolen": 0.11666666666666667
+      },
+      {
+        "profile": "Greedy",
+        "states": 7,
+        "win": 0,
+        "stockLoss": 0,
+        "deadBoardLoss": 1,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2.75,
+        "stolen": 0
+      },
+      {
+        "profile": "Objective",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Rescue",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 310,
+        "win": 0.19051991475602587,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.8094800852439741,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3.6489531893004115,
+        "stolen": 0
+      },
+      {
+        "profile": "Greedy",
+        "states": 7,
+        "win": 0.5,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.5,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3,
+        "stolen": 0
+      },
+      {
+        "profile": "Objective",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Rescue",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 193,
+        "win": 0.8900006298815824,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.10999937011841773,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2.780608570588729,
+        "stolen": 0.1508545393466028
+      },
+      {
+        "profile": "Greedy",
+        "states": 5,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Objective",
+        "states": 3,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Rescue",
+        "states": 5,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 5,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 2,
+        "stolen": 0
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "bots": [
+      {
+        "profile": "Random",
+        "states": 3509,
+        "win": 0.03660707307629713,
+        "stockLoss": 0.7436840936840937,
+        "deadBoardLoss": 0.21970883323960919,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 3.0503513449472592,
+        "stolen": 0.900110786649248
+      },
+      {
+        "profile": "Greedy",
+        "states": 46,
+        "win": 0.22916666666666663,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.7708333333333333,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 6.098958333333333,
+        "stolen": 0
+      },
+      {
+        "profile": "Objective",
+        "states": 8,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 6,
+        "stolen": 0
+      },
+      {
+        "profile": "Rescue",
+        "states": 8,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 6,
+        "stolen": 0
+      },
+      {
+        "profile": "Lookahead",
+        "states": 8,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
+        "turns": 5,
+        "stolen": 0
+      }
+    ]
   }
 ]
