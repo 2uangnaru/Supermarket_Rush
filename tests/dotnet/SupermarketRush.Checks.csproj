@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Scripts/Core/RuleEngine.cs" Link="RuleEngine.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/BotSimulation.cs" Link="BotSimulation.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/LevelDraft.cs" Link="LevelDraft.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/LevelAnalysis.cs" Link="LevelAnalysis.cs" />
     <Compile Include="../../unity/Assets/Scripts/UI/MobileGeometry.cs" Link="MobileGeometry.cs" />
