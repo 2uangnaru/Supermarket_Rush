@@ -2,6 +2,8 @@
 
 Competitive Match Puzzle — puzzle thư giãn, cạnh tranh vui nhộn giữa hai bà nội trợ. USP: dùng Gravity để cứu hàng khỏi Red Zone trước khi AI lấy. Mục tiêu trước mắt là kiểm chứng 5 level, sau đó mới mở rộng 15 level MVP.
 
+**Production direction:** Unity/C#, Android/iOS portrait. Web prototype is a reference harness only.
+
 ## Bắt đầu tại đây
 1. [AGENTS.md](AGENTS.md) — nguyên tắc không được tự ý thay đổi khi phát triển bằng AI.
 2. [Master Context V3](docs/MASTER_CONTEXT.md) — mindset, gameplay, art, reaction, progression và lịch sử quyết định.
@@ -31,7 +33,7 @@ MVP art: 2 nhân vật, 6 grocery, board, UI. Dynamic Dual Reaction cả hai ph�
 ## Definition of done mỗi sprint
 Có thay đổi commit được kiểm tra, hướng dẫn chạy, test/replay hoặc ghi rõ blocker và các test chưa chạy, screenshot/video cho phần visual. Báo branch, commit, giả định mới, rủi ro, mục cần chủ dự án duyệt. Không tự coi tài liệu hoặc bản wireframe là implementation.
 
-## Chạy core prototype hiện tại (Sprint 01–03)
+## Chạy web reference prototype (không phải production)
 Lựa chọn tạm thời: JavaScript ES modules + HTML/CSS thuần, không dependency, dùng để kiểm chứng gameplay trước khi quyết định engine production. Không phải art/engine production.
 
 ```bash
@@ -44,3 +46,9 @@ Mở http://localhost:8000/prototype/ trong trình duyệt. Không mở HTML b�
 Chạy test core (Node.js hỗ trợ ES modules): `node tests/core.test.mjs`. Core và logic replay/BFS đã được thực thi trong môi trường JavaScript độc lập: 5/5 thắng theo fixture, tổng 1851 trạng thái, đúng số nước tối thiểu và AI grab/miss dự kiến; script Node và giao diện chưa được chạy trực tiếp trong môi trường Node/browser ở lần commit này. Không coi đây là UI QA pass.
 
 Tiếp theo: kiểm thử thực tế UI, bổ sung Level Editor import/export, replay/debug và metric rescue/nhánh thắng thua theo Sprint 0; hoàn thiện unit tests countdown, stock/deadboard, AI tie-break, AI cascade, win precedence, input và edge cases. Art reference gốc và GDD Word chưa upload. Chỉ mở rộng production sau review Core Fun.
+
+## Mobile starter
+- [Mobile responsive specification](docs/MOBILE_RESPONSIVE_SPEC.md) — safe area, responsive fit, touch, tablet và device QA.
+- [Unity UI source scaffold](unity/Assets/Scripts/UI/) — geometry + responsive controller; chưa phải project Unity hoàn chỉnh. Import vào project Unity LTS khi chốt version và tạo scene.
+- `node tests/mobile-layout-reference.mjs` — kiểm tra toán layout độc lập, 200 cases đã pass trong JS; không thay thế C# compile/device QA.
+- Next: tạo Unity project, port deterministic core sang C#, replay 5 JSON fixtures, wire scene và touch, test Device Simulator và máy thật, build Android APK nội bộ. Không phát triển web thành game chính.
