@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using SupermarketRush.Core;
+using SupermarketRush.Presentation;
 
 namespace SupermarketRush.Mobile
 {
@@ -19,6 +20,11 @@ namespace SupermarketRush.Mobile
         private Vector2 pointerStart;
         private int pointerCell=-1;
         private bool busy;
+        [SerializeField] private FeelSettings feel=new FeelSettings();
+        private int lastMajorTurn=-100, visualEpoch, reactionToken;
+        private readonly List<RectTransform> itemVisuals=new List<RectTransform>();
+        private readonly List<Image> groceryImages=new List<Image>();
+        private Image playerAvatar,rivalAvatar,playerPop,rivalPop;
         private Font font;
         private RectTransform board, safe, header, footer, reaction;
         private Text title, goals, warning, playerFace, rivalFace, result, reactionText, tutorialText;
@@ -55,27 +61,37 @@ namespace SupermarketRush.Mobile
             var scaler=canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1080,1920);scaler.matchWidthOrHeight=.5f;
             var root=canvasGO.GetComponent<RectTransform>();
-            var background=Panel(root,"Background",new Color32(205,179,219,255));Stretch(background,0,0,1,1);
+            var background=Panel(root,"Background",new Color32(205,179,219,255));Stretch(background,0,0,1,1);VisualSlot.Mark(background,VisualIds.Background);VisualSlot.Skin(background.GetComponent<Image>(),VisualIds.Background,background.GetComponent<Image>().color,true);
             safe=Panel(root,"SafeArea",Color.clear,false);Stretch(safe,0,0,1,1);
             header=Panel(safe,"Header",Cream);board=Panel(safe,"Board",Wood);
             footer=Panel(safe,"Footer",Cream);reaction=Panel(safe,"Reaction",Color.clear,false);
+            VisualSlot.Mark(header,VisualIds.Header);VisualSlot.Mark(board,VisualIds.Board);VisualSlot.Mark(footer,VisualIds.Footer);
+            VisualSlot.Mark(reaction,VisualIds.Reaction);
+            VisualSlot.Skin(header.GetComponent<Image>(),VisualIds.Header,Cream);
+            VisualSlot.Skin(board.GetComponent<Image>(),VisualIds.Board,Wood);
+            VisualSlot.Skin(footer.GetComponent<Image>(),VisualIds.Footer,Cream);
             title=Label(header,"Title",Ink,42);Stretch(title.rectTransform,.02f,.83f,.98f,1);
             goals=Label(header,"Goals",Ink,38);Stretch(goals.rectTransform,.02f,.58f,.98f,.83f);
-            playerFace=Label(header,"Player",Ink,30);Stretch(playerFace.rectTransform,.02f,.36f,.46f,.58f);
-            rivalFace=Label(header,"Rival",Purple,30);Stretch(rivalFace.rectTransform,.54f,.36f,.98f,.58f);
+            playerFace=Label(header,"Player",Ink,30);Stretch(playerFace.rectTransform,.12f,.36f,.46f,.58f);
+            rivalFace=Label(header,"Rival",Purple,30);Stretch(rivalFace.rectTransform,.54f,.36f,.88f,.58f);
+            playerAvatar=SpriteSlot(header,VisualIds.Player,.01f,.36f,.12f,.58f);
+            rivalAvatar=SpriteSlot(header,VisualIds.Rival,.88f,.36f,.99f,.58f);
             warning=Label(header,"Warning",new Color32(166,32,45,255),32);Stretch(warning.rectTransform,.02f,.18f,.98f,.36f);
             tutorialText=Label(header,"Tutorial",Purple,30);Stretch(tutorialText.rectTransform,.02f,0,.98f,.18f);
             result=Label(footer,"Result",Ink,30);Stretch(result.rectTransform,.02f,.66f,.98f,1);
+            VisualSlot.Mark(title,VisualIds.Title);VisualSlot.Mark(goals,VisualIds.Goals);VisualSlot.Mark(warning,VisualIds.Warning);VisualSlot.Mark(tutorialText,VisualIds.Tutorial);VisualSlot.Mark(result,VisualIds.Result);
             AddControl("Prev",0,()=>Load(Math.Max(0,levelIndex-1)));
             AddControl("Restart",1,()=>Load(levelIndex));
             AddControl("Undo",2,Undo);
             AddControl("Hint",3,Hint);
             AddControl("Next",4,()=>Load(Math.Min(catalog.levels.Length-1,levelIndex+1)));
-            reactionText=Label(reaction,"ReactionText",Purple,36);Stretch(reactionText.rectTransform,0,0,1,1);
+            reactionText=Label(reaction,"ReactionText",Purple,36);Stretch(reactionText.rectTransform,.24f,0,.76f,1);
+            playerPop=SpriteSlot(reaction,VisualIds.PlayerPop,0,0,.24f,1);rivalPop=SpriteSlot(reaction,VisualIds.RivalPop,.76f,0,1,1);
+            playerPop.enabled=false;rivalPop.enabled=false;
             var grid=board.gameObject.AddComponent<GridLayoutGroup>();
             layout=canvasGO.AddComponent<MobileResponsiveLayout>();
             layout.Configure(safe,header,board,footer,reaction,grid);
-            layout.LayoutChanged+=CancelGesture;
+            layout.LayoutChanged+=()=>{CancelGesture();visualEpoch++;ResetVisualTransforms();};
             if(FindObjectOfType<EventSystem>()==null)
                 new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
         }
@@ -85,6 +101,15 @@ namespace SupermarketRush.Mobile
             var rect=go.GetComponent<RectTransform>();rect.SetParent(parent,false);
             if(image){var graphic=go.AddComponent<Image>();graphic.color=color;graphic.raycastTarget=false;}
             return rect;
+        }
+        private Image SpriteSlot(RectTransform parent,string id,float x0,float y0,float x1,float y1)
+        {
+            var r=Panel(parent,id,Color.clear);Stretch(r,x0,y0,x1,y1);
+            var img=r.GetComponent<Image>();VisualSlot.Mark(img,id);VisualSlot.Optional(img,id);return img;
+        }
+        private void ResetVisualTransforms()
+        {
+            foreach(var r in itemVisuals){if(r!=null){r.anchoredPosition=Vector2.zero;r.localScale=Vector3.one;}}
         }
         private Text Label(RectTransform parent,string name,Color color,int maxSize)
         {
@@ -115,18 +140,23 @@ namespace SupermarketRush.Mobile
             levelIndex=i;level=catalog.levels[i];state=RuleEngine.Start(level);
             undo.Clear();selected=-1;CancelGesture();
             for(int j=board.childCount-1;j>=0;j--){var old=board.GetChild(j);old.gameObject.SetActive(false);Destroy(old.gameObject);}
-            tileImages.Clear();tileLabels.Clear();tutorialOutlines.Clear();invalidAttempts=0;
+            tileImages.Clear();tileLabels.Clear();tutorialOutlines.Clear();itemVisuals.Clear();groceryImages.Clear();invalidAttempts=0;lastMajorTurn=-100;reactionToken++;visualEpoch++;
             for(int j=0;j<level.rows*level.columns;j++)
             {
                 var tile=Panel(board,"Cell_"+j,Tile);var image=tile.GetComponent<Image>();image.raycastTarget=true;
-                var label=Label(tile,"Item",Ink,54);Stretch(label.rectTransform,.04f,.04f,.96f,.96f);
+                VisualSlot.Mark(tile,VisualIds.Cell(j/level.columns+1,j%level.columns+1));
+                var item=Panel(tile,"ItemVisual",Color.clear,false);Stretch(item,.04f,.04f,.96f,.96f);
+                var graphic=Panel(item,"GrocerySprite",Color.clear);Stretch(graphic,0,0,1,1);
+                var grocery=graphic.GetComponent<Image>();grocery.preserveAspect=true;grocery.raycastTarget=false;
+                var label=Label(item,"ItemFallback",Ink,54);Stretch(label.rectTransform,0,0,1,1);
+                itemVisuals.Add(item);groceryImages.Add(grocery);
                 var input=tile.gameObject.AddComponent<PrototypeTileInput>();input.Owner=this;input.Index=j;
                 var outline=tile.gameObject.AddComponent<Outline>();outline.effectColor=new Color32(45,170,105,255);outline.effectDistance=new Vector2(3,-3);outline.enabled=false;
                 tileImages.Add(image);tileLabels.Add(label);tutorialOutlines.Add(outline);
             }
             layout.SetBoardSize(level.rows,level.columns);
             SetFaces("Ready","Watching");result.text="Tap adjacent items or swipe";
-            reactionText.text="";
+            reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
             RefreshTutorial();Render(state.Board,state.Remaining);
         }
         private void SetFaces(string p,string r){playerFace.text="PLAYER: "+p;rivalFace.text="RIVAL: "+r;}
@@ -148,8 +178,14 @@ namespace SupermarketRush.Mobile
             tutorialText.text=busy?"":tutorialCue?.Text??"";
             for(int j=0;j<b.Length;j++)
             {
-                tileImages[j].color=j==selected?new Color32(239,225,100,255):zone.Contains(j)?Danger:b[j]=='.'?Empty:Tile;
-                tileLabels[j].text=Item(b[j]);
+                var bgId=zone.Contains(j)?VisualIds.RedZone:VisualIds.Tile;
+                Color tileColor=j==selected?new Color32(239,225,100,255):zone.Contains(j)?Danger:b[j]=='.'?Empty:Tile;
+                VisualSlot.Skin(tileImages[j],bgId,tileColor);
+                if(j==selected||b[j]=='.'||zone.Contains(j)&&VisualSlot.Find(bgId)==null)tileImages[j].color=tileColor;
+                string groceryId=VisualIds.Grocery(b[j]);
+                VisualSlot.Optional(groceryImages[j],groceryId);
+                VisualSlot.Mark(groceryImages[j],groceryId??"ITEM_EMPTY");
+                tileLabels[j].text=Item(b[j]);tileLabels[j].enabled=!groceryImages[j].enabled;
                 tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&tutorialCue.Cells.Contains(j);
             }
             foreach(var button in controls)button.interactable=!busy;
@@ -186,36 +222,94 @@ namespace SupermarketRush.Mobile
         {
             if(busy)return;
             selected=-1;var next=RuleEngine.Play(level,state,move);
-            if(!next.Valid){invalidAttempts++;result.text="No match - turn unchanged";RefreshTutorial();Render(state.Board,state.Remaining);return;}
+            if(!next.Valid){invalidAttempts++;result.text="No match - turn unchanged";RefreshTutorial();Render(state.Board,state.Remaining);StartCoroutine(InvalidFeedback(move));return;}
             invalidAttempts=0;
             undo.Push(state);StartCoroutine(Animate(next));
         }
+        private IEnumerator InvalidFeedback(Move move)
+        {
+            int i=RuleEngine.Index(level,move.r1,move.c1),j=RuleEngine.Index(level,move.r2,move.c2);
+            if(i<0||j<0||i==j||feel.reducedMotion)yield break;
+            // Non-blocking invalid feedback; interrupted immediately by the next render/turn.
+            int epoch=++visualEpoch;
+            float duration=feel.Duration(VisualIds.Invalid),elapsed=0;
+            while(elapsed<duration&&!busy&&epoch==visualEpoch)
+            {
+                elapsed+=Time.unscaledDeltaTime;
+                float x=Mathf.Sin(Mathf.Clamp01(elapsed/duration)*Mathf.PI*2)*layout.CellSize*.065f;
+                itemVisuals[i].anchoredPosition=new Vector2(x,0);itemVisuals[j].anchoredPosition=new Vector2(-x,0);
+                yield return null;
+            }
+            if(epoch==visualEpoch&&!busy)ResetVisualTransforms();
+        }
+        private IEnumerator TweenFrame(Level current,string before,Frame frame)
+        {
+            string id=FeelPlanner.AnimationId(current,before,frame);
+            float duration=feel.Duration(id);int epoch=visualEpoch;
+            bool remove=frame.Kind==FrameKind.Match||frame.Kind==FrameKind.Grab;
+            var motions=FeelPlanner.Motions(current,before,frame);
+            Vector2[] offsets=new Vector2[motions.Length];
+            if(remove)
+            {
+                // Animate existing visuals, then apply the exact removal snapshot.
+                for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+                {
+                    float p=Mathf.Clamp01(elapsed/duration);
+                    foreach(int i in frame.Cells)itemVisuals[i].localScale=Vector3.one*Mathf.Lerp(1,.10f,p*p);
+                    yield return null;
+                }
+                ResetVisualTransforms();Render(frame.Board,frame.Remaining);
+            }
+            else
+            {
+                Render(frame.Board,frame.Remaining);
+                for(int k=0;k<motions.Length;k++)
+                    offsets[k]=tileImages[motions[k].From].rectTransform.anchoredPosition-tileImages[motions[k].To].rectTransform.anchoredPosition;
+                for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+                {
+                    float p=Mathf.Clamp01(elapsed/duration),ease=1-(1-p)*(1-p);
+                    for(int k=0;k<motions.Length;k++)itemVisuals[motions[k].To].anchoredPosition=offsets[k]*(1-ease);
+                    yield return null;
+                }
+                ResetVisualTransforms();
+            }
+        }
         private IEnumerator Animate(TurnResult next)
         {
-            busy=true;reactionText.text="";
+            visualEpoch++;ResetVisualTransforms();busy=true;reactionToken++;
+            reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
+            string before=state.Board;
             foreach(var f in next.Frames)
             {
-                switch(f.Kind)
-                {
-                    case FrameKind.Match:SetFaces("Happy","Surprised");result.text="Match!";break;
-                    case FrameKind.Grab:SetFaces("Oh no!","Got it!");result.text="Rival took "+f.Cells.Length+" "+Item(f.Target);reactionText.text="RIVAL GOT IT";break;
-                    case FrameKind.Miss:SetFaces("Nice save!","Missed!");result.text="Nice Save!";reactionText.text="JUST IN TIME";break;
-                }
-                Render(f.Board,f.Remaining);
-                yield return new WaitForSecondsRealtime(f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss?.30f:.12f);
+                if(f.Kind==FrameKind.Match)result.text="Match!";
+                if(f.Kind==FrameKind.Grab)result.text="Rival took "+f.Cells.Length+" "+Item(f.Target);
+                if(f.Kind==FrameKind.Miss)result.text="Nice Save!";
+                yield return TweenFrame(level,before,f);before=f.Board;
             }
             state=next.State;busy=false;
-            if(state.Outcome==Outcome.Win){SetFaces("WIN!","Next time!");result.text="WIN - Shopping list complete";}
-            else if(state.Outcome==Outcome.Lose){SetFaces("Try again","Happy");result.text=state.Reason=="stock"?"LOSE - Not enough stock":"LOSE - No valid moves";}
+            var plan=FeelPlanner.Reaction(next,lastMajorTurn);
+            if(plan.Intensity>=2)lastMajorTurn=state.Turn;
+            SetFaces(plan.Player,plan.Rival);
+            if(state.Outcome==Outcome.Win)result.text="WIN - Shopping list complete";
+            else if(state.Outcome==Outcome.Lose)result.text=state.Reason=="stock"?"LOSE - Not enough stock":"LOSE - No valid moves";
             RefreshTutorial();Render(state.Board,state.Remaining);
-            // Reaction presentation must not block the next input.
-            StartCoroutine(ClearReaction(reactionText.text));
+            reactionText.text=plan.Caption;
+            if(plan.PopIn&&layout.CanPopIn&&!feel.reducedMotion)
+            {VisualSlot.Optional(playerPop,VisualIds.PlayerPop);VisualSlot.Optional(rivalPop,VisualIds.RivalPop);}
+            // Presentation ends independently of input. A newer turn or level invalidates this token.
+            StartCoroutine(ClearReaction(reactionToken,feel.ReactionDuration(plan.Intensity>=3)));
         }
-        private IEnumerator ClearReaction(string text)
-        {yield return new WaitForSecondsRealtime(.6f);if(reactionText.text==text)reactionText.text="";}
+        private IEnumerator ClearReaction(int token,float duration)
+        {
+            if(duration>0)yield return new WaitForSecondsRealtime(duration);
+            else yield return null;
+            if(token!=reactionToken)yield break;
+            reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
+            if(state.Outcome==Outcome.Playing)SetFaces("Ready","Watching");
+        }
         private void Undo()
         {
-            if(undo.Count==0)return;state=undo.Pop();selected=-1;CancelGesture();reactionText.text="";
+            if(undo.Count==0)return;state=undo.Pop();selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
             invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");result.text="Undo (GD only)";Render(state.Board,state.Remaining);
         }
         private void Hint()
