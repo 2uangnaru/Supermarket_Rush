@@ -31,7 +31,7 @@ namespace SupermarketRush.Checks
             Check(RuleEngine.Matches("TTTTTTTTT".ToCharArray(),3,3).Length==9,"Overlap union");
             Check(RuleEngine.Matches("....".ToCharArray(),2,2).Length==0,"Empty never matches");
             Check(new string(RuleEngine.Gravity("T.C..M..".ToCharArray(),4,2))=="....T.CM","Gravity order");
-            int[] winning={4,6,5,3,3};int[] losing={0,2,2,2,10};
+            int[] winning={4,6,5,3,9};int[] losing={0,2,2,2,4};
             int total=0;
             foreach(var l in catalog.levels)
             {
@@ -126,8 +126,8 @@ namespace SupermarketRush.Checks
                 {0.36328125,1,1,2.0/3,1},
                 {0.2738095238095238,1,1,1,1},
                 {0.036736111111111115,1.0/15,1.0/15,0,1},
-                {0.002473796048876735,0,0,0,0}};
-            int[,] expectedStates={{18,18,3,3,3},{80,11,11,13,11},{98,4,2,2,2},{145,32,32,9,4},{1530,4,4,7,24}};
+                {0.029159018590704685,0.05666666666666667,0.21666666666666667,0.35,1}};
+            int[,] expectedStates={{18,18,3,3,3},{80,11,11,13,11},{98,4,2,2,2},{145,32,32,9,4},{3068,62,52,55,8}};
             foreach(var l in catalog.levels)
             {
                 var d=DifficultyControl.Evaluate(l,100000);
@@ -141,7 +141,7 @@ namespace SupermarketRush.Checks
                     Check(bot.ExpectedTurns>=1&&bot.ExpectedStolen>=0,"Bot metric range");
                 }
                 if(l.id==2)Check(!d.Flags.Contains("TEACHING_LEVEL_TOO_NARROW")&&d.WinningFirstMoveRatio>=.7&&d.Bots.Single(b=>b.Profile==BotProfile.Objective).Win>=.9,"Forgiving teaching level");
-                if(l.id==5)Check(d.Flags.Contains("NO_RESCUE_BUFFER"),"No rescue buffer flag");
+                if(l.id==5)Check(d.Flags.Contains("NO_RESCUE_BUFFER")&&d.WinningFirstMoveRatio>=.65&&d.Bots.Single(b=>b.Profile==BotProfile.Lookahead).Win>=.9,"Critical rescue remains tight but recoverable");
                 var limited=BotSimulation.Evaluate(l,BotProfile.Random,1);
                 Check(!limited.Complete&&Math.Abs(limited.Unknown-1)<1e-9,"Bot budget unknown");
                 log("Bot L"+l.id+": "+string.Join(", ",d.Bots.Select(b=>b.Profile+" "+b.Win.ToString("P1"))));
