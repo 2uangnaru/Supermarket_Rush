@@ -20,3 +20,6 @@ Nguồn gốc: thiết kế đã thảo luận đến GDD V3.0 (09/12/2026). Đ�
 
 ## Mobile-first decision (đã duyệt)
 Android/iOS portrait, Unity/C# production direction; web chỉ tham chiếu logic. Đọc docs/MOBILE_RESPONSIVE_SPEC.md. Bắt buộc Safe Area, fit board theo cả chiều rộng/cao, square cells, touch input responsive, hỗ trợ phone/tablet dọc, avatar-only khi không đủ chỗ pop-in. Không cố định pixel, không che board, không đổi core vì aspect ratio. Test nhiều màn hình trước khi review visual. Unity version/build chưa được xác nhận.
+
+## Visual review IDs (mandatory)
+Read docs/VISUAL_ASSET_ANIMATION_MAP.md before any asset or animation change. Stable IDs (BG_, HUD_, BOARD_, CHAR_, HAND_, ITEM_, ANIM_, CELL_Rxx_Cxx) are a review contract with the owner. Do not rename/reuse existing IDs; add new ones. Preserve responsive anchors and logic. Only sprite-bound slots load by filename; reserved clip/FX locations require explicit implementation. Do not claim final art or Unity QA from standalone CI.
