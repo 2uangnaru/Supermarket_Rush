@@ -57,3 +57,6 @@ Chủ dự án xác nhận game mobile, Android/iOS portrait; Unity/C# là hư�
 
 ## Development handoff — Unity starter
 Nguồn code và data đã commit. Next gate: mở Unity Hub, chạy Core and Layout Checks (1851 BFS states, min 1/5/1/3/7, 200 layout cases là kỳ vọng đối chiếu), tạo scene và playtest 5 level trên phone/tablet. Sau khi pass mới hoàn thiện Level Editor, asset/animation theo ảnh đã duyệt. Không coi C# code chưa compile là gameplay đã chạy.
+
+## Level 2 rebalance (user approved)
+New authoritative fixture in levels/prototype_levels.json; replaces previous L2 parameters only. Board 5x5, goal 3 tomato + 4 milk; AI warning after valid turn 1, countdown 1, takes at most one milk at turn 2. Winning replay starts with square tomato, AI takes a milk after cascade, remaining stock sufficient, win on turn 3. 6/8 winning first moves (old 1/7); some winning routes avoid theft. Other four boards unchanged. BFS 80 states, 16 winning terminal states, min 3 moves. Random bot 36.33%, Greedy/Objective/Lookahead 100%, Rescue 66.67%; not human win rates.
