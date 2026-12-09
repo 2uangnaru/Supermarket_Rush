@@ -114,8 +114,9 @@ namespace SupermarketRush.Mobile
             VisualSlot.Skin(header.GetComponent<Image>(),VisualIds.Header,Cream);
             VisualSlot.Skin(board.GetComponent<Image>(),VisualIds.Board,Wood);
             VisualSlot.Skin(footer.GetComponent<Image>(),VisualIds.Footer,Cream);
-            title=Label(header,"Title",Ink,42);Stretch(title.rectTransform,.02f,.83f,.98f,1);
-            goals=Label(header,"Goals",Ink,38);Stretch(goals.rectTransform,.02f,.58f,.98f,.83f);
+            float headerTextRight=debugPlayMode ? .98f : .77f;
+            title=Label(header,"Title",Ink,42);Stretch(title.rectTransform,.02f,.83f,headerTextRight,1);
+            goals=Label(header,"Goals",Ink,38);Stretch(goals.rectTransform,.02f,.58f,headerTextRight,.83f);
             playerFace=Label(header,"Player",Ink,30);Stretch(playerFace.rectTransform,.12f,.36f,.46f,.58f);
             rivalFace=Label(header,"Rival",Purple,30);Stretch(rivalFace.rectTransform,.54f,.36f,.88f,.58f);
             playerAvatar=SpriteSlot(header,VisualIds.Player,.01f,.36f,.12f,.58f);
@@ -136,7 +137,7 @@ namespace SupermarketRush.Mobile
             {
                 AddControl("Home",0,ShowHome);
                 AddControl("Restart",2,()=>Load(levelIndex,"restart"));
-                AddControl("Settings",4,()=>ShowSettings("game"));
+                AddControl("Settings",header,.79f,.66f,.98f,.99f,()=>ShowSettings("game"));
             }
             reactionText=Label(reaction,"ReactionText",Purple,36);Stretch(reactionText.rectTransform,.24f,0,.76f,1);
             playerPop=SpriteSlot(reaction,VisualIds.PlayerPop,0,0,.24f,1);rivalPop=SpriteSlot(reaction,VisualIds.RivalPop,.76f,0,1,1);
@@ -188,9 +189,12 @@ namespace SupermarketRush.Mobile
             r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
         }
         private void AddControl(string text,int i,Action action)
+            =>AddControl(text,footer,.01f+i*.20f,.12f,.19f+i*.20f,.62f,action);
+
+        private void AddControl(string text,RectTransform parent,float x0,float y0,float x1,float y1,Action action)
         {
-            var r=Panel(footer,text,Purple);r.GetComponent<Image>().raycastTarget=true;
-            Stretch(r,.01f+i*.20f,.12f,.19f+i*.20f,.62f);
+            var r=Panel(parent,text,Purple);r.GetComponent<Image>().raycastTarget=true;
+            Stretch(r,x0,y0,x1,y1);
             var b=r.gameObject.AddComponent<Button>();b.targetGraphic=r.GetComponent<Image>();
             b.onClick.AddListener(()=>{if(!busy)action();});
             var label=Label(r,"Label",Color.white,28);label.text=text;Stretch(label.rectTransform,0,0,1,1);
