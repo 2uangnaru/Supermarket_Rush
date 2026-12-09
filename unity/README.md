@@ -36,3 +36,6 @@ Level 5 now needs 5 moves minimum, 9/13 winning openings, retains 2-turn critica
 
 ## 15-level prototype progression
 The catalog now contains 15 selectable levels. Levels 1–5 remain unchanged; 6–15 are new draft levels. See [progression](../docs/PROGRESSION_15.md). Updated regression expectation: 10,147 BFS states, 75 bot policies, 314 expanded JS assertions; minimum moves 1/3/1/3/5/2/2/3/3/3/2/2/2/2/5. Earlier five-level totals describe historical checkpoints, not the current full catalog. Unity compilation and real-device QA remain pending.
+
+## Game Feel / replace assets
+See [Visual Asset & Animation Map](../docs/VISUAL_ASSET_ANIMATION_MAP.md). Enable Show Visual Ids on MobilePrototype inspector before Play to see item IDs and coordinates. Sprite-bound IDs load from Assets/Resources/Visuals/ID.png. FeelSettings controls prototype durations and reduced motion. Frame mapping and reaction rules pass standalone CI #55. Actual Unity tween/rendering, final clips/art and device checks pending. No changes to level data.
