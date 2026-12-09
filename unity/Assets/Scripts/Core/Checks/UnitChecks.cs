@@ -193,6 +193,11 @@ namespace SupermarketRush.Checks
             int Exposed(Level l,State state)=>l.rivalEvents[0].zone.Count(p=>state.Board[RuleEngine.Index(l,p.row,p.column)]==l.rivalEvents[0].target[0]);
             Check(Exposed(gravityLevel,gravityTurn.State)<Exposed(gravityLevel,gravityStart),"Gravity cue reduces target exposure");
             var critical=L(5);var criticalStart=RuleEngine.Start(critical);
+            Check(criticalStart.Board.Count(x=>x=='M')==criticalStart.Remaining['M'],"Critical level exact stock");
+            Check(Exposed(critical,criticalStart)==2,"Critical level two threatened items");
+            var criticalBranches=RuleEngine.ValidMoves(critical,criticalStart.Board)
+                .Select(m=>RuleEngine.Play(critical,criticalStart,m).State).ToArray();
+            Check(criticalBranches.All(s=>s.Remaining['M']==criticalStart.Remaining['M']&&Exposed(critical,s)>=1),"No one-turn critical rescue or direct collect");
             Check(TutorialGuide.GetCue(critical,criticalStart,1).Cells.Length==0,"Critical level does not reveal too early");
             var assisted=TutorialGuide.GetCue(critical,criticalStart,2);
             Check(assisted.Cells.Length==2&&Solver.Solve(critical,RuleEngine.Play(critical,criticalStart,assisted.SuggestedMove).State).Status=="solvable","Adaptive hint after two invalid moves");
