@@ -24,6 +24,13 @@ namespace SupermarketRush.Mobile
         public RectTransform Board => board;
         public event System.Action LayoutChanged;
 
+        public void Configure(RectTransform safeRoot, RectTransform headerPanel, RectTransform boardPanel,
+            RectTransform footerPanel, RectTransform reactionPanel, GridLayoutGroup grid)
+        {
+            safeAreaRoot = safeRoot; header = headerPanel; board = boardPanel;
+            footer = footerPanel; reaction = reactionPanel; boardGrid = grid; dirty = true;
+        }
+
         public void SetBoardSize(int newRows, int newColumns)
         {
             if (newRows < 4 || newRows > 8 || newColumns < 4 || newColumns > 8)
