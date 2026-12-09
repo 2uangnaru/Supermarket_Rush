@@ -1,0 +1,20 @@
+# Analytics & Tracking V1 — internal mobile playtest
+
+Opt-in local tracking: enable **Enable Local Tracking** on MobilePrototype inspector before Play. One JSONL file per launch in Application.persistentDataPath; Unity Console prints exact path. Random session ID, attempt number, event sequence, level, turn, schema=1. No network, device identifier, personal data, ad ID or SDK. Files are not committed to Git. Collect only from testers who opt in. No production SDK, consent flow, retention policy or upload in this prototype.
+
+| Event | Purpose |
+|---|---|
+| level_start / level_end | attempt funnel, win/lose/quit, reason |
+| swap_valid / swap_invalid | valid move count, invalid attempts, time-to-input and resolution |
+| match | item, quantity, source player/rival (one record per item type per wave) |
+| combo | number of player match waves (2+) |
+| rival_warning | target, capacity, remaining countdown in reason |
+| rival_grab / rival_miss | exact taken count / missed attempt |
+| app_pause / app_resume | active-time correction, not a quit |
+| debug_hint / debug_undo | exclude assisted attempts |
+
+Active time excludes pause; decisionMs measures time from previous stable commit to attempted input, including prior invalid attempts (do not sum decision times); animationMs measures actual elapsed from submitted valid input to committed stable result (includes engine and presentation). All turn events emitted after authoritative state commit; remaining is final demand at that turn, not per-wave demand. Warning initial and on activation, no per-turn spam. Terminal recorded once; restart/navigation and scene exit close unfinished attempts as quit. Hard process kill can leave open attempts; classify separately, not as explicit quits. Debug mark is per attempt: exclude entire attempt if ANY event debug=true. Prev/Next without winning is debug navigation; debug undo starts a new flagged attempt. Normal retry after failure is legitimate. No forced tutorials or changes to 15 fixtures.
+
+Metrics for internal QA: win rate = wins / (wins+losses), completion per started attempt including quit; loss reason stock/dead-board; invalid swap ratio; time per stable turn; grab/miss rate; repeat/restart rate; combo distribution; quit after grab on same attempt. First-time player funnel requires session cohort and progression filtering, not inferred D1. Real retention, CPI, ad revenue, ARPU/LTV require SDK/backend and actual market data; not measured here.
+
+Standalone unit tests cover timing, pause exclusion, invalid, rival event counts, one terminal event, debug and 15 winning replays. Unity file writing, pause/kill behavior, performance and actual touch remain unverified until Unity playtest. Synchronous local append is for internal tests only; before market release replace with bounded buffered sink and review data consent, schema and batching.

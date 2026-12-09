@@ -1,0 +1,116 @@
+using System;
+using System.Linq;
+using SupermarketRush.Core;
+
+namespace SupermarketRush.Analytics
+{
+    [Serializable] public sealed class PlaytestEvent
+    {
+        public int schema=1, sequence, level, attempt, turn, quantity, remaining, waves;
+        public string session, name, reason, item, source, outcome;
+        public bool debug;
+        public long activeMs, decisionMs, animationMs;
+    }
+    // Pure event generation. No network, identity SDK, Unity or wall-clock dependency.
+    public sealed class PlaytestTracker
+    {
+        private readonly string session;
+        private readonly Action<PlaytestEvent> sink;
+        private readonly Func<long> clock;
+        private long origin, pausedTotal, pauseStart, readyAt;
+        private bool paused, started, ended, debug;
+        private int sequence, attempt;
+        private Level level;
+        private State state;
+        public PlaytestTracker(string sessionId,Action<PlaytestEvent> sink,Func<long> monotonicMs)
+        {
+            session=sessionId??throw new ArgumentNullException(nameof(sessionId));
+            this.sink=sink??throw new ArgumentNullException(nameof(sink));
+            clock=monotonicMs??throw new ArgumentNullException(nameof(monotonicMs));
+        }
+        public long Now=>Math.Max(0,(paused?pauseStart:clock())-origin-pausedTotal);
+        public void Begin(Level l,State s,string source="normal")
+        {
+            if(started&&!ended)Quit("level_change");
+            level=l;state=s;attempt++;origin=clock();pausedTotal=0;paused=false;
+            readyAt=0;started=true;ended=false;debug=source=="debug_undo"||source=="debug_navigation";
+            Emit("level_start",s.Turn,source:source);
+            Warn(s,null);
+            EndIfTerminal();
+        }
+        private void Emit(string name,int turn,string reason=null,string item=null,int quantity=0,
+            int waves=0,string source=null,string outcome=null,long decision=0,long animation=0)
+        {
+            if(!started)return;
+            var ev=new PlaytestEvent{session=session,sequence=++sequence,level=level.id,attempt=attempt,
+                turn=turn,name=name,reason=reason,item=item,quantity=quantity,waves=waves,
+                source=source,outcome=outcome,debug=debug,activeMs=Now,decisionMs=decision,
+                animationMs=animation,remaining=state.Remaining.Values.Sum()};
+            // Failure to write telemetry must never break gameplay.
+            try{sink(ev);}catch(Exception){}
+        }
+        private void Warn(State next,State previous)
+        {
+            var old=previous==null?Array.Empty<RivalEvent>():RuleEngine.Warnings(level,previous);
+            foreach(var w in RuleEngine.Warnings(level,next))
+                if(!old.Contains(w))Emit("rival_warning",next.Turn,item:w.target,quantity:w.capacity,reason:(w.triggerTurn+w.countdown-next.Turn).ToString());
+        }
+        public long InputStarted()=>Now;
+        public void Invalid()
+        {
+            if(!started||ended)return;
+            Emit("swap_invalid",state.Turn,decision:Math.Max(0,Now-readyAt));
+        }
+        public void Hint()
+        {
+            if(!started||ended)return;
+            debug=true;Emit("debug_hint",state.Turn);
+        }
+        public void Commit(TurnResult result,long inputAt)
+        {
+            if(!started||ended||!result.Valid)return;
+            if(result.State.Turn!=state.Turn+1)throw new InvalidOperationException("Tracker requires one committed turn.");
+            var previous=state;
+            state=result.State;
+            int waveCount=result.Frames.Count(f=>f.Kind==FrameKind.Match&&f.Source=="player");
+            Emit("swap_valid",state.Turn,waves:waveCount,decision:Math.Max(0,inputAt-readyAt),animation:Math.Max(0,Now-inputAt));
+            foreach(var f in result.Frames)
+            {
+                if(f.Kind==FrameKind.Match)
+                    foreach(var count in f.Counts.OrderBy(p=>p.Key))
+                        Emit("match",state.Turn,item:count.Key.ToString(),quantity:count.Value,source:f.Source);
+                else if(f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss)
+                    Emit(f.Kind==FrameKind.Grab?"rival_grab":"rival_miss",state.Turn,item:f.Target.ToString(),quantity:f.Cells.Length);
+            }
+            if(waveCount>=2)Emit("combo",state.Turn,waves:waveCount);
+            Warn(state,previous);readyAt=Now;EndIfTerminal();
+        }
+        private void EndIfTerminal()
+        {
+            if(state.Outcome==Outcome.Playing||ended)return;
+            ended=true;Emit("level_end",state.Turn,reason:state.Reason,outcome:state.Outcome==Outcome.Win?"win":"lose");
+        }
+        public void Quit(string reason)
+        {
+            if(!started||ended)return;
+            ended=true;Emit("level_end",state.Turn,reason:reason,outcome:"quit");
+        }
+        public void Undo(Level l,State restored)
+        {
+            if(started&&!ended){debug=true;Emit("debug_undo",state.Turn);Quit("debug_undo");}
+            Begin(l,restored,"debug_undo");
+        }
+        public void Pause()
+        {
+            if(!started||paused)return;
+            pauseStart=clock();paused=true;
+            if(!ended)Emit("app_pause",state.Turn);
+        }
+        public void Resume()
+        {
+            if(!started||!paused)return;
+            pausedTotal+=Math.Max(0,clock()-pauseStart);paused=false;
+            if(!ended)Emit("app_resume",state.Turn);
+        }
+    }
+}

@@ -6,6 +6,7 @@
     <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../unity/Assets/Scripts/Analytics/PlaytestTracker.cs" Link="PlaytestTracker.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/FeelPlanner.cs" Link="FeelPlanner.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/RuleEngine.cs" Link="RuleEngine.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/BotSimulation.cs" Link="BotSimulation.cs" />

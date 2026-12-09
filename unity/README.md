@@ -39,3 +39,6 @@ The catalog now contains 15 selectable levels. Levels 1â€“5 remain unchanged; 6â
 
 ## Game Feel / replace assets
 See [Visual Asset & Animation Map](../docs/VISUAL_ASSET_ANIMATION_MAP.md). Enable Show Visual Ids on MobilePrototype inspector before Play to see item IDs and coordinates. Sprite-bound IDs load from Assets/Resources/Visuals/ID.png. FeelSettings controls prototype durations and reduced motion. Frame mapping and reaction rules pass standalone CI #55. Actual Unity tween/rendering, final clips/art and device checks pending. No changes to level data.
+
+## Internal playtest tracking
+Enable **Enable Local Tracking** on MobilePrototype Inspector before Play. See [Analytics schema](../docs/ANALYTICS_TRACKING.md). Console prints the JSONL path. No external SDK or upload. The C# core tests use a synthetic clock and sink; Unity device writes still require QA.

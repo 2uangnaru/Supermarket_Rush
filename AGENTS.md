@@ -23,3 +23,6 @@ Android/iOS portrait, Unity/C# production direction; web chỉ tham chiếu logi
 
 ## Visual review IDs (mandatory)
 Read docs/VISUAL_ASSET_ANIMATION_MAP.md before any asset or animation change. Stable IDs (BG_, HUD_, BOARD_, CHAR_, HAND_, ITEM_, ANIM_, CELL_Rxx_Cxx) are a review contract with the owner. Do not rename/reuse existing IDs; add new ones. Preserve responsive anchors and logic. Only sprite-bound slots load by filename; reserved clip/FX locations require explicit implementation. Do not claim final art or Unity QA from standalone CI.
+
+## Atomic changes
+Commit interdependent source, fixture, generated mirror and test updates together. Verify the exact main HEAD workflow, not a previous commit. Do not suppress failing tests or force-push. Analytics V1 is opt-in local-only; never commit tester logs.

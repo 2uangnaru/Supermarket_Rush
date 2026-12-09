@@ -3,6 +3,7 @@ using System.Linq;
 using SupermarketRush.Core;
 using SupermarketRush.Mobile;
 using SupermarketRush.Presentation;
+using SupermarketRush.Analytics;
 
 namespace SupermarketRush.Checks
 {
@@ -265,6 +266,39 @@ namespace SupermarketRush.Checks
             Check(squareAnim&&comboAnim&&grabAnim&&missAnim,"Fixture coverage of presentation events");
             var badFeel=FeelPlanner.Reaction(RuleEngine.Play(L(1),RuleEngine.Start(L(1)),new Move(1,1,1,1)));
             Check(badFeel.Kind==ReactionKind.None&&badFeel.Intensity==0,"Invalid swap no major reaction");
+            long tick=1000;
+            var events=new System.Collections.Generic.List<PlaytestEvent>();
+            var tracker=new PlaytestTracker("test",events.Add,()=>tick);
+            var tracked=L(2);var trackedState=RuleEngine.Start(tracked);
+            tracker.Begin(tracked,trackedState);
+            tick+=100;tracker.Invalid();
+            Check(events.Last().name=="swap_invalid"&&events.Last().turn==0,"Invalid tracking no turn");
+            tracker.Pause();tick+=5000;tracker.Resume();
+            Check(tracker.Now==100,"Background excluded from elapsed");
+            foreach(var m in tracked.expectedSolution)
+            {
+                tick+=100;long input=tracker.InputStarted();
+                var turn=RuleEngine.Play(tracked,trackedState,m);
+                tick+=200;tracker.Commit(turn,input);trackedState=turn.State;
+            }
+            Check(events.Count(e=>e.name=="level_start")==1&&events.Count(e=>e.name=="level_end")==1&&events.Last().outcome=="win","One terminal event per attempt");
+            Check(events.Count(e=>e.name=="rival_warning")==1&&events.Count(e=>e.name=="rival_grab")==1,"Rival tracking");
+            Check(events.Where(e=>e.name=="swap_valid").All(e=>e.animationMs==200&&e.decisionMs>=100),"Timing tracking");
+            tracker.Quit("scene_exit");Check(events.Count(e=>e.name=="level_end")==1,"No duplicate terminal");
+            tracker.Begin(L(1),RuleEngine.Start(L(1)));tracker.Hint();tracker.Undo(L(1),RuleEngine.Start(L(1)));
+            Check(events.Last().debug&&events.Last().source=="debug_undo","Debug attempt excluded");
+            tracker.Quit("restart");tracker.Quit("again");
+            Check(events.Where(e=>e.name=="level_end").GroupBy(e=>e.attempt).All(g=>g.Count()==1),"Quit idempotent");
+            Check(events.Select(e=>e.sequence).SequenceEqual(Enumerable.Range(1,events.Count)),"Ordered event IDs");
+            foreach(var l in catalog.levels)
+            {
+                var buffer=new System.Collections.Generic.List<PlaytestEvent>();
+                var tr=new PlaytestTracker("replay",buffer.Add,()=>tick);var st=RuleEngine.Start(l);tr.Begin(l,st);
+                foreach(var m in l.expectedSolution){var t=RuleEngine.Play(l,st,m);tr.Commit(t,tr.InputStarted());st=t.State;}
+                Check(buffer.Last().name=="level_end"&&buffer.Last().outcome=="win","Tracked winning replay L"+l.id);
+                Check(buffer.Count(e=>e.name=="swap_valid")==l.expectedSolution.Length,"One event per valid move");
+                Check(buffer.Where(e=>e.name=="rival_grab").Sum(e=>e.quantity)==st.Stolen,"Track exact stolen stock");
+            }
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)

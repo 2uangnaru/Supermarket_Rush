@@ -69,3 +69,6 @@ L1–5 unchanged; L6–15 added to canonical JSON and synced Unity Resources. 15
 
 ## Game Feel V1 / visual slot contract
 Presentation planner, configurable timings, item swap/gravity motion mapping, removal tween, optional hand overlays, paired grouped reactions, cooldown and reduced motion are in source. The 15 level fixtures and gameplay logic are unchanged. Read VISUAL_ASSET_ANIMATION_MAP.md for stable IDs and exact locations. Asset folder Resources/Visuals; original production art not yet imported. Fly-to-goal, final hand clips, audio, real character animation and Unity device QA remain open. Standalone C# planner checks passed CI #55; Unity runtime integration not compiled here.
+
+## Analytics V1
+Opt-in local JSONL playtest events, no network or SDK. See ANALYTICS_TRACKING.md for schema, metrics and limitations. Runtime hooks and pure tracker tests are included; no change to board data or visual IDs. Actual Unity/device logging remains to be checked.

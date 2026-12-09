@@ -7,6 +7,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using SupermarketRush.Core;
 using SupermarketRush.Presentation;
+using SupermarketRush.Analytics;
+using System.IO;
 
 namespace SupermarketRush.Mobile
 {
@@ -20,6 +22,9 @@ namespace SupermarketRush.Mobile
         private Vector2 pointerStart;
         private int pointerCell=-1;
         private bool busy;
+        [SerializeField] private bool enableLocalTracking;
+        private PlaytestTracker tracker;
+        private bool trackingWriteFailed;
         [SerializeField] private FeelSettings feel=new FeelSettings();
         [SerializeField] private bool showVisualIds;
         private string activeAnimationId="";
@@ -53,6 +58,17 @@ namespace SupermarketRush.Mobile
             Screen.orientation=ScreenOrientation.Portrait;
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             catalog=LevelLoader.Load();
+            if(enableLocalTracking)
+            {
+                string id=Guid.NewGuid().ToString("N");
+                string file=Path.Combine(Application.persistentDataPath,"rush-playtest-"+id+".jsonl");
+                tracker=new PlaytestTracker(id,ev=>{
+                    if(trackingWriteFailed)return;
+                    try{File.AppendAllText(file,JsonUtility.ToJson(ev)+Environment.NewLine);}
+                    catch(Exception ex){trackingWriteFailed=true;Debug.LogWarning("Local tracking disabled: "+ex.GetType().Name);}
+                },()=> (long)(Time.realtimeSinceStartupAsDouble*1000));
+                Debug.Log("Local playtest tracking: "+file);
+            }
             BuildCanvas();
             Load(0);
         }
@@ -83,11 +99,11 @@ namespace SupermarketRush.Mobile
             tutorialText=Label(header,"Tutorial",Purple,30);Stretch(tutorialText.rectTransform,.02f,0,.98f,.18f);
             result=Label(footer,"Result",Ink,30);Stretch(result.rectTransform,.02f,.66f,.98f,1);
             VisualSlot.Mark(title,VisualIds.Title);VisualSlot.Mark(goals,VisualIds.Goals);VisualSlot.Mark(warning,VisualIds.Warning);VisualSlot.Mark(tutorialText,VisualIds.Tutorial);VisualSlot.Mark(result,VisualIds.Result);
-            AddControl("Prev",0,()=>Load(Math.Max(0,levelIndex-1)));
-            AddControl("Restart",1,()=>Load(levelIndex));
+            AddControl("Prev",0,()=>Load(Math.Max(0,levelIndex-1),"debug_navigation"));
+            AddControl("Restart",1,()=>Load(levelIndex,"restart"));
             AddControl("Undo",2,Undo);
             AddControl("Hint",3,Hint);
-            AddControl("Next",4,()=>Load(Math.Min(catalog.levels.Length-1,levelIndex+1)));
+            AddControl("Next",4,()=>Load(Math.Min(catalog.levels.Length-1,levelIndex+1),state.Outcome==Outcome.Win?"normal":"debug_navigation"));
             reactionText=Label(reaction,"ReactionText",Purple,36);Stretch(reactionText.rectTransform,.24f,0,.76f,1);
             playerPop=SpriteSlot(reaction,VisualIds.PlayerPop,0,0,.24f,1);rivalPop=SpriteSlot(reaction,VisualIds.RivalPop,.76f,0,1,1);
             playerPop.enabled=false;rivalPop.enabled=false;
@@ -142,11 +158,12 @@ namespace SupermarketRush.Mobile
             var label=Label(r,"Label",Color.white,28);label.text=text;Stretch(label.rectTransform,0,0,1,1);
             controls.Add(b);
         }
-        private void Load(int i)
+        private void Load(int i,string source="normal")
         {
             if(busy)return;
+            tracker?.Quit(source=="restart"?"restart":"level_change");
             activeAnimationId="";ResetVisualTransforms();
-            levelIndex=i;level=catalog.levels[i];state=RuleEngine.Start(level);
+            levelIndex=i;level=catalog.levels[i];state=RuleEngine.Start(level);tracker?.Begin(level,state,source);
             undo.Clear();selected=-1;CancelGesture();
             for(int j=board.childCount-1;j>=0;j--){var old=board.GetChild(j);old.gameObject.SetActive(false);Destroy(old.gameObject);}
             tileImages.Clear();tileLabels.Clear();tutorialOutlines.Clear();itemVisuals.Clear();groceryImages.Clear();invalidAttempts=0;lastMajorTurn=-100;reactionToken++;visualEpoch++;
@@ -225,15 +242,17 @@ namespace SupermarketRush.Mobile
             selected=from;Render(state.Board,state.Remaining);
         }
         private void CancelGesture(){activePointer=int.MinValue;pointerCell=-1;}
-        private void OnApplicationPause(bool paused){if(paused)CancelGesture();}
+        private void OnApplicationPause(bool paused){if(paused){CancelGesture();tracker?.Pause();}else tracker?.Resume();}
+        private void OnDestroy(){tracker?.Quit("scene_exit");}
         private void OnApplicationFocus(bool focus){if(!focus)CancelGesture();}
         private void TryMove(Move move)
         {
             if(busy)return;
+            long inputAt=tracker?.InputStarted()??0;
             selected=-1;var next=RuleEngine.Play(level,state,move);
-            if(!next.Valid){invalidAttempts++;result.text="No match - turn unchanged";RefreshTutorial();Render(state.Board,state.Remaining);StartCoroutine(InvalidFeedback(move));return;}
+            if(!next.Valid){tracker?.Invalid();invalidAttempts++;result.text="No match - turn unchanged";RefreshTutorial();Render(state.Board,state.Remaining);StartCoroutine(InvalidFeedback(move));return;}
             invalidAttempts=0;
-            undo.Push(state);StartCoroutine(Animate(next));
+            undo.Push(state);StartCoroutine(Animate(next,inputAt));
         }
         private IEnumerator InvalidFeedback(Move move)
         {
@@ -299,7 +318,7 @@ namespace SupermarketRush.Mobile
             rect.position=tileImages[cell].rectTransform.position;
             // During frame resolution only. Actual hand approach/grip/exit clip is an art task.
         }
-        private IEnumerator Animate(TurnResult next)
+        private IEnumerator Animate(TurnResult next,long inputAt)
         {
             visualEpoch++;ResetVisualTransforms();busy=true;reactionToken++;
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
@@ -311,7 +330,7 @@ namespace SupermarketRush.Mobile
                 if(f.Kind==FrameKind.Miss)result.text="Nice Save!";
                 yield return TweenFrame(level,before,f);before=f.Board;
             }
-            state=next.State;busy=false;activeAnimationId="";
+            state=next.State;tracker?.Commit(next,inputAt);busy=false;activeAnimationId="";
             var plan=FeelPlanner.Reaction(next,lastMajorTurn);
             if(plan.Intensity>=2)lastMajorTurn=state.Turn;
             SetFaces(plan.Player,plan.Rival);
@@ -334,13 +353,13 @@ namespace SupermarketRush.Mobile
         }
         private void Undo()
         {
-            if(undo.Count==0)return;state=undo.Pop();selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
+            if(undo.Count==0)return;state=undo.Pop();tracker?.Undo(level,state);selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
             invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");result.text="Undo (GD only)";Render(state.Board,state.Remaining);
         }
         private void Hint()
         {
             if(state.Outcome!=Outcome.Playing)return;
-            selected=-1;RefreshTutorial(true);
+            tracker?.Hint();selected=-1;RefreshTutorial(true);
             result.text=tutorialCue.SuggestedMove!=null?"Hint: swap outlined items":"No verified hint available";
             Render(state.Board,state.Remaining);
         }
