@@ -46,17 +46,17 @@ namespace SupermarketRush.EditorTools
             EditorGUILayout.HelpBox("Draft only. Original fixtures are not overwritten. Edit → Validate → Simulate → Analyze → Export.",MessageType.Info);
             if(catalog!=null)
             {
-                int i=EditorGUILayout.Popup("Load fixture",fixtureIndex,catalog.levels.Select(l=>l.id+" — "+l.name).ToArray());
+                int i=EditorGUILayout.Popup("Load fixture",fixtureIndex,catalog.levels.Select(fixture=>fixture.id+" — "+fixture.name).ToArray());
                 if(i!=fixtureIndex&&EditorUtility.DisplayDialog("Replace current draft?","Unsaved changes will be discarded.","Load","Cancel"))LoadFixture(i);
             }
             if(GUILayout.Button("Import draft JSON"))
             {
                 string path=EditorUtility.OpenFilePanel("Import Unity draft JSON","","json");
                 if(!string.IsNullOrEmpty(path))Run(()=>{
-                    var l=JsonUtility.FromJson<Level>(File.ReadAllText(path));
-                    RuleEngine.Validate(l);
-                    if(l.rivalEvents!=null&&l.rivalEvents.Length>1)throw new ArgumentException("One rival event only.");
-                    draft=new LevelDraft(l);Clear();
+                    var imported=JsonUtility.FromJson<Level>(File.ReadAllText(path));
+                    RuleEngine.Validate(imported);
+                    if(imported.rivalEvents!=null&&imported.rivalEvents.Length>1)throw new ArgumentException("One rival event only.");
+                    draft=new LevelDraft(imported);Clear();
                 });
             }
             if(draft==null){EditorGUILayout.HelpBox(notice,MessageType.Warning);EditorGUILayout.EndScrollView();return;}
