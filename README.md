@@ -11,7 +11,7 @@ Competitive Match Puzzle — puzzle thư giãn, cạnh tranh vui nhộn giữa h
 4. [5 level fixtures](levels/prototype_levels.json) — board, goal, AI event, lời giải, kết quả kiểm chứng logic.
 
 ## Phạm vi hiện tại
-5 board đã được replay và kiểm tra bằng mô phỏng BFS độc lập (không refill, không booster). Tất cả có lời giải; L2 có 1 sữa bị lấy trên mọi trạng thái thắng tìm được, L4 không có nước đầu ăn sữa, L5 cần 2 lượt để giải cứu toàn bộ sữa trong zone. Đã có core engine JavaScript độc lập, BFS và web playtest harness; chưa có Unity project, chưa kiểm thử trực tiếp giao diện trong trình duyệt hay human playtest.
+5 board đã được replay và kiểm tra bằng mô phỏng BFS độc lập (không refill, không booster). Tất cả có lời giải; L2 có 1 sữa bị lấy trên mọi trạng thái thắng tìm được, L4 không có nước đầu ăn sữa, L5 cần 2 lượt để giải cứu toàn bộ sữa trong zone. Đã có core engine JavaScript độc lập, BFS và web playtest harness; đã có Unity Mobile starter với C# core, fixtures, UI runtime và scene builder; chưa import/compile bằng Unity hay human playtest.
 L2 trên đường mẫu bị lấy sữa khi mục tiêu sữa đã hoàn thành: phù hợp giới thiệu AI không phạt nặng, nhưng cần review cảm xúc người chơi. L3 có thể thắng trước khi AI thực hiện, cần review thời lượng tutorial.
 Các số BFS là số trạng thái theo cách định nghĩa key trong Sprint 0, không phải số đường thắng khác nhau.
 
@@ -49,6 +49,9 @@ Tiếp theo: kiểm thử thực tế UI, bổ sung Level Editor import/export, 
 
 ## Mobile starter
 - [Mobile responsive specification](docs/MOBILE_RESPONSIVE_SPEC.md) — safe area, responsive fit, touch, tablet và device QA.
-- [Unity UI source scaffold](unity/Assets/Scripts/UI/) — geometry + responsive controller; chưa phải project Unity hoàn chỉnh. Import vào project Unity LTS khi chốt version và tạo scene.
+- [Unity UI source scaffold](unity/Assets/Scripts/UI/) — geometry + responsive controller; đã có starter project tối thiểu, version pin tạm thời 6000.0.80f1; xem unity/README.md.
 - `node tests/mobile-layout-reference.mjs` — kiểm tra toán layout độc lập, 200 cases đã pass trong JS; không thay thế C# compile/device QA.
-- Next: tạo Unity project, port deterministic core sang C#, replay 5 JSON fixtures, wire scene và touch, test Device Simulator và máy thật, build Android APK nội bộ. Không phát triển web thành game chính.
+- Next: import Unity starter, chạy C# checks/replay, tạo scene bằng menu, test Device Simulator và máy thật, build Android APK nội bộ. Không phát triển web thành game chính.
+
+## Unity mobile starter (latest handoff)
+Open [unity/](unity/) as project root. Follow [Unity setup & QA guide](unity/README.md). Core C# port, BFS solver, normalized JSON, Safe Area UI, tap/swipe, scene builder and editor verification menu have been authored and committed. Unity Editor/compiler not available here, so this is source-ready for import review, not a verified build. The production art and full Level Editor are still pending.
