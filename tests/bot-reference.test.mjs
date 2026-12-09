@@ -13,4 +13,4 @@ function evaluate(e,l,profile,budget=50000){
 const f=JSON.parse(readFileSync(new URL('../levels/prototype_levels.json',import.meta.url),'utf8'));
 const expected=JSON.parse(readFileSync(new URL('./bot-reference-results.json',import.meta.url),'utf8'));
 for(const l of f.levels)for(const b of expected.find(x=>x.id===l.id).bots){const actual=evaluate(e,l,b.profile);for(const k of Object.keys(b))if(typeof b[k]==='number'?Math.abs(b[k]-actual[k])>1e-9:b[k]!==actual[k])throw Error('Bot mismatch L'+l.id+' '+b.profile+' '+k);if(Math.abs(actual.win+actual.stockLoss+actual.deadBoardLoss+actual.otherLoss+actual.unknown-1)>1e-9)throw Error('Probability mass');}
-console.log('Bot reference: 25 policies match expected results');
+console.log('Bot reference: 75 policies match expected results');
