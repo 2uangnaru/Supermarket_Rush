@@ -66,3 +66,6 @@ Authoritative fixture: levels/prototype_levels.json. Changed three non-milk cell
 
 ## 15-level prototype progression
 L1–5 unchanged; L6–15 added to canonical JSON and synced Unity Resources. 15 sample replay wins; 10,147 BFS states; 75 exact bot policies. Read PROGRESSION_15.md for current rhythm, metrics, limitations. L8/L15 deliberately mirrored variants; L4/L8 and L12/L13 still need playtest. Prototype only; no new mechanics or release acceptance. Next Game Feel/analytics/visual integration.
+
+## Game Feel V1 / visual slot contract
+Presentation planner, configurable timings, item swap/gravity motion mapping, removal tween, optional hand overlays, paired grouped reactions, cooldown and reduced motion are in source. The 15 level fixtures and gameplay logic are unchanged. Read VISUAL_ASSET_ANIMATION_MAP.md for stable IDs and exact locations. Asset folder Resources/Visuals; original production art not yet imported. Fly-to-goal, final hand clips, audio, real character animation and Unity device QA remain open. Standalone C# planner checks passed CI #55; Unity runtime integration not compiled here.
