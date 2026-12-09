@@ -14,12 +14,12 @@ Flags (provisional): opening <35% winning; levels 1–4 teaching opening <50%; c
 | Level | Random | Greedy | Objective | Rescue | Lookahead | Opening winning |
 |---|---:|---:|---:|---:|---:|---:|
 | 1 | 100% | 100% | 100% | 100% | 100% | 4/4 |
-| 2 | 7.14% | 100% | 100% | 100% | 0% | 1/7 |
+| 2 (rebalanced) | 36.33% | 100% | 100% | 66.67% | 100% | 6/8 |
 | 3 | 27.38% | 100% | 100% | 100% | 100% | 5/7 |
 | 4 | 3.67% | 6.67% | 6.67% | 0% | 100% | 3/5 |
 | 5 | 0.25% | 0% | 0% | 0% | 0% | 3/13 |
 
-The heuristic scores are not monotonic skill tiers. L2 lookahead overvalues short-term rewards and misses the only winning opening; L4 Rescue saves stock but can still end dead-board; L5 every heuristic except random has zero winning mass, although BFS proves 7-move solution. This is a diagnostic for teaching progression, not a measured human failure rate. Review L2 and L5 before production; prioritize more winning continuations and readable cues rather than weakening rival invisibly. Do not lock thresholds without playtest.
+The heuristic scores are not monotonic skill tiers. L2 was rebalanced after user approval: opening 1/7 → 6/8 and lookahead 0% → 100%; rescue heuristic now 66.67% (down from 100%); L4 Rescue saves stock but can still end dead-board; L5 every heuristic except random has zero winning mass, although BFS proves 7-move solution. This is a diagnostic for teaching progression, not a measured human failure rate. L2 no longer triggers narrow teaching flag; review L5 before production; prioritize more winning continuations and readable cues rather than weakening rival invisibly. Do not lock thresholds without playtest.
 
 ## Run
 Unity Level Editor > Evaluate difficulty and 5 bot profiles (draft mode). Pure logic checked by standalone .NET runner, JS reference tests and CI; actual Unity editor UI still requires compilation and manual QA. Next: author tutorial cue state machine and evaluate alternative teaching boards as separate drafts.
