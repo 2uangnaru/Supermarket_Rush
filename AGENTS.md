@@ -17,3 +17,6 @@ Nguồn gốc: thiết kế đã thảo luận đến GDD V3.0 (09/12/2026). Đ�
 4. Tạo level từ design intent và lời giải ngược; kiểm tra các nhánh sai, trạng thái vô nghiệm, số lượt tối thiểu và đường thắng không booster.
 5. Ưu tiên playable vertical slice gồm 5 level và test; báo rõ asset placeholder, test nào đã chạy, lỗi hoặc giới hạn. Không tuyên bố build/push/solver thành công nếu chưa xác minh.
 6. Giữ tài liệu tiếng Việt, thuật ngữ chuyên ngành tiếng Anh khi cần. Commit nhỏ rõ ràng; không force push, không ghi đè công việc người khác. Không đưa thông tin cá nhân, token, secret hay dữ liệu ngoài dự án vào repo.
+
+## Mobile-first decision (đã duyệt)
+Android/iOS portrait, Unity/C# production direction; web chỉ tham chiếu logic. Đọc docs/MOBILE_RESPONSIVE_SPEC.md. Bắt buộc Safe Area, fit board theo cả chiều rộng/cao, square cells, touch input responsive, hỗ trợ phone/tablet dọc, avatar-only khi không đủ chỗ pop-in. Không cố định pixel, không che board, không đổi core vì aspect ratio. Test nhiều màn hình trước khi review visual. Unity version/build chưa được xác nhận.
