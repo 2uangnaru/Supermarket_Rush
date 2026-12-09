@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using SupermarketRush.Core;
 using SupermarketRush.Mobile;
+using SupermarketRush.Presentation;
 
 namespace SupermarketRush.Checks
 {
@@ -219,6 +220,51 @@ namespace SupermarketRush.Checks
                 .Select(m=>RuleEngine.Play(critical,criticalStart,m).State)
                 .First(s=>Solver.Solve(critical,s).Status=="unsolvable");
             Check(TutorialGuide.GetCue(critical,wrongState,explicitHint:true).SuggestedMove==null,"No misleading hint on unsolvable branch");
+            Check(VisualIds.SlotIds.Distinct().Count()==VisualIds.SlotIds.Length,"Stable slot IDs unique");
+            Check(RuleEngine.Items.Select(VisualIds.Grocery).Distinct().Count()==6&&VisualIds.Grocery('.')==null,"Grocery asset mapping");
+            Check(VisualIds.Cell(2,3)=="CELL_R02_C03","Cell address convention");
+            var settings=new FeelSettings();
+            Check(Math.Abs(settings.Duration(VisualIds.Swap)-.14f)<1e-6,"Swap default timing");
+            settings.gravity=99;Check(settings.Duration(VisualIds.Gravity)<=1.2f,"Clamp duration");
+            settings.match=float.NaN;Check(settings.Duration(VisualIds.Match)==0,"Nonfinite duration safe");
+            settings.reducedMotion=true;Check(settings.Duration(VisualIds.Swap)==0&&settings.ReactionDuration(true)==0,"Reduced motion");
+            bool squareAnim=false,comboAnim=false,grabAnim=false,missAnim=false;
+            foreach(var l in catalog.levels)
+            {
+                var st=RuleEngine.Start(l);
+                foreach(var m in l.expectedSolution)
+                {
+                    var t=RuleEngine.Play(l,st,m);string beforeFrame=st.Board;
+                    var plan=FeelPlanner.Reaction(t);
+                    Check(plan.ComboWaves==t.Frames.Count(f=>f.Kind==FrameKind.Match&&f.Source=="player"),"Combo counts waves not cells");
+                    Check(!string.IsNullOrEmpty(plan.Player)&&!string.IsNullOrEmpty(plan.Rival),"Paired reactions");
+                    if(t.State.Outcome==Outcome.Win)Check(plan.Kind==ReactionKind.Win,"Win overrides other reactions");
+                    if(t.State.Outcome==Outcome.Playing)
+                    {
+                        var cooling=FeelPlanner.Reaction(t,t.State.Turn-1);
+                        Check(cooling.Intensity<=1,"Major reaction cooldown");
+                        if(plan.Kind==ReactionKind.Combo||plan.Kind==ReactionKind.Fever)comboAnim=true;
+                        if(plan.Kind==ReactionKind.RivalGrab)grabAnim=true;
+                        if(plan.Kind==ReactionKind.RivalMiss)missAnim=true;
+                    }
+                    foreach(var frame in t.Frames)
+                    {
+                        string anim=FeelPlanner.AnimationId(l,beforeFrame,frame);
+                        if(anim==VisualIds.Square)squareAnim=true;
+                        var motions=FeelPlanner.Motions(l,beforeFrame,frame);
+                        Check(motions.All(v=>beforeFrame[v.From]==frame.Board[v.To]),"Movement preserves item identity");
+                        Check(motions.Select(v=>v.To).Distinct().Count()==motions.Length,"No duplicate motion destinations");
+                        if(frame.Kind==FrameKind.Gravity)Check(motions.All(v=>v.To>v.From&&v.To%l.columns==v.From%l.columns),"Gravity moves down in same column");
+                        if(frame.Kind==FrameKind.Swap)Check(motions.Length==2,"Swap both items");
+                        beforeFrame=frame.Board;
+                    }
+                    Check(beforeFrame==t.State.Board,"Frame trace ends at authoritative state");
+                    st=t.State;
+                }
+            }
+            Check(squareAnim&&comboAnim&&grabAnim&&missAnim,"Fixture coverage of presentation events");
+            var badFeel=FeelPlanner.Reaction(RuleEngine.Play(L(1),RuleEngine.Start(L(1)),new Move(1,1,1,1)));
+            Check(badFeel.Kind==ReactionKind.None&&badFeel.Intensity==0,"Invalid swap no major reaction");
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
