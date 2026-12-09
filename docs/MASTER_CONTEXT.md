@@ -78,3 +78,7 @@ Goal-specific item flights, optional hand approach/retreat, audio slot routing a
 
 ## Mobile flow V1
 Home, sequential local progress, Settings, Win/Lose flow and separate debug mode source added. See MOBILE_FLOW.md and CODEX_HANDOFF.md. No gameplay or level changes. Unity runtime validation remains pending.
+
+## Decision Log — kiểm tra Unity và hoàn thiện scene
+- 09/12/2026 — ĐÃ TRIỂN KHAI: bổ sung module Audio và AudioListener cho scene UI khi chưa có listener. Scene MobilePrototype được lưu cùng GUID và đăng ký trong danh sách scene chung của Build Profiles. Menu tạo scene cũng đăng ký được scene đã có.
+- 09/12/2026 — ĐÃ TRIỂN KHAI: swipe dùng tọa độ local và ngưỡng theo kích thước ô. Gesture đang giữ bị hủy khi rời board, có thêm ngón tay hoặc layout đổi. Tình huống kiểm thử và các gate còn mở được ghi trong CODEX_HANDOFF.md.

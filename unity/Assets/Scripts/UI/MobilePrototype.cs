@@ -86,6 +86,7 @@ namespace SupermarketRush.Mobile
                 },()=> (long)(Time.realtimeSinceStartupAsDouble*1000));
                 Debug.Log("Local playtest tracking: "+file);
             }
+            if(FindFirstObjectByType<AudioListener>()==null)gameObject.AddComponent<AudioListener>();
             soundSource=gameObject.AddComponent<AudioSource>();soundSource.playOnAwake=false;soundSource.spatialBlend=0;
             BuildCanvas();
             if(debugPlayMode)Load(0,"debug_navigation");else ShowHome();
@@ -145,7 +146,7 @@ namespace SupermarketRush.Mobile
             playerHand.enabled=false;rivalHand.enabled=false;secondHand.enabled=false;
             flightLayer=Panel(safe,FeedbackPlanner.FlightLayer,Color.clear,false);Stretch(flightLayer,0,0,1,1);
             VisualSlot.Mark(flightLayer,FeedbackPlanner.FlightLayer);
-            if(FindObjectOfType<EventSystem>()==null)
+            if(FindFirstObjectByType<EventSystem>()==null)
                 new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
         }
         private static RectTransform Panel(RectTransform parent,string name,Color color,bool image=true)
@@ -259,16 +260,28 @@ namespace SupermarketRush.Mobile
         }
         public void PointerDown(int index,PointerEventData e)
         {
-            if(busy||screen!="game"||state==null||state.Outcome!=Outcome.Playing||state.Board[index]=='.'||activePointer!=int.MinValue)return;
-            activePointer=e.pointerId;pointerStart=e.position;pointerCell=index;
+            if(e.button!=PointerEventData.InputButton.Left)return;
+            if(MultiplePointers(e)){CancelGesture();return;}
+            if(busy||screen!="game"||state==null||state.Outcome!=Outcome.Playing||
+                state.Board[index]=='.'||activePointer!=int.MinValue||layout.CellSize<=0||
+                !TryBoardPosition(e,out pointerStart))return;
+            activePointer=e.pointerId;pointerCell=index;
         }
-        public void PointerUp(int index,PointerEventData e)
+        public void PointerDrag(PointerEventData e)
         {
-            if(e.pointerId!=activePointer)return;
-            int from=pointerCell;Vector2 delta=e.position-pointerStart;CancelGesture();
-            if(busy||screen!="game"||from<0||state==null||state.Outcome!=Outcome.Playing)return;
-            float pixelCell=layout.CellSize*board.GetComponentInParent<Canvas>().scaleFactor;
-            if(delta.magnitude>=Mathf.Max(8,pixelCell*.25f))
+            if(MultiplePointers(e)||(e.pointerId==activePointer&&!TryBoardPosition(e,out _)))
+                CancelGesture();
+        }
+        public void PointerUp(PointerEventData e)
+        {
+            if(e.button!=PointerEventData.InputButton.Left||e.pointerId!=activePointer)return;
+            int from=pointerCell;
+            bool validRelease=TryBoardPosition(e,out var end)&&!MultiplePointers(e);
+            CancelGesture();
+            if(!validRelease||busy||screen!="game"||from<0||state==null||
+                state.Outcome!=Outcome.Playing)return;
+            Vector2 delta=end-pointerStart;
+            if(delta.magnitude>=layout.CellSize*.25f)
             {
                 int row=from/level.columns+1,col=from%level.columns+1,r=row,c=col;
                 if(Mathf.Abs(delta.x)>Mathf.Abs(delta.y))c+=(delta.x>0?1:-1);else r+=(delta.y>0?-1:1);
@@ -281,6 +294,15 @@ namespace SupermarketRush.Mobile
                 if(Math.Abs(row-r)+Math.Abs(col-c)==1){TryMove(new Move(row,col,r,c));return;}
             }
             selected=from;Render(state.Board,state.Remaining);
+        }
+        private bool MultiplePointers(PointerEventData e)
+        {
+            return Input.touchCount>1||(activePointer!=int.MinValue&&e.pointerId!=activePointer);
+        }
+        private bool TryBoardPosition(PointerEventData e,out Vector2 position)
+        {
+            return RectTransformUtility.ScreenPointToLocalPointInRectangle(board,e.position,
+                e.pressEventCamera,out position)&&board.rect.Contains(position);
         }
         private void CancelGesture(){activePointer=int.MinValue;pointerCell=-1;}
         private void OnApplicationPause(bool paused){if(paused){CancelGesture();tracker?.Pause();}else tracker?.Resume();}
@@ -527,6 +549,7 @@ namespace SupermarketRush.Mobile
         }
         private void Update()
         {
+            if(activePointer!=int.MinValue&&Input.touchCount>1)CancelGesture();
             if(debugPlayMode||busy||!Input.GetKeyDown(KeyCode.Escape))return;
             if(screen=="settings")BackFromSettings();
             else if(screen=="game"||screen=="result")ShowHome();
@@ -545,10 +568,16 @@ namespace SupermarketRush.Mobile
         }
     }
 
-    public sealed class PrototypeTileInput : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+    public sealed class PrototypeTileInput : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
+        IInitializePotentialDragHandler, IDragHandler
     {
         public MobilePrototype Owner;public int Index;
         public void OnPointerDown(PointerEventData e){Owner.PointerDown(Index,e);}
-        public void OnPointerUp(PointerEventData e){Owner.PointerUp(Index,e);}
+        public void OnInitializePotentialDrag(PointerEventData e){e.useDragThreshold=false;}
+        public void OnDrag(PointerEventData e)
+        {
+            if(e.button==PointerEventData.InputButton.Left)Owner.PointerDrag(e);
+        }
+        public void OnPointerUp(PointerEventData e){Owner.PointerUp(e);}
     }
 }

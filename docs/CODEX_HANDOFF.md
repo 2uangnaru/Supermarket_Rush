@@ -10,3 +10,10 @@ Repository: 2uangnaru/Supermarket_Rush, branch main. Before changing anything: g
 5. Keep stable asset and animation IDs. Use atomic commits, all regression tests. Do not add mechanics/shop/meta without approved design.
 
 Standalone CI does not compile MonoBehaviours or EditorWindow. Current art/audio are placeholders or optional resource slots, no final asset import. ChatGPT's GitHub connection named Codex does not mean a local Codex agent has run or received tasks; user opens repo in Codex to carry on.
+
+## Kết quả kiểm tra ngày 09/12/2026
+
+- Source đầu phiên là `3bd1b709434eea9a4d3b2f38d685759eea7b5373`, đã đồng bộ với `origin/main`. [Core unit checks #64](https://github.com/2uangnaru/Supermarket_Rush/actions/runs/48308607999) pass trên đúng SHA này, gồm .NET 8. Chạy lại local pass cả bốn bài JavaScript và kiểm tra fixture sync. Local .NET 8 build pass, nhưng Windows Application Control chặn chạy chương trình kiểm tra.
+- Unity `6000.0.80f1` import và compile các script Runtime và Editor sau khi thêm module Audio. Hai menu kiểm tra đều pass, gồm 2.288 assertion, 10.147 BFS states và 200 ca responsive geometry. Scene `Assets/Scenes/MobilePrototype.unity` đã có metadata và nằm trong danh sách scene chung của Build Profiles.
+- Smoke test Play Mode pass qua đường thắng của 15 level, thua và Retry ở level 2, nạp lại Settings và tiến độ khi khởi tạo lại runtime, cùng Next, Hint và Undo trong debug. Thao tác được mô phỏng qua uGUI, gồm tap, swipe, kéo ra khỏi board và pointer thứ hai. Level Editor đã mở được trong Editor. Kiểm thử Play Mode dùng một Game view 640×480.
+- APK QA build thành công trên đúng bản pin, dùng Android ARM64/IL2CPP và package ID `com.supermarketrush.prototypeqa`. `apksigner verify` pass. Gradle cần đường dẫn project ngắn trên máy Windows này để chạy script Prefab. ADB chưa thấy thiết bị kết nối nên còn gate cài APK, safe area, touch thật và pause/resume trên mobile.
