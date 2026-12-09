@@ -261,18 +261,18 @@
       "id": 5,
       "name": "Last Chance",
       "board": [
-        "ECCTMC",
+        "ECETMC",
         "TMMECE",
         "CEECTM",
         "TCECCE",
         "CMTECT",
-        "CCMETE"
+        "ECMTTE"
       ],
-      "designIntent": "Critical Rescue: cần hai nước để giải cứu toàn bộ sữa trong zone. Không lượt dự phòng. Mọi trạng thái thắng tìm được không mất sữa.",
+      "designIntent": "Critical Rescue: giữ đúng 6 sữa, AI đe dọa 2 sữa trong zone và phải dùng hai nước để giải cứu hết hàng. Sau AI hụt, ba nước mẫu để hoàn tất mục tiêu. Board cân bằng lại, tăng đường thắng và giảm bẫy dead-board; không lượt dự phòng trước AI.",
       "verification": {
-        "states": 1530,
-        "winningTerminalStates": 36,
-        "minMoves": 7,
+        "states": 3068,
+        "winningTerminalStates": 105,
+        "minMoves": 5,
         "validFirstMoves": 13,
         "firstMovesCollectingMilk": 0,
         "minMilkInZoneAfterFirstMove": 1,
@@ -325,26 +325,14 @@
       "expectedSolution": [
         {
           "r1": 2,
-          "c1": 4,
-          "r2": 3,
-          "c2": 4
-        },
-        {
-          "r1": 3,
-          "c1": 4,
-          "r2": 3,
-          "c2": 5
-        },
-        {
-          "r1": 4,
           "c1": 3,
-          "r2": 4,
+          "r2": 2,
           "c2": 4
         },
         {
-          "r1": 5,
+          "r1": 2,
           "c1": 5,
-          "r2": 6,
+          "r2": 3,
           "c2": 5
         },
         {
@@ -354,16 +342,16 @@
           "c2": 6
         },
         {
-          "r1": 4,
-          "c1": 2,
-          "r2": 4,
-          "c2": 3
+          "r1": 5,
+          "c1": 1,
+          "r2": 5,
+          "c2": 2
         },
         {
-          "r1": 6,
+          "r1": 5,
           "c1": 3,
           "r2": 6,
-          "c2": 4
+          "c2": 3
         }
       ]
     }
