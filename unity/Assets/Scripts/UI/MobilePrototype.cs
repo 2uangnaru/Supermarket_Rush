@@ -21,7 +21,10 @@ namespace SupermarketRush.Mobile
         private bool busy;
         private Font font;
         private RectTransform board, safe, header, footer, reaction;
-        private Text title, goals, warning, playerFace, rivalFace, result, reactionText;
+        private Text title, goals, warning, playerFace, rivalFace, result, reactionText, tutorialText;
+        private TutorialCue tutorialCue;
+        private int invalidAttempts;
+        private readonly List<Outline> tutorialOutlines=new List<Outline>();
         private MobileResponsiveLayout layout;
         private readonly List<Image> tileImages=new List<Image>();
         private readonly List<Text> tileLabels=new List<Text>();
@@ -56,11 +59,12 @@ namespace SupermarketRush.Mobile
             safe=Panel(root,"SafeArea",Color.clear,false);Stretch(safe,0,0,1,1);
             header=Panel(safe,"Header",Cream);board=Panel(safe,"Board",Wood);
             footer=Panel(safe,"Footer",Cream);reaction=Panel(safe,"Reaction",Color.clear,false);
-            title=Label(header,"Title",Ink,42);Stretch(title.rectTransform,.02f,.77f,.98f,1);
-            goals=Label(header,"Goals",Ink,38);Stretch(goals.rectTransform,.02f,.47f,.98f,.77f);
-            playerFace=Label(header,"Player",Ink,30);Stretch(playerFace.rectTransform,.02f,.22f,.46f,.47f);
-            rivalFace=Label(header,"Rival",Purple,30);Stretch(rivalFace.rectTransform,.54f,.22f,.98f,.47f);
-            warning=Label(header,"Warning",new Color32(166,32,45,255),32);Stretch(warning.rectTransform,.02f,0,.98f,.22f);
+            title=Label(header,"Title",Ink,42);Stretch(title.rectTransform,.02f,.83f,.98f,1);
+            goals=Label(header,"Goals",Ink,38);Stretch(goals.rectTransform,.02f,.58f,.98f,.83f);
+            playerFace=Label(header,"Player",Ink,30);Stretch(playerFace.rectTransform,.02f,.36f,.46f,.58f);
+            rivalFace=Label(header,"Rival",Purple,30);Stretch(rivalFace.rectTransform,.54f,.36f,.98f,.58f);
+            warning=Label(header,"Warning",new Color32(166,32,45,255),32);Stretch(warning.rectTransform,.02f,.18f,.98f,.36f);
+            tutorialText=Label(header,"Tutorial",Purple,30);Stretch(tutorialText.rectTransform,.02f,0,.98f,.18f);
             result=Label(footer,"Result",Ink,30);Stretch(result.rectTransform,.02f,.66f,.98f,1);
             AddControl("Prev",0,()=>Load(Math.Max(0,levelIndex-1)));
             AddControl("Restart",1,()=>Load(levelIndex));
@@ -111,23 +115,28 @@ namespace SupermarketRush.Mobile
             levelIndex=i;level=catalog.levels[i];state=RuleEngine.Start(level);
             undo.Clear();selected=-1;CancelGesture();
             for(int j=board.childCount-1;j>=0;j--){var old=board.GetChild(j);old.gameObject.SetActive(false);Destroy(old.gameObject);}
-            tileImages.Clear();tileLabels.Clear();
+            tileImages.Clear();tileLabels.Clear();tutorialOutlines.Clear();invalidAttempts=0;
             for(int j=0;j<level.rows*level.columns;j++)
             {
                 var tile=Panel(board,"Cell_"+j,Tile);var image=tile.GetComponent<Image>();image.raycastTarget=true;
                 var label=Label(tile,"Item",Ink,54);Stretch(label.rectTransform,.04f,.04f,.96f,.96f);
                 var input=tile.gameObject.AddComponent<PrototypeTileInput>();input.Owner=this;input.Index=j;
-                tileImages.Add(image);tileLabels.Add(label);
+                var outline=tile.gameObject.AddComponent<Outline>();outline.effectColor=new Color32(45,170,105,255);outline.effectDistance=new Vector2(3,-3);outline.enabled=false;
+                tileImages.Add(image);tileLabels.Add(label);tutorialOutlines.Add(outline);
             }
             layout.SetBoardSize(level.rows,level.columns);
             SetFaces("Ready","Watching");result.text="Tap adjacent items or swipe";
             reactionText.text="";
-            Render(state.Board,state.Remaining);
+            RefreshTutorial();Render(state.Board,state.Remaining);
         }
         private void SetFaces(string p,string r){playerFace.text="PLAYER: "+p;rivalFace.text="RIVAL: "+r;}
         private string Item(char v)
         {
             switch(v){case 'T':return "TOM";case 'M':return "MILK";case 'C':return "CHEESE";case 'E':return "EGG";case 'L':return "LEAF";case 'S':return "MEAT";default:return "";}
+        }
+        private void RefreshTutorial(bool explicitHint=false)
+        {
+            tutorialCue=TutorialGuide.GetCue(level,state,invalidAttempts,explicitHint);
         }
         private void Render(string b,IReadOnlyDictionary<char,int> remaining)
         {
@@ -136,10 +145,12 @@ namespace SupermarketRush.Mobile
             title.text="Level "+level.id+"  |  Turn "+state.Turn;
             goals.text=string.Join("    ",level.goals.Select(g=>Item(g.item[0])+" "+(g.count-remaining[g.item[0]])+"/"+g.count));
             warning.text=string.Join(" / ",warnings.Select(e=>"Rival: "+Item(e.target[0])+" x"+e.capacity+" in "+(e.triggerTurn+e.countdown-state.Turn)+" moves"));
+            tutorialText.text=busy?"":tutorialCue?.Text??"";
             for(int j=0;j<b.Length;j++)
             {
                 tileImages[j].color=j==selected?new Color32(239,225,100,255):zone.Contains(j)?Danger:b[j]=='.'?Empty:Tile;
                 tileLabels[j].text=Item(b[j]);
+                tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&tutorialCue.Cells.Contains(j);
             }
             foreach(var button in controls)button.interactable=!busy;
         }
@@ -175,7 +186,8 @@ namespace SupermarketRush.Mobile
         {
             if(busy)return;
             selected=-1;var next=RuleEngine.Play(level,state,move);
-            if(!next.Valid){result.text="No match - turn unchanged";Render(state.Board,state.Remaining);return;}
+            if(!next.Valid){invalidAttempts++;result.text="No match - turn unchanged";RefreshTutorial();Render(state.Board,state.Remaining);return;}
+            invalidAttempts=0;
             undo.Push(state);StartCoroutine(Animate(next));
         }
         private IEnumerator Animate(TurnResult next)
@@ -195,7 +207,7 @@ namespace SupermarketRush.Mobile
             state=next.State;busy=false;
             if(state.Outcome==Outcome.Win){SetFaces("WIN!","Next time!");result.text="WIN - Shopping list complete";}
             else if(state.Outcome==Outcome.Lose){SetFaces("Try again","Happy");result.text=state.Reason=="stock"?"LOSE - Not enough stock":"LOSE - No valid moves";}
-            Render(state.Board,state.Remaining);
+            RefreshTutorial();Render(state.Board,state.Remaining);
             // Reaction presentation must not block the next input.
             StartCoroutine(ClearReaction(reactionText.text));
         }
@@ -204,16 +216,14 @@ namespace SupermarketRush.Mobile
         private void Undo()
         {
             if(undo.Count==0)return;state=undo.Pop();selected=-1;CancelGesture();reactionText.text="";
-            SetFaces("Ready","Watching");result.text="Undo (GD only)";Render(state.Board,state.Remaining);
+            invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");result.text="Undo (GD only)";Render(state.Board,state.Remaining);
         }
         private void Hint()
         {
             if(state.Outcome!=Outcome.Playing)return;
-            var r=Solver.Solve(level,state,30000);
-            if(r.Solution==null||r.Solution.Length==0){result.text=r.Status=="unknown"?"Solver budget exceeded":"No winning path";return;}
-            var m=r.Solution[0];selected=RuleEngine.Index(level,m.r1,m.c1);Render(state.Board,state.Remaining);
-            tileImages[RuleEngine.Index(level,m.r2,m.c2)].color=new Color32(108,207,139,255);
-            result.text="GD hint: swap yellow and green";
+            selected=-1;RefreshTutorial(true);
+            result.text=tutorialCue.SuggestedMove!=null?"Hint: swap outlined items":"No verified hint available";
+            Render(state.Board,state.Remaining);
         }
     }
 
