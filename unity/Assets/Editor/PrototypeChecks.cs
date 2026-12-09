@@ -1,0 +1,61 @@
+using System;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using SupermarketRush.Core;
+using SupermarketRush.Mobile;
+
+namespace SupermarketRush.EditorTools
+{
+    public static class PrototypeChecks
+    {
+        private static void Require(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
+        [MenuItem("Supermarket Rush/Run Core and Layout Checks")]
+        public static void Run()
+        {
+            Require(RuleEngine.Matches("TTTT".ToCharArray(),2,2).Length==4,"Square");
+            Require(RuleEngine.Matches("TTTTTTTTT".ToCharArray(),3,3).Length==9,"Overlap union");
+            Require(new string(RuleEngine.Gravity("T.C..M..".ToCharArray(),4,2))=="....T.CM","Gravity order");
+            int total=0;
+            foreach(var l in LevelLoader.Load().levels)
+            {
+                State s=RuleEngine.Start(l);Require(s.Outcome==Outcome.Playing,"Initial state L"+l.id);
+                var invalid=RuleEngine.Play(l,s,new Move(1,1,1,1));
+                Require(!invalid.Valid&&ReferenceEquals(invalid.State,s),"Invalid rollback");
+                int grabbed=0,misses=0;
+                foreach(var move in l.expectedSolution)
+                {
+                    int before=s.Board.Count(c=>c!='.');
+                    var result=RuleEngine.Play(l,s,move);Require(result.Valid,"Replay L"+l.id);
+                    grabbed+=result.Frames.Where(f=>f.Kind==FrameKind.Grab).Sum(f=>f.Cells.Length);
+                    misses+=result.Frames.Count(f=>f.Kind==FrameKind.Miss);
+                    int removed=result.Frames.Where(f=>f.Kind==FrameKind.Match||f.Kind==FrameKind.Grab).Sum(f=>f.Cells.Length);
+                    s=result.State;
+                    Require(before-s.Board.Count(c=>c!='.')==removed,"Stock conservation");
+                    Require(RuleEngine.Matches(s.Board.ToCharArray(),l.rows,l.columns).Length==0,"Stable board");
+                    if(l.id==2&&s.Turn==2)Require(RuleEngine.Warnings(l,s).Single().countdown==2,"L2 warning trigger");
+                }
+                Require(s.Outcome==Outcome.Win,"Replay win L"+l.id);
+                if(l.id==2)Require(grabbed==1,"L2 grab");
+                if(l.id==4||l.id==5)Require(misses==1,"Rescue miss L"+l.id);
+                var report=Solver.Solve(l);
+                var v=l.verification;
+                Require(report.Status=="solvable"&&report.States==v.states&&report.MinMoves==v.minMoves&&
+                    report.ValidFirstMoves==v.validFirstMoves&&report.WinningTerminalStates==v.winningTerminalStates&&
+                    report.WinningStealCounts.SequenceEqual(v.winningStealCounts),"Reference parity L"+l.id);
+                total+=report.States;Debug.Log("L"+l.id+" PASS: "+report.States+" states, min "+report.MinMoves);
+            }
+            double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
+            int checks=0;
+            for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
+            {
+                var w=screens[i,0];var h=screens[i,1];var g=MobileGeometry.Fit(w,h,r,c);
+                Require(g.Cell>0&&g.Board.X>=0&&g.Board.X+g.Board.W<=w+1e-6&&
+                    g.Board.Y>=g.Footer.Y+g.Footer.H&&g.Board.Y+g.Board.H<=g.Header.Y+1e-6,"Layout bounds");
+                Require(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cells");
+                checks++;
+            }
+            Debug.Log("ALL PASS: "+total+" core states; "+checks+" C# layout cases. Device QA still required.");
+        }
+    }
+}
