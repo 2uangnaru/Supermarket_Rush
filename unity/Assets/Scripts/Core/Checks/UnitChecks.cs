@@ -146,6 +146,62 @@ namespace SupermarketRush.Checks
                 Check(!limited.Complete&&Math.Abs(limited.Unknown-1)<1e-9,"Bot budget unknown");
                 log("Bot L"+l.id+": "+string.Join(", ",d.Bots.Select(b=>b.Profile+" "+b.Win.ToString("P1"))));
             }
+            Lesson[] openingLessons={Lesson.Swap,Lesson.Square,Lesson.DirectRescue,Lesson.GravityRescue,Lesson.CriticalRescue};
+            foreach(var l in catalog.levels)
+            {
+                var initial=RuleEngine.Start(l);
+                var boardBefore=initial.Board;
+                var cue=TutorialGuide.GetCue(l,initial);
+                Check(cue.Lesson==openingLessons[l.id-1],"Opening tutorial lesson L"+l.id);
+                Check(cue.Cells.Length==(l.id==5?0:2),"Tutorial support by level");
+                if(cue.SuggestedMove!=null)
+                {
+                    var step=RuleEngine.Play(l,initial,cue.SuggestedMove);
+                    Check(step.Valid&&Solver.Solve(l,step.State).Status=="solvable","Tutorial hint is a winning continuation");
+                }
+                Check(initial.Board==boardBefore&&initial.Turn==0&&initial.Stolen==0,"Tutorial never mutates gameplay");
+                var win=Replay(l,l.expectedSolution.Length);
+                Check(TutorialGuide.GetCue(l,win).Lesson==Lesson.None,"No tutorial overlay at victory");
+            }
+            var squareLevel=L(2);
+            var squareStart=RuleEngine.Start(squareLevel);
+            var squareCue=TutorialGuide.GetCue(squareLevel,squareStart);
+            var squareTurn=RuleEngine.Play(squareLevel,squareStart,squareCue.SuggestedMove);
+            var swapped=squareTurn.Frames.First().Board;
+            bool squareFound=false;
+            for(int row=0;row<squareLevel.rows-1;row++)for(int col=0;col<squareLevel.columns-1;col++)
+            {
+                int i=row*squareLevel.columns+col;char v=swapped[i];
+                if(v!='.'&&swapped[i+1]==v&&swapped[i+squareLevel.columns]==v&&swapped[i+squareLevel.columns+1]==v)squareFound=true;
+            }
+            Check(squareFound,"Square cue actually makes square");
+            var rivalCue=TutorialGuide.GetCue(squareLevel,squareTurn.State);
+            Check(rivalCue.Lesson==Lesson.RivalWarning&&rivalCue.Cells.Length==0,"Warning is informative, not a forced move");
+            var other=RuleEngine.ValidMoves(squareLevel,squareStart.Board).First(m=>
+                m.r1!=squareCue.SuggestedMove.r1||m.c1!=squareCue.SuggestedMove.c1||
+                m.r2!=squareCue.SuggestedMove.r2||m.c2!=squareCue.SuggestedMove.c2);
+            Check(RuleEngine.Play(squareLevel,squareStart,other).Valid,"Tutorial never blocks other legal moves");
+            var directLevel=L(3);
+            var directStart=RuleEngine.Start(directLevel);
+            var directCue=TutorialGuide.GetCue(directLevel,directStart);
+            var directTurn=RuleEngine.Play(directLevel,directStart,directCue.SuggestedMove);
+            Check(directTurn.State.Remaining['M']<directStart.Remaining['M'],"Direct rescue cue collects target");
+            var gravityLevel=L(4);var gravityStart=RuleEngine.Start(gravityLevel);
+            var gravityCue=TutorialGuide.GetCue(gravityLevel,gravityStart);
+            var gravityTurn=RuleEngine.Play(gravityLevel,gravityStart,gravityCue.SuggestedMove);
+            Check(gravityTurn.State.Remaining['M']==gravityStart.Remaining['M']&&gravityTurn.Frames.Any(f=>f.Kind==FrameKind.Gravity),"Gravity cue does not falsely collect target");
+            int Exposed(Level l,State state)=>l.rivalEvents[0].zone.Count(p=>state.Board[RuleEngine.Index(l,p.row,p.column)]==l.rivalEvents[0].target[0]);
+            Check(Exposed(gravityLevel,gravityTurn.State)<Exposed(gravityLevel,gravityStart),"Gravity cue reduces target exposure");
+            var critical=L(5);var criticalStart=RuleEngine.Start(critical);
+            Check(TutorialGuide.GetCue(critical,criticalStart,1).Cells.Length==0,"Critical level does not reveal too early");
+            var assisted=TutorialGuide.GetCue(critical,criticalStart,2);
+            Check(assisted.Cells.Length==2&&Solver.Solve(critical,RuleEngine.Play(critical,criticalStart,assisted.SuggestedMove).State).Status=="solvable","Adaptive hint after two invalid moves");
+            var explicitCue=TutorialGuide.GetCue(critical,criticalStart,explicitHint:true);
+            Check(explicitCue.Cells.Length==2,"Explicit assistance");
+            var wrongState=RuleEngine.ValidMoves(critical,criticalStart.Board)
+                .Select(m=>RuleEngine.Play(critical,criticalStart,m).State)
+                .First(s=>Solver.Solve(critical,s).Status=="unsolvable");
+            Check(TutorialGuide.GetCue(critical,wrongState,explicitHint:true).SuggestedMove==null,"No misleading hint on unsolvable branch");
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
