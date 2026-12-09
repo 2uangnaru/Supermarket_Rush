@@ -51,3 +51,6 @@ FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2
 - Play mode hierarchy: MobilePrototype/PrototypeCanvas/SafeArea, named IDs on panel/sprite nodes. Each cell named CELL_Rxx_Cxx, GrocerySprite child named ITEM_xx at runtime. Inspector VisualSlot contains ID. Enable Show Visual Ids on MobilePrototype before Play to display item IDs/coordinates and current frame ID. For exact animation review, include level/turn and screenshot or clip.
 - Example feedback: "ITEM_02 thay sữa", "CHAR_02 đổi expression", "ANIM_05 nhanh hơn 20%", "LV12 CELL_R02_C02 HAND_02 bị lệch". Asset substitutions should preserve original approved 3D casual style and aspect; don't modify board rules.
 - Original approved images/animations are still not in repo. No placeholder should be mistaken for approved art. The ID map is authoritative for future edits; extend with new IDs instead of renaming. See FeelPlanner.cs and VisualSlot.cs.
+
+## Feedback V2 extension
+See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 and SFX_01–09. ANIM_12 now implemented as credited-item flight in source. HAND_01/02 use approach/hold/retreat tween; final art clips remain pending. Existing IDs unchanged.

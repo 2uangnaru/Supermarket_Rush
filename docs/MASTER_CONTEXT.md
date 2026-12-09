@@ -72,3 +72,6 @@ Presentation planner, configurable timings, item swap/gravity motion mapping, re
 
 ## Analytics V1
 Opt-in local JSONL playtest events, no network or SDK. See ANALYTICS_TRACKING.md for schema, metrics and limitations. Runtime hooks and pure tracker tests are included; no change to board data or visual IDs. Actual Unity/device logging remains to be checked.
+
+## Game Feel V2
+Goal-specific item flights, optional hand approach/retreat, audio slot routing and optional mobile vibration source integrated. See FEEDBACK_V2.md. No level data changes. Standalone tests extended; Unity/device QA and actual production assets pending.

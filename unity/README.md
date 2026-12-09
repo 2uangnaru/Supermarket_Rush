@@ -42,3 +42,6 @@ See [Visual Asset & Animation Map](../docs/VISUAL_ASSET_ANIMATION_MAP.md). Enabl
 
 ## Internal playtest tracking
 Enable **Enable Local Tracking** on MobilePrototype Inspector before Play. See [Analytics schema](../docs/ANALYTICS_TRACKING.md). Console prints the JSONL path. No external SDK or upload. The C# core tests use a synthetic clock and sink; Unity device writes still require QA.
+
+## Feedback V2
+See [Feedback V2](../docs/FEEDBACK_V2.md). Goal-specific collection flights and optional hand tweens are integrated in source. Import optional sprites/audio by stable ID; enableSound/sfxVolume and enableHaptics in Inspector. Actual assets and Unity device verification pending.

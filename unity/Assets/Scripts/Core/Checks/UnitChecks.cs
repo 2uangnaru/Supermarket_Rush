@@ -299,6 +299,29 @@ namespace SupermarketRush.Checks
                 Check(buffer.Count(e=>e.name=="swap_valid")==l.expectedSolution.Length,"One event per valid move");
                 Check(buffer.Where(e=>e.name=="rival_grab").Sum(e=>e.quantity)==st.Stolen,"Track exact stolen stock");
             }
+            Check(FeedbackPlanner.GoalSlot('M')=="GOAL_ITEM_02","Stable goal slot");
+            Check(Math.Abs(FeedbackPlanner.HandOffset(0)-1)<1e-6&&FeedbackPlanner.HandOffset(.5f)==0&&Math.Abs(FeedbackPlanner.HandOffset(1)-1)<1e-6,"Hand approach hold retreat");
+            Check(FeedbackPlanner.FrameSound(VisualIds.Grab)==FeedbackPlanner.GrabSound&&FeedbackPlanner.FrameSound(VisualIds.Gravity)==null,"Sound routing");
+            Check(FeedbackPlanner.ReactionSound(ReactionKind.Win)==FeedbackPlanner.WinSound,"Win sound");
+            foreach(var l in catalog.levels)
+            {
+                var st=RuleEngine.Start(l);int totalFlights=0;
+                foreach(var m in l.expectedSolution)
+                {
+                    var turn=RuleEngine.Play(l,st,m);string prior=st.Board;var demand=st.Remaining;
+                    foreach(var f in turn.Frames)
+                    {
+                        var flights=FeedbackPlanner.Flights(prior,demand,f);
+                        Check(flights.Length==demand.Values.Sum()-f.Remaining.Values.Sum(),"Flights exact credited goal delta");
+                        Check(flights.All(x=>prior[x.Cell]==x.Item&&f.Cells.Contains(x.Cell)),"Flight source identity");
+                        Check(flights.Select(x=>x.Cell).Distinct().Count()==flights.Length,"No duplicate flight");
+                        if(f.Kind==FrameKind.Grab)Check(flights.Length==0,"Stolen items never fly to player");
+                        totalFlights+=flights.Length;prior=f.Board;demand=f.Remaining;
+                    }
+                    st=turn.State;
+                }
+                Check(totalFlights==l.goals.Sum(g=>g.count),"Full replay flights match goals");
+            }
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
