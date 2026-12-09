@@ -42,19 +42,20 @@
       "id": 2,
       "name": "Shopping Rival",
       "board": [
-        "TCMTM",
+        "TCMCM",
         "EECEC",
-        "MCMTM",
+        "MTMTM",
         "TTMEC",
-        "TMTTM"
+        "TCTCM"
       ],
-      "designIntent": "Square match; AI lấy 1 sữa dư ở lượt 4, sau khi đã hoàn thành mục tiêu sữa trên đường mẫu; vẫn thắng ở lượt 5.",
+      "designIntent": "Level 2 rebalanced: Square Match + AI lấy sữa dư. Lời giải mẫu: lượt 1 match vuông cà chua, AI cảnh báo; lượt 2 cascade sữa, AI lấy 1 sữa nhưng vẫn còn đủ hàng; lượt 3 match sữa, thắng. Có đường tránh AI; không ép mọi lời giải phải bị lấy hàng.",
       "verification": {
-        "states": 60,
-        "winningTerminalStates": 1,
-        "minMoves": 5,
-        "validFirstMoves": 7,
+        "states": 80,
+        "winningTerminalStates": 16,
+        "minMoves": 3,
+        "validFirstMoves": 8,
         "winningStealCounts": [
+          0,
           1
         ]
       },
@@ -63,17 +64,17 @@
       "goals": [
         {
           "item": "T",
-          "count": 7
+          "count": 3
         },
         {
           "item": "M",
-          "count": 6
+          "count": 4
         }
       ],
       "rivalEvents": [
         {
-          "triggerTurn": 2,
-          "countdown": 2,
+          "triggerTurn": 1,
+          "countdown": 1,
           "target": "M",
           "capacity": 1,
           "zone": [
@@ -104,28 +105,16 @@
           "c2": 3
         },
         {
-          "r1": 4,
-          "c1": 3,
-          "r2": 4,
+          "r1": 1,
+          "c1": 4,
+          "r2": 2,
           "c2": 4
         },
         {
           "r1": 4,
-          "c1": 4,
-          "r2": 4,
-          "c2": 5
-        },
-        {
-          "r1": 4,
-          "c1": 4,
+          "c1": 5,
           "r2": 5,
-          "c2": 4
-        },
-        {
-          "r1": 2,
-          "c1": 4,
-          "r2": 3,
-          "c2": 4
+          "c2": 5
         }
       ]
     },
