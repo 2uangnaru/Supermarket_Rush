@@ -1,0 +1,120 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using SupermarketRush.Core;
+
+namespace SupermarketRush.Presentation
+{
+    // Stable IDs are part of the GD handoff contract. Do not rename to change art.
+    public static class VisualIds
+    {
+        public const string Background="BG_01", Header="HUD_01", Title="HUD_02", Goals="HUD_03",
+            Player="CHAR_01", Rival="CHAR_02", Warning="HUD_04", Tutorial="HUD_05",
+            Board="BOARD_01", Tile="BOARD_02", RedZone="BOARD_03", Footer="HUD_06",
+            Reaction="REACT_01", PlayerHand="HAND_01", RivalHand="HAND_02",
+            PlayerPop="CHAR_03", RivalPop="CHAR_04", Result="HUD_07";
+        public const string Swap="ANIM_01", Invalid="ANIM_02", Match="ANIM_03",
+            Square="ANIM_04", Gravity="ANIM_05", Cascade="ANIM_06", Grab="ANIM_07",
+            Miss="ANIM_08", Dual="ANIM_09", Win="ANIM_10", Lose="ANIM_11", Collect="ANIM_12";
+        public static string Grocery(char item)
+        {
+            switch(item){case 'T':return "ITEM_01";case 'M':return "ITEM_02";case 'C':return "ITEM_03";
+                case 'E':return "ITEM_04";case 'L':return "ITEM_05";case 'S':return "ITEM_06";default:return null;}
+        }
+        public static string Cell(int row,int col)=>"CELL_R"+row.ToString("00")+"_C"+col.ToString("00");
+        public static readonly string[] SlotIds={Background,Header,Title,Goals,Player,Rival,Warning,Tutorial,
+            Board,Tile,RedZone,Footer,Reaction,PlayerHand,RivalHand,PlayerPop,RivalPop,Result,
+            "ITEM_01","ITEM_02","ITEM_03","ITEM_04","ITEM_05","ITEM_06"};
+    }
+    [Serializable] public sealed class FeelSettings
+    {
+        public float swap=.14f, invalid=.20f, match=.18f, square=.22f, gravity=.20f,
+            grab=.38f, miss=.30f, reaction=.65f, majorReaction=.90f, collect=.25f;
+        public bool reducedMotion;
+        public float Duration(string id)
+        {
+            float t;
+            switch(id){case VisualIds.Swap:t=swap;break;case VisualIds.Invalid:t=invalid;break;
+                case VisualIds.Match:t=match;break;case VisualIds.Square:t=square;break;
+                case VisualIds.Gravity:t=gravity;break;case VisualIds.Grab:t=grab;break;
+                case VisualIds.Miss:t=miss;break;case VisualIds.Collect:t=collect;break;
+                default:t=reaction;break;}
+            return reducedMotion?0f:Clamp(t);
+        }
+        public float ReactionDuration(bool major)=>reducedMotion?0f:Clamp(major?majorReaction:reaction);
+        private static float Clamp(float t)=>float.IsNaN(t)||float.IsInfinity(t)?0:Math.Max(0,Math.Min(1.2f,t));
+    }
+    public enum ReactionKind { None, Match, Combo, Fever, RivalGrab, RivalMiss, Win, Lose }
+    public sealed class ReactionPlan
+    {
+        public ReactionKind Kind;
+        public int ComboWaves, Intensity;
+        public string Player, Rival, Caption;
+        public bool PopIn => Intensity>=2;
+    }
+    public struct ItemMotion
+    {
+        public int From,To;
+        public ItemMotion(int from,int to){From=from;To=to;}
+    }
+    // Consumes immutable frame snapshots. Never changes engine state or clocks.
+    public static class FeelPlanner
+    {
+        public static string AnimationId(Level l,string before,Frame f)
+        {
+            switch(f.Kind)
+            {
+                case FrameKind.Swap:return VisualIds.Swap;
+                case FrameKind.Gravity:return VisualIds.Gravity;
+                case FrameKind.Grab:return VisualIds.Grab;
+                case FrameKind.Miss:return VisualIds.Miss;
+                case FrameKind.Match:
+                    var hit=new HashSet<int>(f.Cells);
+                    for(int r=0;r<l.rows-1;r++)for(int c=0;c<l.columns-1;c++)
+                    {
+                        int i=r*l.columns+c;
+                        if(hit.Contains(i)&&hit.Contains(i+1)&&hit.Contains(i+l.columns)&&hit.Contains(i+l.columns+1)
+                            &&before[i]!='.'&&before[i]==before[i+1]&&before[i]==before[i+l.columns]&&before[i]==before[i+l.columns+1])
+                            return VisualIds.Square;
+                    }
+                    return VisualIds.Match;
+                default:throw new ArgumentOutOfRangeException();
+            }
+        }
+        public static ItemMotion[] Motions(Level l,string before,Frame f)
+        {
+            if(f.Kind==FrameKind.Swap)return new[]{new ItemMotion(f.Cells[0],f.Cells[1]),new ItemMotion(f.Cells[1],f.Cells[0])};
+            var result=new List<ItemMotion>();
+            if(f.Kind!=FrameKind.Gravity)return result.ToArray();
+            for(int c=0;c<l.columns;c++)
+            {
+                int dest=l.rows-1;
+                for(int r=l.rows-1;r>=0;r--)
+                {
+                    int from=r*l.columns+c;
+                    if(before[from]=='.')continue;
+                    int to=dest--*l.columns+c;
+                    if(f.Board[to]!=before[from])throw new ArgumentException("Invalid gravity snapshot.");
+                    if(from!=to)result.Add(new ItemMotion(from,to));
+                }
+            }
+            return result.ToArray();
+        }
+        public static ReactionPlan Reaction(TurnResult t,int lastMajorTurn=-100)
+        {
+            if(!t.Valid)return Make(ReactionKind.None,0,0,"Ready","Watching","");
+            int waves=t.Frames.Count(f=>f.Kind==FrameKind.Match&&f.Source=="player");
+            if(t.State.Outcome==Outcome.Win)return Make(ReactionKind.Win,waves,3,"Win","Next time","SHOPPING COMPLETE");
+            if(t.State.Outcome==Outcome.Lose)return Make(ReactionKind.Lose,waves,2,"Try again","Happy","TRY AGAIN");
+            bool cooldown=t.State.Turn-lastMajorTurn<3;
+            if(t.Frames.Any(f=>f.Kind==FrameKind.Grab))return Make(ReactionKind.RivalGrab,waves,cooldown?1:2,"Surprised","Got it","RIVAL GOT IT");
+            if(t.Frames.Any(f=>f.Kind==FrameKind.Miss))return Make(ReactionKind.RivalMiss,waves,cooldown?1:2,"Relieved","Missed","NICE SAVE");
+            if(waves>=4)return Make(ReactionKind.Fever,waves,cooldown?1:3,"Excited","Amazed","SHOPPING FEVER");
+            if(waves>=3)return Make(ReactionKind.Combo,waves,cooldown?1:2,"Happy","Surprised","AMAZING x"+waves);
+            if(waves==2)return Make(ReactionKind.Combo,waves,1,"Happy","Surprised","NICE x2");
+            return Make(ReactionKind.Match,waves,1,"Happy","Watching","");
+        }
+        private static ReactionPlan Make(ReactionKind kind,int waves,int intensity,string p,string r,string text)
+            =>new ReactionPlan{Kind=kind,ComboWaves=waves,Intensity=intensity,Player=p,Rival=r,Caption=text};
+    }
+}
