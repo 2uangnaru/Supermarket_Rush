@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Scripts/Core/RuleEngine.cs" Link="RuleEngine.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/LevelAnalysis.cs" Link="LevelAnalysis.cs" />
+    <Compile Include="../../unity/Assets/Scripts/UI/MobileGeometry.cs" Link="MobileGeometry.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/Checks/UnitChecks.cs" Link="UnitChecks.cs" />
+    <None Include="../../unity/Assets/Resources/PrototypeLevels.json" Link="PrototypeLevels.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
