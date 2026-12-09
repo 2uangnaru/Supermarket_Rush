@@ -244,57 +244,57 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 1530,
-        "win": 0.002473796048876735,
-        "stockLoss": 0.7977716727716728,
-        "deadBoardLoss": 0.1997545311794505,
+        "states": 3068,
+        "win": 0.029159018590704685,
+        "stockLoss": 0.7478049728049728,
+        "deadBoardLoss": 0.2230360086043225,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 2.5726369660256565,
-        "stolen": 1.0463147963147963
+        "turns": 3.0111052201066006,
+        "stolen": 0.9042316657701273
       },
       {
         "profile": "Greedy",
-        "states": 4,
-        "win": 0,
-        "stockLoss": 1,
-        "deadBoardLoss": 0,
+        "states": 62,
+        "win": 0.05666666666666667,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.9433333333333334,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 2,
-        "stolen": 1
+        "turns": 6.062777777777778,
+        "stolen": 0
       },
       {
         "profile": "Objective",
-        "states": 4,
-        "win": 0,
-        "stockLoss": 1,
-        "deadBoardLoss": 0,
+        "states": 52,
+        "win": 0.21666666666666667,
+        "stockLoss": 0,
+        "deadBoardLoss": 0.7833333333333332,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 2,
-        "stolen": 1
+        "turns": 6.425,
+        "stolen": 0
       },
       {
         "profile": "Rescue",
-        "states": 7,
-        "win": 0,
+        "states": 55,
+        "win": 0.35000000000000003,
         "stockLoss": 0,
-        "deadBoardLoss": 1,
+        "deadBoardLoss": 0.6499999999999999,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 6,
+        "turns": 6.825,
         "stolen": 0
       },
       {
         "profile": "Lookahead",
-        "states": 24,
-        "win": 0,
+        "states": 8,
+        "win": 1,
         "stockLoss": 0,
-        "deadBoardLoss": 1,
+        "deadBoardLoss": 0,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 5.75,
+        "turns": 5,
         "stolen": 0
       }
     ]
