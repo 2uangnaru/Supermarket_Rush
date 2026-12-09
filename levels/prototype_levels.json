@@ -270,12 +270,12 @@
       "id": 5,
       "name": "Last Chance",
       "board": [
-        "ECCTMC",
+        "ECETMC",
         "TMMECE",
         "CEECTM",
         "TCECCE",
         "CMTECT",
-        "CCMETE"
+        "ECMTTE"
       ],
       "goal": {
         "M": 6
@@ -317,26 +317,14 @@
       "expectedSolution": [
         [
           2,
-          4,
           3,
+          2,
           4
         ],
         [
-          3,
-          4,
-          3,
-          5
-        ],
-        [
-          4,
-          3,
-          4,
-          4
-        ],
-        [
+          2,
           5,
-          5,
-          6,
+          3,
           5
         ],
         [
@@ -346,23 +334,23 @@
           6
         ],
         [
-          4,
-          2,
-          4,
-          3
+          5,
+          1,
+          5,
+          2
         ],
         [
-          6,
+          5,
           3,
           6,
-          4
+          3
         ]
       ],
-      "designIntent": "Critical Rescue: cần hai nước để giải cứu toàn bộ sữa trong zone. Không lượt dự phòng. Mọi trạng thái thắng tìm được không mất sữa.",
+      "designIntent": "Critical Rescue: giữ đúng 6 sữa, AI đe dọa 2 sữa trong zone và phải dùng hai nước để giải cứu hết hàng. Sau AI hụt, ba nước mẫu để hoàn tất mục tiêu. Board cân bằng lại, tăng đường thắng và giảm bẫy dead-board; không lượt dự phòng trước AI.",
       "verification": {
-        "states": 1530,
-        "winningTerminalStates": 36,
-        "minMoves": 7,
+        "states": 3068,
+        "winningTerminalStates": 105,
+        "minMoves": 5,
         "validFirstMoves": 13,
         "firstMovesCollectingMilk": 0,
         "minMilkInZoneAfterFirstMove": 1,
