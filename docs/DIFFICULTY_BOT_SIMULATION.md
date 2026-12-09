@@ -1,0 +1,25 @@
+# Difficulty Control & Bot Simulation v1
+
+## Scope
+GD authoring, not runtime rival AI. No live difficulty adjustment or hidden manipulation. No changes to the five approved fixtures. Exact probability mass over uniform choices among equally ranked moves, not Monte Carlo or predicted real player win rate. All profiles use the same deterministic RuleEngine, no refill. State budget bounds distinct memoized policy states; if exhausted report UNKNOWN probability, do not label it loss. Two-ply candidate evaluation costs extra work outside that state count. Expected turns/stolen are partial expectations when unknown mass >0.
+
+## Profiles
+Random: every legal swap equally likely. Greedy: maximum player-collected item count across match waves. Objective: prioritize reduction of remaining Shopping List, then collected count. Rescue: terminal win first, avoid immediate loss, then projected stock deficit for already announced threat, stolen count, objective gain. Lookahead: current rescue score plus best next rescue score; one extra ply, no exhaustive solver. Simulates known scripted events via engine, therefore optimistic vs human information. Ties uniform, all probabilities reproducible. Optimal solver remains separate (proof of possible win, not behavior).
+
+## Metrics & flags
+WinningFirstMoveRatio = winning initial branches / legal initial swaps; TrapRatio = losing branches / legal initial swaps; if unknown branches exist do not present exact ratio. A first branch counts as winning if any subsequent winning path exists, not if the bot chooses it. Bot loss reason splits stock/dead board/other; unknown separate. ExpectedTurns and ExpectedStolen. Stock safety margin as defined by LevelAnalysis (not proof of eventual success).
+Flags (provisional): opening <35% winning; levels 1–4 teaching opening <50%; critical threat with zero rescue buffer; rescue heuristic underperforms objective; incomplete search; unsolvable. No automatic board changes and no fabricated player metrics.
+
+## Reference results, all policies fully evaluated
+| Level | Random | Greedy | Objective | Rescue | Lookahead | Opening winning |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 100% | 100% | 100% | 100% | 100% | 4/4 |
+| 2 | 7.14% | 100% | 100% | 100% | 0% | 1/7 |
+| 3 | 27.38% | 100% | 100% | 100% | 100% | 5/7 |
+| 4 | 3.67% | 6.67% | 6.67% | 0% | 100% | 3/5 |
+| 5 | 0.25% | 0% | 0% | 0% | 0% | 3/13 |
+
+The heuristic scores are not monotonic skill tiers. L2 lookahead overvalues short-term rewards and misses the only winning opening; L4 Rescue saves stock but can still end dead-board; L5 every heuristic except random has zero winning mass, although BFS proves 7-move solution. This is a diagnostic for teaching progression, not a measured human failure rate. Review L2 and L5 before production; prioritize more winning continuations and readable cues rather than weakening rival invisibly. Do not lock thresholds without playtest.
+
+## Run
+Unity Level Editor > Evaluate difficulty and 5 bot profiles (draft mode). Pure logic checked by standalone .NET runner, JS reference tests and CI; actual Unity editor UI still requires compilation and manual QA. Next: author tutorial cue state machine and evaluate alternative teaching boards as separate drafts.
