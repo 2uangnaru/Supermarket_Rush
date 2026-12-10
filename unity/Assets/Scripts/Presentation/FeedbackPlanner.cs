@@ -18,6 +18,7 @@ namespace SupermarketRush.Presentation
         public const string SwapSound="SFX_01", InvalidSound="SFX_02", MatchSound="SFX_03",
             SquareSound="SFX_04", GrabSound="SFX_05", MissSound="SFX_06", ComboSound="SFX_07",
             WinSound="SFX_08", LoseSound="SFX_09";
+        public const string SoldOutSound="SFX_10";
         public static string GoalSlot(char item)=>"GOAL_"+VisualIds.Grocery(item);
         public static CollectionFlight[] Flights(string before,IReadOnlyDictionary<char,int> remaining,Frame frame)
         {

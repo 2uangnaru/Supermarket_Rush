@@ -26,6 +26,10 @@ namespace SupermarketRush.Core
         { Board=board; remaining=new Dictionary<char,int>(goal); Turn=turn; Stolen=stolen; Outcome=outcome; Reason=reason; }
         internal Dictionary<char,int> CopyGoal() => new Dictionary<char,int>(remaining);
         internal string Key => Board+"|"+string.Join(",",remaining.OrderBy(k=>k.Key).Select(k=>k.Key+":"+k.Value))+"|"+Turn+"|"+Stolen;
+
+        // States are settled. With no refill and swaps restricted to occupied cells,
+        // each empty position is above its column's stock and cannot be filled again.
+        public bool IsSoldOut(int cell) => Board[cell]=='.';
     }
 
     public sealed class Frame
