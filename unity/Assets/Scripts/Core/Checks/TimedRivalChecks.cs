@@ -178,7 +178,7 @@ namespace SupermarketRush.Checks
                 var l=Timed(7);var opt=new TimeAnalysisOptions();
                 var r1=TimeAnalysis.Analyze(l,PlayerProfile.Defaults,opt);var r2=TimeAnalysis.Analyze(l,PlayerProfile.Defaults,opt);
                 Check(r1.Status=="ok"&&r1.LogicalWorst&&r1.RobustAnyTiming,"L7 timed robust");
-                Check(r1.Profiles.Zip(r2.Profiles,(x,y)=>x.Win==y.Win&&x.Clutch==y.Clutch).All(x=>x),"analysis deterministic");
+                Check(r1.Profiles.Zip(r2.Profiles,(x,y)=>x.Win==y.Win&&x.LastSecond==y.LastSecond&&x.Overtime==y.Overtime).All(x=>x),"analysis deterministic");
                 var turn=TimeAnalysis.Analyze(catalog.levels.Single(x=>x.id==7),PlayerProfile.Defaults,opt);
                 var baseline=TimeAnalysis.Analyze(l,PlayerProfile.Defaults,new TimeAnalysisOptions{TurnBaseline=true});
                 Check(turn.Profiles.Zip(baseline.Profiles,(x,y)=>Math.Abs(x.Win-y.Win)<1e-9).All(x=>x),"turn baseline equals the turn level");
@@ -217,6 +217,89 @@ namespace SupermarketRush.Checks
                         Check(r.Status=="ok"&&r.RobustAnyTiming,"pack timed level winnable for every timing L"+l.id);
                     }
                 }
+            }
+            // 14. Timing families and floor 0 (true timing): the rival may act at turn 0 on an idle board.
+            {
+                Check(RuleEngine.Timing(L(7).rivalEvents[0])==RivalTiming.Turn&&RuleEngine.Timing(Timed(7).rivalEvents[0])==RivalTiming.Hybrid&&
+                      RuleEngine.Timing(Timed(7,expiry:RivalMode.Immediate).rivalEvents[0])==RivalTiming.True,"timing families");
+                var z=L(7);z.rivalEvents[0].countdown=0;Throws(()=>RuleEngine.Validate(z),"turn mode keeps countdown >= 1");
+                var t=Timed(7,expiry:RivalMode.Immediate);t.rivalEvents[0].countdown=0;RuleEngine.Validate(t);var s=RuleEngine.Start(t);
+                Check(RuleEngine.CanExpire(t,s,0)&&RuleEngine.FloorMovesLeft(t,s,t.rivalEvents[0])==0,"true floor 0: expiry allowed before any move");
+                var x=RuleEngine.Expire(t,s,0);
+                Check(x.Valid&&x.State.Turn==0&&x.Frames.All(f=>f.Source=="rival")&&x.State.TimedStatus[0]==RivalStatus.Done,"true floor 0 grabs at turn 0 without a move");
+                var h=Timed(7);h.rivalEvents[0].countdown=0;RuleEngine.Validate(h);var hs=RuleEngine.Start(h);
+                Check(!RuleEngine.Expire(h,hs,0).Valid,"hybrid floor 0 still waits for a move");
+                var hm=RuleEngine.Play(h,hs,h.expectedSolution[0],all);
+                Check(hm.State.Outcome==Outcome.Win||hm.Frames.Any(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss),"hybrid floor 0 acts after the first late move");
+                var r=TimeAnalysis.Analyze(t,Array.Empty<PlayerProfile>());Check(r.Status=="ok","analysis handles floor 0");
+                var sol=Solver.Solve(t,null,200000);Check(sol.Status=="solvable"||sol.Status=="unsolvable","solver handles floor 0");
+            }
+            // 15. Bounded-cognition bots: Beginner is limited by what it perceives, not just noisier than optimal.
+            {
+                var b=PlayerProfile.Defaults[0];var e=PlayerProfile.Defaults[PlayerProfile.Defaults.Length-1];
+                Check(b.Kind==PolicyKind.Heuristic&&b.PlanDepth==1&&!b.SeesGravity&&!b.SeesCascade&&b.RedZoneAttention<1,"beginner has bounded perception");
+                Check(e.Kind==PolicyKind.Optimal&&new PlayerProfile("X",3,0.1).Kind==PolicyKind.Optimal,"legacy profiles stay optimal");
+                Check(PlayerProfile.Defaults.Skip(1).All(p=>p.MedianSeconds<=b.MedianSeconds),"beginner is the slowest");
+                var l4=L(4);var noisyOptimal=new PlayerProfile("NoisyOptimal",b.MedianSeconds,b.Epsilon,b.Sigma);
+                var sighted=PlayerProfile.Heuristic("Sighted",b.MedianSeconds,b.Epsilon,1,true,true,b.RedZoneAttention,b.Temperature,b.Sigma);
+                var r=TimeAnalysis.Analyze(l4,new[]{b,sighted,noisyOptimal});
+                Check(r.Get("Beginner").Win<r.Get("NoisyOptimal").Win-0.2,"beginner is far from the optimal policy with the same noise (gravity level)");
+                // L4 needs a two-move gravity plan: perception alone (depth 1) is not enough, planning + perception is.
+                double planner=TimeAnalysis.Analyze(l4,new[]{PlayerProfile.Heuristic("Planner",b.MedianSeconds,b.Epsilon,2,true,true,b.RedZoneAttention,b.Temperature,b.Sigma)}).Profiles[0].Win;
+                Check(planner>r.Get("Beginner").Win+0.3&&planner>r.Get("Sighted").Win+0.3,"two-move planning with gravity perception solves the gravity rescue");
+            }
+            // 16. Rescue moments are split and never double counted.
+            {
+                var opt=new TimeAnalysisOptions();
+                foreach(var l in new[]{Timed(7),Timed(7,expiry:RivalMode.Immediate)})
+                {
+                    var r=TimeAnalysis.Analyze(l,PlayerProfile.Defaults,opt);
+                    Check(r.Profiles.All(p=>p.LastTurn==0),"last-turn rescue exists only in the turn baseline");
+                    Check(r.Profiles.All(p=>p.LastSecond>=0&&p.Overtime>=0&&p.LastSecond+p.Overtime<=p.Saved+1e-9),"last-second and overtime are exclusive rescues");
+                    Check(r.Profiles.All(p=>p.Activated>0.999),"time-activated threat is always active");
+                }
+                var bl=TimeAnalysis.Analyze(Timed(7),PlayerProfile.Defaults,new TimeAnalysisOptions{TurnBaseline=true});
+                Check(bl.Profiles.All(p=>p.LastSecond==0&&p.Overtime==0&&p.LastTurn<=p.Saved+1e-9),"turn baseline only has last-turn rescues");
+                var flash=Timed(7,RivalMode.Triggered);var fe=flash.rivalEvents[0];fe.activateItem=flash.goals.First(g=>g.item!=fe.target).item;
+                fe.activateCount=flash.goals.First(g=>g.item==fe.activateItem).count;
+                var fr=TimeAnalysis.Analyze(flash,PlayerProfile.Defaults,opt);
+                Check(fr.Status=="ok"&&fr.Profiles.All(p=>p.Activated>=0&&p.Activated<=1+1e-9),"triggered activation share bounded");
+            }
+            // 17. Designer gates by timing family.
+            {
+                var t=Timed(7,expiry:RivalMode.Immediate);
+                var j=TimedRivalDesigner.Evaluate(t,0,TimedIntent.Intro);
+                Check(!j.Pass&&j.Fails.Any(f=>f.Contains("hybrid")),"intro rejects true timing");
+                if(TimedRivalDesigner.Surplus(t,t.rivalEvents[0])<1)
+                    Check(TimedRivalDesigner.Evaluate(t,0,TimedIntent.Tension).Fails.Any(f=>f.Contains("hàng dư")),"true timing needs surplus");
+                var rec=TimedRivalDesigner.Recommend(L(7),0,TimedIntent.Tension,new TimedDesignOptions{Timers=new float[]{8},Expiries=new[]{RivalMode.Immediate}});
+                Check(rec.Candidates.Any(c=>c.Floor==0&&c.Timing==RivalTiming.True),"true candidates start from floor 0");
+                Check(rec.Candidates.All(c=>c.Floor<=rec.TurnCountdown),"floors stay within the turn countdown");
+            }
+            // 18. Reproducible generator: same request => same drafts; drafts are valid, verified and marked as drafts.
+            {
+                var q=new SupermarketRush.Core.Generation.GenerateRequest{Intent=SupermarketRush.Core.Generation.RescueIntent.Direct,Seed=7,Attempts=150,Want=1};
+                var a=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q);var b=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q);
+                Check(a.Count==b.Count&&a.Select(x=>SupermarketRush.Core.Generation.LevelGenerator.Fingerprint(x.Level))
+                    .SequenceEqual(b.Select(x=>SupermarketRush.Core.Generation.LevelGenerator.Fingerprint(x.Level))),"generator deterministic");
+                Check(a.Count==1,"direct turn draft found within budget");
+                foreach(var g in a)
+                {
+                    RuleEngine.Validate(g.Level);Check(g.Level.designIntent.StartsWith("GENERATED-DRAFT",StringComparison.Ordinal),"draft is marked");
+                    var s=RuleEngine.Start(g.Level);foreach(var m in g.Level.expectedSolution)s=RuleEngine.Play(g.Level,s,m).State;
+                    Check(s.Outcome==Outcome.Win&&g.Level.verification.minMoves==g.Level.expectedSolution.Length,"draft solution verified");
+                }
+                var fs=SupermarketRush.Core.Generation.GenSpec.For(SupermarketRush.Core.Generation.RescueIntent.FlashSale);
+                var rng=new SupermarketRush.Core.Generation.GenRng(3);Level f=null;
+                for(int i=0;i<50&&f==null;i++)f=SupermarketRush.Core.Generation.MotifMethod.Propose(fs,rng);
+                Check(f!=null,"flash sale motif proposes boards");
+                RuleEngine.Validate(f);var fe=f.rivalEvents[0];
+                Check(RuleEngine.IsTriggered(fe)&&f.goals.Length==2&&RuleEngine.Start(f).TimedStatus[0]==RivalStatus.Pending,"flash sale starts silent with a second order");
+                Check(fe.zone.All(z=>z.row>f.rows-2),"flash sale zone sits at the bottom");
+                var g7=SupermarketRush.Core.Generation.RescueGraph.Build(L(7));
+                Check(g7.Complete&&g7.Root.Val==SupermarketRush.Core.Generation.GraphValue.Win,"rescue graph solves L7");
+                var tr=RuleEngine.Play(L(7),RuleEngine.Start(L(7)),L(7).expectedSolution[0]);
+                Check(SupermarketRush.Core.Generation.IdentityTracker.Track(L(7),RuleEngine.Start(L(7)).Board,tr,g7.ZoneSet()).Consistent,"identity tracking consistent");
             }
             log("PASS timed rival: "+n+" assertions");
             return n;

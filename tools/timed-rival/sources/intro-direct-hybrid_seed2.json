@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 2,
+  "levels": [
+    {
+      "id": 900,
+      "name": "Direct hybrid #1",
+      "designIntent": "GENERATED-DRAFT intent=Direct timing=hybrid timedIntent=Intro seed=2: cần GD review trước khi đưa vào progression.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MEETT",
+        "EMTCM",
+        "MTTEM",
+        "TCMMT",
+        "CTTEE"
+      ],
+      "goal": {
+        "M": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "M",
+          "mode": "time",
+          "timerSeconds": 8,
+          "expiry": "nextMove",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          1,
+          2,
+          2
+        ],
+        [
+          3,
+          5,
+          4,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 370,
+        "winningTerminalStates": 99,
+        "minMoves": 2,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "notes": "DÙNG TIMER (Intro). hybrid T=8s F=2: Beginner 93%, Casual 97%, Average 98%, Experienced 99%, Expert 100%; Average: hết giờ 53%, cứu giây cuối 15%, cứu bù giờ 26%. Theo lượt (countdown 2): Beginner 93%, Casual 97%, Average 98%, Experienced 99%, Expert 100%; cứu lượt cuối Average 28%. Độ sâu cứu tối thiểu 1 nước."
+    }
+  ]
+}

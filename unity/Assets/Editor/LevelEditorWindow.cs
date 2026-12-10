@@ -22,6 +22,10 @@ namespace SupermarketRush.EditorTools
         private DifficultyReport difficulty;
         private TimedRecommendation timerAdvice;
         private TimedIntent timerIntent=TimedIntent.Tension;
+        private SupermarketRush.Core.Generation.RescueIntent genIntent=SupermarketRush.Core.Generation.RescueIntent.Direct;
+        private int genTiming, genSeed=1, genAttempts=600;
+        private static readonly string[] GenTimings={RivalTiming.Turn,RivalTiming.Hybrid,RivalTiming.True,"auto"};
+        private System.Collections.Generic.List<SupermarketRush.Core.Generation.GeneratedLevel> generated;
         private static readonly string[] Modes={RivalMode.Turn,RivalMode.Time,RivalMode.Triggered},Expiries={RivalMode.NextMove,RivalMode.Immediate};
         private const string Palette="TMCELS.";
 
@@ -42,6 +46,37 @@ namespace SupermarketRush.EditorTools
             try{action();notice="";}catch(Exception e){notice=e.Message;}Repaint();
         }
         private void Edit(Action change){Run(()=>{change();Clear();});}
+        // Design Intent generator: reproducible drafts (same seed => same boards), verified by the solver and, when
+        // timed, by the timed designer gates. Results load as drafts only; nothing is written to the catalog.
+        private void DrawGenerator()
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Generate from Design Intent",EditorStyles.boldLabel);
+            genIntent=(SupermarketRush.Core.Generation.RescueIntent)EditorGUILayout.EnumPopup("Rescue intent",genIntent);
+            genTiming=EditorGUILayout.Popup("Timing",genTiming,GenTimings);
+            if(GenTimings[genTiming]!=RivalTiming.Turn||genIntent==SupermarketRush.Core.Generation.RescueIntent.FlashSale)
+                timerIntent=(TimedIntent)EditorGUILayout.EnumPopup("Timed intent",timerIntent);
+            EditorGUILayout.BeginHorizontal();
+            genSeed=EditorGUILayout.IntField("Seed",genSeed);genAttempts=EditorGUILayout.IntSlider("Attempts",genAttempts,50,3000);
+            EditorGUILayout.EndHorizontal();
+            if(GUILayout.Button("Generate drafts (may take minutes)"))Run(()=>
+            {
+                var q=new SupermarketRush.Core.Generation.GenerateRequest{Intent=genIntent,Timing=GenTimings[genTiming]=="auto"?"auto":GenTimings[genTiming],
+                    TimedIntent=timerIntent,Seed=(ulong)Math.Max(1,genSeed),Attempts=genAttempts,Want=3};
+                try{generated=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q,(stage,i,n)=>
+                    !EditorUtility.DisplayCancelableProgressBar("Generating "+genIntent,stage+" "+i+"/"+n,n==0?0:(float)i/n));}
+                finally{EditorUtility.ClearProgressBar();}
+                if(generated.Count==0)throw new InvalidOperationException("No draft passed the gates: try another seed, more attempts or another timing.");
+            });
+            if(generated!=null)foreach(var g in generated)
+            {
+                EditorGUILayout.BeginHorizontal();
+                EditorGUILayout.LabelField(g.Level.name+"  quality "+g.Quality.ToString("0.00"));
+                if(GUILayout.Button("Load as draft",GUILayout.Width(110)))Run(()=>{draft=new LevelDraft(g.Level);Clear();});
+                EditorGUILayout.EndHorizontal();
+                EditorGUILayout.HelpBox(g.Rationale??"",MessageType.None);
+            }
+        }
         private string MoveText(Move m)=>"("+m.r1+","+m.c1+") ↔ ("+m.r2+","+m.c2+")";
         private void OnGUI()
         {
@@ -63,6 +98,7 @@ namespace SupermarketRush.EditorTools
                     draft=new LevelDraft(imported);Clear();
                 });
             }
+            DrawGenerator();
             if(draft==null){EditorGUILayout.HelpBox(notice,MessageType.Warning);EditorGUILayout.EndScrollView();return;}
             var l=draft.Snapshot();
             EditorGUILayout.Space();
@@ -87,7 +123,8 @@ namespace SupermarketRush.EditorTools
                 EditorGUI.BeginChangeCheck();
                 bool enabled=EditorGUILayout.Toggle("Rival event",e!=null);
                 int trigger=EditorGUILayout.IntSlider("Trigger turn",e?.triggerTurn??0,0,64);
-                int countdown=EditorGUILayout.IntSlider("Countdown",e?.countdown??2,1,64);
+                bool timedEvent=RuleEngine.IsTimed(e);
+                int countdown=EditorGUILayout.IntSlider(timedEvent?"Move floor (0 = true timer)":"Countdown",e?.countdown??2,timedEvent?0:1,64);
                 int capacity=EditorGUILayout.IntSlider("Grab capacity",e?.capacity??1,1,64);
                 int target=EditorGUILayout.Popup("Target",Math.Max(0,RuleEngine.Items.IndexOf(e==null?'M':e.target[0])),RuleEngine.Items.Select(c=>c.ToString()).ToArray());
                 if(EditorGUI.EndChangeCheck())Edit(()=>draft.SetRival(enabled,trigger,countdown,RuleEngine.Items[target],capacity));

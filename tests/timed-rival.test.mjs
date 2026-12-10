@@ -33,8 +33,18 @@ for(const l of base.levels){
   const b=play(l,play(l,s,l.expectedSolution[0],[false]).state,l.expectedSolution[1],[false]).state;
   if(b.status==='playing'){const x=expire(l,b,0);assert(x.valid&&x.state.turn===b.turn&&x.state.timed[0]===-2,'immediate grab keeps the turn');assert(!expire(l,x.state,0).valid,'once')}
 }
+// Floor 0 (true timing): the rival may act at turn 0 on an idle board; hybrid floor 0 still waits for a move.
+{
+  const t=timed(L(7),'time',8,'immediate');t.rivalEvents[0].countdown=0;const s=start(t);
+  assert(canExpire(t,s,0),'true floor 0 may expire before any move');
+  const x=expire(t,s,0);assert(x.valid&&x.state.turn===0&&x.state.timed[0]===-2,'true floor 0 grabs at turn 0 without a move');
+  const h=timed(L(7));h.rivalEvents[0].countdown=0;const hs=start(h);
+  assert(!canExpire(h,hs,0)&&!expire(h,hs,0).valid,'hybrid floor 0 waits for a move');
+  const d=play(h,hs,h.expectedSolution[0],[true]);assert(d.state.status==='win'||d.trace.some(e=>e.type==='grab'||e.type==='miss'),'hybrid floor 0 acts after the first late move');
+}
 // Pack: every level replays, verification matches the solver under worst-case timing.
 assert(pack.schemaVersion===2&&pack.progression.length===base.levels.length+pack.levels.length,'pack header');
+assert(pack.levels.some(l=>l.rivalEvents.some(e=>e.expiry==='immediate'))&&pack.levels.some(l=>l.rivalEvents.some(e=>e.mode==='triggered')),'pack covers true and triggered timing');
 for(const l of pack.levels){
   assert(l.id>100&&l.rivalEvents.some(isTimed),'pack level L'+l.id);
   let s=start(l);for(const m of l.expectedSolution){const v=play(l,s,m);assert(v.valid,'pack replay L'+l.id);s=v.state}

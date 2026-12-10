@@ -76,7 +76,9 @@ namespace SupermarketRush.Core
         }
         public void SetRival(bool enabled,int trigger,int countdown,char target,int capacity)
         {
-            if(trigger<0||trigger>64||countdown<1||countdown>64||capacity<1||capacity>64||!RuleEngine.Items.Contains(target))
+            var timedOld=RuleEngine.IsTimed(draft.rivalEvents.FirstOrDefault());
+            // Timed events may use a zero move floor (true timer); turn events need at least one move.
+            if(trigger<0||trigger>64||countdown<(timedOld?0:1)||countdown>64||capacity<1||capacity>64||!RuleEngine.Items.Contains(target))
                 throw new ArgumentException("Invalid rival values.");
             var old=draft.rivalEvents.FirstOrDefault();
             if(!enabled&&old==null)return;
@@ -96,7 +98,7 @@ namespace SupermarketRush.Core
             string item=mode==RivalMode.Triggered?activateItem.ToString():null;int count=mode==RivalMode.Triggered?activateCount:0;
             string m=timed?mode:null;float s=timed?seconds:0;string x=timed?expiry:null;
             if(old.mode==m&&old.timerSeconds==s&&old.expiry==x&&old.activateItem==item&&old.activateCount==count)return;
-            Edit(()=>{var e=draft.rivalEvents[0];e.mode=m;e.timerSeconds=s;e.expiry=x;e.activateItem=item;e.activateCount=count;});
+            Edit(()=>{var e=draft.rivalEvents[0];e.mode=m;e.timerSeconds=s;e.expiry=x;e.activateItem=item;e.activateCount=count;if(!timed&&e.countdown<1)e.countdown=1;});
         }
         // Generator suggestion for the current draft; never applied without the GD pressing Apply.
         public TimedRecommendation RecommendTimer(TimedIntent intent)

@@ -13,12 +13,15 @@ namespace SupermarketRush.Tools
     //   scan    <canonical.json> [ids]          designer verdict per intent for turn-mode levels
     //   analyze <canonical.json> [ids]          time report of levels as authored (timed or not)
     //   design  <canonical.json> <id> <intent>  full candidate table for one level
+    //   judge   <canonical.json> <id:Intent,...> re-judge authored timed levels
+    //   generate <intent> <timing> <timedIntent> <seed> <attempts> <want> <out.json>  reproducible drafts from a design intent
     public static class TimedRivalCli
     {
         static string P(double x)=>double.IsNaN(x)?"  - ":(x*100).ToString("0",CultureInfo.InvariantCulture).PadLeft(3)+"%";
         public static int Main(string[] a)
         {
-            if(a.Length<2){Console.WriteLine("usage: scan|analyze|design <canonical.json> ...");return 2;}
+            if(a.Length<2){Console.WriteLine("usage: scan|analyze|design|judge <canonical.json> ... | generate <intent> <timing> <timedIntent> <seed> <attempts> <want> <out.json>");return 2;}
+            if(a[0]=="generate")return Generate(a);
             var levels=TimedJson.LoadCanonical(a[1]);
             IEnumerable<Level> Pick(int at)=>a.Length>at?a[at].Split(',').Select(int.Parse).Select(id=>levels.First(l=>l.id==id)):levels;
             switch(a[0])
@@ -43,7 +46,7 @@ namespace SupermarketRush.Tools
                     foreach(var c in r.Candidates.Where(x=>x.Report!=null).OrderByDescending(x=>x.Pass).ThenByDescending(x=>x.Score))
                     {
                         Console.WriteLine($"  {(c.Pass?"PASS":"fail")} {c.Label,-28} score={c.Score:0.00} "+string.Join(" ",c.Report.Profiles.Select(p=>p.Profile.Substring(0,3)+P(p.Win)))+
-                            $" | Avg pressure {P(c.Report.Get("Average").TimePressure)} clutch {P(c.Report.Get("Average").Clutch)} | "+string.Join("; ",c.Fails));
+                            $" | Avg pressure {P(c.Report.Get("Average").TimePressure)} last-second {P(c.Report.Get("Average").LastSecond)} overtime {P(c.Report.Get("Average").Overtime)} | "+string.Join("; ",c.Fails));
                     }
                     Console.WriteLine(r.Rationale);
                     return 0;
@@ -58,7 +61,19 @@ namespace SupermarketRush.Tools
                         var r=TimedRivalDesigner.Recommend(l,0,intent,o);
                         var t=r.Candidates.Where(c=>c.Mode==RivalMode.Triggered&&c.Report!=null).OrderByDescending(c=>c.Pass).ThenByDescending(c=>c.Score).FirstOrDefault();
                         Console.WriteLine($"L{l.id,-4} {intent} best={(r.UseTimer?r.Best.Label:"turn")} | triggered: "+(t==null?"none":
-                            $"{(t.Pass?"PASS":"fail")} {t.Label} score={t.Score:0.00} Avg clutch {P(t.Report.Get("Average").Clutch)} Beg {P(t.Report.Get("Beginner").Win)} | {string.Join("; ",t.Fails)}"));
+                            $"{(t.Pass?"PASS":"fail")} {t.Label} score={t.Score:0.00} Avg last-second {P(t.Report.Get("Average").LastSecond)} activated {P(t.Report.Get("Average").Activated)} Beg {P(t.Report.Get("Beginner").Win)} | {string.Join("; ",t.Fails)}"));
+                    }
+                    return 0;
+                case "judge":
+                    // judge <canonical> <id:Intent,...>: re-judge authored timed levels with the designer gates.
+                    foreach(var spec in a[2].Split(','))
+                    {
+                        var parts=spec.Split(':');var l=levels.First(x=>x.id==int.Parse(parts[0]));
+                        var j=TimedRivalDesigner.Evaluate(l,0,(TimedIntent)Enum.Parse(typeof(TimedIntent),parts[1]));
+                        if(j.Report!=null)Print(l,j.Report,l.name+" ["+parts[1]+", "+j.Label+"]");
+                        if(j.Baseline!=null)Console.WriteLine("  turn reference: "+string.Join(" ",j.Baseline.Profiles.Select(p=>p.Profile.Substring(0,3)+P(p.Win)))+
+                            " | last-turn Avg "+P(j.Baseline.Get("Average").LastTurn));
+                        Console.WriteLine("  "+(j.Pass?"PASS":"FAIL: "+string.Join("; ",j.Fails))+$" score={j.Score:0.00}");
                     }
                     return 0;
                 case "pack":
@@ -93,8 +108,9 @@ namespace SupermarketRush.Tools
                 foreach(var p in j.Report.Profiles)
                 {
                     var b=j.Baseline.Get(p.Profile);
-                    design.Add(p.Profile,new TimedJson.Obj{{"win",R(p.Win)},{"turnWin",R(b.Win)},{"timePressure",R(p.TimePressure)},{"clutch",R(p.Clutch)},
-                        {"turnClutch",R(b.Clutch)},{"lostToClock",R(p.LostToClock)},{"postTimeoutRecoverability",R(p.PostTimeoutRecoverability)}});
+                    design.Add(p.Profile,new TimedJson.Obj{{"win",R(p.Win)},{"turnWin",R(b.Win)},{"timePressure",R(p.TimePressure)},{"lastSecondRescue",R(p.LastSecond)},{"overtimeRescue",R(p.Overtime)},
+                        {"turnLastTurnRescue",R(b.LastTurn)},{"lostToClock",R(p.LostToClock)},{"postTimeoutRecoverability",R(p.PostTimeoutRecoverability)},
+                        {"timeoutCost",R(p.TimeoutCost)},{"activated",R(p.Activated)}});
                 }
                 var o=TimedJson.Canonical(l,null,design);levels.Add(o);mirror.Add(TimedJson.UnityMirror(o));
             }
@@ -110,13 +126,40 @@ namespace SupermarketRush.Tools
             File.WriteAllText(unityPath,TimedJson.Stringify(u)+"\n");
             return 0;
         }
-        static double R(double x)=>Math.Round(x,3);
+        // generate <intent> <turn|hybrid|true|auto> <Intro|Tension|Climax> <seed> <attempts> <want> <out.json> [firstId]
+        // Builds verified drafts from a design intent (reproducible: same arguments => same file).
+        static int Generate(string[] a)
+        {
+            var q=new SupermarketRush.Core.Generation.GenerateRequest{
+                Intent=(SupermarketRush.Core.Generation.RescueIntent)Enum.Parse(typeof(SupermarketRush.Core.Generation.RescueIntent),a[1],true),
+                Timing=a[2],TimedIntent=(TimedIntent)Enum.Parse(typeof(TimedIntent),a[3],true),Seed=ulong.Parse(a[4]),
+                Attempts=int.Parse(a[5]),Want=int.Parse(a[6]),FirstId=a.Length>8?int.Parse(a[8]):900};
+            if(q.Timing=="auto")q.Timing=RivalTiming.Hybrid+"|"+RivalTiming.True;
+            var sw=Stopwatch.StartNew();string last="";
+            var res=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q,(stage,i,n)=>
+            {
+                if(stage!=last||i%100==0){Console.Error.WriteLine($"  {stage} {i}/{n} {sw.ElapsedMilliseconds}ms");last=stage;}
+                return true;
+            },s=>Console.Error.WriteLine("  "+s));
+            var list=new List<object>();
+            foreach(var g in res)
+            {
+                Console.WriteLine($"L{g.Level.id} {g.Level.name} quality={g.Quality:0.00}\n  {g.Rationale}");
+                foreach(var row in g.Level.board)Console.WriteLine("    "+row);
+                list.Add(TimedJson.Canonical(g.Level,g.Rationale));
+            }
+            File.WriteAllText(a[7],TimedJson.Stringify(new TimedJson.Obj{{"schemaVersion",2},{"levels",list}})+"\n");
+            Console.WriteLine($"{res.Count} draft(s) -> {a[7]} ({sw.ElapsedMilliseconds} ms)");
+            return res.Count>0?0:1;
+        }
+        // NaN -> null; -0 -> 0 so the C# writer matches JSON.stringify in tools/sync-unity-fixtures.mjs.
+        static object R(double x){if(double.IsNaN(x))return null;double v=Math.Round(x,3);return v==0?0.0:v;}
         public static void Print(Level l,TimeReport r,string label=null)
         {
             Console.WriteLine($"L{l.id} {label??l.name}: {r.Status} states={r.States} logicalWorst={r.LogicalWorst} robust={r.RobustAnyTiming}");
-            Console.WriteLine("  profile      win  perf  press saved clutch lost  PTR   PTS");
+            Console.WriteLine("  profile      win  perf  act  press saved lastS overT lastT lost  PTR   cost");
             foreach(var p in r.Profiles)
-                Console.WriteLine($"  {p.Profile,-11} {P(p.Win)} {P(p.PerfectWin)} {P(p.TimePressure)} {P(p.Saved)} {P(p.Clutch)} {P(p.LostToClock)} {P(p.PostTimeoutRecoverability)} {P(p.PostTimeoutSolvability)}");
+                Console.WriteLine($"  {p.Profile,-11} {P(p.Win)} {P(p.PerfectWin)} {P(p.Activated)} {P(p.TimePressure)} {P(p.Saved)} {P(p.LastSecond)}  {P(p.Overtime)}  {P(p.LastTurn)}  {P(p.LostToClock)} {P(p.PostTimeoutRecoverability)} {P(p.TimeoutCost)}");
         }
     }
 }

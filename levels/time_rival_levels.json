@@ -31,85 +31,87 @@
     4,
     5,
     6,
+    105,
     7,
-    101,
     8,
-    9,
     102,
+    9,
     10,
+    106,
     11,
-    103,
     12,
+    107,
     13,
-    104,
+    108,
     14,
+    109,
     15
   ],
   "levels": [
     {
-      "id": 101,
-      "name": "Beat the Clock",
-      "designIntent": "Intro Time-Based: lần đầu gặp đồng hồ. Cứu 1 cà chua bằng 1 nước trực tiếp; 12 giây hoạt động + 2 nước bảo đảm. Có dư 1 cà chua nên hết giờ vẫn thắng được (PTR > 0): dạy luật đồng hồ, không phạt.",
+      "id": 105,
+      "name": "First Countdown",
+      "designIntent": "Intro Hybrid: lần đầu gặp đồng hồ. Cứu hộp sữa trong vùng đỏ; 8 giây + 2 nước bảo đảm. Dư 1 hộp sữa nên hết giờ vẫn gỡ được: dạy luật đồng hồ, không phạt.",
       "rows": 5,
       "columns": 5,
       "board": [
-        "MMEEC",
-        "ETTEC",
-        "CTEMT",
-        "EMTTE",
-        "MCMCT"
+        "MEETT",
+        "EMTCM",
+        "MTTEM",
+        "TCMMT",
+        "CTTEE"
       ],
       "goal": {
-        "T": 6
+        "M": 6
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
           "countdown": 2,
           "capacity": 1,
-          "target": "T",
+          "target": "M",
           "mode": "time",
-          "timerSeconds": 12,
+          "timerSeconds": 8,
           "expiry": "nextMove",
           "zone": [
             [
               1,
-              2
+              4
             ],
             [
               1,
-              3
+              5
             ],
             [
               2,
-              2
+              4
             ],
             [
               2,
-              3
+              5
             ]
           ]
         }
       ],
       "expectedSolution": [
         [
-          3,
           2,
-          3,
-          3
+          1,
+          2,
+          2
         ],
         [
-          4,
-          4,
+          3,
+          5,
           4,
           5
         ]
       ],
       "verification": {
-        "states": 334,
-        "winningTerminalStates": 111,
+        "states": 370,
+        "winningTerminalStates": 99,
         "minMoves": 2,
-        "validFirstMoves": 11,
+        "validFirstMoves": 10,
         "winningStealCounts": [
           0,
           1
@@ -119,56 +121,71 @@
         "intent": "Intro",
         "source": "bot simulation under hypothetical speed profiles; not player data",
         "Beginner": {
-          "win": 0.941,
-          "turnWin": 0.94,
-          "timePressure": 0.982,
-          "clutch": 0.52,
-          "turnClutch": 0.135,
-          "lostToClock": 0.053,
-          "postTimeoutRecoverability": 0.374
+          "win": 0.931,
+          "turnWin": 0.931,
+          "timePressure": 0.991,
+          "lastSecondRescue": 0.11,
+          "overtimeRescue": 0.72,
+          "turnLastTurnRescue": 0.245,
+          "lostToClock": 0.043,
+          "postTimeoutRecoverability": 0.424,
+          "timeoutCost": 0.53,
+          "activated": 1
         },
         "Casual": {
-          "win": 0.971,
-          "turnWin": 0.967,
-          "timePressure": 0.84,
-          "clutch": 0.266,
-          "turnClutch": 0.107,
-          "lostToClock": 0.022,
-          "postTimeoutRecoverability": 0.423
+          "win": 0.972,
+          "turnWin": 0.972,
+          "timePressure": 0.859,
+          "lastSecondRescue": 0.152,
+          "overtimeRescue": 0.496,
+          "turnLastTurnRescue": 0.293,
+          "lostToClock": 0.02,
+          "postTimeoutRecoverability": 0.787,
+          "timeoutCost": 0.189,
+          "activated": 1
         },
         "Average": {
-          "win": 0.989,
-          "turnWin": 0.986,
-          "timePressure": 0.491,
-          "clutch": 0.093,
-          "turnClutch": 0.076,
-          "lostToClock": 0.005,
-          "postTimeoutRecoverability": 0.498
+          "win": 0.981,
+          "turnWin": 0.981,
+          "timePressure": 0.529,
+          "lastSecondRescue": 0.153,
+          "overtimeRescue": 0.263,
+          "turnLastTurnRescue": 0.284,
+          "lostToClock": 0.007,
+          "postTimeoutRecoverability": 0.843,
+          "timeoutCost": 0.139,
+          "activated": 1
         },
         "Experienced": {
-          "win": 0.998,
-          "turnWin": 0.997,
-          "timePressure": 0.108,
-          "clutch": 0.014,
-          "turnClutch": 0.04,
-          "lostToClock": 0,
-          "postTimeoutRecoverability": 0.639
+          "win": 0.988,
+          "turnWin": 0.987,
+          "timePressure": 0.157,
+          "lastSecondRescue": 0.087,
+          "overtimeRescue": 0.065,
+          "turnLastTurnRescue": 0.219,
+          "lostToClock": 0.001,
+          "postTimeoutRecoverability": 0.866,
+          "timeoutCost": 0.121,
+          "activated": 1
         },
         "Expert": {
-          "win": 0.999,
-          "turnWin": 0.999,
-          "timePressure": 0.007,
-          "clutch": 0.001,
-          "turnClutch": 0.021,
-          "lostToClock": 0,
-          "postTimeoutRecoverability": 0.768
+          "win": 0.997,
+          "turnWin": 0.996,
+          "timePressure": 0.033,
+          "lastSecondRescue": 0.078,
+          "overtimeRescue": 0.028,
+          "turnLastTurnRescue": 0.968,
+          "lostToClock": 0.002,
+          "postTimeoutRecoverability": 0.907,
+          "timeoutCost": 0.09,
+          "activated": 1
         }
       }
     },
     {
       "id": 102,
       "name": "Quick Hands",
-      "designIntent": "Tension Time-Based: cứu trứng bằng cascade, 8 giây + 2 nước bảo đảm. Dư 1 trứng nên hết giờ là mất lợi thế, chưa chắc thua; nhịp 'vừa kịp' cao hơn bản theo lượt.",
+      "designIntent": "Tension Hybrid: cứu trứng bằng cascade, 8 giây + 2 nước bảo đảm. Dư 1 trứng nên hết giờ là mất lợi thế, chưa chắc thua; nhịp 'vừa kịp' cao hơn bản theo lượt.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -238,201 +255,372 @@
         "intent": "Tension",
         "source": "bot simulation under hypothetical speed profiles; not player data",
         "Beginner": {
-          "win": 0.93,
-          "turnWin": 0.93,
-          "timePressure": 0.997,
-          "clutch": 0.617,
-          "turnClutch": 0.065,
-          "lostToClock": 0.04,
-          "postTimeoutRecoverability": 0.441
+          "win": 0.697,
+          "turnWin": 0.696,
+          "timePressure": 0.991,
+          "lastSecondRescue": 0.072,
+          "overtimeRescue": 0.423,
+          "turnLastTurnRescue": 0.146,
+          "lostToClock": 0.195,
+          "postTimeoutRecoverability": 0.031,
+          "timeoutCost": 0.828,
+          "activated": 1
         },
         "Casual": {
-          "win": 0.963,
-          "turnWin": 0.961,
-          "timePressure": 0.956,
-          "clutch": 0.43,
-          "turnClutch": 0.053,
-          "lostToClock": 0.02,
-          "postTimeoutRecoverability": 0.47
+          "win": 0.994,
+          "turnWin": 0.994,
+          "timePressure": 0.863,
+          "lastSecondRescue": 0.102,
+          "overtimeRescue": 0.357,
+          "turnLastTurnRescue": 0.278,
+          "lostToClock": 0.013,
+          "postTimeoutRecoverability": 0.92,
+          "timeoutCost": 0.076,
+          "activated": 1
         },
         "Average": {
-          "win": 0.985,
-          "turnWin": 0.983,
-          "timePressure": 0.81,
-          "clutch": 0.22,
-          "turnClutch": 0.038,
-          "lostToClock": 0.006,
-          "postTimeoutRecoverability": 0.507
+          "win": 0.997,
+          "turnWin": 0.997,
+          "timePressure": 0.528,
+          "lastSecondRescue": 0.117,
+          "overtimeRescue": 0.182,
+          "turnLastTurnRescue": 0.262,
+          "lostToClock": 0.004,
+          "postTimeoutRecoverability": 0.944,
+          "timeoutCost": 0.054,
+          "activated": 1
         },
         "Experienced": {
-          "win": 0.997,
-          "turnWin": 0.996,
-          "timePressure": 0.453,
-          "clutch": 0.062,
-          "turnClutch": 0.021,
+          "win": 1,
+          "turnWin": 1,
+          "timePressure": 0.146,
+          "lastSecondRescue": 0.064,
+          "overtimeRescue": 0.042,
+          "turnLastTurnRescue": 0.214,
           "lostToClock": 0.001,
-          "postTimeoutRecoverability": 0.564
+          "postTimeoutRecoverability": 0.957,
+          "timeoutCost": 0.042,
+          "activated": 1
         },
         "Expert": {
-          "win": 0.999,
-          "turnWin": 0.999,
-          "timePressure": 0.106,
-          "clutch": 0.009,
-          "turnClutch": 0.011,
+          "win": 1,
+          "turnWin": 1,
+          "timePressure": 0.105,
+          "lastSecondRescue": 0.007,
+          "overtimeRescue": 0.002,
+          "turnLastTurnRescue": 0.007,
           "lostToClock": 0,
-          "postTimeoutRecoverability": 0.604
+          "postTimeoutRecoverability": 0.63,
+          "timeoutCost": 0.37,
+          "activated": 1
         }
       }
     },
     {
-      "id": 103,
-      "name": "Swap in Time",
-      "designIntent": "Tension Time-Based không dư hàng: một swap đưa sữa khỏi vùng đỏ, 8 giây + 2 nước bảo đảm. Người chậm hơn đồng hồ nhận đúng ván theo lượt (countdown 2), không khó hơn.",
-      "rows": 5,
+      "id": 106,
+      "name": "Real Clock",
+      "designIntent": "True Time-Based đầu tiên: floor 0, 8 giây; AI lấy cà chua ngay khi hết giờ dù bạn chưa đi. Board dư 2 cà chua, vùng đỏ 2x2 dễ đọc: thua cuộc đua thì mất lợi thế thật nhưng vẫn còn đường thắng.",
+      "rows": 6,
       "columns": 5,
       "board": [
-        "ETMCE",
-        "CETET",
-        "ECTCT",
-        "CMCEC",
-        "CMEEC"
+        "ECECE",
+        "ETCTM",
+        "MCETE",
+        "TMTME",
+        "EECET",
+        "MMTTE"
       ],
       "goal": {
-        "M": 3
+        "T": 6
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
-          "countdown": 2,
+          "countdown": 0,
           "capacity": 1,
-          "target": "M",
+          "target": "T",
           "mode": "time",
           "timerSeconds": 8,
-          "expiry": "nextMove",
+          "expiry": "immediate",
           "zone": [
             [
               1,
-              3
+              4
             ],
             [
               1,
-              4
-            ],
-            [
-              2,
-              3
+              5
             ],
             [
               2,
               4
+            ],
+            [
+              2,
+              5
             ]
           ]
         }
       ],
       "expectedSolution": [
         [
-          1,
-          2,
-          1,
-          3
-        ],
-        [
-          3,
-          2,
           4,
-          2
+          3,
+          4,
+          4
         ],
         [
-          2,
-          2,
-          3,
-          2
+          5,
+          5,
+          6,
+          5
         ]
       ],
       "verification": {
-        "states": 109,
-        "winningTerminalStates": 16,
-        "minMoves": 3,
-        "validFirstMoves": 9,
+        "states": 1233,
+        "winningTerminalStates": 469,
+        "minMoves": 2,
+        "validFirstMoves": 7,
         "winningStealCounts": [
-          0
+          0,
+          1
         ]
       },
       "timeDesign": {
         "intent": "Tension",
         "source": "bot simulation under hypothetical speed profiles; not player data",
         "Beginner": {
-          "win": 0.66,
-          "turnWin": 0.653,
-          "timePressure": 0.998,
-          "clutch": 0.695,
-          "turnClutch": 0.664,
-          "lostToClock": 0.283,
-          "postTimeoutRecoverability": 0
+          "win": 0.91,
+          "turnWin": 0.938,
+          "timePressure": 0.983,
+          "lastSecondRescue": 0.157,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.876,
+          "lostToClock": 0.615,
+          "postTimeoutRecoverability": 0.857,
+          "timeoutCost": 0.136,
+          "activated": 1
         },
         "Casual": {
-          "win": 0.784,
-          "turnWin": 0.756,
-          "timePressure": 0.964,
-          "clutch": 0.685,
-          "turnClutch": 0.154,
-          "lostToClock": 0.168,
-          "postTimeoutRecoverability": 0
+          "win": 0.92,
+          "turnWin": 0.983,
+          "timePressure": 0.805,
+          "lastSecondRescue": 0.168,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.943,
+          "lostToClock": 0.276,
+          "postTimeoutRecoverability": 0.71,
+          "timeoutCost": 0.289,
+          "activated": 1
         },
         "Average": {
-          "win": 0.899,
-          "turnWin": 0.853,
-          "timePressure": 0.763,
-          "clutch": 0.498,
-          "turnClutch": 0.113,
-          "lostToClock": 0.06,
-          "postTimeoutRecoverability": 0
+          "win": 0.968,
+          "turnWin": 0.988,
+          "timePressure": 0.449,
+          "lastSecondRescue": 0.099,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.964,
+          "lostToClock": 0.091,
+          "postTimeoutRecoverability": 0.649,
+          "timeoutCost": 0.351,
+          "activated": 1
         },
         "Experienced": {
-          "win": 0.968,
-          "turnWin": 0.937,
-          "timePressure": 0.282,
-          "clutch": 0.179,
-          "turnClutch": 0.062,
-          "lostToClock": 0.007,
-          "postTimeoutRecoverability": 0
+          "win": 1,
+          "turnWin": 0.999,
+          "timePressure": 0.113,
+          "lastSecondRescue": 0.029,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.979,
+          "lostToClock": 0.015,
+          "postTimeoutRecoverability": 0.987,
+          "timeoutCost": 0.012,
+          "activated": 1
         },
         "Expert": {
-          "win": 0.988,
-          "turnWin": 0.971,
-          "timePressure": 0.034,
-          "clutch": 0.027,
-          "turnClutch": 0.032,
-          "lostToClock": 0,
-          "postTimeoutRecoverability": 0
+          "win": 1,
+          "turnWin": 1,
+          "timePressure": 0.064,
+          "lastSecondRescue": 0.004,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.979,
+          "lostToClock": 0.002,
+          "postTimeoutRecoverability": 0.994,
+          "timeoutCost": 0.006,
+          "activated": 1
         }
       }
     },
     {
-      "id": 104,
-      "name": "Rush Hour",
-      "designIntent": "Climax Time-Based: phải chọn giữ món nào trước đồng hồ 8 giây; hết giờ AI lấy nhưng vẫn còn đường thắng (PTR cao). Đặt trước nhịp nghỉ L14 và finale L15 theo lượt.",
-      "rows": 5,
+      "id": 107,
+      "name": "Flash Sale",
+      "designIntent": "Triggered Hybrid: gom đủ 3 cà chua thì Flash Sale trứng nổ giữa màn, vùng đỏ ở đáy board (chỉ cứu bằng match trực tiếp hoặc swap); 6 giây + 2 nước bảo đảm.",
+      "rows": 6,
       "columns": 5,
       "board": [
-        "MCMMT",
-        "MCECC",
-        "TTCEC",
-        "ETECE",
-        "TMTME"
+        "TCMMT",
+        "CMTET",
+        "ECMEM",
+        "CETMM",
+        "ETCTC",
+        "TCETE"
       ],
       "goal": {
-        "C": 6
+        "E": 6,
+        "T": 6
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
           "countdown": 2,
           "capacity": 1,
-          "target": "C",
-          "mode": "time",
-          "timerSeconds": 8,
+          "target": "E",
+          "mode": "triggered",
+          "timerSeconds": 6,
           "expiry": "nextMove",
+          "activateItem": "T",
+          "activateCount": 3,
+          "zone": [
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          1,
+          3,
+          2
+        ],
+        [
+          4,
+          2,
+          5,
+          2
+        ],
+        [
+          4,
+          3,
+          4,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 4142,
+        "winningTerminalStates": 741,
+        "minMoves": 3,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "timeDesign": {
+        "intent": "Tension",
+        "source": "bot simulation under hypothetical speed profiles; not player data",
+        "Beginner": {
+          "win": 0.569,
+          "turnWin": 0.57,
+          "timePressure": 0.895,
+          "lastSecondRescue": 0.038,
+          "overtimeRescue": 0.396,
+          "turnLastTurnRescue": 0.271,
+          "lostToClock": 0.453,
+          "postTimeoutRecoverability": 0.192,
+          "timeoutCost": 0.689,
+          "activated": 1
+        },
+        "Casual": {
+          "win": 0.77,
+          "turnWin": 0.77,
+          "timePressure": 0.619,
+          "lastSecondRescue": 0.13,
+          "overtimeRescue": 0.422,
+          "turnLastTurnRescue": 0.327,
+          "lostToClock": 0.176,
+          "postTimeoutRecoverability": 0.308,
+          "timeoutCost": 0.561,
+          "activated": 1
+        },
+        "Average": {
+          "win": 0.973,
+          "turnWin": 0.972,
+          "timePressure": 0.42,
+          "lastSecondRescue": 0.226,
+          "overtimeRescue": 0.383,
+          "turnLastTurnRescue": 0.609,
+          "lostToClock": 0.023,
+          "postTimeoutRecoverability": 0.539,
+          "timeoutCost": 0.443,
+          "activated": 0.956
+        },
+        "Experienced": {
+          "win": 0.989,
+          "turnWin": 0.983,
+          "timePressure": 0.032,
+          "lastSecondRescue": 0.056,
+          "overtimeRescue": 0.023,
+          "turnLastTurnRescue": 0.062,
+          "lostToClock": 0.006,
+          "postTimeoutRecoverability": 0.509,
+          "timeoutCost": 0.482,
+          "activated": 0.998
+        },
+        "Expert": {
+          "win": 1,
+          "turnWin": 0.999,
+          "timePressure": 0.006,
+          "lastSecondRescue": 0.012,
+          "overtimeRescue": 0.002,
+          "turnLastTurnRescue": 0.054,
+          "lostToClock": 0.002,
+          "postTimeoutRecoverability": 0.974,
+          "timeoutCost": 0.025,
+          "activated": 0.999
+        }
+      }
+    },
+    {
+      "id": 108,
+      "name": "Hard Choice",
+      "designIntent": "Climax True: 6 giây + 1 nước bảo đảm, phải chọn cứu cà chua hay buông trước khi AI lấy; hàng dư đủ để thua cuộc đua vẫn còn đường thắng.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "CCMME",
+        "TTETC",
+        "CTCMT",
+        "TMCTC",
+        "TCMET",
+        "CMCME"
+      ],
+      "goal": {
+        "T": 7
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "T",
+          "mode": "time",
+          "timerSeconds": 6,
+          "expiry": "immediate",
           "zone": [
             [
               1,
@@ -455,23 +643,23 @@
       ],
       "expectedSolution": [
         [
-          2,
-          2,
-          2,
-          3
+          3,
+          1,
+          3,
+          2
         ],
         [
-          3,
           4,
           4,
-          4
+          4,
+          5
         ]
       ],
       "verification": {
-        "states": 785,
-        "winningTerminalStates": 146,
+        "states": 2084,
+        "winningTerminalStates": 358,
         "minMoves": 2,
-        "validFirstMoves": 14,
+        "validFirstMoves": 10,
         "winningStealCounts": [
           0,
           1
@@ -481,49 +669,208 @@
         "intent": "Climax",
         "source": "bot simulation under hypothetical speed profiles; not player data",
         "Beginner": {
-          "win": 0.848,
-          "turnWin": 0.848,
-          "timePressure": 0.999,
-          "clutch": 0.746,
-          "turnClutch": 0.068,
-          "lostToClock": 0.03,
-          "postTimeoutRecoverability": 0.47
+          "win": 0.796,
+          "turnWin": 0.796,
+          "timePressure": 1,
+          "lastSecondRescue": 0.059,
+          "overtimeRescue": 0.409,
+          "turnLastTurnRescue": 0.497,
+          "lostToClock": 0.503,
+          "postTimeoutRecoverability": 0.715,
+          "timeoutCost": 0.163,
+          "activated": 1
         },
         "Casual": {
-          "win": 0.904,
-          "turnWin": 0.903,
-          "timePressure": 0.954,
-          "clutch": 0.707,
-          "turnClutch": 0.054,
-          "lostToClock": 0.128,
-          "postTimeoutRecoverability": 0.84
+          "win": 0.943,
+          "turnWin": 0.943,
+          "timePressure": 0.984,
+          "lastSecondRescue": 0.168,
+          "overtimeRescue": 0.375,
+          "turnLastTurnRescue": 0.712,
+          "lostToClock": 0.283,
+          "postTimeoutRecoverability": 0.898,
+          "timeoutCost": 0.062,
+          "activated": 1
         },
         "Average": {
-          "win": 0.949,
-          "turnWin": 0.948,
-          "timePressure": 0.746,
-          "clutch": 0.689,
-          "turnClutch": 0.038,
-          "lostToClock": 0.069,
-          "postTimeoutRecoverability": 0.886
+          "win": 0.964,
+          "turnWin": 0.964,
+          "timePressure": 0.871,
+          "lastSecondRescue": 0.216,
+          "overtimeRescue": 0.226,
+          "turnLastTurnRescue": 0.897,
+          "lostToClock": 0.089,
+          "postTimeoutRecoverability": 0.849,
+          "timeoutCost": 0.125,
+          "activated": 1
         },
         "Experienced": {
-          "win": 0.981,
-          "turnWin": 0.98,
-          "timePressure": 0.311,
-          "clutch": 0.456,
-          "turnClutch": 0.02,
-          "lostToClock": 0.015,
-          "postTimeoutRecoverability": 0.928
+          "win": 0.978,
+          "turnWin": 0.978,
+          "timePressure": 0.505,
+          "lastSecondRescue": 0.131,
+          "overtimeRescue": 0.067,
+          "turnLastTurnRescue": 0.966,
+          "lostToClock": 0.016,
+          "postTimeoutRecoverability": 0.759,
+          "timeoutCost": 0.223,
+          "activated": 1
         },
         "Expert": {
-          "win": 0.992,
-          "turnWin": 0.991,
-          "timePressure": 0.051,
-          "clutch": 0.133,
-          "turnClutch": 0.01,
-          "lostToClock": 0.001,
-          "postTimeoutRecoverability": 0.942
+          "win": 0.989,
+          "turnWin": 0.984,
+          "timePressure": 0.403,
+          "lastSecondRescue": 0.002,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.012,
+          "lostToClock": 0.134,
+          "postTimeoutRecoverability": 0.961,
+          "timeoutCost": 0.033,
+          "activated": 1
+        }
+      }
+    },
+    {
+      "id": 109,
+      "name": "Flash Frenzy",
+      "designIntent": "Triggered True: gom đủ 3 hộp sữa thì Flash Sale phô mai nổ giữa màn; AI lấy ngay khi hết 10 giây (floor 0). Đặt sau nhịp nghỉ L14, trước finale theo lượt L15.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "TCECE",
+        "CMECM",
+        "TTMEM",
+        "MTMCT",
+        "CCTCM",
+        "MCCEM"
+      ],
+      "goal": {
+        "C": 7,
+        "M": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 0,
+          "capacity": 1,
+          "target": "C",
+          "mode": "triggered",
+          "timerSeconds": 10,
+          "expiry": "immediate",
+          "activateItem": "M",
+          "activateCount": 3,
+          "zone": [
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              6,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          5,
+          2,
+          5,
+          3
+        ],
+        [
+          3,
+          5,
+          4,
+          5
+        ],
+        [
+          4,
+          2,
+          5,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 3310,
+        "winningTerminalStates": 620,
+        "minMoves": 3,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "timeDesign": {
+        "intent": "Tension",
+        "source": "bot simulation under hypothetical speed profiles; not player data",
+        "Beginner": {
+          "win": 0.676,
+          "turnWin": 0.748,
+          "timePressure": 0.78,
+          "lastSecondRescue": 0.044,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.121,
+          "lostToClock": 0.298,
+          "postTimeoutRecoverability": 0.278,
+          "timeoutCost": 0.566,
+          "activated": 1
+        },
+        "Casual": {
+          "win": 0.865,
+          "turnWin": 0.944,
+          "timePressure": 0.811,
+          "lastSecondRescue": 0.103,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.656,
+          "lostToClock": 0.261,
+          "postTimeoutRecoverability": 0.575,
+          "timeoutCost": 0.392,
+          "activated": 1
+        },
+        "Average": {
+          "win": 0.959,
+          "turnWin": 0.969,
+          "timePressure": 0.589,
+          "lastSecondRescue": 0.064,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.695,
+          "lostToClock": 0.085,
+          "postTimeoutRecoverability": 0.759,
+          "timeoutCost": 0.219,
+          "activated": 1
+        },
+        "Experienced": {
+          "win": 0.993,
+          "turnWin": 0.989,
+          "timePressure": 0.006,
+          "lastSecondRescue": 0.003,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.439,
+          "lostToClock": 0.004,
+          "postTimeoutRecoverability": 0.515,
+          "timeoutCost": 0.48,
+          "activated": 1
+        },
+        "Expert": {
+          "win": 1,
+          "turnWin": 1,
+          "timePressure": 0,
+          "lastSecondRescue": 0,
+          "overtimeRescue": 0,
+          "turnLastTurnRescue": 0.006,
+          "lostToClock": 0,
+          "postTimeoutRecoverability": 0.99,
+          "timeoutCost": 0.01,
+          "activated": 1
         }
       }
     }

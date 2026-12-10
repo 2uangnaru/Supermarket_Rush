@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 2,
+  "levels": [
+    {
+      "id": 900,
+      "name": "Direct true #1",
+      "designIntent": "GENERATED-DRAFT intent=Direct timing=true timedIntent=Tension seed=1: cần GD review trước khi đưa vào progression.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "CEEMC",
+        "TTMET",
+        "CCTMC",
+        "MTCTT",
+        "CETCT",
+        "ETECE"
+      ],
+      "goal": {
+        "T": 7
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "T",
+          "mode": "time",
+          "timerSeconds": 8,
+          "expiry": "immediate",
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          3,
+          3,
+          3
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 2094,
+        "winningTerminalStates": 390,
+        "minMoves": 2,
+        "validFirstMoves": 13,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "notes": "DÙNG TIMER (Tension). true T=8s F=1: Beginner 62%, Casual 96%, Average 97%, Experienced 99%, Expert 100%; Average: hết giờ 68%, cứu giây cuối 15%, cứu bù giờ 16%, mất do hết giờ 5%, giá của hết giờ 14%. Theo lượt (countdown 2): Beginner 65%, Casual 97%, Average 98%, Experienced 99%, Expert 100%; cứu lượt cuối Average 18%. Độ sâu cứu tối thiểu 1 nước."
+    },
+    {
+      "id": 901,
+      "name": "Direct true #2",
+      "designIntent": "GENERATED-DRAFT intent=Direct timing=true timedIntent=Tension seed=1: cần GD review trước khi đưa vào progression.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "ECECE",
+        "ETCTM",
+        "MCETE",
+        "TMTME",
+        "EECET",
+        "MMTTE"
+      ],
+      "goal": {
+        "T": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 0,
+          "capacity": 1,
+          "target": "T",
+          "mode": "time",
+          "timerSeconds": 8,
+          "expiry": "immediate",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          4,
+          3,
+          4,
+          4
+        ],
+        [
+          5,
+          5,
+          6,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 1233,
+        "winningTerminalStates": 469,
+        "minMoves": 2,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "notes": "DÙNG TIMER (Tension). true T=8s F=0: Beginner 91%, Casual 92%, Average 97%, Experienced 100%, Expert 100%; Average: hết giờ 45%, cứu giây cuối 10%, cứu bù giờ 0%, mất do hết giờ 9%, giá của hết giờ 35%. Theo lượt (countdown 2): Beginner 95%, Casual 100%, Average 100%, Experienced 100%, Expert 100%; cứu lượt cuối Average 3%. Độ sâu cứu tối thiểu 1 nước."
+    }
+  ]
+}

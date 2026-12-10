@@ -29,6 +29,10 @@ namespace SupermarketRush.Core
         public const float MinSeconds=3,MaxSeconds=60;
     }
     public static class RivalStatus { public const int Pending=-1,Done=-2,NotTimed=-3; }
+    // Designer-facing timing family. turn: grab after countdown moves. hybrid: timer + guaranteed move floor, the rival
+    // acts only after the next move (nextMove). true: the rival acts the moment the timer runs out on a stable board
+    // (immediate), floor may be 0. A triggered event uses hybrid or true timing once its condition is met.
+    public static class RivalTiming { public const string Turn="turn",Hybrid="hybrid",True="true"; }
 
     public sealed class State
     {
@@ -140,7 +144,7 @@ namespace SupermarketRush.Core
                l.goals.Select(g=>g.item).Distinct().Count()!=l.goals.Length)throw new ArgumentException("Invalid goals");
             foreach(var e in l.rivalEvents??Array.Empty<RivalEvent>())
             {
-                if(e==null||e.triggerTurn<0||e.countdown<1||e.capacity<1||e.target==null||e.target.Length!=1||!Items.Contains(e.target[0])||
+                if(e==null||e.triggerTurn<0||e.countdown<(IsTimed(e)?0:1)||e.capacity<1||e.target==null||e.target.Length!=1||!Items.Contains(e.target[0])||
                    e.zone==null||e.zone.Length==0||e.zone.Any(p=>p==null||Index(l,p.row,p.column)<0)||
                    e.zone.Select(p=>Index(l,p.row,p.column)).Distinct().Count()!=e.zone.Length)throw new ArgumentException("Invalid rival event");
                 bool timed=IsTimed(e);
@@ -158,6 +162,8 @@ namespace SupermarketRush.Core
         }
         public static bool IsTimed(RivalEvent e)=>e!=null&&(e.mode==RivalMode.Time||e.mode==RivalMode.Triggered);
         public static bool IsImmediate(RivalEvent e)=>IsTimed(e)&&e.expiry==RivalMode.Immediate;
+        public static bool IsTriggered(RivalEvent e)=>e!=null&&e.mode==RivalMode.Triggered;
+        public static string Timing(RivalEvent e)=>!IsTimed(e)?RivalTiming.Turn:IsImmediate(e)?RivalTiming.True:RivalTiming.Hybrid;
         private static bool HasTimed(Level l)=>(l.rivalEvents??Array.Empty<RivalEvent>()).Any(IsTimed);
         // Turn of activation for a timed event (>=0), or RivalStatus.Pending/Done. Turn events use their fixed window.
         public static int Activation(Level l,State s,int eventIndex)

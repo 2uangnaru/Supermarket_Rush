@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 2,
+  "levels": [
+    {
+      "id": 900,
+      "name": "FlashSale true #1",
+      "designIntent": "GENERATED-DRAFT intent=FlashSale timing=true timedIntent=Tension seed=2: cần GD review trước khi đưa vào progression.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "CTCET",
+        "TECTC",
+        "MCEMT",
+        "CCTEE",
+        "TEMET",
+        "TCETC"
+      ],
+      "goal": {
+        "C": 6,
+        "T": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 0,
+          "capacity": 1,
+          "target": "C",
+          "mode": "triggered",
+          "timerSeconds": 15,
+          "expiry": "immediate",
+          "activateItem": "T",
+          "activateCount": 3,
+          "zone": [
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          2,
+          2,
+          3
+        ],
+        [
+          4,
+          1,
+          4,
+          2
+        ],
+        [
+          4,
+          3,
+          4,
+          4
+        ],
+        [
+          2,
+          4,
+          2,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 1362,
+        "winningTerminalStates": 357,
+        "minMoves": 4,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "notes": "DÙNG TIMER (Tension). triggered(Tx3) true T=15s F=0: Beginner 44%, Casual 88%, Average 91%, Experienced 99%, Expert 100%; Average: hết giờ 56%, cứu giây cuối 1%, cứu bù giờ 0%, mất do hết giờ 5%, giá của hết giờ 19%. Theo lượt (countdown 2): Beginner 44%, Casual 89%, Average 93%, Experienced 99%, Expert 100%; cứu lượt cuối Average 1%. Độ sâu cứu tối thiểu 1 nước."
+    },
+    {
+      "id": 901,
+      "name": "FlashSale true #2",
+      "designIntent": "GENERATED-DRAFT intent=FlashSale timing=true timedIntent=Tension seed=2: cần GD review trước khi đưa vào progression.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "TCECE",
+        "CMECM",
+        "TTMEM",
+        "MTMCT",
+        "CCTCM",
+        "MCCEM"
+      ],
+      "goal": {
+        "C": 7,
+        "M": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 0,
+          "capacity": 1,
+          "target": "C",
+          "mode": "triggered",
+          "timerSeconds": 10,
+          "expiry": "immediate",
+          "activateItem": "M",
+          "activateCount": 3,
+          "zone": [
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              6,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          5,
+          2,
+          5,
+          3
+        ],
+        [
+          3,
+          5,
+          4,
+          5
+        ],
+        [
+          4,
+          2,
+          5,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 3310,
+        "winningTerminalStates": 620,
+        "minMoves": 3,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "notes": "DÙNG TIMER (Tension). triggered(Mx3) true T=10s F=0: Beginner 68%, Casual 87%, Average 96%, Experienced 99%, Expert 100%; Average: hết giờ 59%, cứu giây cuối 6%, cứu bù giờ 0%, mất do hết giờ 8%, giá của hết giờ 22%. Theo lượt (countdown 2): Beginner 75%, Casual 94%, Average 97%, Experienced 99%, Expert 100%; cứu lượt cuối Average 69%. Độ sâu cứu tối thiểu 1 nước."
+    }
+  ]
+}
