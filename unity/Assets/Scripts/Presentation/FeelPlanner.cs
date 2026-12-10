@@ -17,11 +17,15 @@ namespace SupermarketRush.Presentation
             PlayerProgress="HUD_12", RivalProgress="HUD_13",
             BoosterLeft="HUD_14", BoosterCenter="HUD_15", BoosterRight="HUD_16";
         public const string BoardFrame="BOARD_04";
-        // Timed rival (feature/time-based-rival): countdown bar inside HUD_04 and its expiry pulse.
-        public const string RivalTimer="HUD_17", TimerExpire="ANIM_13";
+        // Timed rival: countdown bar inside HUD_04 and its expiry pulse (ANIM_13 belongs to the SOLD OUT stamp).
+        public const string RivalTimer="HUD_17", TimerExpire="ANIM_14";
+        public const string SoldOutTile="BOARD_SOLD_OUT_01", SoldOutWood="BOARD_SOLD_OUT_01_EmptyTile",
+            SoldOutTool="BOARD_SOLD_OUT_01_StampTool", SoldOutImpact="FX_SOLD_OUT_Impact",
+            SoldOutShadow="FX_SOLD_OUT_PressShadow", SoldOutDust="FX_SOLD_OUT_Dust";
         public const string Swap="ANIM_01", Invalid="ANIM_02", Match="ANIM_03",
             Square="ANIM_04", Gravity="ANIM_05", Cascade="ANIM_06", Grab="ANIM_07",
             Miss="ANIM_08", Dual="ANIM_09", Win="ANIM_10", Lose="ANIM_11", Collect="ANIM_12";
+        public const string SoldOutStamp="ANIM_13";
         public static string Grocery(char item)
         {
             switch(item){case 'T':return "ITEM_01";case 'M':return "ITEM_02";case 'C':return "ITEM_03";
@@ -31,6 +35,7 @@ namespace SupermarketRush.Presentation
         public static readonly string[] SlotIds={Background,Header,Title,Goals,Player,Rival,Warning,Tutorial,
             Board,Tile,RedZone,Footer,Reaction,PlayerHand,RivalHand,PlayerPop,RivalPop,Result,
             Logo,Settings,Turn,Versus,PlayerProgress,RivalProgress,BoosterLeft,BoosterCenter,BoosterRight,BoardFrame,RivalTimer,
+            SoldOutTile,SoldOutWood,SoldOutTool,SoldOutImpact,SoldOutShadow,SoldOutDust,
             "ITEM_01","ITEM_02","ITEM_03","ITEM_04","ITEM_05","ITEM_06"};
     }
     [Serializable] public sealed class FeelSettings

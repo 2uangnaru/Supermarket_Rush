@@ -22,6 +22,7 @@ namespace SupermarketRush.Tools
         {
             if(a.Length<2){Console.WriteLine("usage: scan|analyze|design|judge <canonical.json> ... | generate <intent> <timing> <timedIntent> <seed> <attempts> <want> <out.json>");return 2;}
             if(a[0]=="generate")return Generate(a);
+            if(a[0]=="bench")return Bench.Run(a);
             var levels=TimedJson.LoadCanonical(a[1]);
             IEnumerable<Level> Pick(int at)=>a.Length>at?a[at].Split(',').Select(int.Parse).Select(id=>levels.First(l=>l.id==id)):levels;
             switch(a[0])
@@ -74,6 +75,19 @@ namespace SupermarketRush.Tools
                         if(j.Baseline!=null)Console.WriteLine("  turn reference: "+string.Join(" ",j.Baseline.Profiles.Select(p=>p.Profile.Substring(0,3)+P(p.Win)))+
                             " | last-turn Avg "+P(j.Baseline.Get("Average").LastTurn));
                         Console.WriteLine("  "+(j.Pass?"PASS":"FAIL: "+string.Join("; ",j.Fails))+$" score={j.Score:0.00}");
+                    }
+                    return 0;
+                case "quality":
+                    // quality <canonical> [ids]: whole play-through structure under slow (worst-case) and on-time timing.
+                    foreach(var l in Pick(2))
+                    foreach(bool slow in new[]{true,false})
+                    {
+                        if(!slow&&!l.rivalEvents.Any(RuleEngine.IsTimed))continue;
+                        var sw=Stopwatch.StartNew();var q=PlaythroughAnalysis.Analyze(l,slow);
+                        if(!q.Complete){Console.WriteLine($"L{l.id,-4} {q.Mode,-6} budget exceeded ({q.States} states)");continue;}
+                        Console.WriteLine($"L{l.id,-4} {q.Mode,-6} states {q.States,6} decisions {q.Decisions,4} | forgiveness {P(q.Forgiveness)} trap {P(q.TrapRate)} "+
+                            $"recovery {P(q.Recovery)} greedy {P(q.GreedyWin)} random {P(q.RandomWin)} | traps on solution {q.TrapsOnSolution} critical T{q.CriticalTurn} {P(q.CriticalForgiveness)} ({sw.ElapsedMilliseconds} ms)");
+                        Console.WriteLine("        per turn: "+string.Join("  ",q.Depths.Select(d=>$"T{d.Turn}:f{P(d.Forgiveness).Trim()}/t{P(d.TrapRate).Trim()}/r{P(d.Recovery).Trim()}")));
                     }
                     return 0;
                 case "pack":

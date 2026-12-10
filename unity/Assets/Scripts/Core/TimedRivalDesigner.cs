@@ -26,6 +26,8 @@ namespace SupermarketRush.Core
         public double TrueTimeoutCostMin=0.08, TrueRecoverMin=0.35, TrueLostMin=0.05, TrueLostMax=0.40;
         public int TrueSurplusMin=1, TrueZoneMax=4, TrueCapacityMax=2;
         public double TriggeredActivationMin=0.6; // Average: share of games in which the triggered threat actually appears
+        // Hybrid: running out of time must cost the advantage, not the level (Casual can still win after the grab).
+        public double HybridRecoverMin=0.25;
         public double AverageFloor=0.75;   // Average: absolute win floor, so a hard turn reference cannot excuse a punishing timer
         public static TimedGates For(TimedIntent intent)
         {
@@ -227,6 +229,8 @@ namespace SupermarketRush.Core
             if(isTrue&&(avg.LostToClock<g.TrueLostMin||avg.LostToClock>g.TrueLostMax))c.Fails.Add("cuộc đua với đồng hồ không thật (Average thua đua "+P(avg.LostToClock)+")");
             if(triggered&&avg.Activated<g.TriggeredActivationMin)c.Fails.Add("Flash Sale ít khi xuất hiện ("+P(avg.Activated)+")");
             var casual=r.Profiles.FirstOrDefault(p=>p.Profile=="Casual")??avg;
+            if(!isTrue&&casual.LostToClock>0.01&&!(casual.PostTimeoutRecoverability>=g.HybridRecoverMin))
+                c.Fails.Add("hết giờ là thua chắc (Casual gỡ được "+P(Nz(casual.PostTimeoutRecoverability))+"): Hybrid cần hàng dư hoặc đường phục hồi");
             if(isTrue&&casual.LostToClock>0.01&&!(casual.PostTimeoutRecoverability>=g.TrueRecoverMin))
                 c.Fails.Add("hết giờ gần như thua chắc (Casual gỡ được "+P(Nz(casual.PostTimeoutRecoverability))+"): cần đường phục hồi");
             // Value = genuine last-second rescues (never overtime), near the intended pressure, minus unfairness;

@@ -30,6 +30,8 @@ namespace SupermarketRush.Checks
                         "Search and presentation resolve the same turn");
                     Check(RuleEngine.ValidMoves(l,p.State.Board).Select(Coordinates).SequenceEqual(
                         ReferenceMoves(l,p.State.Board)),"Legal moves agree after a replay transition");
+                    Check(Enumerable.Range(0,s.Board.Length).Where(s.IsSoldOut).All(p.State.IsSoldOut),
+                        "SOLD OUT persists through later turns, including rival resolution");
                     s=p.State;
                 }
                 return s;
@@ -100,6 +102,7 @@ namespace SupermarketRush.Checks
             Check(stolen.Target=='M'&&stolen.Cells.Length==1&&w.zone.Any(p=>RuleEngine.Index(l2,p.row,p.column)==stolen.Cells[0]),"Target and fixed zone");
             Check(grab.State.Remaining['M']==1&&grab.State.Board.Count(c=>c=='M')>=1,"Milk surplus after steal");
             Check(RuleEngine.Play(l2,grab.State,l2.expectedSolution[2]).State.Outcome==Outcome.Win,"Win after steal");
+            CheckSoldOut(l2,Check);
             var l3=L(3);l3.rivalEvents[0].countdown=1;
             var early=RuleEngine.Play(l3,RuleEngine.Start(l3),l3.expectedSolution[0]);
             Check(early.State.Outcome==Outcome.Win&&!early.Frames.Any(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss),"Win before rival");
@@ -380,6 +383,43 @@ namespace SupermarketRush.Checks
             }
             assertions+=TimedRivalChecks.Run(catalog,timePack,log);
             log("PASS: "+assertions+" assertions, "+total+" BFS states, "+cases+" layout cases");
+        }
+
+        private static void CheckSoldOut(Level level,Action<bool,string> check)
+        {
+            var start=RuleEngine.Start(level);
+            var opening=RuleEngine.Play(level,start,level.expectedSolution[0]);
+            var first=opening.State;
+            var soldOut=Enumerable.Range(0,first.Board.Length).Where(first.IsSoldOut).ToArray();
+            check(soldOut.Length>=3,"One match can settle several SOLD OUT cells together");
+            check(opening.Frames.Any(f=>f.Kind==FrameKind.Match&&
+                f.Cells.Any(i=>f.Board[i]=='.'&&!first.IsSoldOut(i))),
+                "Gravity can refill a temporary hole without marking it SOLD OUT");
+            check(RuleEngine.ValidMoves(level,first.Board).All(m=>
+                !first.IsSoldOut(RuleEngine.Index(level,m.r1,m.c1))&&
+                !first.IsSoldOut(RuleEngine.Index(level,m.r2,m.c2))),
+                "Solver cannot swap into a SOLD OUT cell");
+            int edge=soldOut.First(i=>i+level.columns<first.Board.Length&&!first.IsSoldOut(i+level.columns));
+            var swapIntoStamp=new Move(edge/level.columns+1,edge%level.columns+1,
+                edge/level.columns+2,edge%level.columns+1);
+            check(!RuleEngine.Play(level,first,swapIntoStamp).Valid,"Player cannot swap into a SOLD OUT cell");
+
+            var rival=RuleEngine.Play(level,first,level.expectedSolution[1]);
+            check(rival.Frames.Any(f=>f.Kind==FrameKind.Grab)&&
+                rival.Frames.Where(f=>f.Kind==FrameKind.Match||f.Kind==FrameKind.Grab)
+                    .All(f=>!f.Cells.Any(first.IsSoldOut)),
+                "Neither matches nor the rival collect stamped coordinates");
+            var saved=new AttemptReplay{levelId=level.id,moves=level.expectedSolution.Take(2).ToList()};
+            var restored=saved.Restore(level);
+            check(restored?.Key==rival.State.Key&&restored.Outcome==rival.State.Outcome&&
+                soldOut.All(restored.IsSoldOut),"Replay restore retains board, rival and stamp state");
+            var winning=RuleEngine.Play(level,rival.State,level.expectedSolution[2]).State;
+            saved.moves.Add(level.expectedSolution[2]);
+            check(saved.Restore(level)?.Outcome==Outcome.Win&&soldOut.All(winning.IsSoldOut),
+                "Completed attempt retains SOLD OUT cells");
+            saved.moves.Add(level.expectedSolution[0]);
+            check(saved.Restore(level)==null,"Replay after a terminal result is rejected");
+            check(soldOut.All(i=>!RuleEngine.Start(level).IsSoldOut(i)),"Reset clears depleted cells");
         }
 
         private static (int,int,int,int) Coordinates(Move move)

@@ -1,6 +1,6 @@
 # Time-Based Rival — Design Spec, triển khai và kết quả
 
-Nhánh `feature/time-based-rival` (từ main `e953015`). Chưa merge, chờ chủ dự án review. Cập nhật: 10/12/2026 (phase 2, sau review commit `0be4cbb`).
+Nhánh `feature/time-based-rival` (từ main `e953015`, đã gộp main `4bec684` SOLD OUT). Cập nhật: 10/12/2026 (integration sau FINAL APPROVAL). Chưa merge vào main: Unity Editor import và Play Mode smoke test là điều kiện bắt buộc, chưa chạy được vì license (§10).
 
 **Mục tiêu:** game hay hơn, không phải thêm mechanic. Timer chỉ được dùng khi tạo ra cuộc đua thật hoặc khoảnh khắc "vừa kịp cứu" mà bản theo lượt không có, và không bất công với người chơi chậm.
 
@@ -12,7 +12,10 @@ Nhánh `feature/time-based-rival` (từ main `e953015`). Chưa merge, chờ ch�
 | Bot giới hạn nhận thức (Heuristic) + tách 3 loại cứu | ĐÃ TRIỂN KHAI, ĐÃ KIỂM CHỨNG tính nhất quán; tham số là **giả thuyết**, chưa so với người chơi |
 | Designer theo họ timing (gate Hybrid / True / Triggered) | ĐÃ TRIỂN KHAI; ngưỡng là ĐỀ XUẤT |
 | Level Generator tái lập (port từ RD sandbox) + Flash Sale motif + CLI `generate` + nút Editor | ĐÃ TRIỂN KHAI; tái lập ĐÃ KIỂM CHỨNG (5 lệnh generate chạy lại cho file giống từng byte) |
-| Pack 6 level (105, 102, 106, 107, 108, 109) + progression mới | ĐÃ TRIỂN KHAI, solver verify + Designer gate pass; 101/103/104 rút khỏi pack |
+| Pack 5 level (105, 102, 106, 107, 108) + progression 20 level | ĐÃ TRIỂN KHAI, solver verify + Designer gate pass; 101/103/104/109 rút khỏi pack (§5) |
+| Gộp main SOLD OUT (`4bec684`) + test Time-Based × SOLD OUT | ĐÃ TRIỂN KHAI, ĐÃ KIỂM CHỨNG bằng unit check (§10) |
+| Runtime: Undo/Resume khôi phục đúng timer, grab khi đứng yên được lưu vào attempt | ĐÃ TRIỂN KHAI; logic ĐÃ KIỂM CHỨNG bằng unit check; **chưa chạy trong Unity** |
+| Phân tích toàn màn (`PlaythroughAnalysis`, CLI `quality`) + benchmark generator (CLI `bench`) + dedup màu/gương | ĐÃ TRIỂN KHAI (§4.1, §6.2) |
 | Unity: Editor + runtime biên dịch với DLL Unity | ĐÃ KIỂM CHỨNG biên dịch độc lập; **chưa import/chạy trong Unity Editor** (batchmode bị chặn license, exit 198) |
 | Cảm nhận người chơi, độ dài timer thật | CHƯA KIỂM CHỨNG. Cần playtest |
 
@@ -28,7 +31,7 @@ Nhánh `feature/time-based-rival` (từ main `e953015`). Chưa merge, chờ ch�
 
 **Luật chung giữ nguyên từ phase 1:** timer chỉ đếm thời gian hoạt động (dừng khi resolve, modal, pause, nền), 1,5 s công bố, nước nhận trước 0 s là kịp giờ, nước đi luôn resolve hết rồi AI mới hành động và chỉ khi chưa thắng, công bố đủ loại hàng/số lượng/vùng đỏ/thời gian. Mọi level timed phải thắng được với mọi thời điểm hết giờ (`RobustAnyTiming`), không booster.
 
-**Không bỏ floor trên board critical:** Designer chỉ thử True khi board có hàng dư (`TrueSurplusMin`), vùng đỏ ≤ 4 ô, capacity ≤ 2. Không level gốc nào đạt điều kiện này (hầu hết tồn kho vừa khít), nên quét 15 level không đề xuất True cho level nào (§6.2).
+**Không bỏ floor trên board critical:** Designer chỉ thử True khi board có hàng dư (`TrueSurplusMin`), vùng đỏ ≤ 4 ô, capacity ≤ 2. Không level gốc nào đạt điều kiện này (hầu hết tồn kho vừa khít), nên quét 15 level không đề xuất True cho level nào (§6.3).
 
 ## 2. Bot mô phỏng (phase 2)
 
@@ -74,6 +77,7 @@ Mỗi ứng viên (activation × T × expiry × F) được so với **chính le
 | Áp lực đồng hồ (Average hết giờ) | 20–85% | 25–85% | 30–95% |
 | **Hybrid:** LastSecond Average tối thiểu | 3% | 8% | 12% |
 | **Hybrid:** LastSecond + Overtime ≥ LastTurn theo lượt − 2 điểm | có | có | có |
+| **Hybrid:** PTR Casual ≥ 25% khi Casual hết giờ > 1% (hết giờ mất lợi thế, không thua chắc; thêm khi integration) | có | có | có |
 | **True:** hàng dư ≥ 1, vùng ≤ 4 ô, capacity ≤ 2 | — | có | có |
 | **True:** Average thua cuộc đua 5–40% (cuộc đua thật) | — | có | có |
 | **True:** TimeoutCost Average ≥ 8% (thua đua phải mất gì đó) | — | có | có |
@@ -103,7 +107,15 @@ mono tools/timed-rival/bin/timed-rival.exe generate <Direct|Swap|Cascade|Gravity
 ```
 Unity: **Supermarket Rush → Level Editor → Generate from Design Intent** (progress bar có Cancel, kết quả "Load as draft"; không ghi vào catalog). Thời gian: theo lượt vài giây; timed 1–4 phút (phân tích thời gian cho từng ứng viên).
 
-## 5. Pack và progression mới
+### 4.1 Benchmark, dedup và gate chất lượng (integration)
+Kết quả đầy đủ: [GENERATOR_BENCHMARK.md](GENERATOR_BENCHMARK.md) (17 cấu hình × 6 seed, CLI `bench`).
+- Theo lượt 42/42 thành công, timed 34/60 (phần lớn bị loại vì Designer nói "giữ Turn-Based"), 17/17 tái lập; không có bản trùng sau khi chuẩn hóa màu/gương.
+- Gate mới (ĐỀ XUẤT):
+  - Hybrid: Casual PTR ≥ 25%, để hết giờ chỉ mất lợi thế chứ không thua chắc. Generator đặt hàng dư cho Hybrid Tension/Climax.
+  - Draft timed có ≥ 2 Hidden Trap trên đường giải khi chậm thì bị loại.
+- Mỗi draft timed mang thêm `Playthrough` (chất lượng toàn màn) để GD xem trước khi chọn.
+
+## 5. Pack và progression (integration, 10/12/2026)
 | ID | Tên | Họ | Cấu hình | Nguồn (`tools/timed-rival/sources/`) |
 |---|---|---|---|---|
 | 105 | First Countdown | Hybrid, Intro | 8 s, F=2, nextMove; dư 1 sữa | `generate Direct hybrid Intro 2 900 3` |
@@ -111,20 +123,21 @@ Unity: **Supermarket Rush → Level Editor → Generate from Design Intent** (pr
 | 106 | Real Clock | **True**, Tension | 8 s, **F=0**, immediate; dư 2 cà chua | `generate Direct true Tension 1 600 3` (#2) |
 | 107 | Flash Sale | **Triggered + Hybrid** | gom 3 cà chua → sale trứng; 6 s, F=2 | `generate FlashSale hybrid Tension 1 600 3` |
 | 108 | Hard Choice | **True**, Climax | 6 s, F=1; sacrifice | `generate Sacrifice true Climax 1 600 3` |
-| 109 | Flash Frenzy | **Triggered + True** | gom 3 sữa → sale phô mai; 10 s, F=0 | `generate FlashSale true Tension 2 600 3` (#2) |
 
 Rút khỏi pack (file nguồn giữ nguyên để tra cứu):
-- **103 Swap in Time:** tồn kho vừa khít → PTR = 0% do cấu trúc; Average hết giờ 91% nên timer chỉ còn là một bản theo lượt có thêm áp lực. Năm biến thể thêm 1 sữa đều làm puzzle quá dễ (Beginner 98%) hoặc trượt gate. Theo nguyên tắc "không giảm chất lượng puzzle chỉ để thêm timer": giữ ý tưởng này cho Turn-Based.
-- **101 Beat the Clock:** trượt gate mới (PTR Beginner 17%, mất khoảnh khắc lượt cuối) → thay bằng 105.
-- **104 Rush Hour:** vẫn pass, nhưng trùng ý đồ Sacrifice với 108 (True). Giữ làm level dự phòng.
+- **109 Flash Frenzy (rút ở integration):** review toàn màn (§6.2) cho thấy, khi người chơi chậm, đường giải có 2 Hidden Trap và ở hai lượt cuối gần như mọi lệch hướng đều thua (recovery 5–20%). Casual thắng 87% so với 94% ở bản theo lượt, điểm Designer âm (−0,12, thấp nhất pack). Level này lại lặp ý đồ Flash Sale của 107. Theo nguyên tắc "game hay hơn, không phải mechanic nhiều hơn", rút khỏi pack và giữ làm dự phòng. Nếu cần lại tổ hợp Triggered + True thì sinh bản mới có recovery cuối màn cao hơn.
+- **103 Swap in Time:** tồn kho vừa khít, nên PTR = 0% do cấu trúc. Average hết giờ 91%, nên timer chỉ còn là bản theo lượt cộng thêm áp lực. Cả năm biến thể thêm 1 sữa đều làm puzzle quá dễ (Beginner 98%) hoặc trượt gate. Theo nguyên tắc "không giảm chất lượng puzzle chỉ để thêm timer", ý tưởng này giữ cho Turn-Based.
+- **101 Beat the Clock:** trượt gate mới (PTR Beginner 17%, mất khoảnh khắc lượt cuối), đã thay bằng 105.
+- **104 Rush Hour:** vẫn pass gate nhưng trùng ý đồ Sacrifice với 108 (True). Giữ làm level dự phòng.
 
-Progression: `1 2 3 4 5 6 [105] 7 8 [102] 9 10 [106] 11 12 [107] 13 [108] 14 [109] 15` (6/21 timed ≈ 29%, là hệ quả, không phải mục tiêu).
-- **Một khái niệm mới mỗi lần, sau khi khái niệm trước đã quen:** Hybrid (105) → Hybrid khó hơn (102) → True (106) → Triggered (107) → True Climax (108) → Triggered + True (109).
-- **105 sau L6 (nhịp nghỉ):** người chơi đã học direct, gravity, critical theo lượt ở L2–L5; luật mới đến sau nhịp nghỉ, bằng puzzle dễ (Beginner 93%).
-- **106 trước L11 (Easy Basket):** lần đầu AI lấy khi người chơi đứng yên → ngay sau đó là level dễ để hồi lại.
+Progression: `1 2 3 4 5 6 [105] 7 8 [102] 9 10 [106] 11 12 [107] 13 [108] 14 15`. 5/20 level timed (25%); con số này là hệ quả của sắp xếp, không phải mục tiêu.
+- **Một khái niệm mới mỗi lần, khi khái niệm trước đã quen:** Hybrid (105) → Hybrid khó hơn (102) → True (106) → Triggered (107) → True Climax (108).
+- **Mật độ cuối game:** bản trước có 3 level timed trong 6 level cuối (107, 108, 109), hai trong số đó là True và hai là Flash Sale. Bản này giữ nhịp khoảng 3 level một lần (vị trí 7, 10, 13, 16, 18). Hai level cuối (L14 nghỉ, L15 finale) theo lượt, để game kết thúc bằng USP gốc: critical rescue bằng gravity.
+- **105 sau L6 (nhịp nghỉ):** người chơi đã học direct, gravity, critical theo lượt ở L2–L5. Luật mới đến sau nhịp nghỉ, bằng puzzle dễ (Beginner 93%).
+- **106 trước L11 (Easy Basket):** lần đầu AI lấy hàng khi người chơi đang đứng yên, nên ngay sau đó là level dễ để hồi lại.
 - **107 giữa L12 và L13:** Flash Sale cần người chơi đã quen đọc vùng đỏ và đồng hồ.
-- **108 trước L14 (nhịp nhẹ), 109 trước finale L15:** finale vẫn là critical rescue theo lượt, kết thúc bằng USP gốc.
-- Không đặt hai level timed liền nhau.
+- **108 trước L14 (nhịp nhẹ):** level timed khó nhất đặt ngay trước nhịp nghỉ.
+- Không có hai level timed liền nhau.
 
 ## 6. Kết quả solver/bot (bot là giả thuyết, không phải người chơi)
 
@@ -136,15 +149,41 @@ Progression: `1 2 3 4 5 6 [105] 7 8 [102] 9 10 [106] 11 12 [107] 13 [108] 14 [10
 | 106 | 91 (94) | 92 (98) | 97 (99) | 100 | 100 | 45% | 10% / 0% | 9% | 86 / 71 / 65% | 35% | 100% |
 | 107 | 57 (57) | 77 (77) | 97 (97) | 99 | 100 | 42% | **23%** / 38% | 2% | 19 / 31 / 54% | 44% | 96% |
 | 108 | 80 (80) | 94 (94) | 96 (96) | 98 | 99 | 87% | 22% / 23% | 9% | 72 / 90 / 85% | 13% | 100% |
-| 109 | 68 (75) | 87 (94) | 96 (97) | 99 | 100 | 59% | 6% / 0% | 8% | 28 / 58 / 76% | 22% | 100% |
+| 109 (đã rút) | 68 (75) | 87 (94) | 96 (97) | 99 | 100 | 59% | 6% / 0% | 8% | 28 / 58 / 76% | 22% | 100% |
 
 Đọc kết quả:
 - **True có cuộc đua thật:** ở 106, Beginner thua đua 61% nhưng vẫn thắng 91% (PTR 86%); Average thua đua 9%, và khi thua mất 35 điểm cơ hội thắng. Có hồi hộp, có hậu quả, không phải án tử.
 - **Triggered có Flash Sale thật:** 107 kích hoạt ở 96–100% số ván, Average cứu giây cuối 23%, cao nhất pack.
-- **Cái giá của True:** 109 Casual thắng 87% so với 94% theo lượt (−7 điểm, trong mức cho phép 8 của True Tension). Đó là chi phí của "AI không chờ", cần playtest xem có bị cảm giác bất công không.
+- **Cái giá của True:** 109 (đã rút) Casual thắng 87% so với 94% theo lượt (−7 điểm, trong mức cho phép 8 của True Tension). Đó là chi phí của "AI không chờ", cần playtest xem có bị cảm giác bất công không.
 - **TimeoutCost âm:** gặp ở một số ứng viên Flash Sale bị loại (−4% đến −43%). Một phần do chọn mẫu: ván bị lấy là những ván ở trạng thái khác. Một phần do gravity sau khi AI lấy có thể mở match. Gate ≥ 8% loại các trường hợp này.
 
-### 6.2 Quét lại 15 level gốc với bot mới (gợi ý cho GD, không áp dụng)
+### 6.2 Chất lượng toàn màn, không chỉ nước đầu (`PlaythroughAnalysis`, CLI `quality`)
+Bài toán đọc từ đồ thị trạng thái chính xác. Không dùng mô hình tốc độ người chơi, nên đây là cấu trúc puzzle, không phải tỉ lệ thắng của người.
+- `slow`: người chơi luôn chậm hơn đồng hồ. True lấy hàng ngay trên board đứng yên, Hybrid chạy như theo lượt với floor.
+- `onTime`: người chơi luôn kịp giờ.
+
+Các chỉ số:
+- **Forgiveness:** tỉ lệ nước còn thắng tại mỗi quyết định, tính trung bình theo đường đi của người không đi nước thua.
+- **Trap (Hidden Trap):** có nước gom nhiều hàng nhất ngay lúc đó nhưng dẫn tới thua.
+- **Recovery (sửa sai):** trong các nước không tối ưu, tỉ lệ nước vẫn còn thắng.
+- **Greedy:** tỉ lệ thắng chính xác của người luôn chọn nước gom nhiều nhất.
+
+| Level | Mode | Forgiveness | Trap | Recovery | Greedy | Trap trên đường giải | Lượt khó nhất |
+|---|---|---|---|---|---|---|---|
+| 105 | slow / onTime | 75% / 83% | 8% / 11% | 55% / 64% | 100% / 100% | 0 / 0 | T1 (60%) |
+| 102 | slow / onTime | 82% / 85% | 17% / 13% | 67% / 73% | **25% / 48%** | 0 / 0 | T1 (68%), trap 44% ở T1 |
+| 106 | slow / onTime | 87% / 91% | 16% / 9% | 71% / 83% | 100% / 100% | 0 / 0 | T3 (71%) |
+| 107 | slow / onTime | 79% / 84% | 21% / 14% | 59% / 67% | 100% / 100% | 0 / 0 | T3 (62%), trap 39% |
+| 108 | slow / onTime | 69% / 65% | 5% / 17% | 47% / 43% | 100% / 100% | 0 / 0 | T0 slow (60%), T4 onTime (43%) |
+| 109 (đã rút) | slow / onTime | 78% / 89% | 24% / 9% | 55% / 74% | 100% / 100% | **2** / 0 | T3; recovery cuối màn 5–20% |
+| Tham chiếu gốc | slow | L4 43%, L5 61%, L8 48%, L15 63%; L9–L11, L14 ≈ 95% | L2 42%, L5/L15 31–33% | L4 15%, L8 18%; L9–L14 ≈ 85% | L4 7%, L5 3%, L8 13%, L15 11% | L2/L4/L5/L8/L13: 1, L12/L15: 2 | |
+
+Đọc kết quả:
+- **102, 107 (đã review theo yêu cầu):** độ khó trải đều qua nhiều lượt, không dồn vào nước đầu (102 khó nhất ở T1–T2, 107 ở T2–T4). Trap tập trung giữa màn; không có trap trên đường giải. Recovery 59–73%, tức sai một nước thường chỉ mất nhịp, chưa thua. Timer không làm cấu trúc xấu đi: khi chậm, forgiveness chỉ giảm 3–5 điểm, và bot timed thắng đúng bằng bản theo lượt (§6.1). PTR Beginner thấp ở 102 (3%) là do Beginner không thấy cascade, đúng intent "cứu bằng cascade", không phải do timer (Beginner 70% ở cả hai bản). Giữ cả hai, không đổi timer.
+- **109:** khi chậm, trap tăng từ 9% lên 24%, có 2 trap ngay trên đường giải, và cuối màn gần như không sửa sai được. True làm cấu trúc xấu đi rõ rệt, nên rút khỏi pack (§5).
+- **Hạn chế cần GD biết:** Greedy thắng 100% ở 105–108, nghĩa là ngoài 102, độ khó của pack timed đến từ đồng hồ và khả năng nhìn ra gravity/cascade, không đến từ một "Aha" chiến lược kiểu L4/L5/L8/L15. Với 105 (Intro) và 106 (dạy True) thì đây là chủ ý. Với 108 "Hard Choice", Greedy 100% cho thấy lựa chọn hi sinh không khó như tên gọi. Đề xuất: playtest để xem đồng hồ có đủ tạo căng thẳng không. Nếu không đủ, dùng `bench`/`generate` với gate Greedy (§4.1) để tìm bản thay thế. CHƯA CHỐT.
+
+### 6.3 Quét lại 15 level gốc với bot mới (gợi ý cho GD, không áp dụng)
 | Level | Intro | Tension | Climax | Lý do chính khi giữ turn |
 |---|---|---|---|---|
 | L2 | turn | TIMER hybrid 6 s F=1 | TIMER hybrid 6 s F=1 | Intro: Beginner 24% (bot) < sàn |
@@ -165,31 +204,76 @@ Thay đổi so với phase 1: L3 và L14 không còn nhận timer (gate tách La
 ## 7. Source code
 | File | Nội dung |
 |---|---|
-| `Core/RuleEngine.cs` | `RivalTiming`, `Timing()`, `IsTriggered()`, validate cho phép floor 0 với timed |
+| `Core/RuleEngine.cs` | `RivalTiming`, `Timing()`, `IsTriggered()`, validate cho phép floor 0 với timed; `State.IsSoldOut` (từ main) |
+| `Core/RivalClock.cs` | `Snapshot()` / `Restore(state, snapshot)`: Undo và Resume khôi phục đúng thời gian đã chạy |
+| `Core/AttemptReplay.cs` | Gộp với main: thêm `expiredMasks` (cờ hết giờ lúc nhận nước), `expiries` (grab khi đứng yên), `timerElapsed`. Attempt theo lượt giữ nguyên định dạng cũ |
 | `Core/TimeAnalysis.cs` | `PolicyKind`, `PlayerProfile.Heuristic`, chính sách Heuristic, LastSecond/Overtime/LastTurn, Activated, WinIfSaved, TimeoutCost |
 | `Core/TimedRivalDesigner.cs` | Gate theo họ timing, Precheck True, `Surplus()`, `TriggeredOnly`, `MaxTrueFloor` |
-| `Core/Generation/*.cs` | Generator tái lập (§4) |
+| `Core/PlaythroughAnalysis.cs` | Chất lượng toàn màn (§6.2) |
+| `Core/Generation/*.cs` | Generator tái lập (§4); `CanonicalFingerprint` (dedup màu/gương), hook `Audit` |
 | `Core/LevelDraft.cs`, `Editor/LevelEditorWindow.cs` | Slider floor 0–64 cho timed ("0 = true timer"), panel Generate from Design Intent |
-| `Core/Checks/TimedRivalChecks.cs` | Mục 14–18 mới (§8) |
-| `prototype/core.mjs`, `tests/timed-rival.test.mjs` | Validate floor 0, test floor 0 và độ phủ pack |
-| `tools/timed-rival/` | CLI thêm `judge`, `generate`; cột pack `lastSecondRescue/overtimeRescue/turnLastTurnRescue/timeoutCost/activated` |
+| `UI/MobilePrototype.cs` | Gộp với main: SOLD OUT stamp + AttemptReplay + timer HUD; xem §10 |
+| `Presentation/FeelPlanner.cs` | `RivalTimer=HUD_17`, `TimerExpire=ANIM_14` (đổi từ ANIM_13 vì main đã gán ANIM_13 cho SOLD OUT), các ID SOLD OUT |
+| `Core/Checks/TimedRivalChecks.cs` | Mục 14–22 (§8) |
+| `prototype/core.mjs`, `tests/timed-rival.test.mjs` | Validate floor 0; test floor 0, độ phủ pack, Time-Based × SOLD OUT |
+| `tools/timed-rival/` | CLI `scan/analyze/design/trigger/judge/generate/pack` + `quality`, `bench` |
 
 ## 8. Benchmark và test
-- Mono (Unity 6000.0.80f1): `PASS: 2911 assertions` (342 timed), 10147 BFS state (không đổi), 200 layout case, khoảng 8 s.
-- Mục test mới: (14) họ timing, floor 0: True lấy ở lượt 0 khi chưa đi, Hybrid floor 0 vẫn chờ một nước, solver/analysis xử lý được. (15) bot: Beginner có nhận thức giới hạn, xa chính sách tối ưu cùng nhiễu, lập kế hoạch 2 nước + thấy gravity giải được L4. (16) LastSecond/Overtime loại trừ và ≤ Saved, LastTurn chỉ có ở baseline. (17) Designer: Intro cấm True, True cần hàng dư, ứng viên True bắt đầu từ F=0. (18) Generator: deterministic, draft verify được và có nhãn GENERATED-DRAFT, Flash Sale motif (2 đơn, vùng đáy, khởi đầu im lặng), RescueGraph/IdentityTracker.
-- Pack: dựng lại cho file giống từng byte; mirror Unity cùng thứ tự key với `tools/sync-unity-fixtures.mjs` (−0 được chuẩn hóa thành 0).
-- Biên dịch: runtime + Editor với DLL Unity 6000.0.80f1 OK (một dòng C# 9 có sẵn được ép kiểu trong **bản sao tạm**, không sửa repo).
-- Thời gian: analyze 1 level 0,1–1,5 s; quét 15 level × 3 intent khoảng 3 phút; generate timed 1–4 phút/lệnh.
+- Mono (Unity 6000.0.80f1): `PASS: 3012 assertions` (372 timed, gồm cả check SOLD OUT của main), 10147 BFS state (không đổi), 200 layout case.
+- Mục test 14–18: họ timing và floor 0; bot giới hạn nhận thức; LastSecond/Overtime/LastTurn loại trừ nhau; gate Designer theo họ timing; generator tái lập.
+- Mục test mới khi integration:
+  - (19) Time-Based × SOLD OUT trên board dựng sẵn: hết giờ → grab → gravity → cascade của rival → gravity. SOLD OUT chỉ đánh trên 4 ô không thể fill lại. Lỗ tạm thời của grab/match được gravity lấp, không bị đóng dấu. Tập ô đóng dấu chỉ xác định được sau khi cascade ổn định. Solver bỏ qua ô SOLD OUT, không swap vào được. Grab lúc đứng yên không tốn lượt. Undo trước mốc 0 trả đúng 0,1 s còn lại; Undo đúng mốc 0 cho lại đúng grab đó. Restart chạy timer từ đầu. Resume dựng lại grab, dấu SOLD OUT và nước tiếp theo kèm cờ hết giờ.
+  - (20) Attempt Hybrid lưu cờ hết giờ: cùng chuỗi nước nhưng cờ khác là hai ván khác nhau. Attempt không có cờ thì dùng worst case (khớp solver). Danh sách cờ lệch số nước thì bị từ chối. Level theo lượt giữ định dạng cũ.
+  - (21) Quét bất biến SOLD OUT trên mọi chuyển trạng thái timed (nước có cờ bật/tắt, grab lúc đứng yên) của L7 Hybrid/True, L12 True và cả pack: 34 779 chuyển trạng thái, 2 524 grab, 88 rival cascade. Dấu cũ luôn còn; không bên nào lấy ô đã đóng dấu; số ô đóng dấu mới bằng số món bị lấy.
+  - (22) Dedup coi hoán vị màu và gương ngang là trùng; PlaythroughAnalysis deterministic, L1 forgiveness 100%, L4 Greedy < 20% và có trap trên đường giải.
+- JS: thêm bản đối chiếu của mục 19 trong `tests/timed-rival.test.mjs` (CI chạy; máy local không có Node).
+- Pack: dựng lại cho file giống từng byte; mirror Unity cùng thứ tự key với `tools/sync-unity-fixtures.mjs`.
+- Biên dịch: runtime + Editor với DLL Unity 6000.0.80f1 OK (bản sao tạm ép kiểu một dòng C# 9 có sẵn của main; repo không sửa dòng này).
 
 ## 9. Rủi ro và giả thuyết
 | # | Rủi ro / giả thuyết | Mức tin cậy | Cách kiểm chứng |
 |---|---|---|---|
 | 1 | Tham số bot (tốc độ, nhận thức, nhìn trước) là giả thuyết; Beginner chủ đích bi quan | Thấp–trung bình | Analytics schema 2: so `decisionMs` và lựa chọn thật với profile; hiệu chỉnh `PlayerProfile.Defaults` |
-| 2 | True: AI lấy khi người chơi đang nghĩ có thể bị cảm nhận là bất công (109: Casual −7 điểm) | Trung bình | Playtest 106/109: hỏi cảm nhận; nếu xấu thì chuyển 109 sang Hybrid hoặc tăng T |
+| 2 | True: AI lấy khi người chơi đang nghĩ có thể bị cảm nhận là bất công (106 Casual −6, 108 ngang bản theo lượt) | Trung bình | Playtest 106/108: hỏi cảm nhận; nếu xấu thì chuyển sang Hybrid hoặc tăng T |
 | 3 | AGENTS.md ghi "không lấy … khi người chơi đang suy nghĩ" là luật đã duyệt; True cố ý vi phạm điều này theo yêu cầu review | Cần chủ dự án xác nhận | Ghi ở Decision Log; chỉ dùng trong pack thử nghiệm, tắt mặc định |
 | 4 | Ngưỡng gate (TimeoutCost 8%, thua đua 5–40%, PTR Casual 35%, sàn Average) là ĐỀ XUẤT | Thấp | Playtest |
-| 5 | Phần JS của phase 2 chưa chạy | Cần CI | Push nhánh |
-| 6 | Unity runtime chưa chạy thật; nút Generate chạy trên main thread (có Cancel) | Cần Unity | Gate CODEX_HANDOFF; mở Level Editor thử Generate |
+| 5 | Greedy thắng 100% ở 105–108: độ khó timed đến từ đồng hồ/nhận ra cascade, ít "Aha" chiến lược (§6.2) | Trung bình | Playtest; nếu nhạt, sinh bản thay thế có gate Greedy |
+| 6 | Unity runtime chưa chạy thật: Undo/Resume timer, grab lúc đứng yên + SOLD OUT stamp, HUD_17/ANIM_14 mới chỉ kiểm bằng logic + biên dịch | Cần Unity | Smoke test §10 |
 | 7 | Evaluator của generator đo nhãn cứu theo cửa sổ turn (`triggerTurn + countdown`); với FlashSale các chỉ số share chỉ để tham khảo (không gate) | Cao (giới hạn đã biết) | Mở rộng RescueGraph theo thời điểm kích hoạt nếu cần |
 | 8 | Phân tích chỉ hỗ trợ một timer chạy tại một thời điểm | Cao (giới hạn đã biết) | Designer loại `overlap` |
-| 9 | File `.meta` cho `Core/Generation/*.cs` chưa có (không tạo GUID ngoài Unity) | Cao | Unity tạo khi mở project; commit kèm |
+| 9 | File `.meta` cho `Core/Generation/*.cs`, `PlaythroughAnalysis.cs` chưa có (không tạo GUID ngoài Unity) | Cao | Unity tạo khi mở project; commit kèm |
+| 10 | Hint dùng solver worst case: gợi ý luôn đúng kể cả khi đã hết giờ. Đồng hồ vẫn chạy trong lúc tìm hint (hint không làm đổi state) | Cao (chủ ý) | Playtest: nếu bị coi là bất công thì dừng đồng hồ khi đang tìm hint |
+
+## 10. Tích hợp main SOLD OUT và audit runtime timer
+Gộp `origin/main` (`4bec684`) bằng merge commit, kết hợp logic hai bên trong từng file, không ghi đè nguyên file.
+- `RuleEngine.State`: giữ cả `Key` có trạng thái timed lẫn `IsSoldOut`.
+- `FeelPlanner`/Visual Map: giữ mọi ID SOLD OUT của main. Pulse hết giờ đổi sang **ANIM_14** vì main đã gán ANIM_13 cho SOLD OUT (ID cũ của nhánh chưa từng lên main nên không bị tái dùng). HUD_17 giữ nguyên.
+- `MobilePrototype`:
+  - Giữ toàn bộ stamp, `PlaySoldOutStamps(previous)` và AttemptReplay của main.
+  - Animate so board trước/sau cho cả grab khi hết giờ lúc đứng yên, nên SOLD OUT xuất hiện sau khi cascade của rival ổn định, giống lượt thường.
+  - Attempt và progress dùng vị trí trong catalog (id pack là 101+) và tách key theo campaign (`.timepack`).
+- `AttemptReplay`: gộp với định dạng của main, thêm cờ hết giờ, grab lúc đứng yên và thời gian đã chạy. Bản lưu cũ vẫn đọc được.
+
+Audit runtime (logic ĐÃ KIỂM CHỨNG bằng unit check; trong Unity CHƯA KIỂM CHỨNG):
+
+| Tình huống | Hành vi |
+|---|---|
+| Hết giờ khi người chơi đứng yên | Hybrid: AI chờ nước kế tiếp. True: AI lấy ngay nếu đã đủ floor, chỉ khi board ổn định và nhận input. |
+| Input đúng lúc hết giờ | Cờ hết giờ chụp lúc nhận nước. Nước nhận trước 0 s là kịp giờ và resolve hết trước khi AI lấy. Nếu grab đã bắt đầu thì input bị khóa (`busy`). |
+| Swap / Match / Gravity / Cascade | Đồng hồ dừng (`busy`). |
+| Swap không hợp lệ | Không tốn lượt, đồng hồ vẫn chạy (người chơi vẫn đang suy nghĩ). |
+| Pause / Settings / modal / background / mất focus | Đồng hồ dừng. Khi app vào nền hoặc thoát, thời gian đã chạy được lưu. |
+| Restart | Ván mới, xóa attempt, timer chạy từ đầu. |
+| Win trước rival | Rule engine: thắng trước thì không có grab/miss. |
+| Rival Grab / Miss | Frame `rival`, sau đó SOLD OUT stamp theo board ổn định. |
+| Triggered | Timer bắt đầu (kèm 1,5 s công bố) khi đơn kích hoạt hoàn thành sau một lượt đã resolve. |
+| Undo (GD) | Khôi phục state cùng snapshot đồng hồ của đúng thời điểm đó. Grab lúc đứng yên được undo cùng nước trước nó, để không lấy lại ngay. |
+| Resume (mở lại app) | Dựng lại state bằng nước + cờ + grab lúc đứng yên, kèm thời gian đã chạy. Đồng hồ đã về 0 thì grab lại đúng như lúc chơi (theo trạng thái, không theo cạnh). |
+| Hint | Dùng solver worst case. Search bị hủy khi có grab lúc đứng yên để tránh hint cũ. |
+
+Smoke test Unity cần chạy (chưa chạy được: batchmode exit 198, "No valid Unity Editor license found"):
+1. Mở project, chờ import và compile, Console không có lỗi.
+2. Play `MobilePrototype` khi pack tắt: chơi L2 tới khi có ô SOLD OUT; thoát app giữa ván rồi mở lại thì Continue khôi phục đúng dấu.
+3. Bật Include Time Rival Pack: chơi 105 (Hybrid), 106 (đứng yên tới khi AI lấy, quan sát grab → cascade → SOLD OUT stamp), 107 (Flash Sale kích hoạt giữa màn). Mở Settings và cho app vào nền: đồng hồ phải dừng.
+4. Debug mode: Undo sau một grab lúc đứng yên thì quay về nước trước với đúng thời gian còn lại.
+5. Level Editor → Generate from Design Intent: một intent theo lượt và một intent hybrid.

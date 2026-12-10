@@ -58,6 +58,19 @@ namespace SupermarketRush.Core
         public double ElapsedSeconds(int k)=>Active(k)?elapsed[k]:0;
         public bool Announcing(int k)=>Active(k)&&elapsed[k]<AnnounceSeconds;
 
+        // Exact clock state for Undo and for resuming a saved attempt: elapsed active seconds per event.
+        public double[] Snapshot()=>(double[])elapsed.Clone();
+        // Restore after the state has been restored: activations come from the state, elapsed from the snapshot.
+        // Events not active in the state keep 0. A missing snapshot means "timers start fresh".
+        public void Restore(State s,IReadOnlyList<double> snapshot)
+        {
+            for(int k=0;k<elapsed.Length;k++)
+            {
+                activation[k]=RuleEngine.IsTimed(level.rivalEvents[k])?s.Timed[k]:RivalStatus.Pending;
+                elapsed[k]=activation[k]>=0&&snapshot!=null&&k<snapshot.Count?Math.Max(0,snapshot[k]):0;
+            }
+        }
+
         // Snapshot taken at the moment a move is accepted. A move accepted before the timer reaches zero is in time.
         public bool[] ExpiredFlags()
         {

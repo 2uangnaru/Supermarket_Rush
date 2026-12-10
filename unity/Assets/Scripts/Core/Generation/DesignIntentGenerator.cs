@@ -18,10 +18,12 @@ namespace SupermarketRush.Core.Generation
         public int FirstId=900;
         public GenSpec Spec;          // optional override of GenSpec.For(Intent)
         public TimedDesignOptions TimerOptions; // optional override
+        public Action<GenReport> Audit;   // optional: every turn-stage evaluation (benchmarks, rejection causes)
     }
 
     public static class DesignIntentGenerator
     {
+        public const int MaxTimedTrapsOnSolution=2; // ĐỀ XUẤT: reject timed drafts with this many slow-mode traps on the line
         public static GenSpec SpecFor(GenerateRequest q)
         {
             var s=q.Spec??GenSpec.For(q.Intent);
@@ -35,6 +37,9 @@ namespace SupermarketRush.Core.Generation
                 // Roomier board: more ways to regroup the target after a grab (post-timeout recovery).
                 if(q.Spec==null){s.Rows=Math.Max(s.Rows,6);s.StateBudget=Math.Max(s.StateBudget,40000);}
             }
+            // Hybrid Tension/Climax: the grab after a timeout must cost the surplus, not the level (designer gate HybridRecoverMin).
+            if(q.Timing==RivalTiming.Hybrid&&q.TimedIntent!=TimedIntent.Intro&&q.Spec==null&&q.Intent!=RescueIntent.Relax&&q.Intent!=RescueIntent.FlashSale&&q.Intent!=RescueIntent.Critical)
+            {s.Surplus=Math.Max(1,s.Surplus);s.RecoverableThreat=true;}
             // Intro timers teach the clock without punishment: running out must stay recoverable (PTR > 0).
             if(q.TimedIntent==TimedIntent.Intro&&(q.Timing!=RivalTiming.Turn||q.Intent==RescueIntent.FlashSale)&&q.Spec==null){s.Surplus=Math.Max(1,s.Surplus);s.RecoverableThreat=true;s.MaxMoves=Math.Min(s.MaxMoves,3);s.MinOpening=Math.Max(s.MinOpening,0.7);}
             return s;
@@ -45,7 +50,7 @@ namespace SupermarketRush.Core.Generation
         {
             var spec=SpecFor(q);
             bool timed=q.Timing!=RivalTiming.Turn||q.Intent==RescueIntent.FlashSale;
-            var shortlist=new List<(Level L,GenReport R)>();
+            var shortlist=new List<(Level L,GenReport R)>();var keys=new HashSet<string>();
             int need=timed?Math.Max(q.Want,q.TurnShortlist):q.Want;
             int variants=q.Timing==RivalTiming.True&&q.Spec==null?3:1,baseSurplus=spec.Surplus,done=0;
             for(int v=0;v<variants;v++)
@@ -53,9 +58,10 @@ namespace SupermarketRush.Core.Generation
                 spec.Surplus=baseSurplus+v;int found=0,budget=q.Attempts/variants;
                 LevelGenerator.SearchTurn(spec,q.Seed,budget,(l,r)=>
                 {
-                    if(!LevelGenerator.Verify(l))return true;
+                    if(!keys.Add(LevelGenerator.CanonicalFingerprint(l))){log?.Invoke("rejected: duplicate (colour/mirror)");return true;}
+                    if(!LevelGenerator.Verify(l)){log?.Invoke("rejected: solver could not verify");return true;}
                     shortlist.Add((l,r));return ++found<need;
-                },(a,acc)=>progress==null||progress("turn",done+a,q.Attempts));
+                },(a,acc)=>progress==null||progress("turn",done+a,q.Attempts),q.Audit);
                 done+=budget;
             }
 
@@ -82,6 +88,10 @@ namespace SupermarketRush.Core.Generation
                 if(!g.Timer.UseTimer){log?.Invoke("rejected "+LevelGenerator.Fingerprint(l)+": "+g.Timer.Rationale);continue;}
                 g.Level=g.Timer.Apply(probe);
                 if(!LevelGenerator.Verify(g.Level)){log?.Invoke("rejected: unsolvable with timer");continue;} // worst-case timing must stay solvable
+                // Whole play-through: a slow player must not meet two "looks best but loses" moves on the intended line.
+                // (Turn drafts keep their traps: there they are the puzzle insight.)
+                g.Playthrough=PlaythroughAnalysis.Analyze(g.Level,true);
+                if(g.Playthrough.Complete&&g.Playthrough.TrapsOnSolution>=MaxTimedTrapsOnSolution){log?.Invoke("rejected: hidden traps on the solution when slow ("+g.Playthrough.TrapsOnSolution+")");continue;}
                 g.Quality=g.Timer.Best.Score;g.Rationale=g.Timer.Rationale;
                 result.Add(g);
             }

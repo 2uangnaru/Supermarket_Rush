@@ -313,6 +313,7 @@ namespace SupermarketRush.Core.Generation
     public sealed class GeneratedLevel
     {
         public Level Level; public GenReport Turn; public TimedRecommendation Timer; public double Quality; public string Rationale;
+        public PlaythroughReport Playthrough; // timed drafts: whole play-through under slow timing
     }
 
     public static class LevelGenerator
@@ -320,9 +321,33 @@ namespace SupermarketRush.Core.Generation
         public static string Fingerprint(Level l)=>string.Concat(l.board)+"|"+string.Join(",",l.goals.Select(g=>g.item+g.count))+"|"+
             string.Join(";",l.rivalEvents.Select(e=>e.target+e.capacity+":"+string.Join(",",e.zone.Select(z=>z.row+"."+z.column))));
 
+        // Duplicate key that ignores colour (items relabelled by first appearance) and the left-right mirror (gravity
+        // forbids vertical flips). Two drafts with the same key are the same puzzle for a player.
+        public static string CanonicalFingerprint(Level l)
+        {
+            string best=null;
+            for(int mirror=0;mirror<2;mirror++)
+            {
+                var map=new Dictionary<char,char>();char next='a';
+                char Map(char c){if(c=='.')return '.';if(!map.TryGetValue(c,out var v)){v=next++;map[c]=v;}return v;}
+                string Item(string s)=>string.IsNullOrEmpty(s)?"":Map(s[0]).ToString();
+                int Col(int c)=>mirror==1?l.columns+1-c:c;
+                var sb=new System.Text.StringBuilder();sb.Append(l.rows).Append('x').Append(l.columns).Append('|');
+                for(int r=0;r<l.rows;r++)for(int c=0;c<l.columns;c++)sb.Append(Map(l.board[r][mirror==1?l.columns-1-c:c]));
+                sb.Append('|').Append(string.Join(",",l.goals.Select(g=>Item(g.item)+g.count).OrderBy(x=>x,StringComparer.Ordinal)));
+                foreach(var e in l.rivalEvents??new RivalEvent[0])
+                    sb.Append('|').Append(Item(e.target)).Append(e.capacity).Append(':').Append(e.triggerTurn).Append('/').Append(e.countdown)
+                      .Append(':').Append(string.Join(",",e.zone.Select(z=>z.row+"."+Col(z.column)).OrderBy(x=>x,StringComparer.Ordinal)))
+                      .Append(':').Append(e.mode).Append('/').Append(e.timerSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                      .Append('/').Append(e.expiry).Append('/').Append(Item(e.activateItem)).Append(e.activateCount);
+                var key=sb.ToString();if(best==null||string.CompareOrdinal(key,best)<0)best=key;
+            }
+            return best;
+        }
+
         // Turn-mode candidates for one rescue intent: motif proposals + hill climbing on the evaluator penalty.
         // onAccepted returns false to stop. progress(attempt, accepted) returns false to cancel.
-        public static void SearchTurn(GenSpec spec,ulong seed,int attempts,Func<Level,GenReport,bool> onAccepted,Func<int,int,bool> progress=null)
+        public static void SearchTurn(GenSpec spec,ulong seed,int attempts,Func<Level,GenReport,bool> onAccepted,Func<int,int,bool> progress=null,Action<GenReport> audit=null)
         {
             var rng=new GenRng(GenRng.Mix(seed,spec.Intent+"/"+spec.Surplus+"/"+spec.RecoverableThreat));
             var seen=new HashSet<string>();Level cur=null;GenReport curRep=null;int stall=0,accepted=0;
@@ -333,11 +358,11 @@ namespace SupermarketRush.Core.Generation
                 var cand=fresh?MotifMethod.Propose(spec,rng):MotifMethod.Mutate(cur,spec,rng);
                 if(fresh){cur=null;stall=0;}
                 if(cand==null)continue;
-                var rep=GenEvaluator.Evaluate(cand,spec);
+                var rep=GenEvaluator.Evaluate(cand,spec);audit?.Invoke(rep);
                 if(rep.Status=="accepted")
                 {
                     cur=null;
-                    if(!seen.Add(Fingerprint(cand)))continue;
+                    if(!seen.Add(CanonicalFingerprint(cand)))continue;
                     accepted++;
                     if(!onAccepted(cand,rep))return;
                     continue;

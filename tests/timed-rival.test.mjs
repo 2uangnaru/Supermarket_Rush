@@ -42,6 +42,20 @@ for(const l of base.levels){
   assert(!canExpire(h,hs,0)&&!expire(h,hs,0).valid,'hybrid floor 0 waits for a move');
   const d=play(h,hs,h.expectedSolution[0],[true]);assert(d.state.status==='win'||d.trace.some(e=>e.type==='grab'||e.type==='miss'),'hybrid floor 0 acts after the first late move');
 }
+// Time-Based Rival x SOLD OUT (mirror of C# section 19): idle timed grab -> gravity -> rival cascade; stamps = settled empties only.
+{
+  const l={id:990,name:'Timed SOLD OUT',rows:4,columns:4,board:['ESLC','LCSE','STEL','TMTL'],goal:{E:2},
+    rivalEvents:[{target:'M',zone:[[4,2]],capacity:1,triggerTurn:0,countdown:0,mode:'time',timerSeconds:5,expiry:'immediate'}],expectedSolution:[]};
+  const s=start(l);assert(canExpire(l,s,0),'timed SOLD OUT: idle expiry allowed');
+  const x=expire(l,s,0);
+  assert(x.trace.map(f=>f.type).join(',')==='grab,gravity,match,gravity'&&x.trace[2].source==='rival','timed SOLD OUT: grab, gravity, rival cascade, gravity');
+  const fresh=x.state.board.map((v,i)=>v==='.'&&s.board[i]!=='.'?i:-1).filter(i=>i>=0);
+  assert(JSON.stringify(fresh)==='[0,1,2,5]','timed SOLD OUT: stamps exactly the unrefillable cells');
+  const holes=x.trace.filter(f=>f.type==='grab'||f.type==='match').flatMap(f=>f.cells);
+  assert(holes.length===fresh.length&&holes.every(i=>x.state.board[i]!=='.'),'timed SOLD OUT: temporary holes are refilled, never stamped');
+  assert(x.state.turn===0&&x.state.status==='playing','timed SOLD OUT: idle grab consumes no turn');
+  assert(!play(l,x.state,[2,2,3,2]).valid,'timed SOLD OUT: cannot swap into a stamped cell');
+}
 // Pack: every level replays, verification matches the solver under worst-case timing.
 assert(pack.schemaVersion===2&&pack.progression.length===base.levels.length+pack.levels.length,'pack header');
 assert(pack.levels.some(l=>l.rivalEvents.some(e=>e.expiry==='immediate'))&&pack.levels.some(l=>l.rivalEvents.some(e=>e.mode==='triggered')),'pack covers true and triggered timing');

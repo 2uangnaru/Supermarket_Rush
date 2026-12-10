@@ -301,6 +301,113 @@ namespace SupermarketRush.Checks
                 var tr=RuleEngine.Play(L(7),RuleEngine.Start(L(7)),L(7).expectedSolution[0]);
                 Check(SupermarketRush.Core.Generation.IdentityTracker.Track(L(7),RuleEngine.Start(L(7)).Board,tr,g7.ZoneSet()).Consistent,"identity tracking consistent");
             }
+            // 19. Time-Based Rival x SOLD OUT: idle timed grab -> gravity -> rival cascade -> gravity; stamps come only from
+            // the settled board (the runtime compares the state before and after the turn), never from a mid-cascade hole.
+            {
+                var l=new Level{id=990,rows=4,columns=4,name="Timed SOLD OUT",designIntent="regression",
+                    board=new[]{"ESLC","LCSE","STEL","TMTL"},goals=new[]{new Goal{item="E",count=2}},
+                    rivalEvents=new[]{new RivalEvent{triggerTurn=0,countdown=0,capacity=1,target="M",zone=new[]{new Cell{row=4,column=2}},
+                        mode=RivalMode.Time,timerSeconds=5,expiry=RivalMode.Immediate}},expectedSolution=new Move[0]};
+                RuleEngine.Validate(l);
+                var s0=RuleEngine.Start(l);var clock=new RivalClock(l);clock.Sync(s0);
+                Check(!Enumerable.Range(0,16).Any(s0.IsSoldOut),"no SOLD OUT before the timer");
+                Check(clock.Tick(RivalClock.AnnounceSeconds+4.9,true).Count==0&&!clock.Expired(0),"timer still running");
+                var beforeZero=clock.Snapshot();
+                Check(clock.Tick(.2,false).Count==0&&!clock.Expired(0),"paused/background/modal time does not count");
+                Check(clock.Tick(.2,true).SequenceEqual(new[]{0})&&RuleEngine.CanExpire(l,s0,0),"expiry reported once on an idle board");
+                var atZero=clock.Snapshot();
+                var x=RuleEngine.Expire(l,s0,0);
+                Check(string.Join(",",x.Frames.Select(f=>f.Kind+":"+f.Source))=="Grab:rival,Gravity:rival,Match:rival,Gravity:rival",
+                    "timed grab, gravity, cascade, gravity");
+                var settled=x.State;
+                var fresh=Enumerable.Range(0,16).Where(i=>settled.IsSoldOut(i)&&!s0.IsSoldOut(i)).ToArray();
+                Check(fresh.SequenceEqual(new[]{0,1,2,5}),"SOLD OUT exactly on cells no item can refill");
+                var holes=x.Frames.Where(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Match).SelectMany(f=>f.Cells).ToArray();
+                Check(holes.Length==fresh.Length&&holes.All(i=>!settled.IsSoldOut(i)),"temporary grab/match holes are refilled, never stamped");
+                Check(fresh.Any(i=>x.Frames[1].Board[i]!='.'),"stamp set is only known after the cascade settles");
+                Check(RuleEngine.ValidMoves(l,settled.Board).All(m=>!settled.IsSoldOut(RuleEngine.Index(l,m.r1,m.c1))&&
+                    !settled.IsSoldOut(RuleEngine.Index(l,m.r2,m.c2))),"solver skips SOLD OUT after a timed grab");
+                Check(!RuleEngine.Play(l,settled,new Move(2,2,3,2)).Valid,"player cannot swap into a cell stamped by a timed grab");
+                Check(settled.Outcome==Outcome.Playing&&settled.Turn==0&&settled.TimedStatus[0]==RivalStatus.Done,"idle grab consumes no turn");
+                clock.Sync(settled);Check(!clock.Active(0),"clock stops after the grab");
+                // Undo: the clock comes back with the state. Before zero -> same remaining time; at zero -> the same grab again.
+                var u=new RivalClock(l);u.Restore(s0,beforeZero);
+                Check(Math.Abs(u.Remaining(0)-.1)<1e-9&&!u.Expired(0),"undo restores the exact remaining time");
+                u.Restore(s0,atZero);
+                Check(u.Expired(0)&&RuleEngine.CanExpire(l,s0,0)&&RuleEngine.Expire(l,s0,0).State.Key==settled.Key,"undo at zero replays the same grab");
+                u.Restore(s0,null);Check(u.Remaining(0)==5&&!u.Expired(0),"restart starts the timer fresh");
+                // Saved attempt: the idle grab and later moves (with their expiry flags) rebuild the same board and stamps.
+                var att=new AttemptReplay{levelId=l.id};att.AddExpire(0);att.SaveClock(clock);
+                var rs=att.Restore(l);Check(rs!=null&&rs.Key==settled.Key&&fresh.All(rs.IsSoldOut),"resumed attempt replays the idle grab and its stamps");
+                var m1=RuleEngine.ValidMoves(l,settled.Board).First();var p1=RuleEngine.Play(l,settled,m1,all);
+                att.AddMove(m1,all);var rs2=att.Restore(l);
+                Check(rs2!=null&&rs2.Key==p1.State.Key&&Enumerable.Range(0,16).Where(p1.State.IsSoldOut).All(rs2.IsSoldOut),"resumed attempt after a move keeps SOLD OUT");
+                Check(new AttemptReplay{levelId=l.id,expiries=new List<int>{0}}.Restore(new Level{id=991})==null,"attempt for another level is rejected");
+            }
+            // 20. Hybrid attempt replay keeps the expiry flags: the same moves with different flags are different games.
+            {
+                var l=Timed(7);var s=RuleEngine.Start(l);var m0=l.expectedSolution[0];var m1=l.expectedSolution[1];
+                var late=new AttemptReplay{levelId=l.id};late.AddMove(m0,all);late.AddMove(m1,all);
+                var ontime=new AttemptReplay{levelId=l.id};ontime.AddMove(m0,none);ontime.AddMove(m1,none);
+                var a=RuleEngine.Play(l,RuleEngine.Play(l,s,m0,all).State,m1,all).State;
+                var b=RuleEngine.Play(l,RuleEngine.Play(l,s,m0,none).State,m1,none).State;
+                Check(late.Restore(l)?.Key==a.Key&&ontime.Restore(l)?.Key==b.Key,"hybrid attempt restores with recorded flags");
+                var legacy=new AttemptReplay{levelId=l.id,moves=new List<Move>{m0,m1}};
+                Check(legacy.Restore(l)?.Key==Replay(l,new[]{m0,m1}).Key,"attempt without flags = worst case, same as solver");
+                var broken=new AttemptReplay{levelId=l.id,moves=new List<Move>{m0,m1},expiredMasks=new List<int>{0}};
+                Check(broken.Restore(l)==null,"misaligned flag list is rejected");
+                var t=L(2);var tm=new AttemptReplay{levelId=t.id};tm.AddMove(t.expectedSolution[0],null);
+                Check(tm.expiredMasks.Count==0&&tm.Restore(t)?.Key==Replay(t,t.expectedSolution.Take(1)).Key,"turn levels keep the legacy attempt format");
+            }
+            // 21. SOLD OUT invariants on every timed transition (moves with flags on/off, idle expiries) of the timed levels.
+            {
+                int transitions=0,timedGrabs=0,rivalCascades=0;
+                var levels=new List<Level>{Timed(7),Timed(7,expiry:RivalMode.Immediate),Timed(12,expiry:RivalMode.Immediate)};
+                if(timePack!=null)levels.AddRange(timePack.levels);
+                foreach(var l in levels)
+                {
+                    int ev=l.rivalEvents?.Length??0;var off=new bool[ev];var on=Enumerable.Repeat(true,ev).ToArray();
+                    bool ok=true;var seen=new HashSet<string>();var q=new Queue<State>();q.Enqueue(RuleEngine.Start(l));
+                    void Visit(State prev,TurnResult r)
+                    {
+                        if(!r.Valid)return;transitions++;var s=r.State;int len=s.Board.Length;
+                        var removals=r.Frames.Where(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Match).ToList();
+                        ok&=Enumerable.Range(0,len).Where(prev.IsSoldOut).All(s.IsSoldOut);
+                        ok&=removals.All(f=>f.Cells.All(i=>!prev.IsSoldOut(i)));
+                        ok&=Enumerable.Range(0,len).Count(i=>s.IsSoldOut(i)&&!prev.IsSoldOut(i))==removals.Sum(f=>f.Cells.Length);
+                        if(r.Frames.Any(f=>f.Kind==FrameKind.Grab)){timedGrabs++;if(r.Frames.Any(f=>f.Kind==FrameKind.Match&&f.Source=="rival"))rivalCascades++;}
+                        if(seen.Count<400)q.Enqueue(s);
+                    }
+                    while(q.Count>0)
+                    {
+                        var s=q.Dequeue();if(s.Outcome!=Outcome.Playing||!seen.Add(s.Key))continue;
+                        for(int k=0;k<ev;k++)if(RuleEngine.CanExpire(l,s,k))Visit(s,RuleEngine.Expire(l,s,k));
+                        foreach(var m in RuleEngine.ValidMoves(l,s.Board)){Visit(s,RuleEngine.Play(l,s,m,off));Visit(s,RuleEngine.Play(l,s,m,on));}
+                    }
+                    Check(ok,"SOLD OUT invariants on timed level "+l.id);
+                }
+                Check(timedGrabs>0,"sweep exercises timed grabs");
+                log("Timed x SOLD OUT sweep: "+transitions+" transitions, "+timedGrabs+" grabs, "+rivalCascades+" rival cascades");
+            }
+            // 22. Generator dedup ignores colour and the left-right mirror; whole play-through analysis is exact and stable.
+            {
+                var a=L(7);var swap=new Dictionary<char,char>{{'C','E'},{'E','C'},{'T','M'},{'M','T'}};
+                char Sw(char c)=>swap.TryGetValue(c,out var v)?v:c;
+                var p=TimedRivalDesigner.Clone(a);p.board=p.board.Select(r=>new string(r.Select(Sw).ToArray())).ToArray();
+                foreach(var g in p.goals)g.item=Sw(g.item[0]).ToString();foreach(var e in p.rivalEvents)e.target=Sw(e.target[0]).ToString();
+                var mir=TimedRivalDesigner.Clone(a);mir.board=mir.board.Select(r=>new string(r.Reverse().ToArray())).ToArray();
+                foreach(var e in mir.rivalEvents)foreach(var z in e.zone)z.column=mir.columns+1-z.column;
+                string K(Level l)=>SupermarketRush.Core.Generation.LevelGenerator.CanonicalFingerprint(l);
+                Check(K(a)==K(p)&&K(a)==K(mir),"colour permutation and mirror are duplicates");
+                Check(K(a)!=K(L(8))&&K(Timed(7))!=K(a),"different boards or timers are not duplicates");
+                var q1=PlaythroughAnalysis.Analyze(L(1));var q4=PlaythroughAnalysis.Analyze(L(4));
+                Check(q1.Complete&&q1.StartWinnable&&q1.Forgiveness==1&&q1.GreedyWin==1,"L1 is fully forgiving");
+                Check(q4.Complete&&q4.GreedyWin<0.2&&q4.Forgiveness<0.6&&q4.TrapsOnSolution>=1,"L4 needs insight: greedy fails, hidden trap on the line");
+                var again=PlaythroughAnalysis.Analyze(L(4));
+                Check(again.Forgiveness==q4.Forgiveness&&again.TrapRate==q4.TrapRate&&again.Recovery==q4.Recovery,"playthrough analysis is deterministic");
+                var t=Timed(7,expiry:RivalMode.Immediate);var slow=PlaythroughAnalysis.Analyze(t,true);var fast=PlaythroughAnalysis.Analyze(t,false);
+                Check(slow.Complete&&fast.Complete&&slow.StartWinnable&&fast.StartWinnable,"slow and on-time playthrough graphs");
+            }
             log("PASS timed rival: "+n+" assertions");
             return n;
 

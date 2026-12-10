@@ -20,11 +20,13 @@ bash tools/timed-rival/build.sh
 | `trigger <canonical.json> <intent> [ids]` | Thử Triggered (mọi món mục tiêu × số lượng 1..3). |
 | `judge <canonical.json> <id:Intent,...>` | Chấm lại level timed đã viết bằng gate Designer (so với bản tham chiếu theo lượt của chính nó). |
 | `generate <intent> <timing> <timedIntent> <seed> <attempts> <want> <out.json> [firstId]` (timing: turn, hybrid, true, auto; timedIntent: Intro, Tension, Climax) | Sinh level mới từ Design Intent (Direct, Swap, Cascade, Gravity, Critical, Sacrifice, Relax, FlashSale). Tái lập: cùng tham số → cùng file. Lý do loại in ra stderr. |
+| `quality <canonical.json> [ids]` | Chất lượng toàn màn (không chỉ nước đầu) theo hai mô hình timing: `slow` (luôn chậm hơn đồng hồ) và `onTime`. Gồm forgiveness theo từng lượt, Hidden Trap (nước gom nhiều nhất nhưng thua), Recovery (sai một nước có còn thắng không), Greedy/Random win và trap trên đường giải. |
+| `bench <seedFrom-seedTo> <attempts> [configFilter\|all] [out.md]` | Benchmark generator trên 17 cấu hình intent × timing. Đo: success, thời gian, solvability, trap, recovery, mechanic necessity, độ đa dạng cấu trúc (dedup màu/gương) và chiến lược, phân bố độ khó, tỉ lệ và nguyên nhân loại. Mỗi cấu hình được chạy lại một seed để kiểm tra tái lập. Ví dụ: `bench 1-6 300 all bench.md`. |
 | `pack <base canonical> <spec.tsv> <progression> <out canonical> <out unity>` | Dựng pack: verify lại bằng solver, chấm lại bằng Designer (trượt gate thì dừng), ghi canonical + mirror Unity. |
 
 Tạo lại pack mẫu:
 ```
-mono tools/timed-rival/bin/timed-rival.exe pack levels/prototype_levels.json tools/timed-rival/sources/pack.tsv 1,2,3,4,5,6,105,7,8,102,9,10,106,11,12,107,13,108,14,109,15 levels/time_rival_levels.json unity/Assets/Resources/TimeRivalLevels.json
+mono tools/timed-rival/bin/timed-rival.exe pack levels/prototype_levels.json tools/timed-rival/sources/pack.tsv 1,2,3,4,5,6,105,7,8,102,9,10,106,11,12,107,13,108,14,15 levels/time_rival_levels.json unity/Assets/Resources/TimeRivalLevels.json
 ```
-`sources/`: các file `*_seedN.json` do lệnh `generate` trong repo sinh ra (lệnh đầy đủ ghi ở `pack.tsv` và TIME_BASED_RIVAL.md §5); chạy lại cho file giống từng byte. Các file cũ (`*_0.json`, `-surplus`) từ RD sandbox phase 1 được giữ để tra cứu; trong số đó chỉ 102 còn trong pack.
+`sources/`: các file `*_seedN.json` do lệnh `generate` trong repo sinh ra (lệnh đầy đủ ghi ở `pack.tsv` và TIME_BASED_RIVAL.md §5); chạy lại cho file giống từng byte. Các file cũ (`*_0.json`, `-surplus`) từ RD sandbox phase 1 được giữ để tra cứu; trong số đó chỉ 102 còn trong pack. `tension-flashsale-true_seed2.json` (109) giữ làm dự phòng, không còn trong pack.
 Mirror Unity cũng được tạo bằng `node tools/sync-unity-fixtures.mjs`; CI so sánh hai bản này.
