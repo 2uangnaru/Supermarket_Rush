@@ -8,8 +8,11 @@ Opt-in local tracking: enable **Enable Local Tracking** on MobilePrototype inspe
 | swap_valid / swap_invalid | valid move count, invalid attempts, time-to-input and resolution |
 | match | item, quantity, source player/rival (one record per item type per wave) |
 | combo | number of player match waves (2+) |
-| rival_warning | target, capacity, remaining countdown in reason |
-| rival_grab / rival_miss | exact taken count / missed attempt |
+| rival_warning | target, capacity, guaranteed moves left (floor) in reason; mode turn/time/triggered (schema 2) |
+| rival_timer_start | timed threat announced: quantity = move floor, reason = expiry rule, timerMs = announced active seconds (schema 2) |
+| rival_timer_expire | active-time clock reached zero: quantity = floor moves still guaranteed, reason = expiry rule (schema 2) |
+| rival_grab / rival_miss | exact taken count / missed attempt; source move (after a player move) or timer (immediate expiry, no turn consumed) |
+| swap_valid reason after_timer | the move was accepted after a timer had expired (simultaneity rule: accepted before zero counts as in time) |
 | app_pause / app_resume | active-time correction, not a quit |
 | debug_hint / debug_undo | exclude assisted attempts |
 
@@ -18,3 +21,6 @@ Active time excludes pause; decisionMs measures time from previous stable commit
 Metrics for internal QA: win rate = wins / (wins+losses), completion per started attempt including quit; loss reason stock/dead-board; invalid swap ratio; time per stable turn; grab/miss rate; repeat/restart rate; combo distribution; quit after grab on same attempt. First-time player funnel requires session cohort and progression filtering, not inferred D1. Real retention, CPI, ad revenue, ARPU/LTV require SDK/backend and actual market data; not measured here.
 
 Standalone unit tests cover timing, pause exclusion, invalid, rival event counts, one terminal event, debug and 15 winning replays. Unity file writing, pause/kill behavior, performance and actual touch remain unverified until Unity playtest. Synchronous local append is for internal tests only; before market release replace with bounded buffered sink and review data consent, schema and batching.
+
+## Schema 2 — Time-Based Rival (feature/time-based-rival)
+Schema 2 adds `mode` and `timerMs` fields and the timer events above. Schema 1 readers ignore unknown fields; turn-only levels emit the same event sequence as before, except `schema=2`, `mode="turn"` on rival_warning and `source="move"` on rival_grab/rival_miss. The UI clock counts active seconds only (board idle, no modal, app focused and not paused), so `timerMs` is announced duration, not wall time. Still opt-in and local-only; never commit tester logs.

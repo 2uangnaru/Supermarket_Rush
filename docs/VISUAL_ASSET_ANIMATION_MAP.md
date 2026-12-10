@@ -30,6 +30,7 @@
 | HUD_12 | Player progress track | Collected goal items divided by total goal items |
 | HUD_13 | Rival progress track | Items stolen divided by the sum of scripted steal caps, with an empty bar when capacity is zero |
 | HUD_14–16 | Booster strip, left to right | Optional sprites for three inactive placeholders |
+| HUD_17 | Timed rival countdown bar | Thin strip at the bottom of the warning text, above the board. Visible only while a timed threat is active; fill = remaining active seconds, Danger colour in the last 3 s. Optional sprite HUD_17 (track); fill uses the HUD_17_FILL child |
 | HAND_01 | Player hand over match target | Optional temporary single-cell overlay for square match, not final hand animation |
 | HAND_02 | Rival hand over stolen target | Optional temporary single-cell overlay during grab; not final approach/grip/exit |
 
@@ -51,6 +52,7 @@ ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITE
 | ANIM_10 | Win | Terminal priority paired reaction; final celebration pending |
 | ANIM_11 | Lose | Terminal priority paired reaction; final animation pending |
 | ANIM_12 | Collect to list | 250 ms reserved tuning field; actual fly-to-goal tween pending |
+| ANIM_13 | Timer expire pulse | 350 ms vertical pulse of HUD_17 when the active timer reaches zero; skipped with reduced motion. Placeholder tween, final FX pending |
 
 FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2. Reduced motion bypasses tweens. Combo counts player match waves per turn, not item count. Major nonterminal reaction cooldown 3 valid turns, terminal win/lose overrides. Resolve board first; reaction does not lock input. These are prototype timings, not final acceptance. Actual UI/animation clips, mobile frame pacing, touch QA need Unity.
 

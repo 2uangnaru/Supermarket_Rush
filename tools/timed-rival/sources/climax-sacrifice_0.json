@@ -1,0 +1,71 @@
+{
+  "id": 900,
+  "name": "climax-sacrifice #0",
+  "designIntent": "GENERATED-DRAFT climax-sacrifice",
+  "rows": 5,
+  "columns": 5,
+  "board": [
+    "MCMMT",
+    "MCECC",
+    "TTCEC",
+    "ETECE",
+    "TMTME"
+  ],
+  "goal": {
+    "C": 6
+  },
+  "rivalEvents": [
+    {
+      "triggerTurn": 0,
+      "countdown": 2,
+      "capacity": 1,
+      "target": "C",
+      "mode": "time",
+      "timerSeconds": 8,
+      "expiry": "nextMove",
+      "zone": [
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ]
+      ]
+    }
+  ],
+  "expectedSolution": [
+    [
+      2,
+      2,
+      2,
+      3
+    ],
+    [
+      3,
+      4,
+      4,
+      4
+    ]
+  ],
+  "verification": {
+    "states": 785,
+    "winningTerminalStates": 146,
+    "minMoves": 2,
+    "validFirstMoves": 14,
+    "winningStealCounts": [
+      0,
+      1
+    ]
+  },
+  "notes": "DÙNG TIMER (Climax). time T=8s F=2 nextMove: Beginner 85%, Casual 90%, Average 95%, Experienced 98%, Expert 99%; Average: hết giờ 75%, vừa kịp 69% (theo lượt 4%). Theo lượt (countdown 2): Beginner 85%, Casual 90%, Average 95%, Experienced 98%, Expert 99%. Độ sâu cứu tối thiểu 1 nước."
+}

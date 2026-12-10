@@ -1,0 +1,5 @@
+# source	srcId	newId	intent	name	designIntent
+tools/timed-rival/sources/intro-direct_1-surplus.json	901	101	Intro	Beat the Clock	Intro Time-Based: lần đầu gặp đồng hồ. Cứu 1 cà chua bằng 1 nước trực tiếp; 12 giây hoạt động + 2 nước bảo đảm. Có dư 1 cà chua nên hết giờ vẫn thắng được (PTR > 0): dạy luật đồng hồ, không phạt.
+tools/timed-rival/sources/tension-cascade_0-surplus.json	900	102	Tension	Quick Hands	Tension Time-Based: cứu trứng bằng cascade, 8 giây + 2 nước bảo đảm. Dư 1 trứng nên hết giờ là mất lợi thế, chưa chắc thua; nhịp 'vừa kịp' cao hơn bản theo lượt.
+tools/timed-rival/sources/tension-swap_0.json	900	103	Tension	Swap in Time	Tension Time-Based không dư hàng: một swap đưa sữa khỏi vùng đỏ, 8 giây + 2 nước bảo đảm. Người chậm hơn đồng hồ nhận đúng ván theo lượt (countdown 2), không khó hơn.
+tools/timed-rival/sources/climax-sacrifice_0.json	900	104	Climax	Rush Hour	Climax Time-Based: phải chọn giữ món nào trước đồng hồ 8 giây; hết giờ AI lấy nhưng vẫn còn đường thắng (PTR cao). Đặt trước nhịp nghỉ L14 và finale L15 theo lượt.

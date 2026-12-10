@@ -20,6 +20,9 @@ namespace SupermarketRush.EditorTools
         private SearchResult solved;
         private AnalysisReport analysis;
         private DifficultyReport difficulty;
+        private TimedRecommendation timerAdvice;
+        private TimedIntent timerIntent=TimedIntent.Tension;
+        private static readonly string[] Modes={RivalMode.Turn,RivalMode.Time,RivalMode.Triggered},Expiries={RivalMode.NextMove,RivalMode.Immediate};
         private const string Palette="TMCELS.";
 
         [MenuItem("Supermarket Rush/Level Editor")]
@@ -27,13 +30,13 @@ namespace SupermarketRush.EditorTools
 
         private void OnEnable()
         {
-            try{catalog=LevelLoader.Load();LoadFixture(0);}catch(Exception e){notice=e.Message;}
+            try{catalog=LevelLoader.Load();try{catalog=LevelLoader.WithTimeRivalPack(catalog);}catch(Exception){}LoadFixture(0);}catch(Exception e){notice=e.Message;}
         }
         private void LoadFixture(int i)
         {
             fixtureIndex=i;draft=new LevelDraft(catalog.levels[i]);Clear();
         }
-        private void Clear(){selected=-1;frameIndex=-1;solved=null;analysis=null;difficulty=null;notice="";}
+        private void Clear(){selected=-1;frameIndex=-1;solved=null;analysis=null;difficulty=null;timerAdvice=null;notice="";}
         private void Run(Action action)
         {
             try{action();notice="";}catch(Exception e){notice=e.Message;}Repaint();
@@ -88,6 +91,32 @@ namespace SupermarketRush.EditorTools
                 int capacity=EditorGUILayout.IntSlider("Grab capacity",e?.capacity??1,1,64);
                 int target=EditorGUILayout.Popup("Target",Math.Max(0,RuleEngine.Items.IndexOf(e==null?'M':e.target[0])),RuleEngine.Items.Select(c=>c.ToString()).ToArray());
                 if(EditorGUI.EndChangeCheck())Edit(()=>draft.SetRival(enabled,trigger,countdown,RuleEngine.Items[target],capacity));
+                if(e!=null)
+                {
+                    // Rival Trigger Mode. For timed modes "Countdown" is the move floor F counted from activation.
+                    EditorGUI.BeginChangeCheck();
+                    int mode=EditorGUILayout.Popup("Rival trigger mode",Math.Max(0,Array.IndexOf(Modes,RuleEngine.IsTimed(e)?e.mode:RivalMode.Turn)),Modes);
+                    float seconds=e.timerSeconds;int expiry=0,item=0,count=e.activateCount;
+                    if(mode>0)
+                    {
+                        seconds=EditorGUILayout.Slider("Timer (active seconds)",Mathf.Max(RivalMode.MinSeconds,e.timerSeconds),RivalMode.MinSeconds,RivalMode.MaxSeconds);
+                        expiry=EditorGUILayout.Popup("On time out",e.expiry==RivalMode.Immediate?1:0,Expiries);
+                    }
+                    if(mode==2)
+                    {
+                        item=EditorGUILayout.Popup("Activate after collecting",Math.Max(0,RuleEngine.Items.IndexOf(string.IsNullOrEmpty(e.activateItem)?l.goals[0].item[0]:e.activateItem[0])),RuleEngine.Items.Select(c=>c.ToString()).ToArray());
+                        count=EditorGUILayout.IntSlider("Activation count",Math.Max(1,e.activateCount),1,64);
+                    }
+                    if(EditorGUI.EndChangeCheck())Edit(()=>draft.SetRivalTimer(Modes[mode],Mathf.Round(seconds*2)/2,Expiries[expiry],RuleEngine.Items[item],count));
+                    EditorGUILayout.BeginHorizontal();
+                    timerIntent=(TimedIntent)EditorGUILayout.EnumPopup("Timer intent",timerIntent);
+                    if(GUILayout.Button("Suggest timer"))Run(()=>timerAdvice=draft.RecommendTimer(timerIntent));
+                    using(new EditorGUI.DisabledScope(timerAdvice==null||!timerAdvice.UseTimer))
+                        if(GUILayout.Button("Apply"))Edit(()=>{draft.ApplyRecommendation(timerAdvice);timerAdvice=null;});
+                    EditorGUILayout.EndHorizontal();
+                    if(timerAdvice!=null)EditorGUILayout.HelpBox(timerAdvice.Rationale+"\n(Bot simulation under hypothetical speed profiles, not player data.)",
+                        timerAdvice.UseTimer?MessageType.Info:MessageType.Warning);
+                }
                 palette=GUILayout.Toolbar(palette,Palette.Select(c=>c.ToString()).ToArray());
                 zoneMode=EditorGUILayout.Toggle("Paint Red Zone (toggle)",zoneMode);
                 EditorGUILayout.BeginHorizontal();
@@ -125,7 +154,7 @@ namespace SupermarketRush.EditorTools
                 var s=draft.Current;
                 EditorGUILayout.LabelField("Turn "+s.Turn+" | "+s.Outcome+" | AI stolen "+s.Stolen+" | "+s.Reason);
                 EditorGUILayout.LabelField("Remaining: "+string.Join("  ",s.Remaining.Select(p=>p.Key+":"+p.Value)));
-                foreach(var e in RuleEngine.Warnings(l,s))EditorGUILayout.LabelField("Rival "+e.target+" ×"+e.capacity+" in "+(e.triggerTurn+e.countdown-s.Turn)+" turns");
+                foreach(var e in RuleEngine.Warnings(l,s))EditorGUILayout.LabelField("Rival "+e.target+" ×"+e.capacity+(RuleEngine.IsTimed(e)?" — timer "+e.timerSeconds+"s, simulated as expired: grab after ":" in ")+RuleEngine.FloorMovesLeft(l,s,e)+" turns");
                 EditorGUILayout.BeginHorizontal();
                 if(GUILayout.Button("Reset simulation"))Run(()=>{draft.Start();Clear();});
                 using(new EditorGUI.DisabledScope(!draft.CanUndoMove))if(GUILayout.Button("Undo move"))Run(()=>{draft.UndoMove();Clear();});

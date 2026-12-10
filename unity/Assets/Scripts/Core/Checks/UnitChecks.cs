@@ -11,7 +11,8 @@ namespace SupermarketRush.Checks
     // Shared assertions: .NET console and Unity Editor. No Unity dependencies.
     public static class UnitChecks
     {
-        public static void Run(LevelCatalog catalog, Action<string> log)
+        public static void Run(LevelCatalog catalog, Action<string> log) => Run(catalog,null,log);
+        public static void Run(LevelCatalog catalog, LevelCatalog timePack, Action<string> log)
         {
             int assertions=0;
             void Check(bool ok,string message){assertions++;if(!ok)throw new InvalidOperationException(message);}
@@ -377,6 +378,7 @@ namespace SupermarketRush.Checks
                 Check(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cell");
                 cases++;
             }
+            assertions+=TimedRivalChecks.Run(catalog,timePack,log);
             log("PASS: "+assertions+" assertions, "+total+" BFS states, "+cases+" layout cases");
         }
 

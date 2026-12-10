@@ -11,12 +11,18 @@
     <Compile Include="../../unity/Assets/Scripts/Presentation/FeelPlanner.cs" Link="FeelPlanner.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/ProgressFlow.cs" Link="ProgressFlow.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/RuleEngine.cs" Link="RuleEngine.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/RivalClock.cs" Link="RivalClock.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/TimeAnalysis.cs" Link="TimeAnalysis.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/TimedRivalDesigner.cs" Link="TimedRivalDesigner.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/LevelPacks.cs" Link="LevelPacks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/BotSimulation.cs" Link="BotSimulation.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/TutorialGuide.cs" Link="TutorialGuide.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/LevelDraft.cs" Link="LevelDraft.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/LevelAnalysis.cs" Link="LevelAnalysis.cs" />
     <Compile Include="../../unity/Assets/Scripts/UI/MobileGeometry.cs" Link="MobileGeometry.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/UnitChecks.cs" Link="UnitChecks.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/Checks/TimedRivalChecks.cs" Link="TimedRivalChecks.cs" />
     <None Include="../../unity/Assets/Resources/PrototypeLevels.json" Link="PrototypeLevels.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../unity/Assets/Resources/TimeRivalLevels.json" Link="TimeRivalLevels.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

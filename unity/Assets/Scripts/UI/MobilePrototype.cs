@@ -23,10 +23,17 @@ namespace SupermarketRush.Mobile
         private int pointerCell=-1;
         private bool busy;
         [SerializeField] private bool debugPlayMode;
+        // Experimental: insert Resources/TimeRivalLevels.json into the run (separate save slot). Off by default.
+        [SerializeField] private bool includeTimeRivalPack;
+        private RivalClock rivalClock;
+        private bool appPaused, appFocused=true;
+        private RectTransform timerTrack, timerFill;
+        private string timerText="";
         private ProgressFlow progress;
         private RectTransform modal;
         private string screen="home", settingsReturn="home";
         private const string SaveKey="rush.progress.v1";
+        private string ProgressKey=>includeTimeRivalPack?SaveKey+".timepack":SaveKey;
         private const string SoundKey="rush.sound.v1", HapticKey="rush.haptic.v1", MotionKey="rush.motion.v1";
         [SerializeField] private bool enableLocalTracking;
         private PlaytestTracker tracker;
@@ -82,7 +89,8 @@ namespace SupermarketRush.Mobile
             Screen.orientation=ScreenOrientation.Portrait;
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             catalog=LevelLoader.Load();
-            progress=new ProgressFlow(catalog.levels.Length,PlayerPrefs.GetInt(SaveKey,0));
+            if(includeTimeRivalPack)catalog=LevelLoader.WithTimeRivalPack(catalog);
+            progress=new ProgressFlow(catalog.levels.Length,PlayerPrefs.GetInt(ProgressKey,0));
             enableSound=PlayerPrefs.GetInt(SoundKey,enableSound?1:0)!=0;
             enableHaptics=PlayerPrefs.GetInt(HapticKey,enableHaptics?1:0)!=0;
             feel.reducedMotion=PlayerPrefs.GetInt(MotionKey,feel.reducedMotion?1:0)!=0;
@@ -230,6 +238,12 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(tutorialText,VisualIds.Tutorial);
             Stretch(warning.rectTransform,.02f,0,.98f,.18f);
             Stretch(tutorialText.rectTransform,.02f,0,.98f,.18f);
+            // HUD_17: timed-rival countdown bar, a thin strip under the warning text (never over the board).
+            timerTrack=Panel(warning.rectTransform,VisualIds.RivalTimer,new Color32(116,26,41,70));
+            Stretch(timerTrack,.08f,0,.92f,.12f);VisualSlot.Mark(timerTrack,VisualIds.RivalTimer);
+            VisualSlot.Skin(timerTrack.GetComponent<Image>(),VisualIds.RivalTimer,new Color32(116,26,41,70));
+            timerFill=Panel(timerTrack,VisualIds.RivalTimer+"_FILL",Gold);Stretch(timerFill,0,0,1,1);
+            timerTrack.gameObject.SetActive(false);
             result=Label(footer,VisualIds.Result,Ink,30);
             Stretch(result.rectTransform,.02f,.69f,.98f,1);
             VisualSlot.Mark(result,VisualIds.Result);
@@ -312,6 +326,8 @@ namespace SupermarketRush.Mobile
             tracker?.Quit(source=="restart"?"restart":"level_change");
             activeAnimationId="";ResetVisualTransforms();
             levelIndex=i;level=catalog.levels[i];state=RuleEngine.Start(level);tracker?.Begin(level,state,source);
+            rivalClock=level.rivalEvents!=null&&level.rivalEvents.Any(RuleEngine.IsTimed)?new RivalClock(level):null;
+            rivalClock?.Sync(state);timerText="";
             undo.Clear();selected=-1;CancelGesture();
             for(int j=board.childCount-1;j>=0;j--){var old=board.GetChild(j);old.gameObject.SetActive(false);Destroy(old.gameObject);}
             tileImages.Clear();tileLabels.Clear();tutorialOutlines.Clear();itemVisuals.Clear();groceryImages.Clear();invalidAttempts=0;lastMajorTurn=-100;reactionToken++;visualEpoch++;
@@ -359,6 +375,53 @@ namespace SupermarketRush.Mobile
             RefreshTutorial();Render(state.Board,state.Remaining);
         }
         private void SetFaces(string p,string r){playerFace.text="PLAYER: "+p;rivalFace.text="RIVAL: "+r;}
+        // Announces item, quantity, zone (red tiles) and the remaining time or guaranteed moves. Never hidden.
+        private string WarningText(RivalEvent[] warnings)=>string.Join(" / ",warnings.Select(e=>
+        {
+            string head="Rival: "+Item(e.target[0])+" x"+e.capacity;
+            if(!RuleEngine.IsTimed(e))return head+" in "+RuleEngine.FloorMovesLeft(level,state,e)+" moves";
+            int k=Array.IndexOf(level.rivalEvents,e),floor=RuleEngine.FloorMovesLeft(level,state,e);
+            if(rivalClock==null||!rivalClock.Expired(k))
+                return head+" in "+Mathf.CeilToInt((float)(rivalClock?.Remaining(k)??e.timerSeconds))+"s"+(floor>1?" (min "+floor+" moves)":"");
+            if(floor>1)return head+" after "+floor+" more moves";
+            return head+(RuleEngine.IsImmediate(e)&&floor==0?" now!":" after your next move!");
+        }));
+        private void RenderTimerBar()
+        {
+            int k=-1;
+            if(rivalClock!=null&&state!=null&&state.Outcome==Outcome.Playing)
+                for(int j=0;j<level.rivalEvents.Length;j++)if(rivalClock.Active(j)){k=j;break;}
+            timerTrack.gameObject.SetActive(k>=0);
+            if(k<0)return;
+            float total=level.rivalEvents[k].timerSeconds,left=(float)rivalClock.Remaining(k);
+            Stretch(timerFill,0,0,total>0?Mathf.Clamp01(left/total):0,1);
+            timerFill.GetComponent<Image>().color=left<=3f?Danger:Gold;
+        }
+        // Active time only: board idle and interactive, no modal, app foreground and not paused.
+        private void TickRivalClock()
+        {
+            if(rivalClock==null||state==null||screen!="game")return;
+            bool running=state.Outcome==Outcome.Playing&&!busy&&modal==null&&!appPaused&&appFocused;
+            var expired=rivalClock.Tick(Mathf.Min(Time.unscaledDeltaTime,.1f),running);
+            foreach(int k in expired)
+            {
+                tracker?.TimerExpired(level,k);
+                SetFaces("Hurry!","Here I come!");
+                if(!feel.reducedMotion)StartCoroutine(PulseTimer());
+                if(RuleEngine.CanExpire(level,state,k)){StartCoroutine(Animate(RuleEngine.Expire(level,state,k),0,true));return;}
+            }
+            var text=WarningText(RuleEngine.Warnings(level,state));
+            if(text!=timerText){timerText=text;warning.text=text;RenderTutorial();}
+            RenderTimerBar();
+        }
+        private IEnumerator PulseTimer()
+        {
+            activeAnimationId=VisualIds.TimerExpire;
+            float duration=.35f,t=0;
+            while(t<duration&&timerTrack!=null){t+=Time.unscaledDeltaTime;timerTrack.localScale=new Vector3(1,1+.8f*Mathf.Sin(Mathf.Clamp01(t/duration)*Mathf.PI),1);yield return null;}
+            if(timerTrack!=null)timerTrack.localScale=Vector3.one;
+            if(activeAnimationId==VisualIds.TimerExpire)activeAnimationId="";
+        }
         private string Item(char v)
         {
             switch(v){case 'T':return "TOM";case 'M':return "MILK";case 'C':return "CHEESE";case 'E':return "EGG";case 'L':return "LEAF";case 'S':return "MEAT";default:return "";}
@@ -431,7 +494,7 @@ namespace SupermarketRush.Mobile
             }
             Stretch(playerFill,0,0,Mathf.Clamp01((float)collected/goalTotal),1);
             Stretch(rivalFill,1-(rivalCapacity==0?0:Mathf.Clamp01((float)state.Stolen/rivalCapacity)),0,1,1);
-            warning.text=string.Join(" / ",warnings.Select(e=>"Rival: "+Item(e.target[0])+" x"+e.capacity+" in "+(e.triggerTurn+e.countdown-state.Turn)+" moves"));
+            warning.text=WarningText(warnings);RenderTimerBar();
             for(int j=0;j<b.Length;j++)
             {
                 bool threatened=zone.Contains(j);
@@ -494,19 +557,22 @@ namespace SupermarketRush.Mobile
                 e.pressEventCamera,out position)&&board.rect.Contains(position);
         }
         private void CancelGesture(){activePointer=int.MinValue;pointerCell=-1;}
-        private void OnApplicationPause(bool paused){if(paused){CancelGesture();tracker?.Pause();}else tracker?.Resume();}
+        private void OnApplicationPause(bool paused){appPaused=paused;if(paused){CancelGesture();tracker?.Pause();}else tracker?.Resume();}
         private void OnDestroy(){tracker?.Quit("scene_exit");}
-        private void OnApplicationFocus(bool focus){if(!focus)CancelGesture();}
+        private void OnApplicationFocus(bool focus){appFocused=focus;if(!focus)CancelGesture();}
         private void TryMove(Move move)
         {
             if(busy||screen!="game"||state==null)return;
             long inputAt=tracker?.InputStarted()??0;
-            selected=-1;var next=RuleEngine.Play(level,state,move);
+            // Timer state is sampled when the move is accepted: a move accepted before zero is in time and
+            // resolves fully; the rival can only act after it (simultaneity rule).
+            var expiredAtInput=rivalClock?.ExpiredFlags();
+            selected=-1;var next=RuleEngine.Play(level,state,move,expiredAtInput);
             if(!next.Valid){PlaySound(FeedbackPlanner.InvalidSound);tracker?.Invalid();invalidAttempts++;showHintResult=false;result.text="No match - turn unchanged";RefreshTutorial();Render(state.Board,state.Remaining);StartCoroutine(InvalidFeedback(move));return;}
             invalidAttempts=0;
             CancelTutorialSearch();
             if(debugPlayMode)undo.Push(state);
-            StartCoroutine(Animate(next,inputAt));
+            StartCoroutine(Animate(next,inputAt,false,expiredAtInput));
         }
         private IEnumerator InvalidFeedback(Move move)
         {
@@ -627,7 +693,7 @@ namespace SupermarketRush.Mobile
             if(!soundCache.TryGetValue(id,out var clip)){clip=Resources.Load<AudioClip>("Audio/"+id);soundCache[id]=clip;}
             if(clip!=null)soundSource.PlayOneShot(clip,sfxVolume);
         }
-        private IEnumerator Animate(TurnResult next,long inputAt)
+        private IEnumerator Animate(TurnResult next,long inputAt,bool rivalOnly=false,bool[] expiredAtInput=null)
         {
             visualEpoch++;ResetVisualTransforms();busy=true;reactionToken++;
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
@@ -640,8 +706,10 @@ namespace SupermarketRush.Mobile
                 if(f.Kind==FrameKind.Match&&f.Source=="player")matchWave++;
                 yield return TweenFrame(level,before,priorGoals,f,matchWave);before=f.Board;priorGoals=f.Remaining;
             }
-            state=next.State;tracker?.Commit(next,inputAt);busy=false;activeAnimationId="";
-            if(progress.RecordResult(level.id,state.Outcome,debugPlayMode)){PlayerPrefs.SetInt(SaveKey,progress.Cleared);PlayerPrefs.Save();}
+            state=next.State;
+            if(rivalOnly)tracker?.CommitRival(next);else tracker?.Commit(next,inputAt,expiredAtInput);
+            rivalClock?.Sync(state);timerText="";busy=false;activeAnimationId="";
+            if(progress.RecordResult(levelIndex+1,state.Outcome,debugPlayMode)){PlayerPrefs.SetInt(ProgressKey,progress.Cleared);PlayerPrefs.Save();}
             var plan=FeelPlanner.Reaction(next,lastMajorTurn);
             if(plan.Intensity>=2)lastMajorTurn=state.Turn;
             SetFaces(plan.Player,plan.Rival);
@@ -739,22 +807,23 @@ namespace SupermarketRush.Mobile
             bool won=state.Outcome==Outcome.Win;
             var p=OpenModal(won?"WIN_01":"LOSE_01",won?"SHOPPING COMPLETE!":"TRY AGAIN");
             ModalText(p,won?"WIN_02":"LOSE_02",won?"Level "+level.id+" complete":state.Reason=="stock"?"Not enough items left":"No more valid swaps",.56f,.74f);
-            if(won&&level.id<progress.Total)ModalButton(p,"WIN_03","Next level",.29f,.45f,()=>Load(levelIndex+1));
+            if(won&&levelIndex+1<progress.Total)ModalButton(p,"WIN_03","Next level",.29f,.45f,()=>Load(levelIndex+1));
             else if(won)ModalButton(p,"WIN_04","Home",.29f,.45f,ShowHome);
             else ModalButton(p,"LOSE_03","Retry",.29f,.45f,()=>Load(levelIndex,"restart"));
-            ModalButton(p,won?"WIN_05":"LOSE_04",won&&level.id==progress.Total?"Replay":"Home",.09f,.24f,
-                ()=>{if(won&&level.id==progress.Total)Load(levelIndex,"restart");else ShowHome();});
+            ModalButton(p,won?"WIN_05":"LOSE_04",won&&levelIndex+1==progress.Total?"Replay":"Home",.09f,.24f,
+                ()=>{if(won&&levelIndex+1==progress.Total)Load(levelIndex,"restart");else ShowHome();});
         }
         private void Update()
         {
             if(activePointer!=int.MinValue&&Input.touchCount>1)CancelGesture();
+            TickRivalClock();
             if(debugPlayMode||busy||!Input.GetKeyDown(KeyCode.Escape))return;
             if(screen=="settings")BackFromSettings();
             else if(screen=="game"||screen=="result")ShowHome();
         }
         private void Undo()
         {
-            if(undo.Count==0)return;state=undo.Pop();tracker?.Undo(level,state);selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
+            if(undo.Count==0)return;state=undo.Pop();tracker?.Undo(level,state);rivalClock?.Sync(state);timerText="";selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
             invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");result.text="Undo (GD only)";Render(state.Board,state.Remaining);
         }
         private void Hint()

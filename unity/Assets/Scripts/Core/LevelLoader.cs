@@ -16,5 +16,17 @@ namespace SupermarketRush.Mobile
             foreach(var l in catalog.levels)RuleEngine.Validate(l);
             return catalog;
         }
+        // Experimental timed-rival pack (Resources/TimeRivalLevels.json). The 15 approved levels are untouched;
+        // the pack's progression decides where its levels are inserted.
+        public static LevelCatalog WithTimeRivalPack(LevelCatalog baseCatalog)
+        {
+            TextAsset file=Resources.Load<TextAsset>("TimeRivalLevels");
+            if(file==null)throw new InvalidOperationException("Missing Resources/TimeRivalLevels.json");
+            var pack=JsonUtility.FromJson<LevelCatalog>(file.text);
+            if(pack==null||pack.schemaVersion!=LevelPacks.TimeRivalSchema||pack.levels==null)
+                throw new InvalidOperationException("Invalid time rival level pack");
+            foreach(var l in pack.levels)RuleEngine.Validate(l);
+            return LevelPacks.Compose(baseCatalog,pack);
+        }
     }
 }

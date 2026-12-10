@@ -6,10 +6,10 @@ namespace SupermarketRush.Analytics
 {
     [Serializable] public sealed class PlaytestEvent
     {
-        public int schema=1, sequence, level, attempt, turn, quantity, remaining, waves;
-        public string session, name, reason, item, source, outcome;
+        public int schema=2, sequence, level, attempt, turn, quantity, remaining, waves;
+        public string session, name, reason, item, source, outcome, mode;
         public bool debug;
-        public long activeMs, decisionMs, animationMs;
+        public long activeMs, decisionMs, animationMs, timerMs;
     }
     // Pure event generation. No network, identity SDK, Unity or wall-clock dependency.
     public sealed class PlaytestTracker
@@ -39,13 +39,13 @@ namespace SupermarketRush.Analytics
             EndIfTerminal();
         }
         private void Emit(string name,int turn,string reason=null,string item=null,int quantity=0,
-            int waves=0,string source=null,string outcome=null,long decision=0,long animation=0)
+            int waves=0,string source=null,string outcome=null,long decision=0,long animation=0,string mode=null,long timerMs=0)
         {
             if(!started)return;
             var ev=new PlaytestEvent{session=session,sequence=++sequence,level=level.id,attempt=attempt,
                 turn=turn,name=name,reason=reason,item=item,quantity=quantity,waves=waves,
                 source=source,outcome=outcome,debug=debug,activeMs=Now,decisionMs=decision,
-                animationMs=animation,remaining=state.Remaining.Values.Sum()};
+                animationMs=animation,remaining=state.Remaining.Values.Sum(),mode=mode,timerMs=timerMs};
             // Failure to write telemetry must never break gameplay.
             try{sink(ev);}catch(Exception){}
         }
@@ -53,7 +53,38 @@ namespace SupermarketRush.Analytics
         {
             var old=previous==null?Array.Empty<RivalEvent>():RuleEngine.Warnings(level,previous);
             foreach(var w in RuleEngine.Warnings(level,next))
-                if(!old.Contains(w))Emit("rival_warning",next.Turn,item:w.target,quantity:w.capacity,reason:(w.triggerTurn+w.countdown-next.Turn).ToString());
+            {
+                if(old.Contains(w))continue;
+                bool timed=RuleEngine.IsTimed(w);string mode=timed?w.mode:RivalMode.Turn;
+                Emit("rival_warning",next.Turn,item:w.target,quantity:w.capacity,reason:RuleEngine.FloorMovesLeft(level,next,w).ToString(),mode:mode);
+                // reason: expiry rule; quantity: guaranteed moves (floor); timerMs: announced duration.
+                if(timed)Emit("rival_timer_start",next.Turn,item:w.target,quantity:w.countdown,
+                    reason:string.IsNullOrEmpty(w.expiry)?RivalMode.NextMove:w.expiry,mode:mode,timerMs:(long)(w.timerSeconds*1000));
+            }
+        }
+        // The active-time clock of a timed event reached zero (UI clock; replay uses RivalClock with recorded deltas).
+        public void TimerExpired(Level l,int eventIndex)
+        {
+            if(!started||ended||l!=level)return;
+            var w=level.rivalEvents[eventIndex];
+            Emit("rival_timer_expire",state.Turn,item:w.target,quantity:RuleEngine.FloorMovesLeft(level,state,w),
+                reason:string.IsNullOrEmpty(w.expiry)?RivalMode.NextMove:w.expiry,mode:w.mode,timerMs:(long)(w.timerSeconds*1000));
+        }
+        // An immediate-expiry grab: rival acts without a player move, so the turn does not advance.
+        public void CommitRival(TurnResult result)
+        {
+            if(!started||ended||!result.Valid)return;
+            if(result.State.Turn!=state.Turn)throw new InvalidOperationException("Rival expiry must not consume a turn.");
+            var previous=state;state=result.State;
+            foreach(var f in result.Frames)
+            {
+                if(f.Kind==FrameKind.Match)
+                    foreach(var count in f.Counts.OrderBy(p=>p.Key))
+                        Emit("match",state.Turn,item:count.Key.ToString(),quantity:count.Value,source:f.Source);
+                else if(f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss)
+                    Emit(f.Kind==FrameKind.Grab?"rival_grab":"rival_miss",state.Turn,item:f.Target.ToString(),quantity:f.Cells.Length,source:"timer");
+            }
+            Warn(state,previous);readyAt=Now;EndIfTerminal();
         }
         public long InputStarted()=>Now;
         public void Invalid()
@@ -66,21 +97,23 @@ namespace SupermarketRush.Analytics
             if(!started||ended)return;
             debug=true;Emit("debug_hint",state.Turn);
         }
-        public void Commit(TurnResult result,long inputAt)
+        // expiredAtInput: timer flags sampled when the move was accepted (null for turn-only levels).
+        public void Commit(TurnResult result,long inputAt,System.Collections.Generic.IReadOnlyList<bool> expiredAtInput=null)
         {
             if(!started||ended||!result.Valid)return;
             if(result.State.Turn!=state.Turn+1)throw new InvalidOperationException("Tracker requires one committed turn.");
             var previous=state;
             state=result.State;
             int waveCount=result.Frames.Count(f=>f.Kind==FrameKind.Match&&f.Source=="player");
-            Emit("swap_valid",state.Turn,waves:waveCount,decision:Math.Max(0,inputAt-readyAt),animation:Math.Max(0,Now-inputAt));
+            Emit("swap_valid",state.Turn,waves:waveCount,decision:Math.Max(0,inputAt-readyAt),animation:Math.Max(0,Now-inputAt),
+                reason:expiredAtInput!=null&&expiredAtInput.Any(x=>x)?"after_timer":null);
             foreach(var f in result.Frames)
             {
                 if(f.Kind==FrameKind.Match)
                     foreach(var count in f.Counts.OrderBy(p=>p.Key))
                         Emit("match",state.Turn,item:count.Key.ToString(),quantity:count.Value,source:f.Source);
                 else if(f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss)
-                    Emit(f.Kind==FrameKind.Grab?"rival_grab":"rival_miss",state.Turn,item:f.Target.ToString(),quantity:f.Cells.Length);
+                    Emit(f.Kind==FrameKind.Grab?"rival_grab":"rival_miss",state.Turn,item:f.Target.ToString(),quantity:f.Cells.Length,source:"move");
             }
             if(waveCount>=2)Emit("combo",state.Turn,waves:waveCount);
             Warn(state,previous);readyAt=Now;EndIfTerminal();

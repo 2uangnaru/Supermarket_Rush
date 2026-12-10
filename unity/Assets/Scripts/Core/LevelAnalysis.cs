@@ -89,7 +89,7 @@ namespace SupermarketRush.Core
             // A rescue is NOT a proof of eventual level victory.
             if(warning!=null)
             {
-                int due=warning.triggerTurn+warning.countdown;
+                int due=RuleEngine.FloorDue(level,initial,warning);
                 var q=new Queue<State>();var seen=new HashSet<string>{initial.Key};q.Enqueue(initial);
                 int? min=null;bool truncated=false;
                 while(q.Count>0)

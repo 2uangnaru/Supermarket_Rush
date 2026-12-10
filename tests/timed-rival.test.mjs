@@ -1,0 +1,46 @@
+// Timed rival reference checks for the JS mirror (prototype/core.mjs). Run: node tests/timed-rival.test.mjs
+import {readFileSync} from 'node:fs';
+import {start,play,solve,warnings,isTimed,activation,canExpire,expire} from '../prototype/core.mjs';
+const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
+const base=read('../levels/prototype_levels.json'),pack=read('../levels/time_rival_levels.json');
+let n=0;const assert=(x,m)=>{n++;if(!x)throw Error('timed: '+m)};
+const core=s=>JSON.stringify([s.board.join(''),s.remaining,s.turn,s.stolen,s.status]);
+const timed=(l,mode='time',timerSeconds=8,expiry='nextMove')=>{const c=structuredClone(l);Object.assign(c.rivalEvents[0],{mode,timerSeconds,expiry});return c};
+const L=id=>base.levels.find(l=>l.id===id);
+
+// Turn levels: no timed state, worst-case timed replay equals turn replay, solver agrees.
+for(const l of base.levels){
+  assert(start(l).timed===undefined,'legacy state L'+l.id);
+  if(!l.rivalEvents.length)continue;
+  const t=timed(l);let a=start(l),b=start(t);
+  for(const m of l.expectedSolution){a=play(l,a,m).state;const v=play(t,b,m);assert(v.valid,'timed replay L'+l.id);b=v.state;assert(core(a)===core(b),'worst case = turn L'+l.id)}
+  const x=solve(l),y=solve(t);assert(x.minMoves===y.minMoves&&x.winningTerminalStates===y.winningTerminalStates,'solver agrees L'+l.id);
+}
+// Hybrid timing on L7: no grab while running; grab right after the first move once expired and floor met.
+{
+  const l=timed(L(7)),s=start(l),[m0,m1]=l.expectedSolution;
+  assert(s.timed[0]===0&&warnings(l,s).length===1&&activation(l,s,0)===0,'active from turn 0');
+  const a=play(l,s,m0,[false]),b=play(l,a.state,m1,[false]);
+  assert(![...a.trace,...b.trace].some(e=>e.type==='grab'||e.type==='miss'),'no grab before expiry');
+  const c=play(l,s,m0,[true]);assert(!c.trace.some(e=>e.type==='grab'||e.type==='miss'),'floor protects early moves');
+  const d=play(l,c.state,m1,[true]);assert(d.state.status==='win'||d.trace.some(e=>e.type==='grab'||e.type==='miss'),'rival acts after floor move');
+  assert(!expire(l,s,0).valid,'nextMove never expires without a move');
+}
+// Immediate expiry: idle-board grab once the floor is met, without consuming a turn.
+{
+  const l=timed(L(7),'time',8,'immediate'),s=start(l);
+  assert(!canExpire(l,s,0),'immediate waits for floor');
+  const b=play(l,play(l,s,l.expectedSolution[0],[false]).state,l.expectedSolution[1],[false]).state;
+  if(b.status==='playing'){const x=expire(l,b,0);assert(x.valid&&x.state.turn===b.turn&&x.state.timed[0]===-2,'immediate grab keeps the turn');assert(!expire(l,x.state,0).valid,'once')}
+}
+// Pack: every level replays, verification matches the solver under worst-case timing.
+assert(pack.schemaVersion===2&&pack.progression.length===base.levels.length+pack.levels.length,'pack header');
+for(const l of pack.levels){
+  assert(l.id>100&&l.rivalEvents.some(isTimed),'pack level L'+l.id);
+  let s=start(l);for(const m of l.expectedSolution){const v=play(l,s,m);assert(v.valid,'pack replay L'+l.id);s=v.state}
+  assert(s.status==='win','pack win L'+l.id);
+  const r=solve(l,start(l),500000);
+  for(const p of ['states','winningTerminalStates','minMoves','validFirstMoves'])assert(r[p]===l.verification[p],'pack L'+l.id+' '+p+' got '+r[p]);
+  assert(JSON.stringify(r.winningStealCounts)===JSON.stringify(l.verification.winningStealCounts),'pack steals L'+l.id);
+}
+console.log('PASS timed rival JS: '+n+' assertions');

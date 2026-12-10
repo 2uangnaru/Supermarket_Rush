@@ -29,7 +29,8 @@ namespace SupermarketRush.Core
                 goals=(l.goals??Array.Empty<Goal>()).Select(g=>new Goal{item=g.item,count=g.count}).ToArray(),
                 rivalEvents=(l.rivalEvents??Array.Empty<RivalEvent>()).Select(e=>new RivalEvent{
                     triggerTurn=e.triggerTurn,countdown=e.countdown,capacity=e.capacity,target=e.target,
-                    zone=(e.zone??Array.Empty<Cell>()).Select(p=>new Cell{row=p.row,column=p.column}).ToArray()}).ToArray(),
+                    zone=(e.zone??Array.Empty<Cell>()).Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),
+                    mode=e.mode,timerSeconds=e.timerSeconds,expiry=e.expiry,activateItem=e.activateItem,activateCount=e.activateCount}).ToArray(),
                 expectedSolution=(l.expectedSolution??Array.Empty<Move>()).Select(CloneMove).ToArray(),
                 verification=l.verification==null?null:new Verification{
                     states=l.verification.states,winningTerminalStates=l.verification.winningTerminalStates,
@@ -80,7 +81,38 @@ namespace SupermarketRush.Core
             var old=draft.rivalEvents.FirstOrDefault();
             if(!enabled&&old==null)return;
             if(enabled&&old!=null&&old.triggerTurn==trigger&&old.countdown==countdown&&old.capacity==capacity&&old.target==target.ToString())return;
-            Edit(()=>draft.rivalEvents=enabled?new[]{new RivalEvent{triggerTurn=trigger,countdown=countdown,capacity=capacity,target=target.ToString(),zone=old?.zone??Array.Empty<Cell>()}}:Array.Empty<RivalEvent>());
+            Edit(()=>draft.rivalEvents=enabled?new[]{new RivalEvent{triggerTurn=trigger,countdown=countdown,capacity=capacity,target=target.ToString(),zone=old?.zone??Array.Empty<Cell>(),
+                mode=old?.mode,timerSeconds=old?.timerSeconds??0,expiry=old?.expiry,activateItem=old?.activateItem,activateCount=old?.activateCount??0}}:Array.Empty<RivalEvent>());
+        }
+        // Rival trigger mode for the single prototype event. "turn" clears every timer field.
+        public void SetRivalTimer(string mode,float seconds,string expiry,char activateItem,int activateCount)
+        {
+            var old=draft.rivalEvents.FirstOrDefault();
+            if(old==null)throw new ArgumentException("Enable one rival event first.");
+            bool timed=mode==RivalMode.Time||mode==RivalMode.Triggered;
+            if(!timed&&mode!=RivalMode.Turn)throw new ArgumentException("Invalid rival mode.");
+            if(timed&&(seconds<RivalMode.MinSeconds||seconds>RivalMode.MaxSeconds||(expiry!=RivalMode.NextMove&&expiry!=RivalMode.Immediate)))
+                throw new ArgumentException("Invalid timer values.");
+            string item=mode==RivalMode.Triggered?activateItem.ToString():null;int count=mode==RivalMode.Triggered?activateCount:0;
+            string m=timed?mode:null;float s=timed?seconds:0;string x=timed?expiry:null;
+            if(old.mode==m&&old.timerSeconds==s&&old.expiry==x&&old.activateItem==item&&old.activateCount==count)return;
+            Edit(()=>{var e=draft.rivalEvents[0];e.mode=m;e.timerSeconds=s;e.expiry=x;e.activateItem=item;e.activateCount=count;});
+        }
+        // Generator suggestion for the current draft; never applied without the GD pressing Apply.
+        public TimedRecommendation RecommendTimer(TimedIntent intent)
+        {
+            Validate();
+            if(draft.rivalEvents.Length!=1)throw new ArgumentException("Enable one rival event first.");
+            var turn=Snapshot();var e=turn.rivalEvents[0];
+            if(RuleEngine.IsTimed(e)){e.mode=null;e.timerSeconds=0;e.expiry=null;e.activateItem=null;e.activateCount=0;}
+            return TimedRivalDesigner.Recommend(turn,0,intent);
+        }
+        public void ApplyRecommendation(TimedRecommendation r)
+        {
+            if(r==null||!r.UseTimer||r.Best==null)return;
+            var b=r.Best;
+            Edit(()=>{var e=draft.rivalEvents[0];e.countdown=b.Floor;e.mode=b.Mode;e.timerSeconds=b.Timer;e.expiry=b.Expiry;
+                e.activateItem=b.Mode==RivalMode.Triggered?b.ActivateItem:null;e.activateCount=b.Mode==RivalMode.Triggered?b.ActivateCount:0;});
         }
         public void ToggleZone(int row,int col)
         {

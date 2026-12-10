@@ -44,7 +44,7 @@ namespace SupermarketRush.Core
                 char target=e.target[0];
                 int demand=next.Remaining.TryGetValue(target,out int n)?n:0;
                 int stock=next.Board.Count(c=>c==target);
-                int exposure=next.Turn<e.triggerTurn+e.countdown?
+                int exposure=RuleEngine.ThreatPending(level,next,e)?
                     Math.Min(e.capacity,e.zone.Count(p=>next.Board[RuleEngine.Index(level,p.row,p.column)]==target)):0;
                 risk+=Math.Max(0,demand-stock+exposure);
             }

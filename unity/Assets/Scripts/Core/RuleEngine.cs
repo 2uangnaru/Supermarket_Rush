@@ -7,12 +7,28 @@ namespace SupermarketRush.Core
     [Serializable] public class Goal { public string item; public int count; }
     [Serializable] public class Cell { public int row, column; }
     [Serializable] public class Move { public int r1,c1,r2,c2; public Move() {} public Move(int r,int c,int x,int y){r1=r;c1=c;r2=x;c2=y;} }
-    [Serializable] public class RivalEvent { public int triggerTurn,countdown,capacity; public string target; public Cell[] zone; }
+    // mode "turn" (default when empty): grab after exactly countdown moves from triggerTurn.
+    // mode "time"/"triggered": countdown is the move floor F counted from activation; the rival also waits for
+    // timerSeconds of active play. "triggered" activates once activateCount of goal item activateItem are collected.
+    // expiry "nextMove" (default): grab right after the first move that was input after the timer ran out.
+    // expiry "immediate": also grab when the timer runs out while the board is idle (RuleEngine.Expire).
+    [Serializable] public class RivalEvent
+    {
+        public int triggerTurn,countdown,capacity; public string target; public Cell[] zone;
+        public string mode; public float timerSeconds; public string expiry; public string activateItem; public int activateCount;
+    }
     [Serializable] public class Verification { public int states,winningTerminalStates,minMoves,validFirstMoves; public int[] winningStealCounts; }
     [Serializable] public class Level { public int id,rows,columns; public string name,designIntent; public string[] board; public Goal[] goals; public RivalEvent[] rivalEvents; public Move[] expectedSolution; public Verification verification; }
-    [Serializable] public class LevelCatalog { public int schemaVersion; public Level[] levels; }
+    // progression (optional, level packs): play order by level id, mixing packs; empty = file order.
+    [Serializable] public class LevelCatalog { public int schemaVersion; public Level[] levels; public int[] progression; }
     public enum Outcome { Playing, Win, Lose }
     public enum FrameKind { Swap, Match, Gravity, Grab, Miss }
+    public static class RivalMode
+    {
+        public const string Turn="turn",Time="time",Triggered="triggered",NextMove="nextMove",Immediate="immediate";
+        public const float MinSeconds=3,MaxSeconds=60;
+    }
+    public static class RivalStatus { public const int Pending=-1,Done=-2,NotTimed=-3; }
 
     public sealed class State
     {
@@ -22,10 +38,15 @@ namespace SupermarketRush.Core
         public readonly string Reason;
         private readonly Dictionary<char,int> remaining;
         public IReadOnlyDictionary<char,int> Remaining => remaining;
-        internal State(string board, Dictionary<char,int> goal, int turn, int stolen, Outcome outcome, string reason)
-        { Board=board; remaining=new Dictionary<char,int>(goal); Turn=turn; Stolen=stolen; Outcome=outcome; Reason=reason; }
+        // Per rival event: RivalStatus.Pending/Done, or the activation turn (>=0) of an active timed event.
+        // Null when the level has no timed event, so legacy state keys are unchanged.
+        internal readonly int[] Timed;
+        public IReadOnlyList<int> TimedStatus => Timed;
+        internal State(string board, Dictionary<char,int> goal, int turn, int stolen, Outcome outcome, string reason, int[] timed=null)
+        { Board=board; remaining=new Dictionary<char,int>(goal); Turn=turn; Stolen=stolen; Outcome=outcome; Reason=reason; Timed=timed; }
         internal Dictionary<char,int> CopyGoal() => new Dictionary<char,int>(remaining);
-        internal string Key => Board+"|"+string.Join(",",remaining.OrderBy(k=>k.Key).Select(k=>k.Key+":"+k.Value))+"|"+Turn+"|"+Stolen;
+        internal string Key => Board+"|"+string.Join(",",remaining.OrderBy(k=>k.Key).Select(k=>k.Key+":"+k.Value))+"|"+Turn+"|"+Stolen+
+            (Timed==null?"":"|"+string.Join(",",Timed));
     }
 
     public sealed class Frame
@@ -122,7 +143,44 @@ namespace SupermarketRush.Core
                 if(e==null||e.triggerTurn<0||e.countdown<1||e.capacity<1||e.target==null||e.target.Length!=1||!Items.Contains(e.target[0])||
                    e.zone==null||e.zone.Length==0||e.zone.Any(p=>p==null||Index(l,p.row,p.column)<0)||
                    e.zone.Select(p=>Index(l,p.row,p.column)).Distinct().Count()!=e.zone.Length)throw new ArgumentException("Invalid rival event");
+                bool timed=IsTimed(e);
+                if(!timed&&!(string.IsNullOrEmpty(e.mode)||e.mode==RivalMode.Turn))throw new ArgumentException("Invalid rival mode");
+                if(!timed&&(e.timerSeconds!=0||!string.IsNullOrEmpty(e.expiry)||!string.IsNullOrEmpty(e.activateItem)||e.activateCount!=0))
+                    throw new ArgumentException("Timer fields need a timed rival mode");
+                if(timed&&(e.timerSeconds<RivalMode.MinSeconds||e.timerSeconds>RivalMode.MaxSeconds||
+                   !(string.IsNullOrEmpty(e.expiry)||e.expiry==RivalMode.NextMove||e.expiry==RivalMode.Immediate)))
+                    throw new ArgumentException("Invalid rival timer");
+                bool triggered=e.mode==RivalMode.Triggered;
+                if(triggered&&(e.activateItem==null||e.activateItem.Length!=1||e.activateCount<1||
+                   !l.goals.Any(g=>g.item==e.activateItem&&g.count>=e.activateCount)))throw new ArgumentException("Invalid rival activation");
+                if(!triggered&&(!string.IsNullOrEmpty(e.activateItem)||e.activateCount!=0))throw new ArgumentException("Activation needs triggered mode");
             }
+        }
+        public static bool IsTimed(RivalEvent e)=>e!=null&&(e.mode==RivalMode.Time||e.mode==RivalMode.Triggered);
+        public static bool IsImmediate(RivalEvent e)=>IsTimed(e)&&e.expiry==RivalMode.Immediate;
+        private static bool HasTimed(Level l)=>(l.rivalEvents??Array.Empty<RivalEvent>()).Any(IsTimed);
+        // Turn of activation for a timed event (>=0), or RivalStatus.Pending/Done. Turn events use their fixed window.
+        public static int Activation(Level l,State s,int eventIndex)
+        {
+            var e=l.rivalEvents[eventIndex];
+            if(!IsTimed(e))return s.Turn<e.triggerTurn?RivalStatus.Pending:s.Turn<e.triggerTurn+e.countdown?e.triggerTurn:RivalStatus.Done;
+            return s.Timed[eventIndex];
+        }
+        // Earliest turn after which the rival may act (equal to the grab turn for turn mode, the floor for timed modes).
+        public static int FloorDue(Level l,State s,RivalEvent e)
+        {
+            int k=Array.IndexOf(l.rivalEvents,e),a=Activation(l,s,k);
+            return a>=0?a+e.countdown:a==RivalStatus.Done?s.Turn:int.MaxValue;
+        }
+        // Valid moves still guaranteed before the rival can act.
+        public static int FloorMovesLeft(Level l,State s,RivalEvent e)=>Math.Max(0,FloorDue(l,s,e)-s.Turn);
+        // Threat announced or upcoming and not yet executed.
+        public static bool ThreatPending(Level l,State s,RivalEvent e)=>Activation(l,s,Array.IndexOf(l.rivalEvents,e))!=RivalStatus.Done;
+        // Timed event active, floor reached and timer state irrelevant: Expire would act now.
+        public static bool CanExpire(Level l,State s,int eventIndex)
+        {
+            var e=l.rivalEvents[eventIndex];
+            return s.Outcome==Outcome.Playing&&IsImmediate(e)&&s.Timed[eventIndex]>=0&&s.Turn-s.Timed[eventIndex]>=e.countdown;
         }
         public static List<Move> ValidMoves(Level l,string board)
         {
@@ -159,18 +217,45 @@ namespace SupermarketRush.Core
             }
         }
         private static bool Won(Dictionary<char,int> g)=>g.Values.All(v=>v==0);
-        private static State Verdict(Level l,char[] b,Dictionary<char,int> g,int t,int stolen)
+        private static State Verdict(Level l,char[] b,Dictionary<char,int> g,int t,int stolen,int[] timed=null)
         {
             string board=new string(b);
-            if(Won(g))return new State(board,g,t,stolen,Outcome.Win,null);
-            if(g.Any(p=>b.Count(c=>c==p.Key)<p.Value))return new State(board,g,t,stolen,Outcome.Lose,"stock");
-            if(!FindMoves(l,b))return new State(board,g,t,stolen,Outcome.Lose,"dead-board");
-            return new State(board,g,t,stolen,Outcome.Playing,null);
+            if(Won(g))return new State(board,g,t,stolen,Outcome.Win,null,timed);
+            if(g.Any(p=>b.Count(c=>c==p.Key)<p.Value))return new State(board,g,t,stolen,Outcome.Lose,"stock",timed);
+            if(!FindMoves(l,b))return new State(board,g,t,stolen,Outcome.Lose,"dead-board",timed);
+            return new State(board,g,t,stolen,Outcome.Playing,null,timed);
         }
         public static State Start(Level l)
-        { Validate(l);return Verdict(l,string.Concat(l.board).ToCharArray(),l.goals.ToDictionary(g=>g.item[0],g=>g.count),0,0); }
-        public static RivalEvent[] Warnings(Level l,State s)=>s.Outcome!=Outcome.Playing?Array.Empty<RivalEvent>():
-            (l.rivalEvents??Array.Empty<RivalEvent>()).Where(e=>s.Turn>=e.triggerTurn&&s.Turn<e.triggerTurn+e.countdown).ToArray();
+        {
+            Validate(l);
+            var g=l.goals.ToDictionary(x=>x.item[0],x=>x.count);
+            int[] timed=null;
+            if(HasTimed(l)){timed=l.rivalEvents.Select(e=>IsTimed(e)?RivalStatus.Pending:RivalStatus.NotTimed).ToArray();Activate(l,timed,0,g);}
+            return Verdict(l,string.Concat(l.board).ToCharArray(),g,0,0,timed);
+        }
+        // Timed events activate after the turn that meets their condition (never mid-cascade).
+        private static void Activate(Level l,int[] timed,int turn,Dictionary<char,int> g)
+        {
+            for(int k=0;k<timed.Length;k++)
+            {
+                var e=l.rivalEvents[k];
+                if(timed[k]!=RivalStatus.Pending||turn<e.triggerTurn)continue;
+                if(e.mode==RivalMode.Triggered)
+                {
+                    char item=e.activateItem[0];
+                    int goal=l.goals.First(x=>x.item[0]==item).count;
+                    if(goal-g[item]<e.activateCount)continue;
+                }
+                timed[k]=turn;
+            }
+        }
+        public static RivalEvent[] Warnings(Level l,State s)
+        {
+            if(s.Outcome!=Outcome.Playing||l.rivalEvents==null)return Array.Empty<RivalEvent>();
+            var list=new List<RivalEvent>();
+            for(int k=0;k<l.rivalEvents.Length;k++)if(Activation(l,s,k)>=0)list.Add(l.rivalEvents[k]);
+            return list.ToArray();
+        }
 
         private static char[] Resolve(Level l,char[] b,Dictionary<char,int> g,List<Frame> frames,string source,int[] matches=null)
         {
@@ -192,13 +277,39 @@ namespace SupermarketRush.Core
             }
             return b;
         }
-        public static TurnResult Play(Level l,State s,Move m)
+        // timerExpired[k]: whether timed event k's timer had run out when this move was input.
+        // Null means "expired" for every event: the worst-case timing, identical to turn mode with countdown = floor.
+        public static TurnResult Play(Level l,State s,Move m,IReadOnlyList<bool> timerExpired=null)
         {
             var frames=new List<Frame>();
-            var next=Advance(l,s,m,frames);
+            var next=Advance(l,s,m,frames,timerExpired);
             return new TurnResult(next!=null,next??s,frames);
         }
-        internal static State Advance(Level l,State s,Move m,List<Frame> frames=null)
+        // An immediate-expiry timer ran out while the board was idle: the rival acts now, without a player move.
+        public static TurnResult Expire(Level l,State s,int eventIndex)
+        {
+            var frames=new List<Frame>();
+            var next=ExpireState(l,s,eventIndex,frames);
+            return new TurnResult(next!=null,next??s,frames);
+        }
+        internal static State ExpireState(Level l,State s,int eventIndex,List<Frame> frames=null)
+        {
+            if(eventIndex<0||l.rivalEvents==null||eventIndex>=l.rivalEvents.Length||!CanExpire(l,s,eventIndex))return null;
+            var b=s.Board.ToCharArray();var g=s.CopyGoal();int stolen=s.Stolen;var timed=(int[])s.Timed.Clone();
+            timed[eventIndex]=RivalStatus.Done;
+            b=Grab(l,l.rivalEvents[eventIndex],b,g,frames,ref stolen);
+            if(!Won(g))Activate(l,timed,s.Turn,g);
+            return Verdict(l,b,g,s.Turn,stolen,timed);
+        }
+        private static char[] Grab(Level l,RivalEvent e,char[] b,Dictionary<char,int> g,List<Frame> frames,ref int stolen)
+        {
+            char target=e.target[0];int[] cells=e.zone.Select(p=>Index(l,p.row,p.column)).OrderBy(k=>k).Where(k=>b[k]==target).Take(e.capacity).ToArray();
+            foreach(int k in cells)b[k]='.';stolen+=cells.Length;
+            frames?.Add(new Frame(cells.Length>0?FrameKind.Grab:FrameKind.Miss,b,g,"rival",cells,target));
+            if(cells.Length>0){b=Gravity(b,l.rows,l.columns);frames?.Add(new Frame(FrameKind.Gravity,b,g,"rival"));b=Resolve(l,b,g,frames,"rival");}
+            return b;
+        }
+        internal static State Advance(Level l,State s,Move m,List<Frame> frames=null,IReadOnlyList<bool> timerExpired=null)
         {
             if(s.Outcome!=Outcome.Playing||m==null)return null;
             int i=Index(l,m.r1,m.c1),j=Index(l,m.r2,m.c2);
@@ -209,16 +320,23 @@ namespace SupermarketRush.Core
             var g=s.CopyGoal();
             frames?.Add(new Frame(FrameKind.Swap,b,g,"player",new[]{i,j}));
             b=Resolve(l,b,g,frames,"player",matches);int turn=s.Turn+1,stolen=s.Stolen;
-            if(!Won(g))foreach(var e in l.rivalEvents??Array.Empty<RivalEvent>())
+            var timed=s.Timed==null?null:(int[])s.Timed.Clone();
+            var events=l.rivalEvents??Array.Empty<RivalEvent>();
+            if(!Won(g))for(int k=0;k<events.Length;k++)
             {
-                if(turn!=e.triggerTurn+e.countdown)continue;
-                char target=e.target[0];int[] cells=e.zone.Select(p=>Index(l,p.row,p.column)).OrderBy(k=>k).Where(k=>b[k]==target).Take(e.capacity).ToArray();
-                foreach(int k in cells)b[k]='.';stolen+=cells.Length;
-                frames?.Add(new Frame(cells.Length>0?FrameKind.Grab:FrameKind.Miss,b,g,"rival",cells,target));
-                if(cells.Length>0){b=Gravity(b,l.rows,l.columns);frames?.Add(new Frame(FrameKind.Gravity,b,g,"rival"));b=Resolve(l,b,g,frames,"rival");}
+                var e=events[k];
+                if(!IsTimed(e)){if(turn!=e.triggerTurn+e.countdown)continue;}
+                else
+                {
+                    bool expired=timerExpired==null||(k<timerExpired.Count&&timerExpired[k]);
+                    if(timed[k]<0||turn-timed[k]<e.countdown||!expired)continue;
+                    timed[k]=RivalStatus.Done;
+                }
+                b=Grab(l,e,b,g,frames,ref stolen);
                 if(Won(g))break;
             }
-            return Verdict(l,b,g,turn,stolen);
+            if(timed!=null&&!Won(g))Activate(l,timed,turn,g);
+            return Verdict(l,b,g,turn,stolen,timed);
         }
     }
 

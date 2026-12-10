@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace SupermarketRush.Core
 {
-    public enum Lesson { None, Swap, Square, RivalWarning, DirectRescue, GravityRescue, CriticalRescue, Collect, Retry }
+    public enum Lesson { None, Swap, Square, RivalWarning, DirectRescue, GravityRescue, CriticalRescue, Collect, Retry, TimedWarning }
     public sealed class TutorialCue
     {
         public readonly Lesson Lesson;
@@ -90,6 +90,8 @@ namespace SupermarketRush.Core
             else if(level.id==3&&warning!=null){lesson=Lesson.DirectRescue;text="Match the threatened items first.";reveal|=state.Turn==0;}
             else if(level.id==4&&warning!=null){lesson=Lesson.GravityRescue;text="Match below to drop items out of red.";reveal|=state.Turn==0;}
             else if(level.id==5&&warning!=null){lesson=Lesson.CriticalRescue;text="Plan your rescue before the rival grabs.";}
+            else if(warning!=null&&RuleEngine.IsTimed(warning)&&state.Turn==RuleEngine.Activation(level,state,Array.IndexOf(level.rivalEvents,warning))&&!reveal)
+            {cue=new TutorialCue(Lesson.TimedWarning,"Clock is ticking: save the red items before time runs out.",level);return null;}
             else if(level.id>5&&!reveal){cue=new TutorialCue(Lesson.None,"",level);return null;}
             cue=new TutorialCue(lesson,text,level);
             return reveal?FindHint(level,state,warning,lesson,text,budget):null;

@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using SupermarketRush.Core;
+
+namespace SupermarketRush.Tools
+{
+    // Authoring/benchmark CLI for timed rivals. Every number is a bot simulation under hypothetical speed
+    // profiles, not a human win rate. Usage (see tools/timed-rival/README.md):
+    //   scan    <canonical.json> [ids]          designer verdict per intent for turn-mode levels
+    //   analyze <canonical.json> [ids]          time report of levels as authored (timed or not)
+    //   design  <canonical.json> <id> <intent>  full candidate table for one level
+    public static class TimedRivalCli
+    {
+        static string P(double x)=>double.IsNaN(x)?"  - ":(x*100).ToString("0",CultureInfo.InvariantCulture).PadLeft(3)+"%";
+        public static int Main(string[] a)
+        {
+            if(a.Length<2){Console.WriteLine("usage: scan|analyze|design <canonical.json> ...");return 2;}
+            var levels=TimedJson.LoadCanonical(a[1]);
+            IEnumerable<Level> Pick(int at)=>a.Length>at?a[at].Split(',').Select(int.Parse).Select(id=>levels.First(l=>l.id==id)):levels;
+            switch(a[0])
+            {
+                case "scan":
+                    foreach(var l in Pick(2).Where(x=>x.rivalEvents.Length>0))
+                    foreach(TimedIntent intent in Enum.GetValues(typeof(TimedIntent)))
+                    {
+                        var sw=Stopwatch.StartNew();var r=TimedRivalDesigner.Recommend(l,0,intent);
+                        Console.WriteLine($"L{l.id,-3} {intent,-8} {(r.UseTimer?"TIMER":"turn "),-5} {sw.ElapsedMilliseconds,6} ms | {r.Rationale}");
+                    }
+                    return 0;
+                case "analyze":
+                    foreach(var l in Pick(2)){var sw=Stopwatch.StartNew();Print(l,TimeAnalysis.Analyze(l));Console.WriteLine($"  ({sw.ElapsedMilliseconds} ms)");}
+                    return 0;
+                case "design":
+                {
+                    var l=levels.First(x=>x.id==int.Parse(a[2]));var intent=(TimedIntent)Enum.Parse(typeof(TimedIntent),a[3]);
+                    var r=TimedRivalDesigner.Recommend(l,0,intent);
+                    Console.WriteLine($"L{l.id} {intent}: depth={r.RequiredDepth} turnCountdown={r.TurnCountdown}");
+                    Print(l,r.TurnBaseline,"turn baseline");
+                    foreach(var c in r.Candidates.Where(x=>x.Report!=null).OrderByDescending(x=>x.Pass).ThenByDescending(x=>x.Score))
+                    {
+                        Console.WriteLine($"  {(c.Pass?"PASS":"fail")} {c.Label,-28} score={c.Score:0.00} "+string.Join(" ",c.Report.Profiles.Select(p=>p.Profile.Substring(0,3)+P(p.Win)))+
+                            $" | Avg pressure {P(c.Report.Get("Average").TimePressure)} clutch {P(c.Report.Get("Average").Clutch)} | "+string.Join("; ",c.Fails));
+                    }
+                    Console.WriteLine(r.Rationale);
+                    return 0;
+                }
+                case "trigger":
+                    // Triggered activation search: every goal item x count 1..3 (nextMove), per level and intent.
+                    foreach(var l in Pick(3).Where(x=>x.rivalEvents.Length>0))
+                    {
+                        var intent=(TimedIntent)Enum.Parse(typeof(TimedIntent),a[2]);
+                        var o=new TimedDesignOptions{Expiries=new[]{RivalMode.NextMove},
+                            Triggers=l.goals.SelectMany(g=>Enumerable.Range(1,Math.Min(3,g.count)).Select(k=>(g.item,k))).ToArray()};
+                        var r=TimedRivalDesigner.Recommend(l,0,intent,o);
+                        var t=r.Candidates.Where(c=>c.Mode==RivalMode.Triggered&&c.Report!=null).OrderByDescending(c=>c.Pass).ThenByDescending(c=>c.Score).FirstOrDefault();
+                        Console.WriteLine($"L{l.id,-4} {intent} best={(r.UseTimer?r.Best.Label:"turn")} | triggered: "+(t==null?"none":
+                            $"{(t.Pass?"PASS":"fail")} {t.Label} score={t.Score:0.00} Avg clutch {P(t.Report.Get("Average").Clutch)} Beg {P(t.Report.Get("Beginner").Win)} | {string.Join("; ",t.Fails)}"));
+                    }
+                    return 0;
+                case "pack":
+                    return Pack(a[1],a[2],a[3],a[4],a[5]);
+                default:Console.WriteLine("unknown command");return 2;
+            }
+        }
+        // pack <base canonical> <spec.tsv> <progression csv> <out canonical> <out unity mirror>
+        // spec.tsv columns: source json, source id, new id, intent, name, designIntent. Each level is re-verified by the
+        // solver (expectedSolution = shortest win under worst-case timing) and re-judged by the designer; a level that
+        // fails its intent gates aborts the pack.
+        static int Pack(string basePath,string specPath,string progression,string outPath,string unityPath)
+        {
+            var root=(List<KeyValuePair<string,object>>)TimedJson.Parse(File.ReadAllText(basePath));
+            var levels=new List<object>();var mirror=new List<object>();
+            foreach(var line in File.ReadAllLines(specPath).Where(x=>x.Trim().Length>0&&!x.StartsWith("#")))
+            {
+                var c=line.Split('\t');
+                var l=TimedRivalDesigner.Clone(TimedJson.LoadCanonical(c[0]).First(x=>x.id==int.Parse(c[1])));
+                l.id=int.Parse(c[2]);var intent=(TimedIntent)Enum.Parse(typeof(TimedIntent),c[3]);l.name=c[4];l.designIntent=c[5];
+                RuleEngine.Validate(l);
+                var s=Solver.Solve(l,null,500000);
+                if(s.MinMoves==null)throw new InvalidOperationException("L"+l.id+" not solved: "+s.Status);
+                l.expectedSolution=s.Solution.ToArray();
+                l.verification=new Verification{states=s.States,winningTerminalStates=s.WinningTerminalStates,minMoves=s.MinMoves.Value,
+                    validFirstMoves=s.ValidFirstMoves,winningStealCounts=s.WinningStealCounts.ToArray()};
+                var j=TimedRivalDesigner.Evaluate(l,0,intent);
+                Print(l,j.Report,l.name+" ["+intent+"]");
+                Console.WriteLine("  turn baseline: "+string.Join(" ",j.Baseline.Profiles.Select(p=>p.Profile.Substring(0,3)+P(p.Win)))+" | "+(j.Pass?"PASS":"FAIL "+string.Join("; ",j.Fails)));
+                if(!j.Pass)return 1;
+                var design=new TimedJson.Obj{{"intent",intent.ToString()},{"source","bot simulation under hypothetical speed profiles; not player data"}};
+                foreach(var p in j.Report.Profiles)
+                {
+                    var b=j.Baseline.Get(p.Profile);
+                    design.Add(p.Profile,new TimedJson.Obj{{"win",R(p.Win)},{"turnWin",R(b.Win)},{"timePressure",R(p.TimePressure)},{"clutch",R(p.Clutch)},
+                        {"turnClutch",R(b.Clutch)},{"lostToClock",R(p.LostToClock)},{"postTimeoutRecoverability",R(p.PostTimeoutRecoverability)}});
+                }
+                var o=TimedJson.Canonical(l,null,design);levels.Add(o);mirror.Add(TimedJson.UnityMirror(o));
+            }
+            var prog=progression.Split(',').Select(x=>(object)int.Parse(x)).ToList();
+            var outRoot=new TimedJson.Obj{{"schemaVersion",LevelPacks.TimeRivalSchema}};
+            foreach(var kv in root)if(kv.Key=="coordinateConvention"||kv.Key=="items"||kv.Key=="policies")outRoot.Add(kv.Key,kv.Value);
+            outRoot.Add("timeRivalNote","Experimental pack, never overrides levels/prototype_levels.json. countdown = guaranteed move floor counted from activation; "+
+                "timerSeconds = active seconds after a 1.5 s announcement, paused while the board resolves, modal UI, pause or background. "+
+                "verification = BFS under worst-case timing (every timer expired), identical to turn mode with countdown = floor.");
+            outRoot.Add("progression",prog);outRoot.Add("levels",levels);
+            File.WriteAllText(outPath,TimedJson.Stringify(outRoot)+"\n");
+            var u=new TimedJson.Obj{{"schemaVersion",LevelPacks.TimeRivalSchema},{"progression",prog},{"levels",mirror}};
+            File.WriteAllText(unityPath,TimedJson.Stringify(u)+"\n");
+            return 0;
+        }
+        static double R(double x)=>Math.Round(x,3);
+        public static void Print(Level l,TimeReport r,string label=null)
+        {
+            Console.WriteLine($"L{l.id} {label??l.name}: {r.Status} states={r.States} logicalWorst={r.LogicalWorst} robust={r.RobustAnyTiming}");
+            Console.WriteLine("  profile      win  perf  press saved clutch lost  PTR   PTS");
+            foreach(var p in r.Profiles)
+                Console.WriteLine($"  {p.Profile,-11} {P(p.Win)} {P(p.PerfectWin)} {P(p.TimePressure)} {P(p.Saved)} {P(p.Clutch)} {P(p.LostToClock)} {P(p.PostTimeoutRecoverability)} {P(p.PostTimeoutSolvability)}");
+        }
+    }
+}
