@@ -12,7 +12,8 @@ Nhánh `feature/time-based-rival` (từ main `e953015`, đã gộp main `4bec684
 | Bot giới hạn nhận thức (Heuristic) + tách 3 loại cứu | ĐÃ TRIỂN KHAI, ĐÃ KIỂM CHỨNG tính nhất quán; tham số là **giả thuyết**, chưa so với người chơi |
 | Designer theo họ timing (gate Hybrid / True / Triggered) | ĐÃ TRIỂN KHAI; ngưỡng là ĐỀ XUẤT |
 | Level Generator tái lập (port từ RD sandbox) + Flash Sale motif + CLI `generate` + nút Editor | ĐÃ TRIỂN KHAI; tái lập ĐÃ KIỂM CHỨNG (5 lệnh generate chạy lại cho file giống từng byte) |
-| Pack 5 level (105, 102, 106, 107, 108) + progression 20 level | ĐÃ TRIỂN KHAI, solver verify + Designer gate pass; 101/103/104/109 rút khỏi pack (§5) |
+| Pack 5 level (105, 102, 106, 107, 108) + progression 20 level | ĐÃ TRIỂN KHAI, solver verify + Designer gate pass; 101/103/104/109 rút khỏi pack (§5). Bản 24 level có thêm 4 level nhiều event: §11.4 |
+| Multi-Rival Event: nhiều event mỗi level, chuỗi `after`/`rest`, generator, editor, phân tích, pack 110–113 | ĐÃ TRIỂN KHAI; ĐÃ KIỂM CHỨNG bằng unit check Mono và biên dịch DLL Unity. Unity Play Mode CHƯA KIỂM CHỨNG (§11) |
 | Gộp main SOLD OUT (`4bec684`) + test Time-Based × SOLD OUT | ĐÃ TRIỂN KHAI, ĐÃ KIỂM CHỨNG bằng unit check (§10) |
 | Runtime: Undo/Resume khôi phục đúng timer, grab khi đứng yên được lưu vào attempt | ĐÃ TRIỂN KHAI; logic ĐÃ KIỂM CHỨNG bằng unit check; smoke test Unity pass theo xác nhận của chủ dự án (11/12/2026) |
 | Phân tích toàn màn (`PlaythroughAnalysis`, CLI `quality`) + benchmark generator (CLI `bench`) + dedup màu/gương | ĐÃ TRIỂN KHAI (§4.1, §6.2) |
@@ -240,7 +241,8 @@ Thay đổi so với phase 1: L3 và L14 không còn nhận timer (gate tách La
 | 5 | Greedy thắng 100% ở 105–108: độ khó timed đến từ đồng hồ/nhận ra cascade, ít "Aha" chiến lược (§6.2) | Trung bình | Playtest; nếu nhạt, sinh bản thay thế có gate Greedy |
 | 6 | Unity runtime: smoke test pass theo chủ dự án (11/12/2026); chưa có Play Mode test tự động cho Undo/Resume timer, grab lúc đứng yên + SOLD OUT stamp | Thấp–trung bình | Chạy lại smoke test §10 khi sửa timer, attempt hoặc SOLD OUT |
 | 7 | Evaluator của generator đo nhãn cứu theo cửa sổ turn (`triggerTurn + countdown`); với FlashSale các chỉ số share chỉ để tham khảo (không gate) | Cao (giới hạn đã biết) | Mở rộng RescueGraph theo thời điểm kích hoạt nếu cần |
-| 8 | Phân tích chỉ hỗ trợ một timer chạy tại một thời điểm | Cao (giới hạn đã biết) | Designer loại `overlap` |
+| 8 | Phân tích chỉ hỗ trợ một timer chạy tại một thời điểm | Cao (giới hạn đã biết) | Designer loại `overlap`; chuỗi `after`/`rest` bảo đảm tuần tự (§11) |
+| 11 | Nhiều lần tranh trong một level có thể làm người chơi mệt hoặc thấy bị dồn ép; sàn bot và gate chuỗi là giả thuyết | Thấp–trung bình | Playtest 110–113: hỏi cảm nhận về lần tranh thứ hai/ba; nếu xấu thì tăng `rest` hoặc bỏ event cuối |
 | 9 | File `.meta` của script và JSON mới được sinh ngoài Unity (11/12/2026); không script nào là component nên không có tham chiếu GUID | Cao | Không tạo lại; nếu máy đã import trước đó có `.meta` chưa track thì xóa bản local trước khi pull |
 | 10 | Hint dùng solver worst case: gợi ý luôn đúng kể cả khi đã hết giờ. Đồng hồ vẫn chạy trong lúc tìm hint (hint không làm đổi state) | Cao (chủ ý) | Playtest: nếu bị coi là bất công thì dừng đồng hồ khi đang tìm hint |
 
@@ -277,3 +279,177 @@ Smoke test Unity (chủ dự án chạy và xác nhận pass 11/12/2026; agent k
 3. Bật Include Time Rival Pack: chơi 105 (Hybrid), 106 (đứng yên tới khi AI lấy, quan sát grab → cascade → SOLD OUT stamp), 107 (Flash Sale kích hoạt giữa màn). Mở Settings và cho app vào nền: đồng hồ phải dừng.
 4. Debug mode: Undo sau một grab lúc đứng yên thì quay về nước trước với đúng thời gian còn lại.
 5. Level Editor → Generate from Design Intent: một intent theo lượt và một intent hybrid.
+
+## 11. Multi-Rival Event — nhiều lần AI tranh hàng trong một level (11/12/2026)
+Yêu cầu review `f9ba682`: mỗi level có thể có nhiều Rival Event, mỗi event độc lập về Trigger Mode, điều kiện kích hoạt, countdown lượt, countdown giây, sức chứa, loại hàng, vùng đỏ và khoảng nghỉ; được trộn Turn-Based, Hybrid, True và Triggered trong cùng level. Nhánh `feature/multi-rival-events`.
+
+| Mục | Trạng thái |
+|---|---|
+| Rule Engine: nhiều event, chuỗi tuần tự `after` + `rest` | ĐÃ TRIỂN KHAI, ĐÃ KIỂM CHỨNG bằng unit check Mono (§11.6) |
+| JS mirror (`prototype/core.mjs`) + test chuỗi | ĐÃ TRIỂN KHAI; chạy local bằng Node 12 đi kèm Unity (bản chuyển cú pháp tạm): `timed-rival` PASS 236 assertion. CI Node 22 chạy bản gốc |
+| Generator nhiều event (`RivalChainGenerator`), phân tích chuỗi (`RivalSequenceAnalysis`, CLI `sequence`), gate chuỗi | ĐÃ TRIỂN KHAI; ngưỡng là ĐỀ XUẤT |
+| Level Editor nhiều event, Difficulty Control, Designer theo từng event, benchmark | ĐÃ TRIỂN KHAI; Editor biên dịch với DLL Unity 6000.0.80f1 |
+| Pack: 4 level nhiều event (110, 111, 112, 113) | ĐÃ TRIỂN KHAI, solver verify + gate chuỗi + Designer pass |
+| Unity Editor import + Play Mode với level nhiều event | **CHƯA KIỂM CHỨNG** (agent không chạy được Unity: license, exit 198). Cần smoke test §11.7 |
+| Cảm nhận người chơi khi gặp 2–3 lần tranh hàng | CHƯA KIỂM CHỨNG. Cần playtest |
+
+### 11.1 Dữ liệu và luật (ĐỀ XUẤT, đã triển khai)
+Mỗi phần tử của `rivalEvents` giữ toàn bộ trường cũ, độc lập với các event khác: `mode`, `activateItem`/`activateCount` (Triggered), `countdown` (lượt, hoặc floor của timer), `timerSeconds`, `expiry`, `capacity`, `target`, `zone`, `triggerTurn`. Thêm hai trường:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `after` | Số thứ tự (từ 1) của event phải xong trước. 0 = không nối (hành vi cũ). Chỉ được trỏ về event đứng trước. |
+| `rest` | Khoảng nghỉ: số nước người chơi đi sau khi event `after` đã xong, rồi event này mới xuất hiện. 0–64; chỉ dùng khi có `after`. |
+
+- **Xong** (resolve) = AI đã lấy hoặc chộp hụt (Grab/Miss), kể cả grab lúc đứng yên của True. Lượt resolve được lưu trong `State.ResolvedTurns`.
+- Event nối chuỗi được kích hoạt khi `turn ≥ lượt resolve của event trước + rest`, và (nếu là Triggered) khi điều kiện gom hàng của chính nó cũng đã đạt. Từ lúc kích hoạt:
+  - Turn: AI lấy sau đúng `countdown` nước.
+  - Hybrid / True: timer riêng của event bắt đầu (kèm 1,5 s công bố), floor = `countdown` của event đó.
+- Event không nối chuỗi giữ cửa sổ cố định như trước (`triggerTurn`, `countdown`). Level một event và level cũ có `State.Key` y hệt trước, nên 15 level gốc và 5 level pack cũ không đổi một byte.
+- Validate: `after` trong [0, k] (k là vị trí của event, đếm từ 0), `rest` trong [0, 64], `rest > 0` cần `after > 0`.
+- **Không giới hạn cứng số event.** Rule engine nhận bao nhiêu event cũng được, kể cả các event không nối chuỗi chạy cùng lúc. Công cụ chỉ cảnh báo: Difficulty Control gắn cờ `TIMERS_OVERLAP` / `TOO_MANY_THREATS_AT_ONCE`, còn phân tích thời gian báo `overlap` vì chỉ mô phỏng một timer tại một thời điểm.
+- **Ưu tiên tuần tự:** generator và Level Editor mặc định nối event mới sau event trước (`after` = event trước, `rest` = 1). Nhờ vậy mỗi lúc chỉ có tối đa một vùng đỏ và một đồng hồ. Đây là cách đáp ứng "tránh nhiều timer chồng nhau" mà không cấm cấu hình khác.
+- Solver và worst case dùng cùng rule engine. Mỗi event True có thể hết giờ lúc đứng yên (cạnh `Expire(k)`), mỗi event Hybrid lấy ở nước kế tiếp khi hết giờ.
+
+### 11.2 Công cụ
+- **Generator** (`GenerateRequest.Events`, CLI `generate … [firstId] [events] [followUps]`, slider "Rival events" trong Editor):
+  - `Events = 1` (mặc định) giữ nguyên generator một event.
+  - `Events = N` sinh N event nối chuỗi.
+  - `Events = 0`: generator tự quyết theo Design Intent. Intro/Relax → 1; Tension → 2; Climax → thử 3, giữ 2 nếu event thứ ba không qua gate.
+  - `FollowUpTimings` chọn timing cho event #2 trở đi (`turn`, `hybrid`, `true`, `triggered`, `auto`, lặp vòng).
+  - Các bước sinh:
+    1. Board theo lượt cho event #1. Dùng motif search và gate như bản một event; countdown đầu là 2 hoặc 3 tùy seed.
+    2. Thêm từng event theo lượt, nối vào event trước:
+       - Ưu tiên một loại hàng **mới**.
+       - Khoảng nghỉ 0–3, countdown 1–4 (tránh trùng event trước, cắt cho vừa phần còn lại của lời giải), sức chứa 1–2.
+       - Vùng đỏ đặt trên board mà người chơi **sẽ thấy** lúc event xuất hiện (theo lời giải ngắn nhất).
+       - Mỗi ứng viên phải qua gate chuỗi (§11.3) và sàn bot. Giữ 3 ứng viên tốt nhất.
+    3. Designer gắn timer cho từng event theo kế hoạch, chấm event k với bản tham chiếu theo lượt của chính event k. Nếu timer trượt trên ứng viên tốt nhất thì thử ứng viên kế tiếp.
+    4. Verify lại, gate chuỗi, Hidden Trap trên đường giải khi chơi chậm ≤ 1, loại trùng màu/gương.
+  - Tái lập: cùng tham số → cùng file.
+- **Level Editor:**
+  - Thanh chọn event #1…#n, nút "+ Add" (nối sau event cuối, nghỉ 1 nước) và "Remove" (event phía sau được nối lại hoặc tách chuỗi).
+  - Mỗi event có trường riêng: loại hàng, sức chứa, countdown, trigger. Có popup "Starts after", slider "Rest (moves)", timer và Suggest/Apply riêng.
+  - Tô vùng đỏ cho event đang chọn: vùng của event đó đỏ đậm, các vùng khác nhạt. Import nhận level nhiều event.
+- **Solver / Bot Simulation:** không đổi API; chạy trên state có `ResolvedTurns`. `TimeAnalysis` tách số liệu theo event (`ProfileResult.Events`, `For(k)`). Với một event timed, số tổng bằng số của event đó, nên báo cáo cũ không đổi.
+- **Difficulty Control:** level nhiều event chạy thêm `RivalSequenceAnalysis` và gắn cờ:
+  - `SEQUENCE_INCOMPLETE`, `TIMERS_OVERLAP`, `TOO_MANY_THREATS_AT_ONCE`, `REPEATED_RIVAL_SITUATION`;
+  - `EVENT_n_NOT_FACED_ON_SOLUTION`, `EVENT_n_COSTS_NOTHING`, `EVENT_n_NOT_RESCUABLE`.
+- **Playthrough Analysis / Replay / Undo / Resume:** vốn tổng quát theo số event. Attempt lưu chỉ số event của mỗi grab lúc đứng yên; `RivalClock` giữ thời gian đã chạy của từng event.
+- **CLI `sequence`:** in từng event: có xuất hiện và bị đối mặt trên lời giải không, lượt kích hoạt/xong, khoảng nghỉ thực tế, cách cứu (Direct/Swap/Gravity/Cascade/None), số grab gây thua / còn gỡ / cứu sạch, biên tồn kho, số timer và threat cùng lúc.
+- **CLI `pack`:** cột intent ghi một intent cho mỗi event (`Turn,Tension`). Pack chạy gate chuỗi rồi chấm từng event timed. JSON ghi `timeDesign.events[]` (timing, cách cứu, khoảng nghỉ, grab gây thua/còn gỡ, kết quả Designer).
+- **Benchmark:** 7 cấu hình nhiều event (§11.5, `GENERATOR_BENCHMARK.md`).
+
+### 11.3 Gate chuỗi (ĐỀ XUẤT)
+Mỗi level nhiều event phải:
+- giải được dưới worst case;
+- **không** có hai timer chạy cùng lúc, và tối đa 2 threat cùng lúc (`MaxThreatsAtOnce`).
+
+Với **từng** event:
+- event có xuất hiện;
+- vùng đỏ có hàng lúc xuất hiện;
+- người chơi **đối mặt** event trên lời giải, tức không thắng trước khi nó kịp lấy;
+- có ít nhất một lần grab gây mất mát;
+- có cách cứu;
+- event mới phải là threat thật (gây thua hoặc buộc gỡ).
+
+Ngoài ra:
+- không lặp tình huống: cùng loại hàng, vùng và countdown với event trước;
+- không phải mọi event cùng countdown;
+- bot theo lượt không quá khó (sàn Average/Casual theo intent, hiệu chỉnh trên 15 level đã duyệt):
+
+| Intent | Sàn Average | Sàn Casual |
+|---|---|---|
+| Intro | 90% | 85% |
+| Tension | 75% | 60% |
+| Climax | 50% | 35% |
+
+  Beginner chủ đích bi quan (3–13% ở level đã duyệt) nên không dùng làm gate.
+
+Pack chạy lại cùng gate, cộng Designer gate cho từng event timed.
+
+### 11.4 Level mẫu và progression
+Bốn level mẫu, đều lấy từ generator (lệnh trong `tools/timed-rival/sources/pack.tsv`; chạy lại cho file giống từng byte). Mỗi lần tranh có ý đồ riêng; cách cứu đo trên lời giải bằng `RivalSequenceAnalysis`.
+
+| ID | Tên | Chuỗi event | Ý đồ từng lần tranh | Bot (Casual / Average) | Toàn màn khi chậm |
+|---|---|---|---|---|---|
+| 110 | Second Wave | #1 Turn, cà chua ×2, 2 nước → #2 Turn, cà chua ×1, **3 nước**, nghỉ 0, vùng khác | #1 cứu bằng cascade. #2 có nhiều thời gian hơn nhưng thiếu hàng: cứu bằng match trực tiếp hoặc gravity | 74% / 86% | forgiveness 61%, trap trên lời giải 0, Greedy thắng 5% |
+| 111 | Aftershock | #1 Turn, phô mai ×1, 2 nước → #2 **True** 6 s, F=1, trứng ×1, nghỉ 0 | #1 match trực tiếp. #2 cứu bằng gravity trước khi hết giờ; dư 2 trứng nên thua cuộc đua vẫn còn đường thắng | 76% / 88% (theo lượt 76% / 87%) | forgiveness 56%, trap 1, Greedy 0% |
+| 112 | Let It Go | #1 Turn, phô mai ×2, 2 nước → #2 **Hybrid** 6 s, F=1, cà chua ×2, **nghỉ 1** | #1 phải cứu (gravity). #2 nên buông: board dư cà chua, giữ nhịp cho đơn khác | 74% / 77% (theo lượt 76% / 79%) | forgiveness 77%, trap 0, Greedy 0% |
+| 113 | Closing Time | 3 × Turn: cà chua ×2, 2 nước → phô mai ×1, 1 nước → phô mai ×1, 1 nước, nghỉ 0 | gravity → swap → chấp nhận mất 1 phô mai dư | 48% / 53% (Climax) | forgiveness 71%, trap 1, Greedy 10% |
+
+Độ đa dạng trong 4 level:
+- Countdown 1, 2 và 3 nước; sức chứa 1 và 2; khoảng nghỉ 0 và 1.
+- Timing: Turn, Hybrid và True. Hàng bị nhắm: cà chua, phô mai, trứng.
+- Cách xử lý: cascade, match trực tiếp, gravity, swap, buông.
+- Cả hai timer đều 6 s, do Designer chọn; pack có cả 6 s và 8 s.
+- Event #1 do motif search tạo luôn có countdown 2. Đã thử cho countdown đầu là 3 theo seed: 0/4 lần ra level, nên bỏ. Event phụ thường có countdown 1 vì lời giải ngắn (4–6 nước).
+
+Progression 24 level (ĐỀ XUẤT): `1 2 3 4 5 6 [105] 7 8 [102] 9 10 [106] 11 {110} 12 [107] 13 {112} 14 [108] {113} {111} 15`. `[ ]` là level timed một event, `{ }` là level nhiều event.
+- **14 level đầu tối đa một mối đe dọa.** Nhiều event chỉ xuất hiện từ vị trí 15, khi người chơi đã gặp Turn, Hybrid và True.
+- **110 (vị trí 15):** chuỗi đầu tiên chỉ theo lượt, không timer. Chỉ thêm một khái niệm, "AI quay lại lần hai", ngay sau L11 dễ.
+- **112 (vị trí 19):** trộn chuỗi với Hybrid (đã duyệt), sau 107. Hai lần tranh đòi hai quyết định ngược nhau.
+- **113 (vị trí 22):** Climax 3 lần tranh, không timer, nên độ khó đến từ puzzle chứ không từ đồng hồ.
+- **111 (vị trí 23):** dùng True (CHƯA CHỐT), dễ hơn 113 (Average 88%), làm nhịp thở trước finale L15.
+- Không có hai level timed liền nhau. 4/24 level có nhiều event, không phải level nào cũng có.
+- So với bản 20 level: L14 không còn đứng ngay trước L15. Hai level cuối là 111 và L15, L15 vẫn là finale theo lượt.
+
+### 11.5 Benchmark nhiều event
+`bench` có thêm 7 cấu hình nhiều event (chi tiết trong `GENERATOR_BENCHMARK.md`, 4 seed mỗi cấu hình):
+
+| Cấu hình | Thành công | Trung vị |
+|---|---|---|
+| Direct, x2 Turn | 3/4 | 33 s |
+| Direct, Turn + Triggered | 2/4 | 240 s |
+| Gravity, Climax, tự quyết số event | 2/4 | 19 s |
+| Gravity, Turn + Hybrid | 2/4 | 48 s |
+| Direct, Turn + True | 2/4 | 79 s |
+| Cascade, Turn + Hybrid | 0/4 | 29 s |
+| Swap, Climax x3 (True, Turn) | 0/4 | 27 s |
+
+- Mọi level ra đều giải được, không trùng nhau, và tái lập đúng.
+- Lý do loại nhiều nhất: event phụ làm bot theo lượt rơi dưới sàn độ khó.
+- Generator chủ đích từ chối thêm event khi lần tranh thêm không tạo tình huống mới hoặc làm level quá khó.
+
+### 11.6 Kiểm chứng
+Chạy trên máy local (Mono của Unity 6000.0.80f1):
+- **UnitChecks: PASS 3104 assertion**, trong đó TimedRivalChecks có 464; 10.147 BFS states; 200 ca layout. Section mới 23–28 kiểm:
+  - luật chuỗi: kích hoạt = lượt resolve + nghỉ; grab = kích hoạt + countdown; một threat mỗi lúc;
+  - validate chuỗi; level gốc không có state mới, key cũ giữ nguyên;
+  - grab lúc đứng yên (True) resolve event trước rồi tính nghỉ; chuỗi timed không bao giờ chạy hai timer;
+  - `RivalClock` khởi động timer của #2 với đủ thời gian;
+  - hai timer không nối chuỗi bị báo `overlap` và bị gate chuỗi loại;
+  - replay / undo / resume qua ranh giới hai event;
+  - sweep SOLD OUT trên 6 level nhiều event: 9.176 transition, 802 transition có grab, ô SOLD OUT không bao giờ biến mất;
+  - số liệu theo event: một event = số tổng; hai event = tổng theo event;
+  - API nhiều event của LevelDraft (thêm, sửa độc lập, xóa thì nối lại, undo);
+  - generator nhiều event tất định, mọi event đều bị đối mặt, gây mất và cứu được;
+  - pack có level 3 event và level trộn lượt + thời gian, mọi level nhiều event qua gate và đứng sau 10 level đầu.
+- Sweep Time-Based × SOLD OUT cũ chạy trên toàn pack mới: 41.361 transition.
+- **Pack dựng lại:** 4 level mới pass gate chuỗi và Designer. 5 level pack cũ giống từng byte (chỉ dòng progression đổi), 15 level gốc không đổi.
+- **Generator tái lập:** chạy lại lệnh của 111, 112, 113 cho file nguồn giống từng byte. Nguồn 110 được sinh bằng code cuối.
+- **Biên dịch với DLL Unity 6000.0.80f1:** runtime và Editor (gồm Level Editor nhiều event) đều exit 0.
+- **JS** chạy bằng Node 12 đi kèm Unity (WebGL/Emscripten). Node 12 không hiểu `??`, `?.`, `&&=`, `structuredClone`, `node:fs`, nên test chạy trên bản copy tạm đã chuyển cú pháp (không commit):
+  - `timed-rival.test.mjs`: PASS 236 assertion, gồm test chuỗi và replay/verify của 110–113. Số state khớp C#, nên JS mirror và C# cùng luật.
+  - `bot-reference`: PASS 75 policy.
+  - `core.test`: output giống hệt HEAD.
+  - `expanded-reference`: lỗi y hệt trên HEAD (giới hạn của Node 12), nên dựa vào CI Node 22.
+  - Script `sync-unity-fixtures` cho mirror Unity giống từng byte với output CLI.
+- **Unity Editor import + Play Mode:** CHƯA chạy (license, exit 198). Cần smoke test §11.7.
+
+### 11.7 Smoke test Unity cho nhiều event (cần chủ dự án chạy)
+1. Mở project, chờ import và compile, Console không có lỗi (2 script mới có `.meta` đã commit).
+2. Supermarket Rush → Run Expanded Unit Checks: pass (gồm section 23–28 của TimedRivalChecks).
+3. Bật Include Time Rival Pack, chơi 110 (2 event theo lượt), 112 (lượt + Hybrid) và 111 (lượt + True):
+   - vùng đỏ thứ hai chỉ xuất hiện sau khi event trước xong và đủ số nước nghỉ;
+   - HUD chỉ báo event đang hoạt động;
+   - với event timed: thanh đồng hồ chỉ chạy khi event đó hoạt động, dừng khi cascade/modal/nền.
+4. Thoát app giữa ván sau event #1 rồi Continue: event #2 ở đúng trạng thái và đúng thời gian còn lại. Debug Undo qua ranh giới hai event.
+5. Ô SOLD OUT sau grab của event #2 hiện đúng sau khi board ổn định.
+6. Level Editor: mở level nhiều event, thêm/xóa event, đổi "Starts after"/"Rest", tô vùng cho event #2, Validate, Export; Generate from Design Intent với Rival events = 2.
+
+### 11.8 Giới hạn đã biết
+- HUD timer bar hiển thị timer đang chạy đầu tiên. Với chuỗi tuần tự chỉ có một timer nên không mất thông tin. Level tự tay cấu hình hai timer chồng nhau sẽ chỉ hiện một thanh, và Difficulty Control đã cảnh báo trường hợp này.
+- `LevelAnalysis` (panel Editor cũ) vẫn chỉ phân tích cảnh báo đầu tiên. Phân tích từng event nằm ở `RivalSequenceAnalysis` và Difficulty Control.
+- Hiệu suất generator: event phụ Hybrid hay trượt gate "giữ pha cứu lượt cuối" của Designer, nên tỉ lệ ra level thấp hơn turn/true (§11.5). Đây là gate có chủ đích, không nới.
+- Sàn bot và mọi ngưỡng gate chuỗi là giả thuyết, chưa có dữ liệu người chơi.

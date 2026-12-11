@@ -104,3 +104,41 @@ Gate đầu tiên trượt của mỗi ứng viên ở vòng tìm board theo lư
 - 6 seed mỗi cấu hình là mẫu nhỏ; tỉ lệ thành công là ước lượng thô.
 - Kiểm tra trùng lặp chéo giữa các cấu hình chưa tính (mỗi cấu hình chạy trong một tiến trình riêng). Board khác intent hầu như khác kích thước, mục tiêu hoặc vùng.
 - Ngưỡng gate và tham số bot là giả thuyết, cần playtest.
+
+## Multi-Rival Event (11/12/2026, nhánh `feature/multi-rival-events`)
+
+Lệnh: `bench 1-4 400 <config>` cho 5 cấu hình đầu, `bench 1-4 1000 <config>` cho 2 cấu hình của level mẫu 111/112. Chạy song song 5–7 tiến trình trên 8 nhân. Tên cấu hình: `/xN(timing event phụ)`, `xauto` = generator tự quyết số event theo intent. Necessity và các cột Designer (Beg/Avg win, PTR) để trống vì chúng đo cho một event; chất lượng từng event nằm ở gate chuỗi và CLI `sequence`.
+
+| Config | Success | Median ms | Max ms | Solvable | Unique (colour/mirror) | Strategies | Necessity | Trap | Traps on sol. | Recovery | Forgiveness | Greedy win | Beg win | Avg win | PTR Cas | Repro |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Direct/turn/Tension/x2(turn) | 3/4 | 33056 | 37533 | 3/3 | 3/3 | 3 | - | 34% | 1.0 | 27% | 61% | 26% | - | - | - | yes |
+| Cascade/turn/Tension/x2(hybrid) | 0/4 | 29356 | 41532 | 0/0 | 0/0 | 0 | - | - | - | - | - | - | - | - | - | yes |
+| Direct/turn/Tension/x2(triggered) | 2/4 | 239985 | 328196 | 2/2 | 2/2 | 2 | - | 42% | 1.0 | 31% | 59% | 32% | - | - | - | yes |
+| Gravity/turn/Climax/xauto | 2/4 | 18858 | 23087 | 2/2 | 2/2 | 2 | - | 21% | 1.0 | 23% | 69% | 9% | - | - | - | yes |
+| Swap/turn/Climax/x3(true,turn) | 0/4 | 27426 | 41463 | 0/0 | 0/0 | 0 | - | - | - | - | - | - | - | - | - | yes |
+| Gravity/turn/Tension/x2(hybrid) | 2/4 | 48121 | 52688 | 2/2 | 2/2 | 2 | - | 20% | 0.5 | 37% | 80% | 13% | - | - | - | yes |
+| Direct/turn/Tension/x2(true) | 2/4 | 79243 | 110143 | 2/2 | 2/2 | 2 | - | 34% | 1.0 | 26% | 58% | 17% | - | - | - | yes |
+
+Phân bố độ khó (Greedy thắng dưới worst case):
+
+- Direct/turn/Tension/x2(turn): <25% 1 · 25–75% 2 · 75–99% 0 · ≈100% 0; min moves 4,4,5
+- Direct/turn/Tension/x2(triggered): <25% 0 · 25–75% 2 · 75–99% 0 · ≈100% 0; min moves 4,4
+- Gravity/turn/Climax/xauto: <25% 2 · 25–75% 0 · 75–99% 0 · ≈100% 0; min moves 5,6
+- Gravity/turn/Tension/x2(hybrid): <25% 1 · 25–75% 1 · 75–99% 0 · ≈100% 0; min moves 4,6
+- Direct/turn/Tension/x2(true): <25% 1 · 25–75% 1 · 75–99% 0 · ≈100% 0; min moves 4,4
+
+Lý do loại (gate đầu tiên trượt ở bước board; sau mũi tên là bước chuỗi):
+
+- Direct/turn/Tension/x2(turn): 1530 evaluations, rejected 98%; opening<0.5 32%, silent-fatal>0.6 28%, direct-share<0.5 27%, unsolvable 8% → follow-up: too hard for bots ×300, follow-up: every event has the same countdown ×50, follow-up: grab never costs anything ×47, follow-up: zone empty when it appears ×37, chain: no follow-up passed ×28, follow-up: no real threat ×28, follow-up: cannot be rescued ×27, chain: hidden traps on the solution ×8, follow-up: repeats an earlier situation ×1
+- Cascade/turn/Tension/x2(hybrid): 1600 evaluations, rejected 99%; cascade-share<0.3 46%, opening<0.4 25%, silent-fatal>0.6 15%, unsolvable 9% → follow-up: too hard for bots ×175, follow-up: every event has the same countdown ×26, follow-up: grab never costs anything ×23, chain: no follow-up passed ×20, follow-up: zone empty when it appears ×16, follow-up: cannot be rescued ×14, follow-up: no real threat ×14, timer: other ×5, chain: hidden traps on the solution ×2
+- Direct/turn/Tension/x2(triggered): 1530 evaluations, rejected 98%; opening<0.5 32%, silent-fatal>0.6 28%, direct-share<0.5 27%, unsolvable 8% → follow-up: too hard for bots ×300, follow-up: every event has the same countdown ×50, follow-up: grab never costs anything ×47, follow-up: zone empty when it appears ×37, chain: no follow-up passed ×28, follow-up: no real threat ×28, follow-up: cannot be rescued ×27, timer: other ×10, chain: hidden traps on the solution ×6, follow-up: repeats an earlier situation ×1
+- Gravity/turn/Climax/xauto: 1600 evaluations, rejected 99%; first-move-collects-target 33%, opening<0.4 27%, silent-fatal>0.6 16%, unsolvable 15% → follow-up: too hard for bots ×290, follow-up: grab never costs anything ×81, follow-up: no real threat ×56, follow-up: every event has the same countdown ×49, follow-up: cannot be rescued ×47, follow-up: zone empty when it appears ×44, chain: no follow-up passed ×17, chain: hidden traps on the solution ×9, follow-up: repeats an earlier situation ×8
+- Swap/turn/Climax/x3(true,turn): 1600 evaluations, rejected 99%; swap-share<0.3 35%, silent-fatal>0.6 26%, opening<0.4 23%, unsolvable 10% → follow-up: too hard for bots ×148, follow-up: cannot be rescued ×36, follow-up: zone empty when it appears ×32, chain: no follow-up passed ×15, follow-up: every event has the same countdown ×15, follow-up: grab never costs anything ×13, follow-up: no real threat ×11, follow-up: repeats an earlier situation ×3, timer: other ×1
+- Gravity/turn/Tension/x2(hybrid): 3398 evaluations, rejected 99%; opening<0.4 29%, first-move-collects-target 27%, silent-fatal>0.6 19%, unsolvable 15% → follow-up: too hard for bots ×603, follow-up: every event has the same countdown ×123, follow-up: grab never costs anything ×120, follow-up: cannot be rescued ×84, follow-up: no real threat ×78, follow-up: zone empty when it appears ×63, chain: no follow-up passed ×32, timer: other ×17, follow-up: repeats an earlier situation ×15
+- Direct/turn/Tension/x2(true): 2131 evaluations, rejected 98%; opening<0.5 35%, silent-fatal>0.6 27%, direct-share<0.5 24%, unsolvable 10% → follow-up: too hard for bots ×405, follow-up: grab never costs anything ×68, follow-up: every event has the same countdown ×65, follow-up: zone empty when it appears ×46, follow-up: no real threat ×38, chain: no follow-up passed ×37, follow-up: cannot be rescued ×33, timer: other ×13, chain: hidden traps on the solution ×6, follow-up: repeats an earlier situation ×1
+
+Nhận xét:
+- Tỉ lệ thành công 0–3/4 seed, thời gian trung vị 19–240 s mỗi level. Thấp hơn bản một event vì mỗi event phụ phải qua gate chuỗi và sàn bot.
+- Lý do loại nhiều nhất là **too hard for bots**: event phụ đẩy Average/Casual xuống dưới sàn của intent. Đây là gate chủ đích ("game hay hơn, không phải mechanic nhiều hơn"), không nới.
+- Cascade + Hybrid và Swap + 3 event (True, Turn) chưa ra level ở 4 seed. Cần nhiều attempt hoặc seed hơn. Đây là giới hạn đã biết, không phải lỗi.
+- Tái lập: chạy lại seed đầu của mỗi cấu hình cho fingerprint và JSON giống hệt (cột Repro).
