@@ -5,13 +5,13 @@
 ## Screen slots
 | ID | Location | Current binding / status |
 |---|---|---|
-| BG_01 | Full viewport supermarket background | Sprite, preserve aspect, placeholder fallback; production crop/bleed tune pending |
+| BG_01 | Full viewport supermarket background | Portrait sprite covers viewport; Safe Area still constrains UI |
 | HUD_01 | Header panel | Sprite background |
 | HUD_02 | Top-left title | Text placeholder for the logo; shows level in debug |
 | HUD_03 | Top-center Shopping List | Container for goal counters and optional grocery sprites; flights use the existing GOAL_ITEM_ IDs |
-| CHAR_01 | Left player avatar | Optional sprite beside player label |
-| CHAR_02 | Right rival avatar | Optional sprite beside rival label |
-| HUD_04 | AI warning / target / countdown | Text node |
+| CHAR_01 | Left player avatar | Pink composite and P01–P07 expressions |
+| CHAR_02 | Right rival avatar | Purple composite and R01–R07 expressions |
+| HUD_04 | AI warning / target / countdown | Live text over optional HUD_04_BG sprite |
 | HUD_05 | Tutorial hint | Text node |
 | BOARD_01 | Central board backing | Sprite background |
 | BOARD_02 | Normal tile | Sprite resource key, shared by each cell |
@@ -30,7 +30,7 @@
 | HUD_08 | Top-left logo | Optional sprite above the title fallback |
 | HUD_09 | Top-right gameplay Settings | Button with optional sprite and gear/text fallback |
 | HUD_10 | Turn counter below Settings | Panel with label and total valid turns played |
-| HUD_11 | VS strip above the board | Container for avatars, reaction labels and two meters |
+| HUD_11 | VS strip above the board | Container for avatars, reaction labels, HUD_11_BADGE and two meters |
 | HUD_12 | Player progress track | Collected goal items divided by total goal items |
 | HUD_13 | Rival progress track | Items stolen divided by the sum of scripted steal caps, with an empty bar when capacity is zero |
 | HUD_14–16 | Booster strip, left to right | Optional sprites for three inactive placeholders |
@@ -65,7 +65,7 @@ FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2
 - Sprite import: Assets/Resources/Visuals/<ID>.png, Texture Type Sprite (2D and UI), Single, apply. Only sprite-bound rows above automatically load. Text nodes, reserved animation IDs and future prefab clips require code/prefab work; no false claim of full drop-in animation replacement.
 - Play mode hierarchy: MobilePrototype/PrototypeCanvas/SafeArea, named IDs on panel/sprite nodes. Each cell named CELL_Rxx_Cxx, GrocerySprite child named ITEM_xx at runtime. Inspector VisualSlot contains ID. Enable Show Visual Ids on MobilePrototype before Play to display item IDs/coordinates and current frame ID. For exact animation review, include level/turn and screenshot or clip.
 - Example feedback: "ITEM_02 thay sữa", "CHAR_02 đổi expression", "ANIM_05 nhanh hơn 20%", "LV12 CELL_R02_C02 HAND_02 bị lệch". Asset substitutions should preserve original approved 3D casual style and aspect; don't modify board rules.
-- Original approved images/animations are still not in repo. No placeholder should be mistaken for approved art. The ID map is authoritative for future edits; extend with new IDs instead of renaming. See FeelPlanner.cs and VisualSlot.cs.
+- See [art manifest](ART_ASSET_MANIFEST.md) for the installed sprites, expression variants, modal layers, event bindings and remaining gaps. The ID map is authoritative for future edits. Extend with new IDs and preserve existing names.
 
 ## Feedback V2 extension
 See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 and SFX_01–09. ANIM_12 now implemented as credited-item flight in source. HAND_01/02 use approach/hold/retreat tween; final art clips remain pending. Existing IDs unchanged.

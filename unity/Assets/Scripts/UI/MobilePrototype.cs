@@ -12,8 +12,7 @@ using System.IO;
 
 namespace SupermarketRush.Mobile
 {
-    // Temporary debug art only. The approved grocery/character assets replace these views.
-    public sealed class MobilePrototype : MonoBehaviour
+    public sealed partial class MobilePrototype : MonoBehaviour
     {
         private LevelCatalog catalog;
         private Level level;
@@ -131,7 +130,12 @@ namespace SupermarketRush.Mobile
             var scaler=canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1080,1920);scaler.matchWidthOrHeight=.5f;
             var root=canvasGO.GetComponent<RectTransform>();
-            var background=Panel(root,"Background",new Color32(205,179,219,255));Stretch(background,0,0,1,1);VisualSlot.Mark(background,VisualIds.Background);VisualSlot.Skin(background.GetComponent<Image>(),VisualIds.Background,background.GetComponent<Image>().color,true);
+            var background=Panel(root,VisualIds.Background,new Color32(205,179,219,255));
+            Stretch(background,0,0,1,1);
+            VisualSlot.Mark(background,VisualIds.Background);
+            var backgroundImage=background.GetComponent<Image>();
+            VisualSlot.Skin(backgroundImage,VisualIds.Background,backgroundImage.color);
+            Cover(backgroundImage);
             safe=Panel(root,"SafeArea",Color.clear,false);Stretch(safe,0,0,1,1);
             header=Panel(safe,"Header",Cream);
             var boardFrame=Panel(safe,VisualIds.BoardFrame,Tile);
@@ -141,8 +145,10 @@ namespace SupermarketRush.Mobile
             footer=Panel(safe,"Footer",Cream);reaction=Panel(safe,"Reaction",Color.clear,false);
             VisualSlot.Mark(header,VisualIds.Header);VisualSlot.Mark(board,VisualIds.Board);VisualSlot.Mark(footer,VisualIds.Footer);
             VisualSlot.Mark(reaction,VisualIds.Reaction);
+            matchFx=SpriteSlot(safe,FeedbackPlanner.MatchPulse,0,0,0,0);
+            matchFx.enabled=false;
             VisualSlot.Skin(header.GetComponent<Image>(),VisualIds.Header,Color.clear);
-            VisualSlot.Skin(board.GetComponent<Image>(),VisualIds.Board,Wood);
+            VisualSlot.Skin(board.GetComponent<Image>(),VisualIds.Board,VisualSlot.Find(VisualIds.BoardFrame)==null?Wood:Color.clear);
             VisualSlot.Skin(footer.GetComponent<Image>(),VisualIds.Footer,new Color32(229,166,191,255));
             BuildGameplayHud();
             if(debugPlayMode)
@@ -169,7 +175,7 @@ namespace SupermarketRush.Mobile
             {
                 boardFrame.anchorMin=board.anchorMin;
                 boardFrame.anchorMax=board.anchorMax;
-                var edge=Vector2.one*(layout.CellSize*.06f);
+                var edge=Vector2.one*(layout.CellSize*.13f);
                 boardFrame.offsetMin=-edge;
                 boardFrame.offsetMax=edge;
                 CancelGesture();visualEpoch++;ResetVisualTransforms();
@@ -198,14 +204,17 @@ namespace SupermarketRush.Mobile
             goals=Panel(header,VisualIds.Goals,Cream);
             Stretch(goals,.29f,.44f,.77f,.90f);
             VisualSlot.Mark(goals,VisualIds.Goals);
-            var goalHeading=Label(goals,"GoalHeading",Purple,31);
+            var goalImage=goals.GetComponent<Image>();
+            VisualSlot.Skin(goalImage,VisualIds.Goals,Cream);
+            var goalHeading=Label(goals,"GoalHeading",goalImage.sprite!=null?Color.white:Purple,31);
             goalHeading.text="Mục tiêu";
             goalHeading.fontStyle=FontStyle.Bold;
-            Stretch(goalHeading.rectTransform,.04f,.70f,.96f,.98f);
+            Stretch(goalHeading.rectTransform,.23f,.68f,.77f,.94f);
 
             var turn=Panel(header,VisualIds.Turn,Pink);
             Stretch(turn,.79f,.44f,.98f,.65f);
             VisualSlot.Mark(turn,VisualIds.Turn);
+            VisualSlot.Skin(turn.GetComponent<Image>(),VisualIds.Turn,Pink);
             var turnHeading=Label(turn,"TurnHeading",Color.white,27);
             turnHeading.text="Lượt";
             Stretch(turnHeading.rectTransform,.04f,.52f,.96f,.98f);
@@ -232,19 +241,25 @@ namespace SupermarketRush.Mobile
             var versus=Panel(header,VisualIds.Versus,Color.clear,false);
             Stretch(versus,.02f,.19f,.98f,.43f);
             VisualSlot.Mark(versus,VisualIds.Versus);
-            AddAvatar(versus,VisualIds.Player,"P",Blue,.00f,.14f);
-            AddAvatar(versus,VisualIds.Rival,"R",Pink,.86f,1f);
-            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.15f,.43f);
-            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.57f,.85f);
+            playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.00f,.16f);
+            rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.84f,1f);
+            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.16f,.43f);
+            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.57f,.84f);
+            var versusBadge=SpriteSlot(versus,"HUD_11_BADGE",.43f,.05f,.57f,1);
             var badge=Label(versus,"VersusLabel",Gold,50);
-            badge.text="VS";
+            badge.text=versusBadge.enabled?"":"VS";
             badge.fontStyle=FontStyle.Bold;
             Stretch(badge.rectTransform,.43f,0,.57f,1);
             playerFace=Label(versus,"Player",Ink,26);
             rivalFace=Label(versus,"Rival",Ink,26);
             Stretch(playerFace.rectTransform,.15f,0,.43f,.44f);
             Stretch(rivalFace.rectTransform,.57f,0,.85f,.44f);
+            reactionFx=SpriteSlot(versus,"REACT_FX",.09f,.57f,.18f,1);
+            reactionFx.enabled=false;
 
+            warningBackdrop=SpriteSlot(header,"HUD_04_BG",.02f,0,.98f,.18f);
+            warningBackdrop.preserveAspect=false;
+            warningBackdrop.enabled=false;
             warning=Label(header,VisualIds.Warning,new Color32(116,26,41,255),30);
             tutorialText=Label(header,VisualIds.Tutorial,Ink,30);
             VisualSlot.Mark(warning,VisualIds.Warning);
@@ -256,26 +271,35 @@ namespace SupermarketRush.Mobile
             Stretch(timerTrack,.08f,0,.92f,.12f);VisualSlot.Mark(timerTrack,VisualIds.RivalTimer);
             VisualSlot.Skin(timerTrack.GetComponent<Image>(),VisualIds.RivalTimer,new Color32(116,26,41,70));
             timerFill=Panel(timerTrack,VisualIds.RivalTimer+"_FILL",Gold);Stretch(timerFill,0,0,1,1);
+            VisualSlot.Mark(timerFill,VisualIds.RivalTimer+"_FILL");
             timerTrack.gameObject.SetActive(false);
             result=Label(footer,VisualIds.Result,Ink,30);
-            Stretch(result.rectTransform,.02f,.69f,.98f,1);
+            Stretch(result.rectTransform,.02f,.70f,.98f,.88f);
             VisualSlot.Mark(result,VisualIds.Result);
         }
-        private void AddAvatar(RectTransform row,string id,string initial,Color fallback,float left,float right)
+        private Image AddAvatar(RectTransform row,string id,string initial,Color fallback,float left,float right)
         {
             var avatar=SpriteSlot(row,id,left,.02f,right,.98f);
-            if(avatar.enabled)return;
+            if(avatar.enabled)return avatar;
             var badge=Panel(avatar.rectTransform,"AvatarFallback",fallback);
             Stretch(badge,0,0,1,1);
             var label=Label(badge,"Initial",Color.white,34);label.text=initial;
             Stretch(label.rectTransform,0,0,1,1);
+            return avatar;
         }
         private RectTransform AddProgress(RectTransform row,string id,Color color,float left,float right)
         {
             var track=Panel(row,id,Purple);
             Stretch(track,left,.50f,right,.87f);
             VisualSlot.Mark(track,id);
-            var fill=Panel(track,"Fill",color);
+            var image=track.GetComponent<Image>();
+            VisualSlot.Skin(image,id,Purple);
+            var interior=Panel(track,"TrackInterior",Color.clear,false);
+            if(image.sprite!=null)Stretch(interior,.066f,.26f,.934f,.76f);
+            else Stretch(interior,0,0,1,1);
+            var fill=Panel(interior,id+"_FILL",color);
+            VisualSlot.Mark(fill,id+"_FILL");
+            VisualSlot.Skin(fill.GetComponent<Image>(),id+"_FILL",color);
             Stretch(fill,0,0,0,1);
             return fill;
         }
@@ -284,7 +308,9 @@ namespace SupermarketRush.Mobile
             var slot=Panel(footer,id,new Color32(108,144,183,255));
             Stretch(slot,left,.08f,right,.66f);
             VisualSlot.Mark(slot,id);
-            VisualSlot.Skin(slot.GetComponent<Image>(),id,slot.GetComponent<Image>().color,true);
+            var image=slot.GetComponent<Image>();
+            VisualSlot.Skin(image,id,image.color,true);
+            if(image.sprite!=null)image.color=new Color32(213,219,235,255);
         }
         private static RectTransform Panel(RectTransform parent,string name,Color color,bool image=true)
         {
@@ -302,6 +328,7 @@ namespace SupermarketRush.Mobile
         {
             foreach(var r in itemVisuals){if(r!=null){r.anchoredPosition=Vector2.zero;r.localScale=Vector3.one;}}
             if(playerHand!=null)playerHand.enabled=false;if(rivalHand!=null)rivalHand.enabled=false;if(secondHand!=null)secondHand.enabled=false;
+            if(matchFx!=null)matchFx.enabled=false;
             foreach(var f in flightPool)if(f!=null)f.gameObject.SetActive(false);
         }
         private Text Label(RectTransform parent,string name,Color color,int maxSize)
@@ -375,6 +402,8 @@ namespace SupermarketRush.Mobile
             rivalCapacity=(level.rivalEvents??Array.Empty<RivalEvent>()).Sum(e=>(long)e.capacity);
             int goalColumns=Math.Min(3,level.goals.Length);
             int goalRows=(level.goals.Length+goalColumns-1)/goalColumns;
+            float goalWidth=Mathf.Min(.90f/goalColumns,.42f);
+            float goalStart=(1-goalWidth*goalColumns)*.5f;
             for(int j=0;j<level.goals.Length;j++)
             {
                 char item=level.goals[j].item[0];
@@ -383,8 +412,8 @@ namespace SupermarketRush.Mobile
                 VisualSlot.Mark(slot,id);
                 int column=j%goalColumns,row=j/goalColumns;
                 float rowHeight=.67f/goalRows;
-                Stretch(slot,.02f+.96f*column/goalColumns,.69f-(row+1)*rowHeight,
-                    .02f+.96f*(column+1)/goalColumns,.69f-row*rowHeight);
+                Stretch(slot,goalStart+goalWidth*column,.69f-(row+1)*rowHeight+.08f,
+                    goalStart+goalWidth*(column+1),.69f-row*rowHeight);
                 var icon=SpriteSlot(slot,VisualIds.Grocery(item),.02f,.08f,.42f,.92f);
                 var label=Label(slot,"Count",Ink,38);
                 Stretch(label.rectTransform,icon.enabled ? .42f : .02f,0,.98f,1);
@@ -396,7 +425,6 @@ namespace SupermarketRush.Mobile
             RefreshTutorial();Render(state.Board,state.Remaining);
             if(resume&&state.Outcome!=Outcome.Playing)ShowResult();
         }
-        private void SetFaces(string p,string r){playerFace.text="PLAYER: "+p;rivalFace.text="RIVAL: "+r;}
         // Announces item, quantity, zone (red tiles) and the remaining time or guaranteed moves. Never hidden.
         private string WarningText(RivalEvent[] warnings)=>string.Join(" / ",warnings.Select(e=>
         {
@@ -429,6 +457,8 @@ namespace SupermarketRush.Mobile
             {
                 tracker?.TimerExpired(level,k);
                 SetFaces("Hurry!","Here I come!");
+                SetAvatarSprite(playerAvatar,VisualIds.Player,"P05");
+                SetAvatarSprite(rivalAvatar,VisualIds.Rival,"R04");
                 if(!feel.reducedMotion)StartCoroutine(PulseTimer());
             }
             // Level-triggered, not edge-triggered: a clock restored at or past zero (Undo, resumed attempt)
@@ -498,7 +528,12 @@ namespace SupermarketRush.Mobile
         {
             tutorialText.text=busy?"":tutorialCue?.Text??"";
             bool split=warning.text.Length>0&&tutorialText.text.Length>0;
-            Stretch(warning.rectTransform,.02f,0,split ? .49f : .98f,.18f);
+            Stretch(warningBackdrop.rectTransform,.02f,0,split ? .49f : .98f,.18f);
+            warningBackdrop.enabled=warningBackdrop.sprite!=null&&warning.text.Length>0;
+            if(warningBackdrop.enabled)
+                Stretch(warning.rectTransform,.055f,0,split?.452f:.945f,.105f);
+            else
+                Stretch(warning.rectTransform,.02f,0,split?.49f:.98f,.18f);
             Stretch(tutorialText.rectTransform,split ? .51f : .02f,0,.98f,.18f);
             for(int j=0;j<tutorialOutlines.Count;j++)
                 tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&Array.IndexOf(tutorialCue.Cells,j)>=0;
@@ -526,6 +561,7 @@ namespace SupermarketRush.Mobile
             Stretch(playerFill,0,0,Mathf.Clamp01((float)collected/goalTotal),1);
             Stretch(rivalFill,1-(rivalCapacity==0?0:Mathf.Clamp01((float)state.Stolen/rivalCapacity)),0,1,1);
             warning.text=WarningText(warnings);RenderTimerBar();
+            if(!busy&&!showingReaction)SetIdleFaces(warnings);
             for(int j=0;j<b.Length;j++)
             {
                 bool soldOut=state.IsSoldOut(j);
@@ -646,6 +682,7 @@ namespace SupermarketRush.Mobile
                 int first=frame.Cells[0],last=frame.Cells[frame.Cells.Length-1];
                 if(showHand&&!feel.reducedMotion)PlaceHand(hand,first);
                 if(twoHands&&!feel.reducedMotion)PlaceHand(secondHand,last);
+                if(frame.Kind==FrameKind.Match&&duration>0)PlaceMatchFx(frame,id==VisualIds.Square);
                 var flights=FeedbackPlanner.Flights(before,priorGoals,frame);
                 float flyDuration=flights.Length==0?0:feel.Duration(VisualIds.Collect);
                 float total=Mathf.Max(duration,flyDuration);
@@ -654,6 +691,7 @@ namespace SupermarketRush.Mobile
                 {
                     float p=duration>0?Mathf.Clamp01(elapsed/duration):1;
                     foreach(int i in frame.Cells)itemVisuals[i].localScale=Vector3.one*Mathf.Lerp(1,.10f,p*p);
+                    if(matchFx.enabled)matchFx.color=new Color(1,1,1,1-p);
                     if(showHand)MoveHand(hand,first,p,frame.Kind==FrameKind.Grab?1:-1);
                     if(twoHands)MoveHand(secondHand,last,p,1);
                     float f=flyDuration>0?Mathf.Clamp01(elapsed/flyDuration):1;
@@ -754,7 +792,7 @@ namespace SupermarketRush.Mobile
             PersistClock();
             var plan=FeelPlanner.Reaction(next,lastMajorTurn);
             if(plan.Intensity>=2)lastMajorTurn=state.Turn;
-            SetFaces(plan.Player,plan.Rival);
+            SetFaces(plan.Player,plan.Rival,plan.Kind);
             PlaySound(FeedbackPlanner.ReactionSound(plan.Kind));
 #if UNITY_ANDROID || UNITY_IOS
             if(enableHaptics&&FeedbackPlanner.Haptic(plan))Handheld.Vibrate();
@@ -792,7 +830,11 @@ namespace SupermarketRush.Mobile
             else yield return null;
             if(token!=reactionToken)yield break;
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
-            if(state.Outcome==Outcome.Playing)SetFaces("Ready","Watching");
+            if(state.Outcome==Outcome.Playing)
+            {
+                if(!feel.reducedMotion)SetIdleFaces(RuleEngine.Warnings(level,state));
+                else reactionFx.enabled=false;
+            }
             else if(!debugPlayMode&&screen=="game")ShowResult();
         }
         private void CloseModal()
@@ -800,27 +842,30 @@ namespace SupermarketRush.Mobile
             if(modal!=null){modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;}
             CancelGesture();
         }
-        private RectTransform OpenModal(string id,string titleText)
+        private RectTransform OpenModal(string id)
         {
             CloseModal();
             modal=Panel(safe,id,new Color32(65,42,64,225));Stretch(modal,0,0,1,1);
             modal.GetComponent<Image>().raycastTarget=true;VisualSlot.Mark(modal,id);
             var panel=Panel(modal,id+"_PANEL",Cream);Stretch(panel,.10f,.18f,.90f,.82f);
             VisualSlot.Mark(panel,id+"_PANEL");VisualSlot.Skin(panel.GetComponent<Image>(),id+"_PANEL",Cream);
-            var heading=Label(panel,id+"_TITLE",Ink,54);heading.text=titleText;Stretch(heading.rectTransform,.06f,.76f,.94f,.96f);
             return panel;
         }
-        private void ModalText(RectTransform parent,string id,string text,float bottom,float top)
+        private void ModalText(RectTransform parent,string id,string text,float bottom,float top,Color? color=null,int size=35)
         {
-            var label=Label(parent,id,Ink,35);label.text=text;Stretch(label.rectTransform,.06f,bottom,.94f,top);VisualSlot.Mark(label,id);
+            var label=Label(parent,id,color??Ink,size);label.text=text;Stretch(label.rectTransform,.06f,bottom,.94f,top);VisualSlot.Mark(label,id);
+            label.fontStyle=FontStyle.Bold;
         }
         private void ModalButton(RectTransform parent,string id,string text,float bottom,float top,Action click,
-            float left=.12f,float right=.88f)
+            float left=.12f,float right=.88f,string skin="UI_BUTTON_PRIMARY",bool iconOnly=false)
         {
             var rect=Panel(parent,id,Purple);Stretch(rect,left,bottom,right,top);
-            var image=rect.GetComponent<Image>();image.raycastTarget=true;VisualSlot.Mark(image,id);VisualSlot.Skin(image,id,Purple);
+            var image=rect.GetComponent<Image>();image.raycastTarget=true;VisualSlot.Mark(image,id);
+            VisualSlot.Skin(image,VisualSlot.Find(id)!=null?id:skin,Purple,iconOnly);
             var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(()=>{if(!busy)click();});
-            var label=Label(rect,"Label",Color.white,40);label.text=text;Stretch(label.rectTransform,.02f,0,.98f,1);
+            if(iconOnly&&image.sprite!=null)return;
+            var label=Label(rect,"Label",Color.white,52);label.text=text;Stretch(label.rectTransform,.09f,.13f,.91f,.95f);
+            OutlineType(label);
         }
         private void ShowHome()
         {
@@ -834,19 +879,37 @@ namespace SupermarketRush.Mobile
             tracker?.Quit("home");reactionToken++;visualEpoch++;ResetVisualTransforms();
             FinishSoldOutStamps();
             screen="home";
-            var p=OpenModal("HOME_01","SUPERMARKET RUSH");
+            var p=OpenModal("HOME_01");
+            Stretch(p,0,0,1,1);
+            var homeImage=p.GetComponent<Image>();
+            VisualSlot.Skin(homeImage,VisualIds.Background,Purple);
+            if(homeImage.sprite!=null)
+            {
+                Cover(homeImage);
+                var homeContent=Panel(modal,"HomeContent",Color.clear,false);
+                Stretch(homeContent,0,0,1,1);
+                p=homeContent;
+            }
+            var logo=SpriteSlot(p,"HOME_LOGO",.17f,.73f,.83f,.96f);
+            VisualSlot.Optional(logo,VisualIds.Logo);
+            if(!logo.enabled)ModalText(p,"HOME_01_TITLE","SUPERMARKET RUSH",.76f,.94f,Color.white,62);
+            SpriteSlot(p,"HOME_PLAYER_CART",0,.17f,1,.75f);
             // Level ids of the time rival pack (101+) are not positions: show and load by catalog position.
             int savedIndex=savedAttempt!=null?IndexOfLevel(savedAttempt.levelId):-1;
             string status=savedAttempt!=null?"Level "+(savedIndex+1)+" saved":
                 progress.Complete?"All prototype levels complete!":"Level "+progress.ContinueLevel+" ready";
-            ModalText(p,"HOME_02",status,.60f,.75f);
-            ModalText(p,"HOME_03","Completed "+progress.Cleared+" / "+progress.Total,.47f,.60f);
+            var statusCard=Panel(p,"HOME_STATUS_CARD",Cream);
+            Stretch(statusCard,.07f,.16f,.93f,.35f);
+            VisualSlot.Mark(statusCard,"HOME_STATUS_CARD");
+            VisualSlot.Skin(statusCard.GetComponent<Image>(),"HOME_STATUS_CARD",Cream);
+            ModalText(statusCard,"HOME_02",status,.49f,.80f);
+            ModalText(statusCard,"HOME_03","Completed "+progress.Cleared+" / "+progress.Total,.23f,.52f);
             string playLabel=savedAttempt!=null?"Continue":progress.Complete?"Replay final level":"Play";
-            ModalButton(p,"HOME_04",playLabel,.27f,.43f,()=>{
+            ModalButton(p,"HOME_04",playLabel,.025f,.15f,()=>{
                 if(savedAttempt!=null)Load(savedIndex,"resume",true);
                 else Load(progress.ContinueLevel-1);
-            });
-            ModalButton(p,"HOME_05","Settings",.08f,.23f,()=>ShowSettings("home"));
+            },.21f,.79f);
+            ModalButton(p,"HOME_05","Settings",.87f,.986f,()=>ShowSettings("home"),.83f,.982f,VisualIds.Settings,true);
         }
         private void ReadAttempt()
         {
@@ -917,17 +980,30 @@ namespace SupermarketRush.Mobile
         private void ShowSettings(string origin)
         {
             settingsReturn=origin;screen="settings";
-            var p=OpenModal("SET_01","SETTINGS");
-            ModalButton(p,"SET_02","Sound: "+(enableSound?"ON":"OFF"),.60f,.73f,()=>{enableSound=!enableSound;if(!enableSound)soundSource.Stop();SaveSettings();ShowSettings(origin);});
-            ModalButton(p,"SET_03","Vibration: "+(enableHaptics?"ON":"OFF"),.44f,.57f,()=>{enableHaptics=!enableHaptics;SaveSettings();ShowSettings(origin);});
-            ModalButton(p,"SET_04","Reduced motion: "+(feel.reducedMotion?"ON":"OFF"),.28f,.41f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ShowSettings(origin);});
+            var p=OpenModal("SET_01");
+            if(origin=="home")
+            {
+                var backdrop=Panel(modal,"HomeScenery",Purple);
+                Stretch(backdrop,0,0,1,1);
+                backdrop.SetAsFirstSibling();
+                var scenery=backdrop.GetComponent<Image>();
+                VisualSlot.Skin(scenery,VisualIds.Background,Purple);
+                Cover(scenery);
+                var dim=Panel(modal,"SettingsShade",new Color32(45,25,55,163));
+                Stretch(dim,0,0,1,1);
+                dim.SetSiblingIndex(1);
+            }
+            Stretch(p,.095f,.22f,.905f,.78f);
+            ModalText(p,"SET_01_TITLE","Settings",.81f,.97f,Color.white,55);
+            SettingRow(p,"SET_02","Sound","SET_SOUND_ICON",enableSound,.63f,()=>{enableSound=!enableSound;if(!enableSound)soundSource.Stop();SaveSettings();ShowSettings(origin);});
+            SettingRow(p,"SET_03","Vibration","SET_VIBRATION_ICON",enableHaptics,.47f,()=>{enableHaptics=!enableHaptics;SaveSettings();ShowSettings(origin);});
+            SettingRow(p,"SET_04","Reduced Motion",null,feel.reducedMotion,.31f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ShowSettings(origin);});
+            ModalButton(p,"SET_05","Back",.84f,1,BackFromSettings,.85f,.99f,"UI_BUTTON_CLOSE",true);
             if(origin=="game")
             {
-                ModalButton(p,"SET_05","Back",.153f,.275f,BackFromSettings);
-                ModalButton(p,"SET_06","Restart",.013f,.143f,()=>Load(levelIndex,"restart"),.12f,.48f);
-                ModalButton(p,"SET_07","Home",.013f,.143f,ShowHome,.52f,.88f);
+                ModalButton(p,"SET_06","Restart",.10f,.27f,()=>Load(levelIndex,"restart"),.10f,.53f);
+                ModalButton(p,"SET_07","Home",.10f,.27f,ShowHome,.58f,.89f,"UI_BUTTON_HOME",true);
             }
-            else ModalButton(p,"SET_05","Back",.08f,.22f,BackFromSettings);
         }
         private void BackFromSettings()
         {
@@ -939,13 +1015,18 @@ namespace SupermarketRush.Mobile
         {
             screen="result";
             bool won=state.Outcome==Outcome.Win;
-            var p=OpenModal(won?"WIN_01":"LOSE_01",won?"SHOPPING COMPLETE!":"TRY AGAIN");
-            ModalText(p,won?"WIN_02":"LOSE_02",won?"Level "+level.id+" complete":state.Reason=="stock"?"Not enough items left":"No more valid swaps",.56f,.74f);
-            if(won&&levelIndex+1<progress.Total)ModalButton(p,"WIN_03","Next level",.29f,.45f,()=>Load(levelIndex+1));
-            else if(won)ModalButton(p,"WIN_04","Home",.29f,.45f,ShowHome);
-            else ModalButton(p,"LOSE_03","Retry",.29f,.45f,()=>Load(levelIndex,"restart"));
-            ModalButton(p,won?"WIN_05":"LOSE_04",won&&levelIndex+1==progress.Total?"Replay":"Home",.09f,.24f,
-                ()=>{if(won&&levelIndex+1==progress.Total)Load(levelIndex,"restart");else ShowHome();});
+            var p=OpenModal(won?"WIN_01":"LOSE_01");
+            Stretch(p,.045f,.065f,.955f,.935f);
+            BuildResultArt(p,won);
+            string summary=won?"Level "+(levelIndex+1)+" complete":state.Reason=="stock"?"Not enough items left":"No more valid swaps";
+            ModalText(p,won?"WIN_02":"LOSE_02",summary,.215f,.325f,Color.white,43);
+            bool finalWin=won&&levelIndex+1==progress.Total;
+            if(won&&!finalWin)ModalButton(p,"WIN_03","Next level",.062f,.206f,()=>Load(levelIndex+1),.10f,.72f);
+            else if(finalWin)ModalButton(p,"WIN_04","Home",.062f,.206f,ShowHome,.10f,.50f);
+            else ModalButton(p,"LOSE_03","Retry",.062f,.206f,()=>Load(levelIndex,"restart"),.10f,.72f);
+            ModalButton(p,won?"WIN_05":"LOSE_04",finalWin?"Replay":"Home",.062f,.206f,
+                ()=>{if(finalWin)Load(levelIndex,"restart");else ShowHome();},
+                finalWin?.52f:.74f,.90f,finalWin?"UI_BUTTON_PRIMARY":"UI_BUTTON_HOME",!finalWin);
         }
         private void Update()
         {
