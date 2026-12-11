@@ -54,6 +54,10 @@ namespace SupermarketRush.Core
         // Every timer counts as already expired: the turn-mode reference with countdown = floor. Only Last-Turn
         // rescues exist in this reference.
         public bool TurnBaseline;
+        // With TurnBaseline: -1 = every timed event, k = only event k (the others keep their real timers). Lets the
+        // designer judge one event of a multi-event level against its own turn reference.
+        public int BaselineEvent=-1;
+        internal bool Baseline(int k)=>TurnBaseline&&(BaselineEvent<0||BaselineEvent==k);
     }
 
     public sealed class ProfileResult
@@ -74,6 +78,15 @@ namespace SupermarketRush.Core
         public double WinIfSaved=double.NaN;                // P(win | rival took nothing)
         // What losing the race to the clock costs: P(win | saved) - P(win | taken). Near 0 = cosmetic threat.
         public double TimeoutCost=>double.IsNaN(WinIfSaved)||double.IsNaN(PostTimeoutRecoverability)?double.NaN:WinIfSaved-PostTimeoutRecoverability;
+        // Per rival event (index = level.rivalEvents index; turn events stay empty). With one timed event the fields
+        // above equal that event's entry; with several they are sums over events (expected counts, not probabilities).
+        public ProfileResult[] Events=Array.Empty<ProfileResult>();
+        // Metrics of one timed event, with the level win rates. Falls back to the aggregate when not split.
+        public ProfileResult For(int k)
+        {
+            if(k<0||k>=Events.Length||Events[k]==null)return this;
+            var e=Events[k];e.Profile=Profile;e.Win=Win;e.PerfectWin=PerfectWin;return e;
+        }
     }
 
     public sealed class TimeReport
@@ -123,7 +136,7 @@ namespace SupermarketRush.Core
                 if(s.Timed!=null)for(int k=0;k<s.Timed.Length;k++)
                 {
                     if(s.Timed[k]==RivalStatus.Done)n.Done++;
-                    if(s.Timed[k]>=0){if(n.Active>=0)g.Overlap=true;else n.Active=k;}
+                    if(s.Timed[k]>=0&&RuleEngine.IsTimed(events[k])){if(n.Active>=0)g.Overlap=true;else n.Active=k;}
                 }
                 g.Index[s.Key]=g.N.Count;g.N.Add(n);return g.N.Count-1;
             }
@@ -277,7 +290,7 @@ namespace SupermarketRush.Core
             var nt=new int[count];
             // Per-node bucket count: (timer + announce) / bucket. 0 is impossible because timer >= 3 s.
             for(int v=0;v<count;v++)if(N[v].Active>=0)
-                nt[v]=o.TurnBaseline?1:Math.Max(1,(int)Math.Round((L.rivalEvents[N[v].Active].timerSeconds+o.AnnounceSeconds)/o.BucketSeconds));
+                nt[v]=o.Baseline(N[v].Active)?1:Math.Max(1,(int)Math.Round((L.rivalEvents[N[v].Active].timerSeconds+o.AnnounceSeconds)/o.BucketSeconds));
             var pmfCache=new Dictionary<(int,int),double[]>();
             double[] Pmf(int nValid,int NT)
             {
@@ -331,28 +344,36 @@ namespace SupermarketRush.Core
             var res=new ProfileResult{Profile=p.Name};
             res.Win=Value(0);
             if(!metrics)return res;
+            int ne=(L.rivalEvents??Array.Empty<RivalEvent>()).Length;
+            res.Events=new ProfileResult[ne];
+            for(int k=0;k<ne;k++)if(RuleEngine.IsTimed(L.rivalEvents[k]))res.Events[k]=new ProfileResult{Profile=p.Name};
+            var gm=new double[ne];var gw=new double[ne];var gs=new double[ne];
 
             // Forward occupancy with a rescue-category flag carried until the threat resolves: the last move that emptied
             // the zone was a Last-Second, Overtime or Last-Turn rescue (or none).
             var ms=new double[count];var mt=new double[count][,];
-            if(N[0].Active<0)ms[0]=1;else{mt[0]=new double[nt[0]+1,Flags];mt[0][0,0]=1;res.Activated=1;}
+            if(N[0].Active<0)ms[0]=1;else{mt[0]=new double[nt[0]+1,Flags];mt[0][0,0]=1;res.Activated=1;res.Events[N[0].Active].Activated=1;}
             double grabMass=0,grabWin=0,grabSolv=0;
             int window=(int)Math.Round(o.ClutchWindowSeconds/o.BucketSeconds);
-            void Credit(int flag,double w){if(flag==LastSecondFlag)res.LastSecond+=w;else if(flag==OvertimeFlag)res.Overtime+=w;else if(flag==LastTurnFlag)res.LastTurn+=w;}
+            void Credit1(ProfileResult r,int flag,double w){if(flag==LastSecondFlag)r.LastSecond+=w;else if(flag==OvertimeFlag)r.Overtime+=w;else if(flag==LastTurnFlag)r.LastTurn+=w;}
+            void Credit(int k,int flag,double w){Credit1(res,flag,w);Credit1(res.Events[k],flag,w);}
             void Push(int v,int c,int a2,int flag,double w,int moveFlag)
             {
-                var n=N[v];var cn=N[c];
-                bool resolved=n.Active>=0&&(cn.S.Timed==null||cn.S.Timed[n.Active]==RivalStatus.Done);
-                if(n.Active>=0&&cn.S.Outcome==Outcome.Win&&!resolved){res.Saved+=w;Credit(moveFlag!=0?moveFlag:flag,w);}
+                var n=N[v];var cn=N[c];int k=n.Active;var ev=k>=0?res.Events[k]:null;
+                bool resolved=k>=0&&(cn.S.Timed==null||cn.S.Timed[k]==RivalStatus.Done);
+                if(k>=0&&cn.S.Outcome==Outcome.Win&&!resolved){res.Saved+=w;ev.Saved+=w;Credit(k,moveFlag!=0?moveFlag:flag,w);}
                 if(resolved)
                 {
                     if(cn.S.Stolen>n.S.Stolen)
                     {
-                        res.LostToClock+=w;grabMass+=w;grabWin+=w*Value(c);grabSolv+=w*(robust[c]?1:0);
+                        double win=Value(c),solv=robust[c]?1:0;
+                        res.LostToClock+=w;grabMass+=w;grabWin+=w*win;grabSolv+=w*solv;
+                        ev.LostToClock+=w;gm[k]+=w;gw[k]+=w*win;gs[k]+=w*solv;
                     }
-                    else{res.Saved+=w;Credit(flag,w);}
+                    else{res.Saved+=w;ev.Saved+=w;Credit(k,flag,w);}
                 }
-                if(n.Active<0&&cn.Active>=0)res.Activated+=w;
+                // A new timer starts (from no timer, or right after the previous chained one resolved).
+                if(cn.Active>=0&&cn.Active!=k){res.Activated+=w;res.Events[cn.Active].Activated+=w;}
                 if(cn.S.Outcome!=Outcome.Playing)return;
                 if(cn.Active<0){ms[c]+=w;return;}
                 bool same=cn.Active==n.Active;int a=same?Math.Min(a2,nt[c]):0;int f=same?flag:0;
@@ -382,7 +403,7 @@ namespace SupermarketRush.Core
                         {
                             if(pm[k]==0)continue;
                             bool expired=a+k>=NT;
-                            if(expired&&a<NT)res.TimePressure+=m*pm[k];
+                            if(expired&&a<NT){res.TimePressure+=m*pm[k];res.Events[n.Active].TimePressure+=m*pm[k];}
                             if(expired&&n.Immediate&&n.FloorNow)
                             {
                                 // True timer: the clock runs out mid-thought and the rival acts before any move.
@@ -394,7 +415,7 @@ namespace SupermarketRush.Core
                                 int cat=0;
                                 if(choice&&n.Zone>0)
                                 {
-                                    if(o.TurnBaseline){if(n.FloorAfter[i])cat=LastTurnFlag;}
+                                    if(o.Baseline(n.Active)){if(n.FloorAfter[i])cat=LastTurnFlag;}
                                     else if(expired)cat=OvertimeFlag;
                                     else if(a+k>=NT-window)cat=LastSecondFlag;
                                 }
@@ -408,6 +429,12 @@ namespace SupermarketRush.Core
             }
             if(grabMass>1e-12){res.PostTimeoutRecoverability=grabWin/grabMass;res.PostTimeoutSolvability=grabSolv/grabMass;}
             if(1-grabMass>1e-12)res.WinIfSaved=Math.Max(0,Math.Min(1,(res.Win-grabWin)/(1-grabMass)));
+            for(int k=0;k<ne;k++)
+            {
+                var e=res.Events[k];if(e==null)continue;
+                if(gm[k]>1e-12){e.PostTimeoutRecoverability=gw[k]/gm[k];e.PostTimeoutSolvability=gs[k]/gm[k];}
+                if(1-gm[k]>1e-12)e.WinIfSaved=Math.Max(0,Math.Min(1,(res.Win-gw[k])/(1-gm[k])));
+            }
             return res;
         }
 

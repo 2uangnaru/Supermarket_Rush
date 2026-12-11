@@ -21,6 +21,7 @@
     <Compile Include="../../unity/Assets/Scripts/Core/LevelDraft.cs" Link="LevelDraft.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/LevelAnalysis.cs" Link="LevelAnalysis.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/PlaythroughAnalysis.cs" Link="PlaythroughAnalysis.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/RivalSequenceAnalysis.cs" Link="RivalSequenceAnalysis.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Generation/*.cs" LinkBase="Generation" />
     <Compile Include="../../unity/Assets/Scripts/UI/MobileGeometry.cs" Link="MobileGeometry.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/UnitChecks.cs" Link="UnitChecks.cs" />

@@ -12,10 +12,14 @@ namespace SupermarketRush.Core
     // timerSeconds of active play. "triggered" activates once activateCount of goal item activateItem are collected.
     // expiry "nextMove" (default): grab right after the first move that was input after the timer ran out.
     // expiry "immediate": also grab when the timer runs out while the board is idle (RuleEngine.Expire).
+    // after (1-based, 0 = none): the event activates only once that earlier event has resolved (grab or miss) and
+    // rest more valid moves have been played since; triggerTurn and the triggered condition still apply. Chaining keeps
+    // several rival events in one level sequential, so two timers never run at once. Any mode can be chained.
     [Serializable] public class RivalEvent
     {
         public int triggerTurn,countdown,capacity; public string target; public Cell[] zone;
         public string mode; public float timerSeconds; public string expiry; public string activateItem; public int activateCount;
+        public int after,rest;
     }
     [Serializable] public class Verification { public int states,winningTerminalStates,minMoves,validFirstMoves; public int[] winningStealCounts; }
     [Serializable] public class Level { public int id,rows,columns; public string name,designIntent; public string[] board; public Goal[] goals; public RivalEvent[] rivalEvents; public Move[] expectedSolution; public Verification verification; }
@@ -42,15 +46,18 @@ namespace SupermarketRush.Core
         public readonly string Reason;
         private readonly Dictionary<char,int> remaining;
         public IReadOnlyDictionary<char,int> Remaining => remaining;
-        // Per rival event: RivalStatus.Pending/Done, or the activation turn (>=0) of an active timed event.
-        // Null when the level has no timed event, so legacy state keys are unchanged.
+        // Per rival event: RivalStatus.Pending/Done, or the activation turn (>=0) of an active tracked event
+        // (timed or chained). Null when the level has no tracked event, so legacy state keys are unchanged.
         internal readonly int[] Timed;
         public IReadOnlyList<int> TimedStatus => Timed;
-        internal State(string board, Dictionary<char,int> goal, int turn, int stolen, Outcome outcome, string reason, int[] timed=null)
-        { Board=board; remaining=new Dictionary<char,int>(goal); Turn=turn; Stolen=stolen; Outcome=outcome; Reason=reason; Timed=timed; }
+        // Per rival event: turn at which it resolved, -1 before. Only for levels with chained events (rest needs it).
+        internal readonly int[] Resolved;
+        public IReadOnlyList<int> ResolvedTurns => Resolved;
+        internal State(string board, Dictionary<char,int> goal, int turn, int stolen, Outcome outcome, string reason, int[] timed=null, int[] resolved=null)
+        { Board=board; remaining=new Dictionary<char,int>(goal); Turn=turn; Stolen=stolen; Outcome=outcome; Reason=reason; Timed=timed; Resolved=resolved; }
         internal Dictionary<char,int> CopyGoal() => new Dictionary<char,int>(remaining);
         internal string Key => Board+"|"+string.Join(",",remaining.OrderBy(k=>k.Key).Select(k=>k.Key+":"+k.Value))+"|"+Turn+"|"+Stolen+
-            (Timed==null?"":"|"+string.Join(",",Timed));
+            (Timed==null?"":"|"+string.Join(",",Timed))+(Resolved==null?"":"|r"+string.Join(",",Resolved));
 
         // States are settled. With no refill and swaps restricted to occupied cells,
         // each empty position is above its column's stock and cannot be filled again.
@@ -146,8 +153,11 @@ namespace SupermarketRush.Core
             if(Matches(b,l.rows,l.columns).Length>0||!b.SequenceEqual(Gravity(b,l.rows,l.columns)))throw new ArgumentException("Initial board must be stable");
             if(l.goals==null||l.goals.Length==0||l.goals.Any(g=>g==null||g.item==null||g.item.Length!=1||!Items.Contains(g.item[0])||g.count<1)||
                l.goals.Select(g=>g.item).Distinct().Count()!=l.goals.Length)throw new ArgumentException("Invalid goals");
-            foreach(var e in l.rivalEvents??Array.Empty<RivalEvent>())
+            var all=l.rivalEvents??Array.Empty<RivalEvent>();
+            for(int k=0;k<all.Length;k++)
             {
+                var e=all[k];
+                if(e!=null&&(e.after<0||e.after>k||e.rest<0||e.rest>64||(e.after==0&&e.rest!=0)))throw new ArgumentException("Invalid rival chain");
                 if(e==null||e.triggerTurn<0||e.countdown<(IsTimed(e)?0:1)||e.capacity<1||e.target==null||e.target.Length!=1||!Items.Contains(e.target[0])||
                    e.zone==null||e.zone.Length==0||e.zone.Any(p=>p==null||Index(l,p.row,p.column)<0)||
                    e.zone.Select(p=>Index(l,p.row,p.column)).Distinct().Count()!=e.zone.Length)throw new ArgumentException("Invalid rival event");
@@ -167,13 +177,17 @@ namespace SupermarketRush.Core
         public static bool IsTimed(RivalEvent e)=>e!=null&&(e.mode==RivalMode.Time||e.mode==RivalMode.Triggered);
         public static bool IsImmediate(RivalEvent e)=>IsTimed(e)&&e.expiry==RivalMode.Immediate;
         public static bool IsTriggered(RivalEvent e)=>e!=null&&e.mode==RivalMode.Triggered;
+        public static bool IsChained(RivalEvent e)=>e!=null&&e.after>0;
+        // Tracked events keep their activation in State.Timed: timed events and chained events of any mode.
+        public static bool IsTracked(RivalEvent e)=>IsTimed(e)||IsChained(e);
         public static string Timing(RivalEvent e)=>!IsTimed(e)?RivalTiming.Turn:IsImmediate(e)?RivalTiming.True:RivalTiming.Hybrid;
-        private static bool HasTimed(Level l)=>(l.rivalEvents??Array.Empty<RivalEvent>()).Any(IsTimed);
+        private static bool HasTracked(Level l)=>(l.rivalEvents??Array.Empty<RivalEvent>()).Any(IsTracked);
+        private static bool HasChain(Level l)=>(l.rivalEvents??Array.Empty<RivalEvent>()).Any(IsChained);
         // Turn of activation for a timed event (>=0), or RivalStatus.Pending/Done. Turn events use their fixed window.
         public static int Activation(Level l,State s,int eventIndex)
         {
             var e=l.rivalEvents[eventIndex];
-            if(!IsTimed(e))return s.Turn<e.triggerTurn?RivalStatus.Pending:s.Turn<e.triggerTurn+e.countdown?e.triggerTurn:RivalStatus.Done;
+            if(!IsTracked(e))return s.Turn<e.triggerTurn?RivalStatus.Pending:s.Turn<e.triggerTurn+e.countdown?e.triggerTurn:RivalStatus.Done;
             return s.Timed[eventIndex];
         }
         // Earliest turn after which the rival may act (equal to the grab turn for turn mode, the floor for timed modes).
@@ -227,29 +241,30 @@ namespace SupermarketRush.Core
             }
         }
         private static bool Won(Dictionary<char,int> g)=>g.Values.All(v=>v==0);
-        private static State Verdict(Level l,char[] b,Dictionary<char,int> g,int t,int stolen,int[] timed=null)
+        private static State Verdict(Level l,char[] b,Dictionary<char,int> g,int t,int stolen,int[] timed=null,int[] resolved=null)
         {
             string board=new string(b);
-            if(Won(g))return new State(board,g,t,stolen,Outcome.Win,null,timed);
-            if(g.Any(p=>b.Count(c=>c==p.Key)<p.Value))return new State(board,g,t,stolen,Outcome.Lose,"stock",timed);
-            if(!FindMoves(l,b))return new State(board,g,t,stolen,Outcome.Lose,"dead-board",timed);
-            return new State(board,g,t,stolen,Outcome.Playing,null,timed);
+            if(Won(g))return new State(board,g,t,stolen,Outcome.Win,null,timed,resolved);
+            if(g.Any(p=>b.Count(c=>c==p.Key)<p.Value))return new State(board,g,t,stolen,Outcome.Lose,"stock",timed,resolved);
+            if(!FindMoves(l,b))return new State(board,g,t,stolen,Outcome.Lose,"dead-board",timed,resolved);
+            return new State(board,g,t,stolen,Outcome.Playing,null,timed,resolved);
         }
         public static State Start(Level l)
         {
             Validate(l);
             var g=l.goals.ToDictionary(x=>x.item[0],x=>x.count);
-            int[] timed=null;
-            if(HasTimed(l)){timed=l.rivalEvents.Select(e=>IsTimed(e)?RivalStatus.Pending:RivalStatus.NotTimed).ToArray();Activate(l,timed,0,g);}
-            return Verdict(l,string.Concat(l.board).ToCharArray(),g,0,0,timed);
+            int[] timed=null,resolved=HasChain(l)?Enumerable.Repeat(-1,l.rivalEvents.Length).ToArray():null;
+            if(HasTracked(l)){timed=l.rivalEvents.Select(e=>IsTracked(e)?RivalStatus.Pending:RivalStatus.NotTimed).ToArray();Activate(l,timed,resolved,0,g);}
+            return Verdict(l,string.Concat(l.board).ToCharArray(),g,0,0,timed,resolved);
         }
-        // Timed events activate after the turn that meets their condition (never mid-cascade).
-        private static void Activate(Level l,int[] timed,int turn,Dictionary<char,int> g)
+        // Tracked events activate after the turn that meets their condition (never mid-cascade).
+        private static void Activate(Level l,int[] timed,int[] resolved,int turn,Dictionary<char,int> g)
         {
             for(int k=0;k<timed.Length;k++)
             {
                 var e=l.rivalEvents[k];
                 if(timed[k]!=RivalStatus.Pending||turn<e.triggerTurn)continue;
+                if(e.after>0&&(resolved[e.after-1]<0||turn<resolved[e.after-1]+e.rest))continue;
                 if(e.mode==RivalMode.Triggered)
                 {
                     char item=e.activateItem[0];
@@ -306,10 +321,11 @@ namespace SupermarketRush.Core
         {
             if(eventIndex<0||l.rivalEvents==null||eventIndex>=l.rivalEvents.Length||!CanExpire(l,s,eventIndex))return null;
             var b=s.Board.ToCharArray();var g=s.CopyGoal();int stolen=s.Stolen;var timed=(int[])s.Timed.Clone();
-            timed[eventIndex]=RivalStatus.Done;
+            var resolved=s.Resolved==null?null:(int[])s.Resolved.Clone();
+            timed[eventIndex]=RivalStatus.Done;if(resolved!=null)resolved[eventIndex]=s.Turn;
             b=Grab(l,l.rivalEvents[eventIndex],b,g,frames,ref stolen);
-            if(!Won(g))Activate(l,timed,s.Turn,g);
-            return Verdict(l,b,g,s.Turn,stolen,timed);
+            if(!Won(g))Activate(l,timed,resolved,s.Turn,g);
+            return Verdict(l,b,g,s.Turn,stolen,timed,resolved);
         }
         private static char[] Grab(Level l,RivalEvent e,char[] b,Dictionary<char,int> g,List<Frame> frames,ref int stolen)
         {
@@ -331,22 +347,30 @@ namespace SupermarketRush.Core
             frames?.Add(new Frame(FrameKind.Swap,b,g,"player",new[]{i,j}));
             b=Resolve(l,b,g,frames,"player",matches);int turn=s.Turn+1,stolen=s.Stolen;
             var timed=s.Timed==null?null:(int[])s.Timed.Clone();
+            var resolved=s.Resolved==null?null:(int[])s.Resolved.Clone();
             var events=l.rivalEvents??Array.Empty<RivalEvent>();
             if(!Won(g))for(int k=0;k<events.Length;k++)
             {
                 var e=events[k];
-                if(!IsTimed(e)){if(turn!=e.triggerTurn+e.countdown)continue;}
+                if(!IsTracked(e)){if(turn!=e.triggerTurn+e.countdown)continue;}
+                else if(!IsTimed(e))
+                {
+                    // Chained turn event: exactly countdown moves after its activation.
+                    if(timed[k]<0||turn-timed[k]<e.countdown)continue;
+                    timed[k]=RivalStatus.Done;
+                }
                 else
                 {
                     bool expired=timerExpired==null||(k<timerExpired.Count&&timerExpired[k]);
                     if(timed[k]<0||turn-timed[k]<e.countdown||!expired)continue;
                     timed[k]=RivalStatus.Done;
                 }
+                if(resolved!=null)resolved[k]=turn;
                 b=Grab(l,e,b,g,frames,ref stolen);
                 if(Won(g))break;
             }
-            if(timed!=null&&!Won(g))Activate(l,timed,turn,g);
-            return Verdict(l,b,g,turn,stolen,timed);
+            if(timed!=null&&!Won(g))Activate(l,timed,resolved,turn,g);
+            return Verdict(l,b,g,turn,stolen,timed,resolved);
         }
     }
 

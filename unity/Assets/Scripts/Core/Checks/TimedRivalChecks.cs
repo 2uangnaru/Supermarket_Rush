@@ -408,6 +408,172 @@ namespace SupermarketRush.Checks
                 var t=Timed(7,expiry:RivalMode.Immediate);var slow=PlaythroughAnalysis.Analyze(t,true);var fast=PlaythroughAnalysis.Analyze(t,false);
                 Check(slow.Complete&&fast.Complete&&slow.StartWinnable&&fast.StartWinnable,"slow and on-time playthrough graphs");
             }
+            // 23. Multi-rival events: chained activation (after + rest), independent modes, no stacked timers.
+            Level Chain(int id,RivalEvent second,Action<RivalEvent> first=null)
+            {
+                var l=L(id);first?.Invoke(l.rivalEvents[0]);
+                l.rivalEvents=new[]{l.rivalEvents[0],second};RuleEngine.Validate(l);return l;
+            }
+            RivalEvent Copy(RivalEvent e,int countdown,int after,int rest)=>new RivalEvent{triggerTurn=0,countdown=countdown,capacity=e.capacity,target=e.target,
+                zone=e.zone.Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),after=after,rest=rest};
+            // Every reachable transition (moves with flags off/on, idle expiries) up to a state cap.
+            int Sweep(Level l,Action<State,State> visit,int cap=600)
+            {
+                int ev=l.rivalEvents.Length,count=0;var off=new bool[ev];var on=Enumerable.Repeat(true,ev).ToArray();
+                var seen=new HashSet<string>();var q=new Queue<State>();q.Enqueue(RuleEngine.Start(l));
+                while(q.Count>0&&seen.Count<cap)
+                {
+                    var s=q.Dequeue();if(s.Outcome!=Outcome.Playing||!seen.Add(s.Key))continue;
+                    var next=new List<State>();
+                    for(int k=0;k<ev;k++)if(RuleEngine.CanExpire(l,s,k))next.Add(RuleEngine.Expire(l,s,k).State);
+                    foreach(var m in RuleEngine.ValidMoves(l,s.Board)){next.Add(RuleEngine.Play(l,s,m,off).State);next.Add(RuleEngine.Play(l,s,m,on).State);}
+                    foreach(var x in next){visit(s,x);count++;q.Enqueue(x);}
+                }
+                return count;
+            }
+            var chains=new List<Level>();
+            {
+                var e7=L(7).rivalEvents[0];
+                // Turn -> turn: the second threat starts rest moves after the first resolved, grabs countdown moves later.
+                var tt=Chain(7,Copy(e7,1,1,1));chains.Add(tt);
+                var s0=RuleEngine.Start(tt);
+                Check(s0.TimedStatus!=null&&s0.TimedStatus[0]==RivalStatus.NotTimed&&s0.TimedStatus[1]==RivalStatus.Pending&&s0.ResolvedTurns.SequenceEqual(new[]{-1,-1}),"chained turn event is tracked, untracked first event stays fixed");
+                Check(RuleEngine.Warnings(tt,s0).Length==1,"only the first threat is announced at the start");
+                Check(catalog.levels.All(x=>x.rivalEvents.All(e=>e.after==0&&e.rest==0)&&RuleEngine.Start(x).ResolvedTurns==null&&!RuleEngine.Start(x).Key.Contains("|r")),
+                    "original levels: no chain, no resolved-turn state, legacy key");
+                bool ok=true;int activations=0,grabs=0;
+                Sweep(tt,(a,b)=>
+                {
+                    int act=b.TimedStatus[1];
+                    if(act>=0){activations++;ok&=b.ResolvedTurns[0]>=0&&act==Math.Max(0,b.ResolvedTurns[0]+1);}
+                    if(b.ResolvedTurns[1]>=0&&a.ResolvedTurns[1]<0){grabs++;ok&=b.ResolvedTurns[1]==a.TimedStatus[1]+1&&b.TimedStatus[1]==RivalStatus.Done;}
+                    ok&=RuleEngine.Warnings(tt,b).Length<=1||b.Outcome!=Outcome.Playing;
+                });
+                Check(ok&&activations>0&&grabs>0,"turn chain: activation = previous resolution + rest, grab = activation + countdown, one threat at a time");
+                // True (idle, floor 0) -> hybrid: an idle expiry resolves #1 without a move, #2 starts after rest moves.
+                var th=Chain(7,new RivalEvent{triggerTurn=0,countdown=1,capacity=e7.capacity,target=e7.target,zone=e7.zone,mode=RivalMode.Time,timerSeconds=6,
+                    expiry=RivalMode.NextMove,after=1,rest=1},e=>{e.mode=RivalMode.Time;e.timerSeconds=5;e.expiry=RivalMode.Immediate;e.countdown=0;});
+                chains.Add(th);
+                var t0=RuleEngine.Start(th);var x=RuleEngine.Expire(th,t0,0);
+                Check(x.Valid&&x.State.ResolvedTurns[0]==0&&x.State.TimedStatus[1]==RivalStatus.Pending,"idle expiry resolves #1 at turn 0; #2 waits for its rest");
+                ok=true;int overlap=0;
+                Sweep(th,(a,b)=>{if(b.TimedStatus[0]>=0&&b.TimedStatus[1]>=0)overlap++;if(b.TimedStatus[1]>=0)ok&=b.TimedStatus[1]==b.ResolvedTurns[0]+1;});
+                Check(ok&&overlap==0,"timed chain never runs two timers at once");
+                // Clock: one timer at a time; #2 starts fresh once it activates.
+                var clock=new RivalClock(th);clock.Sync(t0);clock.Tick(RivalClock.AnnounceSeconds+5,true);
+                Check(clock.Expired(0)&&!clock.Active(1),"clock: #1 expires, #2 not running");
+                clock.Sync(x.State);var m=RuleEngine.ValidMoves(th,x.State.Board).First();var after1=RuleEngine.Play(th,x.State,m,new[]{true,false});
+                clock.Sync(after1.State);
+                Check(after1.State.Outcome!=Outcome.Playing||(clock.Active(1)&&clock.Remaining(1)==6&&!clock.Active(0)),"clock: #2 starts with its own full timer after the rest");
+                // Unchained timers may overlap: analysis refuses them, the sequence gates flag them.
+                var ov=Chain(7,new RivalEvent{triggerTurn=0,countdown=2,capacity=1,target=e7.target,zone=e7.zone,mode=RivalMode.Time,timerSeconds=7,expiry=RivalMode.NextMove},
+                    e=>{e.mode=RivalMode.Time;e.timerSeconds=5;e.expiry=RivalMode.NextMove;});
+                Check(TimeAnalysis.Analyze(ov,Array.Empty<PlayerProfile>()).Status=="overlap","two unchained timers are reported as overlap");
+                var ovs=RivalSequenceAnalysis.Analyze(ov);
+                Check(!ovs.Sequential&&SupermarketRush.Core.Generation.RivalChainGenerator.Gates(ovs,ov,null).Any(f=>f.Contains("two timers")),"sequence gates reject stacked timers");
+                // Validation: chain only to an earlier event, rest needs a chain, bounded values.
+                foreach(var (af,rs) in new[]{(2,0),(3,0),(-1,0),(0,1),(1,-1),(1,65)})
+                {var bad=Chain(7,Copy(e7,1,1,0));bad.rivalEvents[1].after=af;bad.rivalEvents[1].rest=rs;Throws(()=>RuleEngine.Validate(bad),"invalid chain "+af+"/"+rs+" rejected");}
+                var first=L(7);first.rivalEvents[0].after=1;Throws(()=>RuleEngine.Validate(first),"first event cannot chain to itself");
+                // Solver/worst case stays deterministic with chains; keys differ from the unchained level.
+                var sa=Solver.Solve(tt,null,200000);var sb=Solver.Solve(tt,null,200000);
+                Check(sa.Status==sb.Status&&sa.States==sb.States&&sa.MinMoves==sb.MinMoves,"solver deterministic on chained levels");
+            }
+            // 24. Multi-event replay, undo and resume: idle expiry of #1, moves with per-event flags, the clock of #2.
+            {
+                var th=chains[1];var s=RuleEngine.Start(th);var clock=new RivalClock(th);clock.Sync(s);
+                var att=new AttemptReplay{levelId=th.id};var states=new List<State>{s};var snaps=new List<double[]>{clock.Snapshot()};
+                clock.Tick(RivalClock.AnnounceSeconds+5,true);var ex=RuleEngine.Expire(th,s,0);s=ex.State;clock.Sync(s);att.AddExpire(0);
+                states.Add(s);snaps.Add(clock.Snapshot());
+                for(int i=0;i<4&&s.Outcome==Outcome.Playing;i++)
+                {
+                    var flags=clock.ExpiredFlags();var m=RuleEngine.ValidMoves(th,s.Board)[i%RuleEngine.ValidMoves(th,s.Board).Count];
+                    var r=RuleEngine.Play(th,s,m,flags);s=r.State;clock.Sync(s);att.AddMove(m,flags);clock.Tick(2.5,true);
+                    states.Add(s);snaps.Add(clock.Snapshot());
+                }
+                att.SaveClock(clock);
+                var back=att.Restore(th);Check(back!=null&&back.Key==s.Key,"resume rebuilds a multi-event attempt (idle grab + flagged moves)");
+                var rc=new RivalClock(th);rc.Restore(back,att.ClockSnapshot());
+                Check(Enumerable.Range(0,2).All(k=>Math.Abs(rc.ElapsedSeconds(k)-clock.ElapsedSeconds(k))<1e-9),"resume restores each event's timer");
+                for(int i=states.Count-1;i>=0;i--)
+                {
+                    var u=new RivalClock(th);u.Restore(states[i],snaps[i]);
+                    Check(Enumerable.Range(0,2).Count(u.Active)<=1,"undo step "+i+": at most one timer active");
+                }
+                var inputs=new[]{new TimedInput(RivalClock.AnnounceSeconds+6,RuleEngine.ValidMoves(th,RuleEngine.Start(th).Board).First())};
+                var l1=new List<TimedReplayStep>();var l2=new List<TimedReplayStep>();
+                var r1=TimedReplay.Run(th,inputs,l1);var r2=TimedReplay.Run(th,inputs,l2);
+                Check(r1.Key==r2.Key&&l1.Count==l2.Count&&l1.First().Kind=="expire","timed replay of a chain is deterministic and starts with the idle grab");
+            }
+            // 25. SOLD OUT with several rival events: stamps only on settled empties after every grab of every event.
+            {
+                var levels=new List<Level>(chains);
+                if(timePack!=null)levels.AddRange(timePack.levels.Where(x=>x.rivalEvents.Length>1));
+                int transitions=0,grabs=0;bool ok=true;
+                foreach(var l in levels)
+                    transitions+=Sweep(l,(a,b)=>
+                    {
+                        int len=b.Board.Length;
+                        ok&=Enumerable.Range(0,len).Where(a.IsSoldOut).All(b.IsSoldOut);
+                        if(b.Stolen>a.Stolen)grabs++;
+                    },400);
+                Check(ok&&grabs>0,"SOLD OUT stays monotone across chained grabs");
+                log("Multi-rival x SOLD OUT sweep: "+levels.Count+" levels, "+transitions+" transitions, "+grabs+" grabbing transitions");
+            }
+            // 26. Per-event analysis: one timed event = the aggregate; several = metrics split by event.
+            {
+                var t=Timed(7);var r=TimeAnalysis.Analyze(t);
+                Check(r.Profiles.All(p=>p.For(0).LostToClock==p.LostToClock&&p.For(0).LastSecond==p.LastSecond&&p.For(0).TimePressure==p.TimePressure&&
+                    (p.For(0).PostTimeoutRecoverability==p.PostTimeoutRecoverability||double.IsNaN(p.PostTimeoutRecoverability))),"single timed event: per-event metrics equal the aggregate");
+                var th=chains[1];var rr=TimeAnalysis.Analyze(th);
+                Check(rr.Status=="ok"&&rr.Profiles.All(p=>Math.Abs(p.Events[0].LostToClock+p.Events[1].LostToClock-p.LostToClock)<1e-9&&
+                    Math.Abs(p.Events[0].Activated+p.Events[1].Activated-p.Activated)<1e-9),"two timed events: aggregates are sums of the per-event metrics");
+                Check(rr.Profiles.All(p=>p.Events[0].Activated>0.999&&p.Events[1].Activated<=1+1e-9),"#1 always starts, #2 at most once");
+                var j=TimedRivalDesigner.Evaluate(th,1,TimedIntent.Tension);
+                Check(j.EventIndex==1&&j.Baseline!=null&&j.Baseline.Status=="ok","designer judges #2 against its own turn reference");
+                var seq=RivalSequenceAnalysis.Analyze(chains[0]);
+                Check(seq.Complete&&seq.Events.Length==2&&seq.Sequential&&seq.MaxActiveThreats<=1,"sequence analysis of a turn chain");
+                var draft=new LevelDraft(L(7));int k2=draft.AddRival(0,3,'T',2);
+                Check(k2==1&&draft.EventCount==2&&draft.Snapshot().rivalEvents[1].after==1&&draft.Snapshot().rivalEvents[1].rest==1,"editor adds a chained follow-up event");
+                draft.ToggleZone(1,1,1);draft.SetRivalChain(1,1,2);draft.SetRivalTimer(1,RivalMode.Time,9,RivalMode.NextMove,'.',0);
+                var d=draft.Snapshot();
+                Check(d.rivalEvents[1].zone.Length==1&&d.rivalEvents[1].rest==2&&RuleEngine.IsTimed(d.rivalEvents[1])&&!RuleEngine.IsTimed(d.rivalEvents[0]),"each event edits independently");
+                draft.Validate();draft.RemoveRival(0);
+                Check(draft.EventCount==1&&draft.Snapshot().rivalEvents[0].after==0&&draft.Snapshot().rivalEvents[0].rest==0,"removing #1 unchains #2");
+                draft.UndoEdit();Check(draft.EventCount==2,"undo restores the removed event");
+            }
+            // 27. Multi-event generator: same request => same drafts; each event chained, faced, costly, rescuable, distinct.
+            {
+                var q=new SupermarketRush.Core.Generation.GenerateRequest{Intent=SupermarketRush.Core.Generation.RescueIntent.Direct,Seed=1,Attempts=300,Want=1,Events=2,FollowUpTimings=new[]{RivalTiming.Turn}};
+                var a=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q);var b=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q);
+                Check(a.Count==1&&a.Select(x=>SupermarketRush.Core.Generation.LevelGenerator.CanonicalFingerprint(x.Level))
+                    .SequenceEqual(b.Select(x=>SupermarketRush.Core.Generation.LevelGenerator.CanonicalFingerprint(x.Level))),"multi-event generator deterministic");
+                foreach(var g in a)
+                {
+                    var l=g.Level;RuleEngine.Validate(l);
+                    Check(l.rivalEvents.Length==2&&l.rivalEvents[1].after==1,"two chained events");
+                    var s=RuleEngine.Start(l);foreach(var m in l.expectedSolution)s=RuleEngine.Play(l,s,m).State;Check(s.Outcome==Outcome.Win,"multi draft solution verified");
+                    Check(SupermarketRush.Core.Generation.RivalChainGenerator.Gates(g.Sequence,l,null).Count==0&&g.Sequence.Events.All(e=>e.ResolveTurn>=0),"every event is faced, costs something and is rescuable");
+                }
+                Check(SupermarketRush.Core.Generation.RivalChainGenerator.AutoEvents(new SupermarketRush.Core.Generation.GenerateRequest{TimedIntent=TimedIntent.Intro})==1&&
+                    SupermarketRush.Core.Generation.RivalChainGenerator.AutoEvents(new SupermarketRush.Core.Generation.GenerateRequest{TimedIntent=TimedIntent.Climax})==3,"auto event count follows the intent");
+            }
+            // 28. Pack: multi-event levels exist, mix turn and time, stay sequential and arrive after the basics.
+            if(timePack!=null)
+            {
+                var multi=timePack.levels.Where(x=>x.rivalEvents.Length>1).ToList();
+                Check(multi.Count>=2&&multi.Any(x=>x.rivalEvents.Length>=3),"pack has multi-event levels, one with three or more events");
+                Check(multi.Any(x=>x.rivalEvents.Any(RuleEngine.IsTimed)&&x.rivalEvents.Any(e=>!RuleEngine.IsTimed(e))),"a level mixes turn and timed events");
+                foreach(var l in multi)
+                {
+                    var seq=RivalSequenceAnalysis.Analyze(l,400000);
+                    Check(SupermarketRush.Core.Generation.RivalChainGenerator.Gates(seq,l,null).Count==0,"pack multi L"+l.id+" passes the sequence gates");
+                    Check(l.rivalEvents.Select(e=>e.countdown).Distinct().Count()>1||l.rivalEvents.Where(RuleEngine.IsTimed).Select(e=>e.timerSeconds).Distinct().Count()>1,"pack multi L"+l.id+" varies countdowns or timers");
+                    int pos=Array.IndexOf(timePack.progression,l.id);
+                    Check(pos>=10,"pack multi L"+l.id+" comes after the first ten levels");
+                }
+                Check(timePack.progression.Take(10).All(id=>id<=15||timePack.levels.First(x=>x.id==id).rivalEvents.Length<=1),"early levels keep one threat");
+            }
             log("PASS timed rival: "+n+" assertions");
             return n;
 

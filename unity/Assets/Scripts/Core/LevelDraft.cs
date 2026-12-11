@@ -30,7 +30,7 @@ namespace SupermarketRush.Core
                 rivalEvents=(l.rivalEvents??Array.Empty<RivalEvent>()).Select(e=>new RivalEvent{
                     triggerTurn=e.triggerTurn,countdown=e.countdown,capacity=e.capacity,target=e.target,
                     zone=(e.zone??Array.Empty<Cell>()).Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),
-                    mode=e.mode,timerSeconds=e.timerSeconds,expiry=e.expiry,activateItem=e.activateItem,activateCount=e.activateCount}).ToArray(),
+                    mode=e.mode,timerSeconds=e.timerSeconds,expiry=e.expiry,activateItem=e.activateItem,activateCount=e.activateCount,after=e.after,rest=e.rest}).ToArray(),
                 expectedSolution=(l.expectedSolution??Array.Empty<Move>()).Select(CloneMove).ToArray(),
                 verification=l.verification==null?null:new Verification{
                     states=l.verification.states,winningTerminalStates=l.verification.winningTerminalStates,
@@ -74,23 +74,71 @@ namespace SupermarketRush.Core
             if(id==draft.id&&name==draft.name&&intent==draft.designIntent)return;
             Edit(()=>{draft.id=id;draft.name=name;draft.designIntent=intent;});
         }
+        // ---- Rival events (any number; each one independent) ------------------------------------------------------
+        public int EventCount=>draft.rivalEvents.Length;
+        private RivalEvent At(int index)
+        {
+            if(index<0||index>=draft.rivalEvents.Length)throw new ArgumentException("No rival event #"+(index+1)+".");
+            return draft.rivalEvents[index];
+        }
+        private static void CheckRival(bool timed,int trigger,int countdown,char target,int capacity)
+        {
+            // Timed events may use a zero move floor (true timer); turn events need at least one move.
+            if(trigger<0||trigger>64||countdown<(timed?0:1)||countdown>64||capacity<1||capacity>64||!RuleEngine.Items.Contains(target))
+                throw new ArgumentException("Invalid rival values.");
+        }
+        // Appends a turn event. A follow-up event is chained after the previous one with one move of rest by default,
+        // so threats stay sequential unless the GD changes it. Returns the new index.
+        public int AddRival(int trigger,int countdown,char target,int capacity)
+        {
+            CheckRival(false,trigger,countdown,target,capacity);
+            int n=draft.rivalEvents.Length;
+            Edit(()=>draft.rivalEvents=draft.rivalEvents.Concat(new[]{new RivalEvent{triggerTurn=trigger,countdown=countdown,capacity=capacity,
+                target=target.ToString(),zone=Array.Empty<Cell>(),after=n,rest=n>0?1:0}}).ToArray());
+            return n;
+        }
+        // Removes one event; events chained to it inherit its own predecessor, later indices shift down.
+        public void RemoveRival(int index)
+        {
+            var gone=At(index);
+            Edit(()=>{
+                var list=draft.rivalEvents.ToList();list.RemoveAt(index);
+                foreach(var e in list)
+                {
+                    if(e.after==index+1){e.after=gone.after;e.rest=e.after>0?Math.Max(e.rest,gone.rest):0;}
+                    else if(e.after>index+1)e.after--;
+                }
+                draft.rivalEvents=list.ToArray();
+            });
+        }
+        public void SetRival(int index,int trigger,int countdown,char target,int capacity)
+        {
+            var old=At(index);CheckRival(RuleEngine.IsTimed(old),trigger,countdown,target,capacity);
+            if(old.triggerTurn==trigger&&old.countdown==countdown&&old.capacity==capacity&&old.target==target.ToString())return;
+            Edit(()=>{var e=draft.rivalEvents[index];e.triggerTurn=trigger;e.countdown=countdown;e.capacity=capacity;e.target=target.ToString();});
+        }
+        // Activation chain: after = 1-based earlier event (0 = none), rest = moves after it resolved.
+        public void SetRivalChain(int index,int after,int rest)
+        {
+            var old=At(index);
+            if(after<0||after>index||rest<0||rest>64)throw new ArgumentException("Chain to an earlier event, rest 0–64.");
+            if(after==0)rest=0;
+            if(old.after==after&&old.rest==rest)return;
+            Edit(()=>{var e=draft.rivalEvents[index];e.after=after;e.rest=rest;});
+        }
+        // Legacy single-event toggle (event #1): enable creates it, disable removes it.
         public void SetRival(bool enabled,int trigger,int countdown,char target,int capacity)
         {
-            var timedOld=RuleEngine.IsTimed(draft.rivalEvents.FirstOrDefault());
-            // Timed events may use a zero move floor (true timer); turn events need at least one move.
-            if(trigger<0||trigger>64||countdown<(timedOld?0:1)||countdown>64||capacity<1||capacity>64||!RuleEngine.Items.Contains(target))
-                throw new ArgumentException("Invalid rival values.");
             var old=draft.rivalEvents.FirstOrDefault();
-            if(!enabled&&old==null)return;
-            if(enabled&&old!=null&&old.triggerTurn==trigger&&old.countdown==countdown&&old.capacity==capacity&&old.target==target.ToString())return;
-            Edit(()=>draft.rivalEvents=enabled?new[]{new RivalEvent{triggerTurn=trigger,countdown=countdown,capacity=capacity,target=target.ToString(),zone=old?.zone??Array.Empty<Cell>(),
-                mode=old?.mode,timerSeconds=old?.timerSeconds??0,expiry=old?.expiry,activateItem=old?.activateItem,activateCount=old?.activateCount??0}}:Array.Empty<RivalEvent>());
+            CheckRival(RuleEngine.IsTimed(old),trigger,countdown,target,capacity);
+            if(!enabled){if(old!=null)RemoveRival(0);return;}
+            if(old==null){Edit(()=>draft.rivalEvents=new[]{new RivalEvent{triggerTurn=trigger,countdown=countdown,capacity=capacity,target=target.ToString(),zone=Array.Empty<Cell>()}});return;}
+            SetRival(0,trigger,countdown,target,capacity);
         }
-        // Rival trigger mode for the single prototype event. "turn" clears every timer field.
-        public void SetRivalTimer(string mode,float seconds,string expiry,char activateItem,int activateCount)
+        // Rival trigger mode of one event. "turn" clears every timer field.
+        public void SetRivalTimer(int index,string mode,float seconds,string expiry,char activateItem,int activateCount)
         {
-            var old=draft.rivalEvents.FirstOrDefault();
-            if(old==null)throw new ArgumentException("Enable one rival event first.");
+            var old=At(index);
             bool timed=mode==RivalMode.Time||mode==RivalMode.Triggered;
             if(!timed&&mode!=RivalMode.Turn)throw new ArgumentException("Invalid rival mode.");
             if(timed&&(seconds<RivalMode.MinSeconds||seconds>RivalMode.MaxSeconds||(expiry!=RivalMode.NextMove&&expiry!=RivalMode.Immediate)))
@@ -98,31 +146,47 @@ namespace SupermarketRush.Core
             string item=mode==RivalMode.Triggered?activateItem.ToString():null;int count=mode==RivalMode.Triggered?activateCount:0;
             string m=timed?mode:null;float s=timed?seconds:0;string x=timed?expiry:null;
             if(old.mode==m&&old.timerSeconds==s&&old.expiry==x&&old.activateItem==item&&old.activateCount==count)return;
-            Edit(()=>{var e=draft.rivalEvents[0];e.mode=m;e.timerSeconds=s;e.expiry=x;e.activateItem=item;e.activateCount=count;if(!timed&&e.countdown<1)e.countdown=1;});
+            Edit(()=>{var e=draft.rivalEvents[index];e.mode=m;e.timerSeconds=s;e.expiry=x;e.activateItem=item;e.activateCount=count;if(!timed&&e.countdown<1)e.countdown=1;});
         }
-        // Generator suggestion for the current draft; never applied without the GD pressing Apply.
+        public void SetRivalTimer(string mode,float seconds,string expiry,char activateItem,int activateCount)
+        {
+            if(draft.rivalEvents.Length==0)throw new ArgumentException("Enable one rival event first.");
+            SetRivalTimer(0,mode,seconds,expiry,activateItem,activateCount);
+        }
+        // Generator suggestion for one event of the current draft (the other events keep their settings); never
+        // applied without the GD pressing Apply.
+        public TimedRecommendation RecommendTimer(int index,TimedIntent intent)
+        {
+            Validate();At(index);
+            var turn=Snapshot();var e=turn.rivalEvents[index];
+            if(RuleEngine.IsTimed(e)){e.mode=null;e.timerSeconds=0;e.expiry=null;e.activateItem=null;e.activateCount=0;}
+            return TimedRivalDesigner.Recommend(turn,index,intent);
+        }
         public TimedRecommendation RecommendTimer(TimedIntent intent)
         {
-            Validate();
-            if(draft.rivalEvents.Length!=1)throw new ArgumentException("Enable one rival event first.");
-            var turn=Snapshot();var e=turn.rivalEvents[0];
-            if(RuleEngine.IsTimed(e)){e.mode=null;e.timerSeconds=0;e.expiry=null;e.activateItem=null;e.activateCount=0;}
-            return TimedRivalDesigner.Recommend(turn,0,intent);
+            if(draft.rivalEvents.Length==0)throw new ArgumentException("Enable one rival event first.");
+            return RecommendTimer(0,intent);
         }
         public void ApplyRecommendation(TimedRecommendation r)
         {
             if(r==null||!r.UseTimer||r.Best==null)return;
-            var b=r.Best;
-            Edit(()=>{var e=draft.rivalEvents[0];e.countdown=b.Floor;e.mode=b.Mode;e.timerSeconds=b.Timer;e.expiry=b.Expiry;
+            var b=r.Best;int k=r.EventIndex;At(k);
+            Edit(()=>{var e=draft.rivalEvents[k];e.countdown=b.Floor;e.mode=b.Mode;e.timerSeconds=b.Timer;e.expiry=b.Expiry;
                 e.activateItem=b.Mode==RivalMode.Triggered?b.ActivateItem:null;e.activateCount=b.Mode==RivalMode.Triggered?b.ActivateCount:0;});
         }
-        public void ToggleZone(int row,int col)
+        public void ToggleZone(int index,int row,int col)
         {
-            if(RuleEngine.Index(draft,row,col)<0||draft.rivalEvents.Length!=1)throw new ArgumentException("Enable one rival event first.");
-            Edit(()=>{var e=draft.rivalEvents[0];var zone=e.zone.ToList();
+            At(index);
+            if(RuleEngine.Index(draft,row,col)<0)throw new ArgumentException("Invalid cell");
+            Edit(()=>{var e=draft.rivalEvents[index];var zone=e.zone.ToList();
                 var old=zone.FirstOrDefault(p=>p.row==row&&p.column==col);
                 if(old!=null)zone.Remove(old);else zone.Add(new Cell{row=row,column=col});
                 e.zone=zone.OrderBy(p=>p.row).ThenBy(p=>p.column).ToArray();});
+        }
+        public void ToggleZone(int row,int col)
+        {
+            if(draft.rivalEvents.Length==0)throw new ArgumentException("Enable one rival event first.");
+            ToggleZone(0,row,col);
         }
         public void ApplyGravity()
         {
@@ -137,7 +201,7 @@ namespace SupermarketRush.Core
         public void Validate()
         {
             RuleEngine.Validate(draft);
-            if(draft.id<1||draft.rivalEvents.Length>1)throw new ArgumentException("Prototype requires positive ID and at most one rival event.");
+            if(draft.id<1)throw new ArgumentException("Level ID must be positive.");
         }
         public void Start()
         {

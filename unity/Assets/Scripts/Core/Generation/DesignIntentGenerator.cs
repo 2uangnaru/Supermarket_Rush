@@ -19,6 +19,12 @@ namespace SupermarketRush.Core.Generation
         public GenSpec Spec;          // optional override of GenSpec.For(Intent)
         public TimedDesignOptions TimerOptions; // optional override
         public Action<GenReport> Audit;   // optional: every turn-stage evaluation (benchmarks, rejection causes)
+        // Rival events per level: 1 = single-event drafts (default), N = exactly N chained events, 0 = the generator
+        // decides from the design intent (RivalChainGenerator.AutoEvents). Each follow-up event gets its own timing
+        // from FollowUpTimings (turn | hybrid | true | triggered | auto, cycled); null = turn for turn levels, else auto.
+        public int Events=1;
+        public string[] FollowUpTimings;
+        public int ChainCandidates=60;    // follow-up proposals evaluated per event and base board (deterministic budget)
     }
 
     public static class DesignIntentGenerator
@@ -48,6 +54,7 @@ namespace SupermarketRush.Core.Generation
         // progress(stage, done, total) returns false to cancel. Same request => same levels.
         public static List<GeneratedLevel> Generate(GenerateRequest q,Func<string,int,int,bool> progress=null,Action<string> log=null)
         {
+            if(q.Events!=1)return RivalChainGenerator.Generate(q,progress,log);
             var spec=SpecFor(q);
             bool timed=q.Timing!=RivalTiming.Turn||q.Intent==RescueIntent.FlashSale;
             var shortlist=new List<(Level L,GenReport R)>();var keys=new HashSet<string>();

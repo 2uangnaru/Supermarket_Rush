@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 2,
+  "levels": [
+    {
+      "id": 900,
+      "name": "Gravity x2 turn+hybrid #1",
+      "designIntent": "GENERATED-DRAFT intent=Gravity events=2 timing=turn+hybrid timedIntent=Tension seed=2: cần GD review trước khi đưa vào progression.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "ETMCC",
+        "ECMCM",
+        "TMTEE",
+        "TCTET",
+        "MECMT",
+        "MEETM"
+      ],
+      "goal": {
+        "C": 6,
+        "T": 5
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 2,
+          "target": "T",
+          "mode": "time",
+          "timerSeconds": 6,
+          "expiry": "nextMove",
+          "after": 1,
+          "rest": 1,
+          "zone": [
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          2,
+          3,
+          3
+        ],
+        [
+          3,
+          2,
+          4,
+          2
+        ],
+        [
+          5,
+          2,
+          5,
+          3
+        ],
+        [
+          6,
+          4,
+          6,
+          5
+        ],
+        [
+          6,
+          4,
+          6,
+          5
+        ],
+        [
+          4,
+          4,
+          4,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 115,
+        "winningTerminalStates": 18,
+        "minMoves": 6,
+        "validFirstMoves": 2,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "notes": "2 rival events: #1 turn Cx2 zone 4 countdown 2 (Gravity) → #2 hybrid Tx2 zone 4 countdown 1 timer 6s after #1 rest 1 (None). #2 hybrid T=6s F=1"
+    }
+  ]
+}

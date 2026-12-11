@@ -151,6 +151,7 @@ namespace SupermarketRush.Core
         public BotReport[] Bots;
         public double? WinningFirstMoveRatio, TrapRatio;
         public string[] Flags;
+        public RivalSequenceReport Sequence;   // levels with several rival events: per-event threat, rescue and rest
     }
     public static class DifficultyControl
     {
@@ -174,8 +175,27 @@ namespace SupermarketRush.Core
             if(a.Threat>0&&a.MinSafeMoves==null)flags.Add("RESCUE_NOT_PROVEN");
             if(bots.All(b=>b.Complete)&&bots.Single(b=>b.Profile==BotProfile.Rescue).Win<
                 bots.Single(b=>b.Profile==BotProfile.Objective).Win)flags.Add("RESCUE_HEURISTIC_UNDERPERFORMS");
+            // Several rival events: each one must be faced, cost something, be rescuable and differ from the others.
+            RivalSequenceReport seq=null;
+            if((level.rivalEvents?.Length??0)>1)
+            {
+                seq=RivalSequenceAnalysis.Analyze(level,budget*4);
+                if(!seq.Complete)flags.Add("SEQUENCE_INCOMPLETE");
+                else
+                {
+                    if(!seq.Sequential)flags.Add("TIMERS_OVERLAP");
+                    if(seq.MaxActiveThreats>2)flags.Add("TOO_MANY_THREATS_AT_ONCE");
+                    if(seq.RepeatedSituations>0)flags.Add("REPEATED_RIVAL_SITUATION");
+                    foreach(var e in seq.Events)
+                    {
+                        if(!e.ActivatesOnSolution||e.ResolveTurn<0)flags.Add("EVENT_"+(e.Index+1)+"_NOT_FACED_ON_SOLUTION");
+                        if(!e.Matters)flags.Add("EVENT_"+(e.Index+1)+"_COSTS_NOTHING");
+                        if(!e.Rescuable)flags.Add("EVENT_"+(e.Index+1)+"_NOT_RESCUABLE");
+                    }
+                }
+            }
             return new DifficultyReport{LevelId=level.id,Branches=a,Bots=bots,
-                WinningFirstMoveRatio=winning,TrapRatio=trap,Flags=flags.ToArray()};
+                WinningFirstMoveRatio=winning,TrapRatio=trap,Flags=flags.ToArray(),Sequence=seq};
         }
     }
 }

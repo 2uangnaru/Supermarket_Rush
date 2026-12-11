@@ -39,11 +39,15 @@
     10,
     106,
     11,
+    110,
     12,
     107,
     13,
-    108,
+    112,
     14,
+    108,
+    113,
+    111,
     15
   ],
   "levels": [
@@ -727,6 +731,699 @@
           "timeoutCost": 0.033,
           "activated": 1
         }
+      }
+    },
+    {
+      "id": 110,
+      "name": "Second Wave",
+      "designIntent": "Chuỗi 2 lần tranh theo lượt, không timer (generate Gravity turn Climax 5 800 3 … 900 0). #1 AI nhắm 2 cà chua, 2 nước: cứu bằng cascade. #2 xuất hiện ngay khi #1 xong (nghỉ 0), nhắm 1 cà chua ở vùng khác, 3 nước: có thời gian nhưng thiếu 3 cà chua nên phải cứu bằng match trực tiếp hoặc gravity. Dạy 'AI quay lại lần hai' trước khi trộn với đồng hồ.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "CTCTM",
+        "CTEEC",
+        "EMMCE",
+        "CEMCE",
+        "ECETT",
+        "TMMEE"
+      ],
+      "goal": {
+        "T": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "T",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          4,
+          2,
+          5
+        ],
+        [
+          4,
+          1,
+          4,
+          2
+        ],
+        [
+          4,
+          2,
+          4,
+          3
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ],
+        [
+          5,
+          3,
+          6,
+          3
+        ],
+        [
+          6,
+          3,
+          6,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 272,
+        "winningTerminalStates": 14,
+        "minMoves": 6,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "timeDesign": {
+        "source": "bot simulation under hypothetical speed profiles; not player data",
+        "events": [
+          {
+            "event": 1,
+            "timing": "turn",
+            "rescueOnSolution": "Cascade",
+            "restOnSolution": -1,
+            "fatalGrabs": 16,
+            "recoverableGrabs": 0
+          },
+          {
+            "event": 2,
+            "timing": "turn",
+            "rescueOnSolution": "Direct, Gravity",
+            "restOnSolution": 0,
+            "fatalGrabs": 20,
+            "recoverableGrabs": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": 112,
+      "name": "Let It Go",
+      "designIntent": "Lượt + Hybrid (generate Gravity turn Tension 2 1000 3 … 900 2 hybrid). #1 theo lượt, AI nhắm 2 phô mai, 2 nước: thiếu phô mai nên phải cứu bằng gravity. #2 đến sau 1 nước nghỉ, Hybrid 6 giây + 1 nước bảo đảm, AI nhắm 2 cà chua: board dư cà chua, đường thắng ngắn nhất là buông và hoàn thành đơn khác. Hai lần tranh, hai quyết định ngược nhau: cứu rồi buông.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "ETMCC",
+        "ECMCM",
+        "TMTEE",
+        "TCTET",
+        "MECMT",
+        "MEETM"
+      ],
+      "goal": {
+        "C": 6,
+        "T": 5
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 2,
+          "target": "T",
+          "mode": "time",
+          "timerSeconds": 6,
+          "expiry": "nextMove",
+          "after": 1,
+          "rest": 1,
+          "zone": [
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          2,
+          3,
+          3
+        ],
+        [
+          3,
+          2,
+          4,
+          2
+        ],
+        [
+          5,
+          2,
+          5,
+          3
+        ],
+        [
+          6,
+          4,
+          6,
+          5
+        ],
+        [
+          6,
+          4,
+          6,
+          5
+        ],
+        [
+          4,
+          4,
+          4,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 115,
+        "winningTerminalStates": 18,
+        "minMoves": 6,
+        "validFirstMoves": 2,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "timeDesign": {
+        "source": "bot simulation under hypothetical speed profiles; not player data",
+        "events": [
+          {
+            "event": 1,
+            "timing": "turn",
+            "rescueOnSolution": "Gravity",
+            "restOnSolution": -1,
+            "fatalGrabs": 2,
+            "recoverableGrabs": 0
+          },
+          {
+            "event": 2,
+            "timing": "hybrid",
+            "rescueOnSolution": "None",
+            "restOnSolution": 1,
+            "fatalGrabs": 5,
+            "recoverableGrabs": 9,
+            "design": {
+              "intent": "Tension",
+              "source": "bot simulation under hypothetical speed profiles; not player data",
+              "Beginner": {
+                "win": 0.176,
+                "turnWin": 0.088,
+                "timePressure": 0.489,
+                "lastSecondRescue": 0.033,
+                "overtimeRescue": 0.122,
+                "turnLastTurnRescue": 0.254,
+                "lostToClock": 0.222,
+                "postTimeoutRecoverability": 0.681,
+                "timeoutCost": -0.651,
+                "activated": 0.526
+              },
+              "Casual": {
+                "win": 0.738,
+                "turnWin": 0.765,
+                "timePressure": 0.887,
+                "lastSecondRescue": 0.038,
+                "overtimeRescue": 0.152,
+                "turnLastTurnRescue": 0.071,
+                "lostToClock": 0.634,
+                "postTimeoutRecoverability": 0.743,
+                "timeoutCost": -0.012,
+                "activated": 0.969
+              },
+              "Average": {
+                "win": 0.77,
+                "turnWin": 0.79,
+                "timePressure": 0.669,
+                "lastSecondRescue": 0.141,
+                "overtimeRescue": 0.196,
+                "turnLastTurnRescue": 0.065,
+                "lostToClock": 0.381,
+                "postTimeoutRecoverability": 0.661,
+                "timeoutCost": 0.175,
+                "activated": 0.981
+              },
+              "Experienced": {
+                "win": 0.935,
+                "turnWin": 0.957,
+                "timePressure": 0.271,
+                "lastSecondRescue": 0.106,
+                "overtimeRescue": 0.066,
+                "turnLastTurnRescue": 0.634,
+                "lostToClock": 0.059,
+                "postTimeoutRecoverability": 0.92,
+                "timeoutCost": 0.016,
+                "activated": 0.986
+              },
+              "Expert": {
+                "win": 0.988,
+                "turnWin": 0.988,
+                "timePressure": 0.004,
+                "lastSecondRescue": 0.005,
+                "overtimeRescue": 0.001,
+                "turnLastTurnRescue": 0,
+                "lostToClock": 0.001,
+                "postTimeoutRecoverability": 0.952,
+                "timeoutCost": 0.036,
+                "activated": 0.99
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 113,
+      "name": "Closing Time",
+      "designIntent": "Climax 3 lần tranh theo lượt, nối tiếp không nghỉ (generate Gravity turn Climax 1 400 3 … 900 0). #1 nhắm 2 cà chua, 2 nước: cứu bằng gravity. #2 nhắm 1 phô mai, 1 nước: cứu bằng swap. #3 nhắm 1 phô mai, 1 nước: phô mai dư 1, nhận mất để giữ nhịp thắng. Ba cách xử lý khác nhau: gravity, swap, chấp nhận mất.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "EMCET",
+        "ETMMC",
+        "CCMTC",
+        "MECCE",
+        "CTETC",
+        "TMMEE"
+      ],
+      "goal": {
+        "C": 6,
+        "T": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "C",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "C",
+          "after": 2,
+          "rest": 0,
+          "zone": [
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          3,
+          4,
+          3
+        ],
+        [
+          4,
+          5,
+          5,
+          5
+        ],
+        [
+          4,
+          4,
+          4,
+          5
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ],
+        [
+          6,
+          1,
+          6,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 856,
+        "winningTerminalStates": 61,
+        "minMoves": 5,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "timeDesign": {
+        "source": "bot simulation under hypothetical speed profiles; not player data",
+        "events": [
+          {
+            "event": 1,
+            "timing": "turn",
+            "rescueOnSolution": "Gravity",
+            "restOnSolution": -1,
+            "fatalGrabs": 12,
+            "recoverableGrabs": 0
+          },
+          {
+            "event": 2,
+            "timing": "turn",
+            "rescueOnSolution": "Swap",
+            "restOnSolution": 0,
+            "fatalGrabs": 8,
+            "recoverableGrabs": 17
+          },
+          {
+            "event": 3,
+            "timing": "turn",
+            "rescueOnSolution": "None",
+            "restOnSolution": 0,
+            "fatalGrabs": 10,
+            "recoverableGrabs": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": 111,
+      "name": "Aftershock",
+      "designIntent": "Lượt + True (generate Direct turn Tension 4 1000 3 … 900 2 true). #1 theo lượt, AI nhắm 1 phô mai, 2 nước: cứu bằng match trực tiếp. #2 xuất hiện ngay sau đó, True 6 giây + 1 nước bảo đảm, nhắm 1 trứng: cứu bằng gravity trước khi hết giờ; trứng dư 2 nên thua cuộc đua vẫn còn đường thắng (điều kiện của True).",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "MMETM",
+        "TECET",
+        "TTCET",
+        "MCEME",
+        "ETECC",
+        "MCTMC"
+      ],
+      "goal": {
+        "C": 7,
+        "E": 5
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "E",
+          "mode": "time",
+          "timerSeconds": 6,
+          "expiry": "immediate",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          4,
+          2,
+          4,
+          3
+        ],
+        [
+          4,
+          4,
+          4,
+          5
+        ],
+        [
+          6,
+          2,
+          6,
+          3
+        ],
+        [
+          6,
+          3,
+          6,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 433,
+        "winningTerminalStates": 53,
+        "minMoves": 4,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "timeDesign": {
+        "source": "bot simulation under hypothetical speed profiles; not player data",
+        "events": [
+          {
+            "event": 1,
+            "timing": "turn",
+            "rescueOnSolution": "Direct",
+            "restOnSolution": -1,
+            "fatalGrabs": 5,
+            "recoverableGrabs": 0
+          },
+          {
+            "event": 2,
+            "timing": "true",
+            "rescueOnSolution": "Gravity",
+            "restOnSolution": 0,
+            "fatalGrabs": 12,
+            "recoverableGrabs": 15,
+            "design": {
+              "intent": "Tension",
+              "source": "bot simulation under hypothetical speed profiles; not player data",
+              "Beginner": {
+                "win": 0.141,
+                "turnWin": 0.142,
+                "timePressure": 0.808,
+                "lastSecondRescue": 0.066,
+                "overtimeRescue": 0.16,
+                "turnLastTurnRescue": 0.289,
+                "lostToClock": 0.448,
+                "postTimeoutRecoverability": 0.158,
+                "timeoutCost": -0.031,
+                "activated": 1
+              },
+              "Casual": {
+                "win": 0.758,
+                "turnWin": 0.758,
+                "timePressure": 0.907,
+                "lastSecondRescue": 0.176,
+                "overtimeRescue": 0.164,
+                "turnLastTurnRescue": 0.675,
+                "lostToClock": 0.216,
+                "postTimeoutRecoverability": 0.478,
+                "timeoutCost": 0.357,
+                "activated": 1
+              },
+              "Average": {
+                "win": 0.876,
+                "turnWin": 0.875,
+                "timePressure": 0.698,
+                "lastSecondRescue": 0.132,
+                "overtimeRescue": 0.062,
+                "turnLastTurnRescue": 0.838,
+                "lostToClock": 0.065,
+                "postTimeoutRecoverability": 0.475,
+                "timeoutCost": 0.428,
+                "activated": 1
+              },
+              "Experienced": {
+                "win": 0.792,
+                "turnWin": 0.826,
+                "timePressure": 0.323,
+                "lastSecondRescue": 0.054,
+                "overtimeRescue": 0.01,
+                "turnLastTurnRescue": 0.882,
+                "lostToClock": 0.016,
+                "postTimeoutRecoverability": 0.77,
+                "timeoutCost": 0.023,
+                "activated": 1
+              },
+              "Expert": {
+                "win": 0.964,
+                "turnWin": 0.964,
+                "timePressure": 0.409,
+                "lastSecondRescue": 0.013,
+                "overtimeRescue": 0.002,
+                "turnLastTurnRescue": 0.948,
+                "lostToClock": 0.001,
+                "postTimeoutRecoverability": 0.774,
+                "timeoutCost": 0.19,
+                "activated": 1
+              }
+            }
+          }
+        ]
       }
     }
   ]

@@ -46,7 +46,7 @@ namespace SupermarketRush.Tools
                     rivalEvents=L(G(x,"rivalEvents")).Select(e=>new RivalEvent{triggerTurn=I(G(e,"triggerTurn")),countdown=I(G(e,"countdown")),capacity=I(G(e,"capacity")),
                         target=(string)G(e,"target"),zone=L(G(e,"zone")).Select(p=>new Cell{row=I(L(p)[0]),column=I(L(p)[1])}).ToArray(),
                         mode=(string)G(e,"mode"),timerSeconds=G(e,"timerSeconds")==null?0:(float)(double)G(e,"timerSeconds"),expiry=(string)G(e,"expiry"),
-                        activateItem=(string)G(e,"activateItem"),activateCount=I(G(e,"activateCount"))}).ToArray(),
+                        activateItem=(string)G(e,"activateItem"),activateCount=I(G(e,"activateCount")),after=I(G(e,"after")),rest=I(G(e,"rest"))}).ToArray(),
                     expectedSolution=L(G(x,"expectedSolution")).Select(m=>{var z=L(m);return new Move(I(z[0]),I(z[1]),I(z[2]),I(z[3]));}).ToArray()};
                 var v=G(x,"verification");
                 if(v!=null)l.verification=new Verification{states=I(G(v,"states")),winningTerminalStates=I(G(v,"winningTerminalStates")),minMoves=I(G(v,"minMoves")),
@@ -79,6 +79,8 @@ namespace SupermarketRush.Tools
                 if(!string.IsNullOrEmpty(e.expiry))o.Add("expiry",e.expiry);
                 if(e.mode==RivalMode.Triggered){o.Add("activateItem",e.activateItem);o.Add("activateCount",e.activateCount);}
             }
+            // Chain keys only on chained events, so single-event files keep their exact bytes.
+            if(e.after>0){o.Add("after",e.after);o.Add("rest",e.rest);}
             o.Add("zone",e.zone.Select(p=>canonical?(object)new List<object>{p.row,p.column}:new Obj{{"row",p.row},{"column",p.column}}).ToList());
             return o;
         }

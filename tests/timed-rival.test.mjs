@@ -1,6 +1,6 @@
 // Timed rival reference checks for the JS mirror (prototype/core.mjs). Run: node tests/timed-rival.test.mjs
 import {readFileSync} from 'node:fs';
-import {start,play,solve,warnings,isTimed,activation,canExpire,expire} from '../prototype/core.mjs';
+import {start,play,solve,warnings,isTimed,isChained,activation,canExpire,expire,validMoves,validateLevel} from '../prototype/core.mjs';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 const base=read('../levels/prototype_levels.json'),pack=read('../levels/time_rival_levels.json');
 let n=0;const assert=(x,m)=>{n++;if(!x)throw Error('timed: '+m)};
@@ -56,11 +56,37 @@ for(const l of base.levels){
   assert(x.state.turn===0&&x.state.status==='playing','timed SOLD OUT: idle grab consumes no turn');
   assert(!play(l,x.state,[2,2,3,2]).valid,'timed SOLD OUT: cannot swap into a stamped cell');
 }
+// Multi-rival chain (mirror of C# section 23): #2 activates rest moves after #1 resolved, grabs countdown moves later;
+// a true #1 resolved by an idle expiry starts the rest at that turn; two timers never run at once.
+{
+  const chain=(id,second,first)=>{const l=structuredClone(L(id));if(first)Object.assign(l.rivalEvents[0],first);l.rivalEvents=[l.rivalEvents[0],second];validateLevel(l);return l};
+  const e7=L(7).rivalEvents[0],copy=(countdown,after,rest,extra={})=>({triggerTurn:0,countdown,capacity:e7.capacity,target:e7.target,zone:structuredClone(e7.zone),after,rest,...extra});
+  const sweep=(l,visit,cap=600)=>{const ev=l.rivalEvents.length,off=Array(ev).fill(false),on=Array(ev).fill(true),seen=new Set(),q=[start(l)];
+    while(q.length&&seen.size<cap){const s=q.shift(),k=JSON.stringify([s.board.join(''),s.remaining,s.turn,s.stolen,s.timed,s.resolved]);if(s.status!=='playing'||seen.has(k))continue;seen.add(k);
+      const next=[];for(let i=0;i<ev;i++)if(canExpire(l,s,i))next.push(expire(l,s,i).state);
+      for(const m of validMoves(l,s.board)){next.push(play(l,s,m,off).state);next.push(play(l,s,m,on).state)}
+      for(const x of next){visit(s,x);q.push(x)}}};
+  const tt=chain(7,copy(1,1,1));const s0=start(tt);
+  assert(isChained(tt.rivalEvents[1])&&s0.timed[0]===-3&&s0.timed[1]===-1&&JSON.stringify(s0.resolved)==='[-1,-1]'&&warnings(tt,s0).length===1,'chain: #2 waits, one threat at start');
+  let ok=true,acts=0,grabs=0;
+  sweep(tt,(a,b)=>{const act=b.timed[1];if(act>=0){acts++;ok&&=b.resolved[0]>=0&&act===Math.max(0,b.resolved[0]+1)}
+    if(b.resolved[1]>=0&&a.resolved[1]<0){grabs++;ok&&=b.resolved[1]===a.timed[1]+1&&b.timed[1]===-2}});
+  assert(ok&&acts>0&&grabs>0,'chain: activation = resolution + rest, grab = activation + countdown');
+  const th=chain(7,copy(1,1,1,{mode:'time',timerSeconds:6,expiry:'nextMove'}),{mode:'time',timerSeconds:5,expiry:'immediate',countdown:0});
+  const x=expire(th,start(th),0);assert(x.valid&&x.state.resolved[0]===0&&x.state.timed[1]===-1,'chain: idle expiry resolves #1 at turn 0');
+  let overlap=0;ok=true;sweep(th,(a,b)=>{if(b.timed[0]>=0&&b.timed[1]>=0)overlap++;if(b.timed[1]>=0)ok&&=b.timed[1]===b.resolved[0]+1});
+  assert(ok&&overlap===0,'chain: never two timers at once');
+  for(const [after,rest] of [[2,0],[-1,0],[0,1],[1,65]]){const bad=structuredClone(tt);Object.assign(bad.rivalEvents[1],{after,rest});let threw=false;try{validateLevel(bad)}catch{threw=true}assert(threw,'chain: invalid '+after+'/'+rest)}
+  assert(start(L(7)).resolved===undefined,'single-event levels keep the legacy state');
+}
 // Pack: every level replays, verification matches the solver under worst-case timing.
+
 assert(pack.schemaVersion===2&&pack.progression.length===base.levels.length+pack.levels.length,'pack header');
 assert(pack.levels.some(l=>l.rivalEvents.some(e=>e.expiry==='immediate'))&&pack.levels.some(l=>l.rivalEvents.some(e=>e.mode==='triggered')),'pack covers true and triggered timing');
+assert(pack.levels.filter(l=>l.rivalEvents.length>1).length>=2&&pack.levels.some(l=>l.rivalEvents.length>=3)&&pack.levels.some(l=>l.rivalEvents.length>1&&l.rivalEvents.some(isTimed)&&l.rivalEvents.some(e=>!isTimed(e))),'pack has chained multi-event levels, one with 3 events, one mixing turn and time');
+for(const l of pack.levels.filter(l=>l.rivalEvents.length>1))assert(l.rivalEvents.slice(1).every((e,k)=>e.after>=1&&e.after<=k+1)&&pack.progression.indexOf(l.id)>=10,'multi L'+l.id+' is chained and comes after the basics');
 for(const l of pack.levels){
-  assert(l.id>100&&l.rivalEvents.some(isTimed),'pack level L'+l.id);
+  assert(l.id>100&&(l.rivalEvents.some(isTimed)||l.rivalEvents.length>1),'pack level L'+l.id);
   let s=start(l);for(const m of l.expectedSolution){const v=play(l,s,m);assert(v.valid,'pack replay L'+l.id);s=v.state}
   assert(s.status==='win','pack win L'+l.id);
   const r=solve(l,start(l),500000);

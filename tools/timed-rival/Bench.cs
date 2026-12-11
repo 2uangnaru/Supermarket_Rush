@@ -16,7 +16,8 @@ namespace SupermarketRush.Tools
     // rejection causes of the turn search, then re-runs one seed per config to check byte-identical reproduction.
     public static class Bench
     {
-        sealed class Cfg { public string Intent,Timing,TimedIntent; public string Name=>Intent+"/"+Timing+"/"+TimedIntent; }
+        sealed class Cfg { public string Intent,Timing,TimedIntent,FollowUps; public int Events=1;
+            public string Name=>Intent+"/"+Timing+"/"+TimedIntent+(Events==1?"":"/x"+(Events==0?"auto":Events.ToString())+(FollowUps==null?"":"("+FollowUps+")")); }
         sealed class BenchRun
         {
             public Cfg C; public ulong Seed; public long Ms; public GeneratedLevel G; public string Canon,Signature;
@@ -28,7 +29,11 @@ namespace SupermarketRush.Tools
             C("Direct","turn"),C("Gravity","turn"),C("Swap","turn"),C("Cascade","turn"),C("Critical","turn"),C("Sacrifice","turn"),C("Relax","turn"),
             C("Direct","hybrid","Intro"),C("Direct","hybrid"),C("Swap","hybrid"),C("Cascade","hybrid"),C("Gravity","hybrid","Climax"),C("Sacrifice","hybrid","Climax"),
             C("Direct","true"),C("Sacrifice","true","Climax"),
-            C("FlashSale","hybrid"),C("FlashSale","true")};
+            C("FlashSale","hybrid"),C("FlashSale","true"),
+            // Multi-rival chains (RivalChainGenerator): turn+turn, turn+hybrid, turn+triggered, auto count for climax.
+            M("Direct","turn",2,"turn"),M("Cascade","turn",2,"hybrid"),M("Direct","turn",2,"triggered"),M("Gravity","turn",0,null,"Climax"),M("Swap","turn",3,"true,turn","Climax"),
+            M("Gravity","turn",2,"hybrid"),M("Direct","turn",2,"true")};
+        static Cfg M(string i,string t,int events,string follow,string ti="Tension")=>new Cfg{Intent=i,Timing=t,TimedIntent=ti,Events=events,FollowUps=follow};
         static Cfg C(string i,string t,string ti="Tension")=>new Cfg{Intent=i,Timing=t,TimedIntent=ti};
         static string P(double x)=>double.IsNaN(x)?"-":(x*100).ToString("0",CultureInfo.InvariantCulture)+"%";
         static string F(double x,string f="0.0")=>double.IsNaN(x)?"-":x.ToString(f,CultureInfo.InvariantCulture);
@@ -36,11 +41,30 @@ namespace SupermarketRush.Tools
         static GenerateRequest Req(Cfg c,ulong seed,int attempts,BenchRun r=null)=>new GenerateRequest{
             Intent=(RescueIntent)Enum.Parse(typeof(RescueIntent),c.Intent),Timing=c.Timing,
             TimedIntent=(TimedIntent)Enum.Parse(typeof(TimedIntent),c.TimedIntent),Seed=seed,Attempts=attempts,Want=1,
+            Events=c.Events,FollowUpTimings=c.FollowUps?.Split(','),
             Audit=r==null?(Action<GenReport>)null:rep=>{r.Evaluations++;if(rep.Status=="accepted"){r.Accepted++;return;}
                 foreach(var f in rep.Fails.Take(1))r.Fails[Cause(f)]=r.Fails.TryGetValue(Cause(f),out int n)?n+1:1;}};
         // Timer-stage rejection: the designer's failed gates ("Lý do loại: a; b. ..."), numbers stripped to group them.
         static IEnumerable<string> LateCauses(string msg)
         {
+            // Multi-rival chain stages (RivalChainGenerator): follow-up gates, bot floors, whole-chain gates.
+            if(msg.StartsWith("chain plan:",StringComparison.Ordinal))yield break;
+            int fu=msg.IndexOf("follow-up #",StringComparison.Ordinal);
+            if(fu>=0)
+            {
+                int sep=msg.IndexOf(": ",fu,StringComparison.Ordinal);
+                var rest=sep<0?"other":msg.Substring(sep+2);
+                foreach(var part in rest.Split(';'))
+                {
+                    var t=part.Trim();int cut=t.IndexOf('(');if(cut>0)t=t.Substring(0,cut).Trim();
+                    t=new string(t.Where(ch=>!char.IsDigit(ch)&&ch!='#').ToArray()).Trim();
+                    if(t.Length>0)yield return "follow-up: "+t;
+                }
+                yield break;
+            }
+            if(msg.Contains("no follow-up event")){yield return "chain: no follow-up passed";yield break;}
+            if(msg.StartsWith("rejected chain: ",StringComparison.Ordinal)){foreach(var part in msg.Substring(16).Split(';'))
+                {var t=part.Trim();int cut=t.IndexOf('(');if(cut>0)t=t.Substring(0,cut).Trim();yield return "chain: "+new string(t.Where(ch=>!char.IsDigit(ch)&&ch!='#').ToArray()).Trim();}yield break;}
             if(msg.StartsWith("rejected: ",StringComparison.Ordinal)&&!msg.Contains("|")){yield return msg.Substring(10);yield break;}
             int i=msg.IndexOf("Lý do loại: ",StringComparison.Ordinal);
             if(i<0){yield return "timer: other";yield break;}

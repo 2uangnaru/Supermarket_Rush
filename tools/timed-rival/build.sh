@@ -8,4 +8,4 @@ C=unity/Assets/Scripts/Core
 mkdir -p tools/timed-rival/bin
 "$M/bin/mono.exe" "$M/lib/mono/4.5/csc.exe" -nologo -langversion:latest -optimize+ -nowarn:CS0168,CS0219,CS0414,CS0649 \
   -out:tools/timed-rival/bin/timed-rival.exe tools/timed-rival/*.cs \
-  $C/RuleEngine.cs $C/RivalClock.cs $C/TimeAnalysis.cs $C/TimedRivalDesigner.cs $C/LevelAnalysis.cs $C/PlaythroughAnalysis.cs $C/BotSimulation.cs $C/LevelPacks.cs $C/Generation/*.cs
+  $C/RuleEngine.cs $C/RivalClock.cs $C/TimeAnalysis.cs $C/TimedRivalDesigner.cs $C/LevelAnalysis.cs $C/PlaythroughAnalysis.cs $C/RivalSequenceAnalysis.cs $C/BotSimulation.cs $C/LevelPacks.cs $C/Generation/*.cs

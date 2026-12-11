@@ -14,7 +14,8 @@ namespace SupermarketRush.Tools
     //   analyze <canonical.json> [ids]          time report of levels as authored (timed or not)
     //   design  <canonical.json> <id> <intent>  full candidate table for one level
     //   judge   <canonical.json> <id:Intent,...> re-judge authored timed levels
-    //   generate <intent> <timing> <timedIntent> <seed> <attempts> <want> <out.json>  reproducible drafts from a design intent
+    //   generate <intent> <timing> <timedIntent> <seed> <attempts> <want> <out.json> [firstId] [events] [followUpTimings]
+    //   sequence <canonical.json> [ids]         per rival event: threat, rescue, rest, overlap (multi-event levels)
     public static class TimedRivalCli
     {
         static string P(double x)=>double.IsNaN(x)?"  - ":(x*100).ToString("0",CultureInfo.InvariantCulture).PadLeft(3)+"%";
@@ -90,6 +91,22 @@ namespace SupermarketRush.Tools
                         Console.WriteLine("        per turn: "+string.Join("  ",q.Depths.Select(d=>$"T{d.Turn}:f{P(d.Forgiveness).Trim()}/t{P(d.TrapRate).Trim()}/r{P(d.Recovery).Trim()}")));
                     }
                     return 0;
+                case "sequence":
+                    foreach(var l in Pick(2))
+                    {
+                        var sw=Stopwatch.StartNew();var s=RivalSequenceAnalysis.Analyze(l,400000);
+                        if(!s.Complete){Console.WriteLine($"L{l.id,-4} budget exceeded ({s.States} states)");continue;}
+                        Console.WriteLine($"L{l.id,-4} {l.name}: events {l.rivalEvents.Length} states {s.States} min {s.MinMoves} | timers at once {s.MaxActiveTimers} threats at once {s.MaxActiveThreats} | "+
+                            $"countdowns {s.DistinctCountdowns} timers {s.DistinctTimers} capacities {s.DistinctCapacities} repeats {s.RepeatedSituations} | stock margin "+
+                            string.Join(" ",s.StockMargin.Select(kv=>kv.Key+(kv.Value>=0?"+":"")+kv.Value))+$" ({sw.ElapsedMilliseconds} ms)");
+                        foreach(var e in s.Events)
+                            Console.WriteLine($"  #{e.Index+1} {e.Timing,-6} {e.Target}x{e.Capacity} cd {e.Countdown}"+(e.Timer>0?$" T {e.Timer}s":"")+(e.After>0?$" after #{e.After}+{e.Rest}":"")+
+                                $" | on solution: T{e.ActivationTurn}->T{e.ResolveTurn} rest {e.RestOnSolution} exposure {e.ExposureAtActivation} threat {e.ThreatAtActivation} lost {e.StolenOnSolution} rescue {e.RescueOnSolution}"+
+                                $" | grabs fatal {e.FatalGrabs} recoverable {e.RecoverableGrabs} saves {e.CleanSaves}");
+                        var g=SupermarketRush.Core.Generation.RivalChainGenerator.Gates(s,l,null);
+                        Console.WriteLine("  gates: "+(g.Count==0?"PASS":string.Join("; ",g)));
+                    }
+                    return 0;
                 case "pack":
                     return Pack(a[1],a[2],a[3],a[4],a[5]);
                 default:Console.WriteLine("unknown command");return 2;
@@ -114,17 +131,34 @@ namespace SupermarketRush.Tools
                 l.expectedSolution=s.Solution.ToArray();
                 l.verification=new Verification{states=s.States,winningTerminalStates=s.WinningTerminalStates,minMoves=s.MinMoves.Value,
                     validFirstMoves=s.ValidFirstMoves,winningStealCounts=s.WinningStealCounts.ToArray()};
-                var j=TimedRivalDesigner.Evaluate(l,0,intent);
-                Print(l,j.Report,l.name+" ["+intent+"]");
-                Console.WriteLine("  turn baseline: "+string.Join(" ",j.Baseline.Profiles.Select(p=>p.Profile.Substring(0,3)+P(p.Win)))+" | "+(j.Pass?"PASS":"FAIL "+string.Join("; ",j.Fails)));
-                if(!j.Pass)return 1;
-                var design=new TimedJson.Obj{{"intent",intent.ToString()},{"source","bot simulation under hypothetical speed profiles; not player data"}};
-                foreach(var p in j.Report.Profiles)
+                TimedJson.Obj design;
+                if(l.rivalEvents.Length<=1)
                 {
-                    var b=j.Baseline.Get(p.Profile);
-                    design.Add(p.Profile,new TimedJson.Obj{{"win",R(p.Win)},{"turnWin",R(b.Win)},{"timePressure",R(p.TimePressure)},{"lastSecondRescue",R(p.LastSecond)},{"overtimeRescue",R(p.Overtime)},
-                        {"turnLastTurnRescue",R(b.LastTurn)},{"lostToClock",R(p.LostToClock)},{"postTimeoutRecoverability",R(p.PostTimeoutRecoverability)},
-                        {"timeoutCost",R(p.TimeoutCost)},{"activated",R(p.Activated)}});
+                    var j=TimedRivalDesigner.Evaluate(l,0,intent);
+                    if(!Judged(l,j,intent))return 1;
+                    design=Design(j,intent);
+                }
+                else
+                {
+                    // Multi-event level: sequence gates, then each timed event against its own turn reference.
+                    var seq=RivalSequenceAnalysis.Analyze(l,400000);var gates=SupermarketRush.Core.Generation.RivalChainGenerator.Gates(seq,l,null);
+                    Console.WriteLine($"L{l.id} {l.name}: {l.rivalEvents.Length} events, sequence "+(gates.Count==0?"PASS":"FAIL "+string.Join("; ",gates)));
+                    if(gates.Count>0)return 1;
+                    var intents=c[3].Split(',');var list=new List<object>();
+                    for(int k=0;k<l.rivalEvents.Length;k++)
+                    {
+                        var ev=new TimedJson.Obj{{"event",k+1},{"timing",RuleEngine.Timing(l.rivalEvents[k])},{"rescueOnSolution",seq.Events[k].RescueOnSolution.ToString()},
+                            {"restOnSolution",seq.Events[k].RestOnSolution},{"fatalGrabs",seq.Events[k].FatalGrabs},{"recoverableGrabs",seq.Events[k].RecoverableGrabs}};
+                        if(RuleEngine.IsTimed(l.rivalEvents[k]))
+                        {
+                            var ki=(TimedIntent)Enum.Parse(typeof(TimedIntent),intents[Math.Min(k,intents.Length-1)]);
+                            var j=TimedRivalDesigner.Evaluate(l,k,ki);
+                            if(!Judged(l,j,ki))return 1;
+                            ev.Add("design",Design(j,ki));
+                        }
+                        list.Add(ev);
+                    }
+                    design=new TimedJson.Obj{{"source","bot simulation under hypothetical speed profiles; not player data"},{"events",list}};
                 }
                 var o=TimedJson.Canonical(l,null,design);levels.Add(o);mirror.Add(TimedJson.UnityMirror(o));
             }
@@ -140,14 +174,36 @@ namespace SupermarketRush.Tools
             File.WriteAllText(unityPath,TimedJson.Stringify(u)+"\n");
             return 0;
         }
-        // generate <intent> <turn|hybrid|true|auto> <Intro|Tension|Climax> <seed> <attempts> <want> <out.json> [firstId]
+        static bool Judged(Level l,TimedCandidate j,TimedIntent intent)
+        {
+            Print(l,j.Report,l.name+" #"+(j.EventIndex+1)+" ["+intent+"]",j.EventIndex);
+            Console.WriteLine("  turn baseline: "+string.Join(" ",j.Baseline.Profiles.Select(p=>p.Profile.Substring(0,3)+P(p.Win)))+" | "+(j.Pass?"PASS":"FAIL "+string.Join("; ",j.Fails)));
+            return j.Pass;
+        }
+        // Per-profile design record of one event (metrics of that event, win rates of the level).
+        static TimedJson.Obj Design(TimedCandidate j,TimedIntent intent)
+        {
+            var design=new TimedJson.Obj{{"intent",intent.ToString()},{"source","bot simulation under hypothetical speed profiles; not player data"}};
+            foreach(var whole in j.Report.Profiles)
+            {
+                var p=whole.For(j.EventIndex);var b=j.Baseline.Get(whole.Profile).For(j.EventIndex);
+                design.Add(p.Profile,new TimedJson.Obj{{"win",R(p.Win)},{"turnWin",R(b.Win)},{"timePressure",R(p.TimePressure)},{"lastSecondRescue",R(p.LastSecond)},{"overtimeRescue",R(p.Overtime)},
+                    {"turnLastTurnRescue",R(b.LastTurn)},{"lostToClock",R(p.LostToClock)},{"postTimeoutRecoverability",R(p.PostTimeoutRecoverability)},
+                    {"timeoutCost",R(p.TimeoutCost)},{"activated",R(p.Activated)}});
+            }
+            return design;
+        }
+        // generate <intent> <turn|hybrid|true|auto> <Intro|Tension|Climax> <seed> <attempts> <want> <out.json> [firstId] [events] [followUps]
+        // events: 1 (default) = single-event drafts, N = N chained events, 0 = decided by the intent.
+        // followUps: comma list of turn|hybrid|true|triggered|auto for events #2.. (cycled).
         // Builds verified drafts from a design intent (reproducible: same arguments => same file).
         static int Generate(string[] a)
         {
             var q=new SupermarketRush.Core.Generation.GenerateRequest{
                 Intent=(SupermarketRush.Core.Generation.RescueIntent)Enum.Parse(typeof(SupermarketRush.Core.Generation.RescueIntent),a[1],true),
                 Timing=a[2],TimedIntent=(TimedIntent)Enum.Parse(typeof(TimedIntent),a[3],true),Seed=ulong.Parse(a[4]),
-                Attempts=int.Parse(a[5]),Want=int.Parse(a[6]),FirstId=a.Length>8?int.Parse(a[8]):900};
+                Attempts=int.Parse(a[5]),Want=int.Parse(a[6]),FirstId=a.Length>8?int.Parse(a[8]):900,
+                Events=a.Length>9?int.Parse(a[9]):1,FollowUpTimings=a.Length>10?a[10].Split(','):null};
             if(q.Timing=="auto")q.Timing=RivalTiming.Hybrid+"|"+RivalTiming.True;
             var sw=Stopwatch.StartNew();string last="";
             var res=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q,(stage,i,n)=>
@@ -168,11 +224,11 @@ namespace SupermarketRush.Tools
         }
         // NaN -> null; -0 -> 0 so the C# writer matches JSON.stringify in tools/sync-unity-fixtures.mjs.
         static object R(double x){if(double.IsNaN(x))return null;double v=Math.Round(x,3);return v==0?0.0:v;}
-        public static void Print(Level l,TimeReport r,string label=null)
+        public static void Print(Level l,TimeReport r,string label=null,int eventIndex=-1)
         {
             Console.WriteLine($"L{l.id} {label??l.name}: {r.Status} states={r.States} logicalWorst={r.LogicalWorst} robust={r.RobustAnyTiming}");
             Console.WriteLine("  profile      win  perf  act  press saved lastS overT lastT lost  PTR   cost");
-            foreach(var p in r.Profiles)
+            foreach(var p in r.Profiles.Select(x=>x.For(eventIndex)))
                 Console.WriteLine($"  {p.Profile,-11} {P(p.Win)} {P(p.PerfectWin)} {P(p.Activated)} {P(p.TimePressure)} {P(p.Saved)} {P(p.LastSecond)}  {P(p.Overtime)}  {P(p.LastTurn)}  {P(p.LostToClock)} {P(p.PostTimeoutRecoverability)} {P(p.TimeoutCost)}");
         }
     }

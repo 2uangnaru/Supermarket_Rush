@@ -314,6 +314,7 @@ namespace SupermarketRush.Core.Generation
     {
         public Level Level; public GenReport Turn; public TimedRecommendation Timer; public double Quality; public string Rationale;
         public PlaythroughReport Playthrough; // timed drafts: whole play-through under slow timing
+        public RivalSequenceReport Sequence;  // multi-event drafts: per-event threat, rescue and rest
     }
 
     public static class LevelGenerator
@@ -336,10 +337,13 @@ namespace SupermarketRush.Core.Generation
                 for(int r=0;r<l.rows;r++)for(int c=0;c<l.columns;c++)sb.Append(Map(l.board[r][mirror==1?l.columns-1-c:c]));
                 sb.Append('|').Append(string.Join(",",l.goals.Select(g=>Item(g.item)+g.count).OrderBy(x=>x,StringComparer.Ordinal)));
                 foreach(var e in l.rivalEvents??new RivalEvent[0])
+                {
                     sb.Append('|').Append(Item(e.target)).Append(e.capacity).Append(':').Append(e.triggerTurn).Append('/').Append(e.countdown)
                       .Append(':').Append(string.Join(",",e.zone.Select(z=>z.row+"."+Col(z.column)).OrderBy(x=>x,StringComparer.Ordinal)))
                       .Append(':').Append(e.mode).Append('/').Append(e.timerSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture))
                       .Append('/').Append(e.expiry).Append('/').Append(Item(e.activateItem)).Append(e.activateCount);
+                    if(e.after>0)sb.Append('>').Append(e.after).Append('+').Append(e.rest);
+                }
                 var key=sb.ToString();if(best==null||string.CompareOrdinal(key,best)<0)best=key;
             }
             return best;

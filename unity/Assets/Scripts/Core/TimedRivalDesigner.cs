@@ -53,13 +53,14 @@ namespace SupermarketRush.Core
         public int MaxTrueFloor=0;             // true timers try floors 0..MaxTrueFloor
         public double MinSecondsPerDeepMove=5; // rescue needing >=2 planned moves gets at least this per move
         public double MinRescueMargin=0.5;     // Casual must finish the required moves in time this often
+        public float[] AvoidTimers=Array.Empty<float>(); // timers already used by other events of the level: small score penalty (diversity)
         public PlayerProfile[] Profiles=PlayerProfile.Defaults;
         public TimeAnalysisOptions Analysis=new TimeAnalysisOptions();
     }
 
     public sealed class TimedCandidate
     {
-        public string Mode,Expiry,ActivateItem; public float Timer; public int Floor,ActivateCount;
+        public string Mode,Expiry,ActivateItem; public float Timer; public int Floor,ActivateCount,EventIndex;
         public TimeReport Report, Baseline; public readonly List<string> Fails=new List<string>(); public double Score;
         public bool Pass=>Fails.Count==0;
         public string Timing=>Expiry==RivalMode.Immediate?RivalTiming.True:RivalTiming.Hybrid;
@@ -90,7 +91,7 @@ namespace SupermarketRush.Core
             goals=l.goals.Select(g=>new Goal{item=g.item,count=g.count}).ToArray(),
             rivalEvents=(l.rivalEvents??Array.Empty<RivalEvent>()).Select(e=>new RivalEvent{triggerTurn=e.triggerTurn,countdown=e.countdown,
                 capacity=e.capacity,target=e.target,zone=e.zone.Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),mode=e.mode,
-                timerSeconds=e.timerSeconds,expiry=e.expiry,activateItem=e.activateItem,activateCount=e.activateCount}).ToArray(),
+                timerSeconds=e.timerSeconds,expiry=e.expiry,activateItem=e.activateItem,activateCount=e.activateCount,after=e.after,rest=e.rest}).ToArray(),
             expectedSolution=(l.expectedSolution??Array.Empty<Move>()).Select(m=>new Move(m.r1,m.c1,m.r2,m.c2)).ToArray(),
             verification=l.verification
         };
@@ -99,8 +100,9 @@ namespace SupermarketRush.Core
             e.mode=c.Mode;e.timerSeconds=c.Timer;e.countdown=c.Floor;e.expiry=c.Expiry;
             e.activateItem=c.Mode==RivalMode.Triggered?c.ActivateItem:null;e.activateCount=c.Mode==RivalMode.Triggered?c.ActivateCount:0;
         }
-        private static TimeAnalysisOptions Baseline(TimeAnalysisOptions o)=>new TimeAnalysisOptions{BucketSeconds=o.BucketSeconds,
-            ClutchWindowSeconds=o.ClutchWindowSeconds,AnnounceSeconds=o.AnnounceSeconds,StateBudget=o.StateBudget,TurnBaseline=true};
+        // Turn reference of one event: that event behaves like turn mode, every other timed event keeps its timer.
+        private static TimeAnalysisOptions Baseline(TimeAnalysisOptions o,int eventIndex)=>new TimeAnalysisOptions{BucketSeconds=o.BucketSeconds,
+            ClutchWindowSeconds=o.ClutchWindowSeconds,AnnounceSeconds=o.AnnounceSeconds,StateBudget=o.StateBudget,TurnBaseline=true,BaselineEvent=eventIndex};
         // Target items beyond the goal at the start of the level.
         public static int Surplus(Level l,RivalEvent e)
         {
@@ -119,7 +121,7 @@ namespace SupermarketRush.Core
             var probe=Clone(level);var pe=probe.rivalEvents[eventIndex];
             pe.mode=RivalMode.Time;pe.timerSeconds=8;pe.expiry=RivalMode.NextMove;pe.countdown=turnCountdown;pe.activateItem=null;pe.activateCount=0;
             if(options.TriggeredOnly&&options.Triggers.Length>0){pe.mode=RivalMode.Triggered;pe.activateItem=options.Triggers[0].Item;pe.activateCount=options.Triggers[0].Count;}
-            var baseOpt=Baseline(options.Analysis);
+            var baseOpt=Baseline(options.Analysis,eventIndex);
             rec.TurnBaseline=TimeAnalysis.Analyze(probe,options.Profiles,baseOpt);
             if(rec.TurnBaseline.Status!="ok"){rec.Rationale="Không phân tích được bản theo lượt ("+rec.TurnBaseline.Status+"): giữ Turn-Based.";return rec;}
 
@@ -146,7 +148,7 @@ namespace SupermarketRush.Core
                 if(lo<0)continue; // hybrid impossible: not robust even with the full turn countdown
                 for(int floor=lo;floor<=hi;floor++)
                 {
-                    var c=new TimedCandidate{Mode=act.Mode,ActivateItem=act.Item,ActivateCount=act.Count,Timer=timer,Floor=floor,Expiry=expiry};
+                    var c=new TimedCandidate{Mode=act.Mode,ActivateItem=act.Item,ActivateCount=act.Count,Timer=timer,Floor=floor,Expiry=expiry,EventIndex=eventIndex};
                     rec.Candidates.Add(c);
                     var l=Clone(level);Configure(l.rivalEvents[eventIndex],c);
                     try{RuleEngine.Validate(l);}catch(ArgumentException ex){c.Fails.Add("invalid: "+ex.Message);continue;}
@@ -158,6 +160,7 @@ namespace SupermarketRush.Core
                         {c.Fails.Add("Time Rescue Margin Casual thấp");continue;}
                     c.Report=TimeAnalysis.Analyze(l,options.Profiles,options.Analysis);c.Baseline=rec.TurnBaseline;
                     Judge(c,rec.TurnBaseline,gates);
+                    if(options.AvoidTimers.Contains(timer))c.Score-=0.05;
                 }
             }
             var passing=rec.Candidates.Where(c=>c.Pass).OrderByDescending(c=>c.Score).ToList();
@@ -174,10 +177,10 @@ namespace SupermarketRush.Core
             options=options??new TimedDesignOptions();var gates=TimedGates.For(intent);var e=level.rivalEvents[eventIndex];
             if(!RuleEngine.IsTimed(e))throw new ArgumentException("Event is not timed.");
             var c=new TimedCandidate{Mode=e.mode,Expiry=string.IsNullOrEmpty(e.expiry)?RivalMode.NextMove:e.expiry,ActivateItem=e.activateItem,
-                ActivateCount=e.activateCount,Timer=e.timerSeconds,Floor=e.countdown};
+                ActivateCount=e.activateCount,Timer=e.timerSeconds,Floor=e.countdown,EventIndex=eventIndex};
             var probe=Clone(level);var pe=probe.rivalEvents[eventIndex];pe.expiry=RivalMode.NextMove;
             pe.countdown=Math.Max(RuleEngine.IsTriggered(e)?2:1,pe.countdown);
-            c.Baseline=TimeAnalysis.Analyze(probe,options.Profiles,Baseline(options.Analysis));
+            c.Baseline=TimeAnalysis.Analyze(probe,options.Profiles,Baseline(options.Analysis,eventIndex));
             if(Precheck(c,level,eventIndex,gates))return c;
             c.Report=TimeAnalysis.Analyze(level,options.Profiles,options.Analysis);
             Judge(c,c.Baseline,gates);
@@ -202,13 +205,16 @@ namespace SupermarketRush.Core
             var r=c.Report;bool isTrue=c.Timing==RivalTiming.True,triggered=c.Mode==RivalMode.Triggered;
             if(r.Status!="ok"){c.Fails.Add("analysis "+r.Status);return;}
             if(!r.LogicalWorst||!r.RobustAnyTiming){c.Fails.Add("không thắng được với mọi thời điểm hết giờ");return;}
+            // Multi-event levels: judge the metrics of this event only (win rates stay level-wide).
+            int k=c.EventIndex;var profiles=r.Profiles.Select(p=>p.For(k)).ToArray();
+            ProfileResult TurnOf(string name)=>turn.Get(name).For(k);
             double unfair=0,tolerance=g.FairnessTolerance+(isTrue?g.TrueFairnessExtra:0);
-            foreach(var p in r.Profiles)
+            foreach(var p in profiles)
             {
-                var b=turn.Get(p.Profile);double loss=b.Win-p.Win;unfair+=Math.Max(0,loss);
+                var b=TurnOf(p.Profile);double loss=b.Win-p.Win;unfair+=Math.Max(0,loss);
                 if(loss>tolerance+1e-9)c.Fails.Add(p.Profile+" thua "+(loss*100).ToString("0")+" điểm so với theo lượt");
             }
-            var beginner=r.Profiles.First();var expert=r.Profiles.Last();
+            var beginner=profiles.First();var expert=profiles.Last();
             var bBeg=turn.Profiles.First();var bExp=turn.Profiles.Last();
             if(!g.AllowTrue&&beginner.Win<g.BeginnerFloor)c.Fails.Add(beginner.Profile+" thắng "+P(beginner.Win)+" < sàn intro");
             if(beginner.LostToClock>g.BeginnerLostMax)c.Fails.Add(beginner.Profile+" bị lấy hàng "+P(beginner.LostToClock));
@@ -216,8 +222,8 @@ namespace SupermarketRush.Core
                 c.Fails.Add("hết giờ gần như thua chắc (Beginner gỡ được "+P(Nz(beginner.PostTimeoutRecoverability))+"): cần đường phục hồi");
             double spread=(expert.Win-beginner.Win)-(bExp.Win-bBeg.Win);
             if(spread>g.SpreadMax)c.Fails.Add("timer nới khoảng cách tốc độ "+(spread*100).ToString("0")+" điểm");
-            var avg=r.Profiles.FirstOrDefault(p=>p.Profile=="Average")??r.Profiles[r.Profiles.Length/2];
-            var avgTurn=turn.Get(avg.Profile);
+            var avg=profiles.FirstOrDefault(p=>p.Profile=="Average")??profiles[profiles.Length/2];
+            var avgTurn=TurnOf(avg.Profile);
             if(avg.Win<g.AverageFloor)c.Fails.Add(avg.Profile+" chỉ thắng "+P(avg.Win)+" < sàn "+P(g.AverageFloor));
             if(avg.TimePressure<g.PressureMin)c.Fails.Add("đồng hồ hầu như không hết ("+P(avg.TimePressure)+"): timer chỉ là trang trí");
             if(avg.TimePressure>g.PressureMax)c.Fails.Add("đồng hồ gần như luôn hết ("+P(avg.TimePressure)+")");
@@ -228,7 +234,7 @@ namespace SupermarketRush.Core
             if(isTrue&&!(avg.TimeoutCost>=g.TrueTimeoutCostMin))c.Fails.Add("hết giờ gần như không mất gì ("+P(Nz(avg.TimeoutCost))+"): true timer vô nghĩa");
             if(isTrue&&(avg.LostToClock<g.TrueLostMin||avg.LostToClock>g.TrueLostMax))c.Fails.Add("cuộc đua với đồng hồ không thật (Average thua đua "+P(avg.LostToClock)+")");
             if(triggered&&avg.Activated<g.TriggeredActivationMin)c.Fails.Add("Flash Sale ít khi xuất hiện ("+P(avg.Activated)+")");
-            var casual=r.Profiles.FirstOrDefault(p=>p.Profile=="Casual")??avg;
+            var casual=profiles.FirstOrDefault(p=>p.Profile=="Casual")??avg;
             if(!isTrue&&casual.LostToClock>0.01&&!(casual.PostTimeoutRecoverability>=g.HybridRecoverMin))
                 c.Fails.Add("hết giờ là thua chắc (Casual gỡ được "+P(Nz(casual.PostTimeoutRecoverability))+"): Hybrid cần hàng dư hoặc đường phục hồi");
             if(isTrue&&casual.LostToClock>0.01&&!(casual.PostTimeoutRecoverability>=g.TrueRecoverMin))
@@ -246,9 +252,9 @@ namespace SupermarketRush.Core
         {
             var b=rec.TurnBaseline;
             string turn="Theo lượt (countdown "+rec.TurnCountdown+"): "+string.Join(", ",b.Profiles.Select(p=>p.Profile+" "+P(p.Win)))+
-                "; cứu lượt cuối Average "+P(b.Get("Average").LastTurn)+".";
+                "; cứu lượt cuối Average "+P(b.Get("Average").For(rec.EventIndex).LastTurn)+".";
             if(rec.Best==null)return turn+" Không có cấu hình timer hợp lệ: giữ Turn-Based.";
-            var r=rec.Best.Report;var a=r.Get("Average");
+            var r=rec.Best.Report;var a=r.Get("Average").For(rec.EventIndex);
             string best=rec.Best.Label+": "+string.Join(", ",r.Profiles.Select(p=>p.Profile+" "+P(p.Win)))+
                 "; Average: hết giờ "+P(a.TimePressure)+", cứu giây cuối "+P(a.LastSecond)+", cứu bù giờ "+P(a.Overtime)+
                 (rec.Best.Timing==RivalTiming.True?", mất do hết giờ "+P(a.LostToClock)+", giá của hết giờ "+P(Nz(a.TimeoutCost)):"")+".";
