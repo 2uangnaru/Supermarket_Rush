@@ -24,11 +24,18 @@ namespace SupermarketRush.Mobile
         public RectTransform Board => board;
         public event System.Action LayoutChanged;
 
+        public void ConfigureSafeArea(RectTransform safeRoot)
+        {
+            safeAreaRoot=safeRoot;
+            dirty=true;
+        }
+
         public void Configure(RectTransform safeRoot, RectTransform headerPanel, RectTransform boardPanel,
             RectTransform footerPanel, RectTransform reactionPanel, GridLayoutGroup grid)
         {
-            safeAreaRoot = safeRoot; header = headerPanel; board = boardPanel;
-            footer = footerPanel; reaction = reactionPanel; boardGrid = grid; dirty = true;
+            ConfigureSafeArea(safeRoot);
+            header = headerPanel; board = boardPanel;
+            footer = footerPanel; reaction = reactionPanel; boardGrid = grid;
         }
 
         public void SetBoardSize(int newRows, int newColumns)
@@ -42,7 +49,7 @@ namespace SupermarketRush.Mobile
         private void OnValidate() { dirty = true; }
         private void LateUpdate()
         {
-            if (safeAreaRoot == null || header == null || board == null || footer == null) return;
+            if (safeAreaRoot == null) return;
             Rect safe = Screen.safeArea;
             int sw = Screen.width, sh = Screen.height;
             if (sw <= 0 || sh <= 0 || safe.width <= 0 || safe.height <= 0) return;
@@ -56,6 +63,7 @@ namespace SupermarketRush.Mobile
             safeAreaRoot.anchorMin = new Vector2(safe.xMin / sw, safe.yMin / sh);
             safeAreaRoot.anchorMax = new Vector2(safe.xMax / sw, safe.yMax / sh);
             safeAreaRoot.offsetMin = Vector2.zero; safeAreaRoot.offsetMax = Vector2.zero;
+            if (header == null || board == null || footer == null) return;
             MobileGeometry g = MobileGeometry.Fit(safe.width, safe.height, rows, columns);
             Place(header, g.Header, safe.width, safe.height);
             Place(board, g.Board, safe.width, safe.height);

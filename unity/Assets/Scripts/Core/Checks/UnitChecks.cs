@@ -369,6 +369,40 @@ namespace SupermarketRush.Checks
             }
             Check(flow.Complete&&!flow.RecordResult(16,Outcome.Win),"Campaign complete");
             Check(new ProgressFlow(15,99).Cleared==15&&new ProgressFlow(15,7).ContinueLevel==8,"Saved progress sanitization");
+            var mapProgress=new ProgressFlow(catalog.levels.Length,0);
+            Check(LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
+                LevelMapLayout.State(mapProgress,1)==MapNodeState.Locked,"Fresh map exposes only the first level");
+            mapProgress.RecordResult(1,Outcome.Win);
+            Check(!mapProgress.RecordResult(1,Outcome.Win)&&
+                LevelMapLayout.State(mapProgress,0)==MapNodeState.Completed&&
+                LevelMapLayout.State(mapProgress,1)==MapNodeState.Current&&
+                LevelMapLayout.State(mapProgress,2)==MapNodeState.Locked,"Map projects sequential completion and ignores duplicate wins");
+            mapProgress.RecordResult(2,Outcome.Win);
+            Check(LevelMapLayout.State(mapProgress,2)==MapNodeState.Current&&
+                LevelMapLayout.State(mapProgress,3)==MapNodeState.Locked,"Map advances to level three");
+            var completeMap=new ProgressFlow(catalog.levels.Length,catalog.levels.Length);
+            Check(LevelMapLayout.State(completeMap,completeMap.ContinueLevel-1)==MapNodeState.Completed&&
+                LevelMapLayout.State(completeMap,completeMap.Total)==MapNodeState.Locked,"Completed map ends on a replayable node with no extra level");
+            if(timePack!=null)
+            {
+                var composed=LevelPacks.Compose(catalog,timePack);
+                int firstExtra=Array.FindIndex(composed.levels,l=>l.id==timePack.levels[0].id);
+                var packProgress=new ProgressFlow(composed.levels.Length,firstExtra);
+                Check(firstExtra>=0&&composed.levels[firstExtra].id!=firstExtra+1&&
+                    LevelMapLayout.State(packProgress,firstExtra)==MapNodeState.Current,"Packed map uses catalog position, not internal level ID");
+            }
+            const double mapWidth=390,mapViewport=720;
+            double initialHeight=LevelMapLayout.ContentHeight(catalog.levels.Length,mapWidth,mapViewport);
+            double extendedHeight=LevelMapLayout.ContentHeight(catalog.levels.Length+30,mapWidth,mapViewport);
+            Check(extendedHeight>initialHeight&&LevelMapLayout.Y(1,mapWidth)>LevelMapLayout.Y(0,mapWidth)&&
+                LevelMapLayout.X(1)<LevelMapLayout.X(0),"Adding levels extends the same bottom-up zigzag");
+            Check(LevelMapLayout.ScrollTarget(LevelMapLayout.Y(0,mapWidth),initialHeight,mapViewport)==0&&
+                Math.Abs(LevelMapLayout.ScrollTarget(LevelMapLayout.Y(35,mapWidth),extendedHeight,mapViewport)+.42*mapViewport-
+                    LevelMapLayout.Y(35,mapWidth))<1e-6&&
+                LevelMapLayout.ScrollTarget(double.MaxValue,extendedHeight,mapViewport)==extendedHeight-mapViewport,
+                "Map scroll anchors current node and clamps both ends");
+            Check(LevelMapLayout.ContentHeight(1,mapWidth,mapViewport)==mapViewport&&
+                LevelMapLayout.ScrollTarget(LevelMapLayout.Y(0,mapWidth),mapViewport,mapViewport)==0,"Short map does not overscroll");
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)

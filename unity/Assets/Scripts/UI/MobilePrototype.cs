@@ -31,7 +31,7 @@ namespace SupermarketRush.Mobile
         private ProgressFlow progress;
         private AttemptReplay savedAttempt;
         private RectTransform modal;
-        private string screen="home", settingsReturn="home";
+        private string screen="loading", settingsReturn="map";
         private const string SaveKey="rush.progress.v1";
         private string ProgressKey=>includeTimeRivalPack?SaveKey+".timepack":SaveKey;
         // Saved attempt per campaign: the time rival pack has its own progression, so its attempt is kept apart.
@@ -95,12 +95,12 @@ namespace SupermarketRush.Mobile
             Application.targetFrameRate=60;
             Screen.orientation=ScreenOrientation.Portrait;
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            catalog=LevelLoader.Load();
-            if(includeTimeRivalPack)catalog=LevelLoader.WithTimeRivalPack(catalog);
-            progress=new ProgressFlow(catalog.levels.Length,PlayerPrefs.GetInt(ProgressKey,0));
-            enableSound=PlayerPrefs.GetInt(SoundKey,enableSound?1:0)!=0;
-            enableHaptics=PlayerPrefs.GetInt(HapticKey,enableHaptics?1:0)!=0;
-            feel.reducedMotion=PlayerPrefs.GetInt(MotionKey,feel.reducedMotion?1:0)!=0;
+            BuildCanvas();
+            if(debugPlayMode)BootDebug();
+            else StartCoroutine(Boot());
+        }
+        private void InitializeSession()
+        {
             if(enableLocalTracking)
             {
                 string id=Guid.NewGuid().ToString("N");
@@ -114,13 +114,6 @@ namespace SupermarketRush.Mobile
             }
             if(FindFirstObjectByType<AudioListener>()==null)gameObject.AddComponent<AudioListener>();
             soundSource=gameObject.AddComponent<AudioSource>();soundSource.playOnAwake=false;soundSource.spatialBlend=0;
-            BuildCanvas();
-            if(debugPlayMode)Load(0,"debug_navigation");
-            else
-            {
-                ReadAttempt();
-                ShowHomeScreen();
-            }
         }
         private void BuildCanvas()
         {
@@ -130,13 +123,22 @@ namespace SupermarketRush.Mobile
             var scaler=canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1080,1920);scaler.matchWidthOrHeight=.5f;
             var root=canvasGO.GetComponent<RectTransform>();
+            safe=Panel(root,"SafeArea",Color.clear,false);Stretch(safe,0,0,1,1);
+            layout=canvasGO.AddComponent<MobileResponsiveLayout>();
+            layout.ConfigureSafeArea(safe);
+            if(FindFirstObjectByType<EventSystem>()==null)
+                new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
+        }
+        private void BuildGameplay()
+        {
+            var root=canvas.GetComponent<RectTransform>();
             var background=Panel(root,VisualIds.Background,new Color32(205,179,219,255));
+            background.SetAsFirstSibling();
             Stretch(background,0,0,1,1);
             VisualSlot.Mark(background,VisualIds.Background);
             var backgroundImage=background.GetComponent<Image>();
             VisualSlot.Skin(backgroundImage,VisualIds.Background,backgroundImage.color);
             Cover(backgroundImage);
-            safe=Panel(root,"SafeArea",Color.clear,false);Stretch(safe,0,0,1,1);
             header=Panel(safe,"Header",Cream);
             var boardFrame=Panel(safe,VisualIds.BoardFrame,Tile);
             VisualSlot.Mark(boardFrame,VisualIds.BoardFrame);
@@ -169,7 +171,6 @@ namespace SupermarketRush.Mobile
             playerPop=SpriteSlot(reaction,VisualIds.PlayerPop,0,0,.24f,1);rivalPop=SpriteSlot(reaction,VisualIds.RivalPop,.76f,0,1,1);
             playerPop.enabled=false;rivalPop.enabled=false;
             var grid=board.gameObject.AddComponent<GridLayoutGroup>();
-            layout=canvasGO.AddComponent<MobileResponsiveLayout>();
             layout.Configure(safe,header,board,footer,reaction,grid);
             layout.LayoutChanged+=()=>
             {
@@ -179,6 +180,7 @@ namespace SupermarketRush.Mobile
                 boardFrame.offsetMin=-edge;
                 boardFrame.offsetMax=edge;
                 CancelGesture();visualEpoch++;ResetVisualTransforms();
+                if(mapView!=null)reaction.gameObject.SetActive(false);
             };
             // These are optional sprite overlays, never input targets. Follow cell positions at runtime.
             playerHand=SpriteSlot(safe,VisualIds.PlayerHand,0,0,0,0);
@@ -187,8 +189,8 @@ namespace SupermarketRush.Mobile
             playerHand.enabled=false;rivalHand.enabled=false;secondHand.enabled=false;
             flightLayer=Panel(safe,FeedbackPlanner.FlightLayer,Color.clear,false);Stretch(flightLayer,0,0,1,1);
             VisualSlot.Mark(flightLayer,FeedbackPlanner.FlightLayer);
-            if(FindFirstObjectByType<EventSystem>()==null)
-                new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
+            gameplayLayers=new[]{background,header,boardFrame,board,footer,reaction,
+                matchFx.rectTransform,playerHand.rectTransform,rivalHand.rectTransform,secondHand.rectTransform,flightLayer};
         }
         private void BuildGameplayHud()
         {
@@ -361,13 +363,19 @@ namespace SupermarketRush.Mobile
         private void Load(int i,string source="normal",bool resume=false)
         {
             if(busy||!progress.CanPlay(i+1,debugPlayMode))return;
+            var nextLevel=catalog.levels[i];
+            var restored=resume?savedAttempt?.Restore(nextLevel):null;
+            if(resume&&restored==null)return;
             CloseModal();screen="game";
+            CloseLevelMap();
+            if(board==null)BuildGameplay();
+            SetGameplayVisible(true);
             if(debugPlayMode)source="debug_navigation";
             tracker?.Quit(source=="restart"?"restart":"level_change");
             activeAnimationId="";ResetVisualTransforms();
-            levelIndex=i;level=catalog.levels[i];
+            levelIndex=i;level=nextLevel;
             if(!debugPlayMode&&!resume)ClearAttempt();
-            state=resume?savedAttempt.Restore(level):RuleEngine.Start(level);
+            state=restored??RuleEngine.Start(level);
             if(!resume||state.Outcome==Outcome.Playing)tracker?.Begin(level,state,source);
             // Timed rival: a resumed attempt also gets back the elapsed active time saved with it.
             rivalClock=level.rivalEvents!=null&&level.rivalEvents.Any(RuleEngine.IsTimed)?new RivalClock(level):null;
@@ -871,45 +879,7 @@ namespace SupermarketRush.Mobile
         {
             if(busy)return;
             ClearAttempt();
-            ShowHomeScreen();
-        }
-        private void ShowHomeScreen()
-        {
-            CancelTutorialSearch();
-            tracker?.Quit("home");reactionToken++;visualEpoch++;ResetVisualTransforms();
-            FinishSoldOutStamps();
-            screen="home";
-            var p=OpenModal("HOME_01");
-            Stretch(p,0,0,1,1);
-            var homeImage=p.GetComponent<Image>();
-            VisualSlot.Skin(homeImage,VisualIds.Background,Purple);
-            if(homeImage.sprite!=null)
-            {
-                Cover(homeImage);
-                var homeContent=Panel(modal,"HomeContent",Color.clear,false);
-                Stretch(homeContent,0,0,1,1);
-                p=homeContent;
-            }
-            var logo=SpriteSlot(p,"HOME_LOGO",.17f,.73f,.83f,.96f);
-            VisualSlot.Optional(logo,VisualIds.Logo);
-            if(!logo.enabled)ModalText(p,"HOME_01_TITLE","SUPERMARKET RUSH",.76f,.94f,Color.white,62);
-            SpriteSlot(p,"HOME_PLAYER_CART",0,.17f,1,.75f);
-            // Level ids of the time rival pack (101+) are not positions: show and load by catalog position.
-            int savedIndex=savedAttempt!=null?IndexOfLevel(savedAttempt.levelId):-1;
-            string status=savedAttempt!=null?"Level "+(savedIndex+1)+" saved":
-                progress.Complete?"All prototype levels complete!":"Level "+progress.ContinueLevel+" ready";
-            var statusCard=Panel(p,"HOME_STATUS_CARD",Cream);
-            Stretch(statusCard,.07f,.16f,.93f,.35f);
-            VisualSlot.Mark(statusCard,"HOME_STATUS_CARD");
-            VisualSlot.Skin(statusCard.GetComponent<Image>(),"HOME_STATUS_CARD",Cream);
-            ModalText(statusCard,"HOME_02",status,.49f,.80f);
-            ModalText(statusCard,"HOME_03","Completed "+progress.Cleared+" / "+progress.Total,.23f,.52f);
-            string playLabel=savedAttempt!=null?"Continue":progress.Complete?"Replay final level":"Play";
-            ModalButton(p,"HOME_04",playLabel,.025f,.15f,()=>{
-                if(savedAttempt!=null)Load(savedIndex,"resume",true);
-                else Load(progress.ContinueLevel-1);
-            },.21f,.79f);
-            ModalButton(p,"HOME_05","Settings",.87f,.986f,()=>ShowSettings("home"),.83f,.982f,VisualIds.Settings,true);
+            ShowLevelMap();
         }
         private void ReadAttempt()
         {
@@ -947,7 +917,11 @@ namespace SupermarketRush.Mobile
             savedAttempt.SaveClock(rivalClock);
             PlayerPrefs.SetString(AttemptKey,JsonUtility.ToJson(savedAttempt));
             // Progress counts catalog positions (pack ids are 101+), stored per campaign.
-            if(progress.RecordResult(levelIndex+1,settled.Outcome,false))PlayerPrefs.SetInt(ProgressKey,progress.Cleared);
+            if(progress.RecordResult(levelIndex+1,settled.Outcome,false))
+            {
+                PlayerPrefs.SetInt(ProgressKey,progress.Cleared);
+                pendingUnlock=progress.Complete?-1:progress.ContinueLevel-1;
+            }
             PlayerPrefs.Save();
         }
         // Elapsed active time is saved after each resolved turn and when the app leaves the foreground.
@@ -979,20 +953,13 @@ namespace SupermarketRush.Mobile
         }
         private void ShowSettings(string origin)
         {
+            if(origin=="map")
+            {
+                StopMapMotion();
+                mapScroll.enabled=false;
+            }
             settingsReturn=origin;screen="settings";
             var p=OpenModal("SET_01");
-            if(origin=="home")
-            {
-                var backdrop=Panel(modal,"HomeScenery",Purple);
-                Stretch(backdrop,0,0,1,1);
-                backdrop.SetAsFirstSibling();
-                var scenery=backdrop.GetComponent<Image>();
-                VisualSlot.Skin(scenery,VisualIds.Background,Purple);
-                Cover(scenery);
-                var dim=Panel(modal,"SettingsShade",new Color32(45,25,55,163));
-                Stretch(dim,0,0,1,1);
-                dim.SetSiblingIndex(1);
-            }
             Stretch(p,.095f,.22f,.905f,.78f);
             ModalText(p,"SET_01_TITLE","Settings",.81f,.97f,Color.white,55);
             SettingRow(p,"SET_02","Sound","SET_SOUND_ICON",enableSound,.63f,()=>{enableSound=!enableSound;if(!enableSound)soundSource.Stop();SaveSettings();ShowSettings(origin);});
@@ -1007,7 +974,7 @@ namespace SupermarketRush.Mobile
         }
         private void BackFromSettings()
         {
-            if(settingsReturn=="home")ShowHomeScreen();
+            if(settingsReturn=="map")ReturnToOpenMap();
             else if(state!=null&&state.Outcome!=Outcome.Playing&&!debugPlayMode)ShowResult();
             else{CloseModal();screen="game";}
         }
@@ -1021,7 +988,7 @@ namespace SupermarketRush.Mobile
             string summary=won?"Level "+(levelIndex+1)+" complete":state.Reason=="stock"?"Not enough items left":"No more valid swaps";
             ModalText(p,won?"WIN_02":"LOSE_02",summary,.215f,.325f,Color.white,43);
             bool finalWin=won&&levelIndex+1==progress.Total;
-            if(won&&!finalWin)ModalButton(p,"WIN_03","Next level",.062f,.206f,()=>Load(levelIndex+1),.10f,.72f);
+            if(won&&!finalWin)ModalButton(p,"WIN_03","Continue",.062f,.206f,()=>Load(levelIndex+1),.10f,.72f);
             else if(finalWin)ModalButton(p,"WIN_04","Home",.062f,.206f,ShowHome,.10f,.50f);
             else ModalButton(p,"LOSE_03","Retry",.062f,.206f,()=>Load(levelIndex,"restart"),.10f,.72f);
             ModalButton(p,won?"WIN_05":"LOSE_04",finalWin?"Replay":"Home",.062f,.206f,
@@ -1032,9 +999,21 @@ namespace SupermarketRush.Mobile
         {
             if(activePointer!=int.MinValue&&Input.touchCount>1)CancelGesture();
             TickRivalClock();
+            TickLevelMap();
             if(debugPlayMode||busy||!Input.GetKeyDown(KeyCode.Escape))return;
+            NavigateBack();
+        }
+        private void NavigateBack()
+        {
             if(screen=="settings")BackFromSettings();
+            else if(screen=="confirm")ReturnToOpenMap();
             else if(screen=="game"||screen=="result")ShowHome();
+        }
+        private void ReturnToOpenMap()
+        {
+            CloseModal();
+            screen="map";
+            mapScroll.enabled=true;
         }
         private void Undo()
         {

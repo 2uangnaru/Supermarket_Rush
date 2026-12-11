@@ -99,3 +99,38 @@ Các ZIP không có audio. Bộ WAV mono ngắn dưới đây là âm thanh tổ
 - `HOME_PLAYER_CART` lấy từ thư mục Drafts, kích thước nguồn 299 × 208. Minh họa này đứng riêng sau UI live.
 - HUD_04 và HUD_17 giữ warning/timer dạng runtime. HUD_17_FILL hiện dùng màu và tỷ lệ do code điều khiển. BOARD_04 cấp nền gỗ và viền khi có sprite, BOARD_01 giữ màu gỗ dự phòng khi thiếu khung. Hai thanh VS dùng track/fill tách từ mẫu, icon xe còn nằm trên ảnh nguồn.
 - Bộ sprite FX tích hợp là frame tĩnh trên tween và sự kiện sẵn có. Sprite SOLD OUT generic trong sheet, màn hình phẳng, nút bị dính chữ, badge số booster và icon tiền thưởng minh họa không được import.
+
+## Loading và Level Map
+
+Loading reference và Map reference là hai ảnh được duyệt ngày 11/12/2026. Các sprite sở hữu trong repo nằm tại `unity/Assets/Resources/Visuals`, pivot giữa (.5, .5). `MAP_PATH_01` là mesh sinh trong UI nên không có PNG hoặc pivot sprite.
+
+| Asset ID | File | Source | Unity Path | Screen | Component / Layer | Pivot | Animation | Status |
+|---|---|---|---|---|---|---|---|---|
+| `LOADING_BG_01` | LOADING_BG_01.png | Art Integration · BG_01, chuyển sắc tím theo Loading reference | Resources/Visuals | Loading | Cover / nền | Giữa | — | Biến thể |
+| `LOADING_LOGO` | HUD_08.png | Art Integration · logo | Resources/Visuals | Loading | Image / logo | Giữa | — | Tái sử dụng |
+| `LOADING_CHAR_01` | LOADING_CHAR_01.png | Loading reference · cắt silhouette người và xe | Resources/Visuals | Loading | Image / nhân vật | Giữa | — | Mới |
+| `LOADING_CART_SHADOW` | LOADING_CART_SHADOW.png | Loading reference · bóng dưới xe | Resources/Visuals | Loading | Image / sau nhân vật | Giữa | — | Mới |
+| `LOADING_BAR_TRACK` | HUD_12.png | Art Integration · track cream | Resources/Visuals | Loading | Image / nền thanh | Giữa | — | Tái sử dụng |
+| `LOADING_BAR_FILL` | HUD_12_FILL.png | Art Integration · fill xanh có highlight | Resources/Visuals | Loading | Image Filled / tiến trình | Giữa | Theo bước khởi tạo | Tái sử dụng |
+| `LOADING_TIP_PANEL` | LOADING_TIP_PANEL.png | Loading reference · màu và hình panel | Resources/Visuals | Loading | Image / nền tip | Giữa | — | Mới |
+| `LOADING_TIP_ICON` | LOADING_TIP_ICON.png | Loading reference · crop icon | Resources/Visuals | Loading | Image / mép tip | Giữa | — | Mới |
+| `MAP_BACKDROP` | — | Màu tím viền từ Map reference | Scripts/UI/MobilePrototype.LevelMap.cs | Level Map | Nền phủ màn hình ngoài Safe Area | — | Cố định | Runtime |
+| `MAP_BG_01` | MAP_BG_01.png | Map reference · lát gạch vùng trống, mirror hai chiều | Resources/Visuals | Level Map | ScrollRect + Image Tiled / nền | Giữa | Cuộn cùng content | Mới |
+| `MAP_PATH_01` | — | Map reference · màu và hướng zigzag | Scripts/UI/LevelMapPath.cs | Level Map | LevelMapPath mesh / sau node | — | Cuộn cùng content | Runtime |
+| `MAP_HEADER` | MAP_HEADER.png | Map reference · hình và màu pill | Resources/Visuals | Level Map | Image / header, tiêu đề là Text | Giữa | Cố định | Mới |
+| `MAP_FRAME` | MAP_FRAME.png | Map reference · viền hồng bo góc | Resources/Visuals | Level Map | Image 9-slice / viền và stencil clip viewport | Giữa | Cố định | Mới |
+| `MAP_NODE_COMPLETED` | MAP_NODE_COMPLETED.png | Map reference · token vàng, dựng vòng rỗng | Resources/Visuals | Level Map | Image / node đã thắng | Giữa | ANIM_15 | Mới |
+| `MAP_NODE_CURRENT` | MAP_NODE_CURRENT.png | Map reference · token vàng sáng, dựng vòng rỗng | Resources/Visuals | Level Map | Image / node hiện tại | Giữa | ANIM_15 | Mới |
+| `MAP_NODE_LOCKED` | MAP_NODE_LOCKED.png | Map reference · token xám tím, dựng vòng rỗng | Resources/Visuals | Level Map | Image / node khóa | Giữa | — | Mới |
+| `MAP_LOCK_ICON` | MAP_LOCK_ICON.png | Map reference · crop ổ khóa | Resources/Visuals | Level Map | Image / badge khóa | Giữa | — | Mới |
+| `MAP_COMPLETED_ICON` | MAP_COMPLETED_ICON.png | Badge dấu tích cho trạng thái Completion | Resources/Visuals | Level Map | Image / badge đã thắng | Giữa | ANIM_15 | Mới |
+| `MAP_CURRENT_GLOW` | MAP_CURRENT_GLOW.png | Ánh vàng theo token Current trong reference | Resources/Visuals | Level Map | Image / sau node | Giữa | ANIM_15/16 | Mới |
+| `MAP_DECOR_CART_01` | MAP_DECOR_CART_01.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
+| `MAP_DECOR_CART_02` | MAP_DECOR_CART_02.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
+| `MAP_DECOR_TREE` | MAP_DECOR_TREE.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
+| `MAP_DECOR_SHOP` | MAP_DECOR_SHOP.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
+| `MAP_DECOR_GIFT` | MAP_DECOR_GIFT.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
+| `MAP_SETTINGS` | HUD_09.png | Art Integration · gear | Resources/Visuals | Level Map | Button / header | Giữa | Cố định | Tái sử dụng |
+| `MAP_CONTINUE` | UI_BUTTON_PRIMARY.png | Art Integration · nền nút xanh | Resources/Visuals | Level Map | Button / CTA của saved attempt | Giữa | Cố định | Tái sử dụng |
+
+Chưa có file phân lớp sạch của toàn bộ cảnh phố và từng token. Nền map lấy vùng gạch trống, còn token, đường nối và số được dựng độc lập để hỗ trợ bất kỳ số lượng level nào trong catalog. Cây và cửa hàng dùng crop từ các mép reference. Nhân vật Loading và xe là một sprite. Highlight sọc dùng chung với thanh fill HUD, và dấu tích thay badge sao.

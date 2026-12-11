@@ -7,7 +7,7 @@ Target: Android/iOS portrait. Initial editor pin 6000.0.80f1 (Unity 6.0); offici
 2. If necessary, set Project Settings > Player > Active Input Handling = Input Manager (Old) or Both (the placeholder uses StandaloneInputModule). Restart Editor if prompted. Set Android target with Build Profiles for APK. Set a package ID unique to your team before distribution.
 3. Menu Supermarket Rush > Run Core and Layout Checks, then Run Expanded Unit Checks. The current catalog covers 10,147 unique BFS states and 200 responsive geometry cases.
 4. Menu Supermarket Rush > Create Mobile Prototype Scene. It opens the included scene at `Assets/Scenes/MobilePrototype.unity`, registers it in the global build scene list and sets portrait. Press Play.
-5. Game view / Device Simulator: try portrait 16:9, 19.5:9 and 20:9 plus a small phone and a tablet. Normal mode starts at Home with sequential progress. To select any level and use Undo or Hint, enable Debug Play Mode in the inspector before Play. Test two-tap selection, swipe, Red Zone countdown, rival grab/miss, both character reactions, safe area, and pause/resume. The default visuals are placeholders.
+5. Game View / Device Simulator: try portrait 16:9, 19.5:9 and 20:9 plus a small phone and a tablet. Normal mode opens Loading, then Level Map with sequential progress and saved-attempt Continue. To select any level and use Undo or Hint, enable Debug Play Mode in the inspector before Play. Test map drag vs tap, safe area, swipe, Red Zone, rival reactions and pause/resume.
 6. Build Android from Build Profiles only after compile/play checks. Commit generated .meta, scene, package lock and ProjectSettings after review. Never commit Library or local SDK/secrets.
 
 ## Data
@@ -47,4 +47,4 @@ Enable **Enable Local Tracking** on MobilePrototype Inspector before Play. See [
 See [Feedback V2](../docs/FEEDBACK_V2.md). Goal-specific collection flights and optional hand tweens are integrated in source. Import optional sprites/audio by stable ID; enableSound/sfxVolume and enableHaptics in Inspector. Actual assets and Unity device verification pending.
 
 ## Normal mobile flow and Codex handoff
-Default starts Home. Enable Debug Play Mode in MobilePrototype inspector to retain previous Prev/Next/Undo/Hint tools without unlocking normal progress. Settings persist locally; see [mobile flow](../docs/MOBILE_FLOW.md) and [Codex local acceptance checklist](../docs/CODEX_HANDOFF.md). Unity UI and persistence not yet verified on device.
+The main screen is Level Map. Enable Debug Play Mode in the MobilePrototype inspector for Prev/Next/Undo/Hint without changing normal progression. Settings persist locally. See [mobile flow](../docs/MOBILE_FLOW.md) and the [Codex local acceptance checklist](../docs/CODEX_HANDOFF.md).

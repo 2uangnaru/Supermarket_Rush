@@ -1,9 +1,29 @@
-# Mobile flow V1
+# Mobile flow
 
-Home → Play (next uncleared level) → Gameplay → Win/Retry/Home. Sequential unlocks stored locally via PlayerPrefs rush.progress.v1; loss/quit/replay/debug never unlock additional levels. Final level completion returns Home or replay. Settings (sound/vibration/reduced motion) persist separately. Home/restart abandons current attempt; settings time counts as decision time in local analytics. Debug Play Mode inspector preserves all 15 levels, Prev/Next/Undo/Hint; debug does not update completion and marks analytics as debug_navigation. Popup appears after grouped reaction; no overlay during board resolution. SafeArea anchored placeholders.
+**Loading → Level Map → Gameplay → Win/Lose** là luồng chính thức. Level Map là màn hình chính. Debug Play Mode vẫn mở board trực tiếp và bỏ qua progression normal.
 
-Sau mỗi swap hợp lệ ở chế độ normal, game lưu ID level và chuỗi swap vào PlayerPrefs `rush.attempt.v1`. Khi mở lại game, nút **Continue** ở Home dựng lại board, lượt, mục tiêu, kết quả rival và dấu SOLD OUT từ chuỗi swap qua rule engine. Dấu đã lưu xuất hiện ngay. Nếu lần chơi đã kết thúc thì Continue mở lại kết quả. Home trong gameplay, Restart, Retry và Next dọn bản lưu của lần chơi trước. Debug Undo dựng lại dấu từ board trước swap.
+## Loading
 
-Stable review IDs: HOME_01 modal, HOME_01_PANEL background, HOME_02 status, HOME_03 completion, HOME_04 Play, HOME_05 Settings; SET_01 modal, SET_01_PANEL background, SET_02 sound, SET_03 vibration, SET_04 reduced motion, SET_05 Back; WIN_01 modal / WIN_01_PANEL / WIN_02 caption / WIN_03 Next / WIN_04 Home final / WIN_05 Home or Replay; LOSE_01 modal / LOSE_01_PANEL / LOSE_02 reason / LOSE_03 Retry / LOSE_04 Home. Modal panel/button sprites load by ID in Resources/Visuals; title/text nodes require text/prefab changes. Existing gameplay IDs unchanged. Actual Unity UI/PlayerPrefs persistence, Android back and device QA pending; pure C# tests validate sequential unlock rules only.
+Loading hiện trước khi đọc catalog và dựng UI gameplay. Thanh tiến trình cập nhật theo các việc đã hoàn thành gồm đọc catalog, đọc progression và Settings, kiểm tra attempt, chuẩn bị sprite cần cho map và khởi tạo session. Map mở sau khi các việc đó xong, với chuyển cảnh ngắn có thể bỏ qua bằng Reduced Motion. Gameplay HUD được dựng khi vào level đầu tiên.
 
-Trong gameplay normal, mở Settings từ bánh răng HUD_09 ở góc trên phải. Settings có hai nút điều hướng SET_06 (Restart) và SET_07 (Home). Footer dành cho ba ô booster placeholder. Debug vẫn dùng dãy điều khiển GD ở footer.
+## Level Map và progression
+
+Map cuộn dọc từ Level 1 ở dưới, dựng node và đường nối từ catalog đang active. Số hiển thị bằng vị trí catalog + 1. Node lưu cả ID nội bộ để khôi phục attempt. Catalog thường hiện 15 level; catalog ghép với Time Rival Pack hiện 24 và giữ thứ tự do LevelPacks quyết định. Pack vẫn tắt mặc định.
+
+- **Completed** có dấu tích và có thể chơi lại. **Current** là level tiếp theo, màu vàng sáng và có glow. **Locked** có màu xám tím và không mở gameplay. Khi hoàn thành cả catalog, mọi node đều có thể chơi lại.
+- Chỉ ProgressFlow ghi nhận thắng đúng thứ tự, lưu ngay bằng `rush.progress.v1` hoặc `rush.progress.v1.timepack`. Lose, Retry, Quit, replay và debug tiếp tục dùng quy tắc cũ.
+- Map mở ở current node. Sau khi có unlock trong phiên, map phát một nhịp completion và đưa màn hình đến level mới nhất. Khi hai node đã nằm trong vùng nhìn và scroll chạm đáy, chỉ phát hiệu ứng node. Người chơi kéo map thì dừng auto-scroll. Reduced Motion áp dụng trạng thái và vị trí ngay.
+- Win có **Continue** sang level kế tiếp và **Home** mở map. Ở level cuối, dùng **Home** hoặc **Replay**. Lose có **Retry** và **Home**.
+- Settings mở từ map hoặc gameplay. Back và nút đóng trả về đúng màn, giữ vị trí cuộn của map và không bỏ attempt. Cuộn map tạm dừng khi Settings hoặc hộp xác nhận bỏ ván lưu đang mở.
+
+## Saved attempt và Back
+
+Save vẫn dùng `rush.attempt.v1` hoặc `rush.attempt.v1.timepack`. Map đánh dấu đúng node có attempt và có nút **Continue Level …**. Chạm node đó hoặc Continue sẽ dựng lại board, turn, goals, Rival, SOLD OUT và active timer bằng AttemptReplay/RivalClock. Attempt đã kết thúc sẽ mở lại kết quả. Khi có save và chọn level khác, hủy hộp xác nhận sẽ giữ save và vị trí map; xác nhận sẽ bỏ lượt cũ và mở level đã chọn.
+
+**Home** từ gameplay hoặc kết quả, Restart, Retry và Continue sau Win giữ chính sách dọn attempt cũ. Android Back đi theo cùng luồng Back với Settings và hộp xác nhận hoặc về map từ gameplay/kết quả. Back ở map để nguyên màn hình.
+
+## ID review
+
+- Loading `LOADING_01`, `LOADING_BG_01`, `LOADING_LOGO`, `LOADING_CHAR_01`, `LOADING_TEXT`, `LOADING_BAR_TRACK`, `LOADING_BAR_FILL`, `LOADING_TIP_PANEL`, `LOADING_TIP_ICON`.
+- Map `MAP_01`, `MAP_HEADER`, `MAP_SETTINGS`, `MAP_VIEWPORT`, `MAP_BG_01`, `MAP_PATH_01`, `MAP_LEVEL_{NN}`, `MAP_CONTINUE`, `MAP_DISCARD_01`. `ANIM_15` là nhịp completion/scroll/reveal và `ANIM_16` là glow current.
+- Các ID `HOME_*` cũ dành cho review lịch sử. Win/Lose, Settings và toàn bộ ID gameplay giữ tên đã dùng. [Bản đồ Visual ID](VISUAL_ASSET_ANIMATION_MAP.md)
