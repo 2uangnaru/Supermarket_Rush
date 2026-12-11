@@ -1,6 +1,6 @@
 # Time-Based Rival — Design Spec, triển khai và kết quả
 
-Nhánh `feature/time-based-rival` (từ main `e953015`, đã gộp main `4bec684` SOLD OUT). Cập nhật: 10/12/2026 (integration sau FINAL APPROVAL). Chưa merge vào main: Unity Editor import và Play Mode smoke test là điều kiện bắt buộc, chưa chạy được vì license (§10).
+Nhánh `feature/time-based-rival` (từ main `e953015`, đã gộp main `4bec684` SOLD OUT). Cập nhật: 11/12/2026. Chủ dự án xác nhận Unity Editor import + Play Mode smoke test pass (§10), nên nhánh đã merge vào main. Turn-Based vẫn là mặc định; pack Time Rival tắt mặc định.
 
 **Mục tiêu:** game hay hơn, không phải thêm mechanic. Timer chỉ được dùng khi tạo ra cuộc đua thật hoặc khoảnh khắc "vừa kịp cứu" mà bản theo lượt không có, và không bất công với người chơi chậm.
 
@@ -14,9 +14,9 @@ Nhánh `feature/time-based-rival` (từ main `e953015`, đã gộp main `4bec684
 | Level Generator tái lập (port từ RD sandbox) + Flash Sale motif + CLI `generate` + nút Editor | ĐÃ TRIỂN KHAI; tái lập ĐÃ KIỂM CHỨNG (5 lệnh generate chạy lại cho file giống từng byte) |
 | Pack 5 level (105, 102, 106, 107, 108) + progression 20 level | ĐÃ TRIỂN KHAI, solver verify + Designer gate pass; 101/103/104/109 rút khỏi pack (§5) |
 | Gộp main SOLD OUT (`4bec684`) + test Time-Based × SOLD OUT | ĐÃ TRIỂN KHAI, ĐÃ KIỂM CHỨNG bằng unit check (§10) |
-| Runtime: Undo/Resume khôi phục đúng timer, grab khi đứng yên được lưu vào attempt | ĐÃ TRIỂN KHAI; logic ĐÃ KIỂM CHỨNG bằng unit check; **chưa chạy trong Unity** |
+| Runtime: Undo/Resume khôi phục đúng timer, grab khi đứng yên được lưu vào attempt | ĐÃ TRIỂN KHAI; logic ĐÃ KIỂM CHỨNG bằng unit check; smoke test Unity pass theo xác nhận của chủ dự án (11/12/2026) |
 | Phân tích toàn màn (`PlaythroughAnalysis`, CLI `quality`) + benchmark generator (CLI `bench`) + dedup màu/gương | ĐÃ TRIỂN KHAI (§4.1, §6.2) |
-| Unity: Editor + runtime biên dịch với DLL Unity | ĐÃ KIỂM CHỨNG biên dịch độc lập; **chưa import/chạy trong Unity Editor** (batchmode bị chặn license, exit 198) |
+| Unity: Editor + runtime biên dịch với DLL Unity | ĐÃ KIỂM CHỨNG biên dịch độc lập. Import + Play Mode smoke test: pass, do chủ dự án chạy trong Unity Editor (11/12/2026); agent không chạy được batchmode (license, exit 198) |
 | Cảm nhận người chơi, độ dài timer thật | CHƯA KIỂM CHỨNG. Cần playtest |
 
 ## 1. Bốn họ timing (ĐỀ XUẤT, đã triển khai)
@@ -238,10 +238,10 @@ Thay đổi so với phase 1: L3 và L14 không còn nhận timer (gate tách La
 | 3 | AGENTS.md ghi "không lấy … khi người chơi đang suy nghĩ" là luật đã duyệt; True cố ý vi phạm điều này theo yêu cầu review | Cần chủ dự án xác nhận | Ghi ở Decision Log; chỉ dùng trong pack thử nghiệm, tắt mặc định |
 | 4 | Ngưỡng gate (TimeoutCost 8%, thua đua 5–40%, PTR Casual 35%, sàn Average) là ĐỀ XUẤT | Thấp | Playtest |
 | 5 | Greedy thắng 100% ở 105–108: độ khó timed đến từ đồng hồ/nhận ra cascade, ít "Aha" chiến lược (§6.2) | Trung bình | Playtest; nếu nhạt, sinh bản thay thế có gate Greedy |
-| 6 | Unity runtime chưa chạy thật: Undo/Resume timer, grab lúc đứng yên + SOLD OUT stamp, HUD_17/ANIM_14 mới chỉ kiểm bằng logic + biên dịch | Cần Unity | Smoke test §10 |
+| 6 | Unity runtime: smoke test pass theo chủ dự án (11/12/2026); chưa có Play Mode test tự động cho Undo/Resume timer, grab lúc đứng yên + SOLD OUT stamp | Thấp–trung bình | Chạy lại smoke test §10 khi sửa timer, attempt hoặc SOLD OUT |
 | 7 | Evaluator của generator đo nhãn cứu theo cửa sổ turn (`triggerTurn + countdown`); với FlashSale các chỉ số share chỉ để tham khảo (không gate) | Cao (giới hạn đã biết) | Mở rộng RescueGraph theo thời điểm kích hoạt nếu cần |
 | 8 | Phân tích chỉ hỗ trợ một timer chạy tại một thời điểm | Cao (giới hạn đã biết) | Designer loại `overlap` |
-| 9 | File `.meta` cho `Core/Generation/*.cs`, `PlaythroughAnalysis.cs` chưa có (không tạo GUID ngoài Unity) | Cao | Unity tạo khi mở project; commit kèm |
+| 9 | File `.meta` của script và JSON mới được sinh ngoài Unity (11/12/2026); không script nào là component nên không có tham chiếu GUID | Cao | Không tạo lại; nếu máy đã import trước đó có `.meta` chưa track thì xóa bản local trước khi pull |
 | 10 | Hint dùng solver worst case: gợi ý luôn đúng kể cả khi đã hết giờ. Đồng hồ vẫn chạy trong lúc tìm hint (hint không làm đổi state) | Cao (chủ ý) | Playtest: nếu bị coi là bất công thì dừng đồng hồ khi đang tìm hint |
 
 ## 10. Tích hợp main SOLD OUT và audit runtime timer
@@ -254,7 +254,7 @@ Gộp `origin/main` (`4bec684`) bằng merge commit, kết hợp logic hai bên 
   - Attempt và progress dùng vị trí trong catalog (id pack là 101+) và tách key theo campaign (`.timepack`).
 - `AttemptReplay`: gộp với định dạng của main, thêm cờ hết giờ, grab lúc đứng yên và thời gian đã chạy. Bản lưu cũ vẫn đọc được.
 
-Audit runtime (logic ĐÃ KIỂM CHỨNG bằng unit check; trong Unity CHƯA KIỂM CHỨNG):
+Audit runtime (logic ĐÃ KIỂM CHỨNG bằng unit check; trong Unity: smoke test pass theo xác nhận của chủ dự án, 11/12/2026):
 
 | Tình huống | Hành vi |
 |---|---|
@@ -271,7 +271,7 @@ Audit runtime (logic ĐÃ KIỂM CHỨNG bằng unit check; trong Unity CHƯA KI
 | Resume (mở lại app) | Dựng lại state bằng nước + cờ + grab lúc đứng yên, kèm thời gian đã chạy. Đồng hồ đã về 0 thì grab lại đúng như lúc chơi (theo trạng thái, không theo cạnh). |
 | Hint | Dùng solver worst case. Search bị hủy khi có grab lúc đứng yên để tránh hint cũ. |
 
-Smoke test Unity cần chạy (chưa chạy được: batchmode exit 198, "No valid Unity Editor license found"):
+Smoke test Unity (chủ dự án chạy và xác nhận pass 11/12/2026; agent không chạy được batchmode vì license, exit 198). Chạy lại khi sửa timer, attempt hoặc SOLD OUT:
 1. Mở project, chờ import và compile, Console không có lỗi.
 2. Play `MobilePrototype` khi pack tắt: chơi L2 tới khi có ô SOLD OUT; thoát app giữa ván rồi mở lại thì Continue khôi phục đúng dấu.
 3. Bật Include Time Rival Pack: chơi 105 (Hybrid), 106 (đứng yên tới khi AI lấy, quan sát grab → cascade → SOLD OUT stamp), 107 (Flash Sale kích hoạt giữa màn). Mở Settings và cho app vào nền: đồng hồ phải dừng.
