@@ -13,7 +13,7 @@ Nhánh `feature/time-based-rival` (từ main `e953015`, đã gộp main `4bec684
 | Designer theo họ timing (gate Hybrid / True / Triggered) | ĐÃ TRIỂN KHAI; ngưỡng là ĐỀ XUẤT |
 | Level Generator tái lập (port từ RD sandbox) + Flash Sale motif + CLI `generate` + nút Editor | ĐÃ TRIỂN KHAI; tái lập ĐÃ KIỂM CHỨNG (5 lệnh generate chạy lại cho file giống từng byte) |
 | Pack 5 level (105, 102, 106, 107, 108) + progression 20 level | ĐÃ TRIỂN KHAI, solver verify + Designer gate pass; 101/103/104/109 rút khỏi pack (§5). Bản 24 level có thêm 4 level nhiều event: §11.4 |
-| Multi-Rival Event: nhiều event mỗi level, chuỗi `after`/`rest`, generator, editor, phân tích, pack 110–113 | ĐÃ TRIỂN KHAI; ĐÃ KIỂM CHỨNG bằng unit check Mono và biên dịch DLL Unity. Unity Play Mode CHƯA KIỂM CHỨNG (§11) |
+| Multi-Rival Event: nhiều event mỗi level, chuỗi `after`/`rest`, generator, editor, phân tích, pack 110–113 | ĐÃ TRIỂN KHAI; ĐÃ KIỂM CHỨNG bằng unit check Mono và biên dịch DLL Unity. Unity import + Play Mode smoke test pass theo xác nhận của chủ dự án (11/12/2026, §11.7) |
 | Gộp main SOLD OUT (`4bec684`) + test Time-Based × SOLD OUT | ĐÃ TRIỂN KHAI, ĐÃ KIỂM CHỨNG bằng unit check (§10) |
 | Runtime: Undo/Resume khôi phục đúng timer, grab khi đứng yên được lưu vào attempt | ĐÃ TRIỂN KHAI; logic ĐÃ KIỂM CHỨNG bằng unit check; smoke test Unity pass theo xác nhận của chủ dự án (11/12/2026) |
 | Phân tích toàn màn (`PlaythroughAnalysis`, CLI `quality`) + benchmark generator (CLI `bench`) + dedup màu/gương | ĐÃ TRIỂN KHAI (§4.1, §6.2) |
@@ -290,7 +290,7 @@ Yêu cầu review `f9ba682`: mỗi level có thể có nhiều Rival Event, mỗ
 | Generator nhiều event (`RivalChainGenerator`), phân tích chuỗi (`RivalSequenceAnalysis`, CLI `sequence`), gate chuỗi | ĐÃ TRIỂN KHAI; ngưỡng là ĐỀ XUẤT |
 | Level Editor nhiều event, Difficulty Control, Designer theo từng event, benchmark | ĐÃ TRIỂN KHAI; Editor biên dịch với DLL Unity 6000.0.80f1 |
 | Pack: 4 level nhiều event (110, 111, 112, 113) | ĐÃ TRIỂN KHAI, solver verify + gate chuỗi + Designer pass |
-| Unity Editor import + Play Mode với level nhiều event | **CHƯA KIỂM CHỨNG** (agent không chạy được Unity: license, exit 198). Cần smoke test §11.7 |
+| Unity Editor import + Play Mode với level nhiều event | Smoke test §11.7 **pass**, do chủ dự án chạy trong Unity Editor (11/12/2026); agent không chạy được Unity (license, exit 198) |
 | Cảm nhận người chơi khi gặp 2–3 lần tranh hàng | CHƯA KIỂM CHỨNG. Cần playtest |
 
 ### 11.1 Dữ liệu và luật (ĐỀ XUẤT, đã triển khai)
@@ -435,9 +435,9 @@ Chạy trên máy local (Mono của Unity 6000.0.80f1):
   - `core.test`: output giống hệt HEAD.
   - `expanded-reference`: lỗi y hệt trên HEAD (giới hạn của Node 12), nên dựa vào CI Node 22.
   - Script `sync-unity-fixtures` cho mirror Unity giống từng byte với output CLI.
-- **Unity Editor import + Play Mode:** CHƯA chạy (license, exit 198). Cần smoke test §11.7.
+- **Unity Editor import + Play Mode:** smoke test §11.7 pass, theo xác nhận của chủ dự án (11/12/2026). Agent không chạy được Unity (license, exit 198). Nhánh đã merge main.
 
-### 11.7 Smoke test Unity cho nhiều event (cần chủ dự án chạy)
+### 11.7 Smoke test Unity cho nhiều event (chủ dự án chạy, pass 11/12/2026; chạy lại khi sửa chuỗi event, timer, attempt hoặc SOLD OUT)
 1. Mở project, chờ import và compile, Console không có lỗi (2 script mới có `.meta` đã commit).
 2. Supermarket Rush → Run Expanded Unit Checks: pass (gồm section 23–28 của TimedRivalChecks).
 3. Bật Include Time Rival Pack, chơi 110 (2 event theo lượt), 112 (lượt + Hybrid) và 111 (lượt + True):
