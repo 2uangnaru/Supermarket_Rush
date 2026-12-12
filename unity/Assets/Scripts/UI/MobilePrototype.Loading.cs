@@ -9,7 +9,7 @@ namespace SupermarketRush.Mobile
 {
     public sealed partial class MobilePrototype
     {
-        private RectTransform loadingView,loadingBackdrop;
+        private RectTransform loadingView,loadingOverlay;
         private Image loadingFill;
         private Text loadingStatus,loadingTip;
         private RectTransform[] gameplayLayers;
@@ -86,7 +86,7 @@ namespace SupermarketRush.Mobile
             yield return new WaitForSecondsRealtime(.20f);
             if(!feel.reducedMotion)
             {
-                var fade=loadingBackdrop.gameObject.AddComponent<CanvasGroup>();
+                var fade=loadingOverlay.gameObject.AddComponent<CanvasGroup>();
                 for(float t=0;t<.16f;t+=Time.unscaledDeltaTime)
                 {
                     fade.alpha=1-t/.16f;
@@ -114,17 +114,19 @@ namespace SupermarketRush.Mobile
         private void BuildLoadingView()
         {
             var root=canvas.GetComponent<RectTransform>();
-            loadingBackdrop=Panel(root,"LOADING_BG_01",new Color32(109,51,161,255));
-            Stretch(loadingBackdrop,0,0,1,1);
-            var backdrop=loadingBackdrop.GetComponent<Image>();
+            loadingOverlay=Panel(root,"LoadingOverlay",Color.clear,false);
+            Stretch(loadingOverlay,0,0,1,1);
+            var background=Panel(loadingOverlay,"LOADING_BG_01",new Color32(109,51,161,255));
+            Stretch(background,0,0,1,1);
+            var backdrop=background.GetComponent<Image>();
             VisualSlot.Mark(backdrop,"LOADING_BG_01");
             VisualSlot.Skin(backdrop,VisualSlot.Find("LOADING_BG_01")!=null?"LOADING_BG_01":VisualIds.Background,backdrop.color);
             Cover(backdrop);
             backdrop.raycastTarget=true;
 
-            loadingView=Panel(loadingBackdrop,"LOADING_01",Color.clear,false);
+            loadingView=Panel(loadingOverlay,"LOADING_01",Color.clear,false);
             Stretch(loadingView,0,0,1,1);
-            loadingBackdrop.gameObject.AddComponent<MobileResponsiveLayout>().ConfigureSafeArea(loadingView);
+            loadingOverlay.gameObject.AddComponent<MobileResponsiveLayout>().ConfigureSafeArea(loadingView);
             VisualSlot.Mark(loadingView,"LOADING_01");
             var logo=SpriteSlot(loadingView,"LOADING_LOGO",.095f,.755f,.905f,.98f);
             VisualSlot.Optional(logo,VisualIds.Logo);
@@ -166,10 +168,10 @@ namespace SupermarketRush.Mobile
 
         private void CloseLoadingView()
         {
-            loadingBackdrop.gameObject.SetActive(false);
-            Destroy(loadingBackdrop.gameObject);
+            loadingOverlay.gameObject.SetActive(false);
+            Destroy(loadingOverlay.gameObject);
             loadingView=null;
-            loadingBackdrop=null;
+            loadingOverlay=null;
             loadingFill=null;
             loadingStatus=null;
             loadingTip=null;
