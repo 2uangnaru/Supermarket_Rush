@@ -35,7 +35,7 @@
 | HUD_13 | Rival progress track | Items stolen divided by the sum of scripted steal caps, with an empty bar when capacity is zero |
 | HUD_14–16 | Booster strip, left to right | Optional sprites for three inactive placeholders |
 | HUD_17 | Timed rival countdown bar | Thin strip at the bottom of the warning text, above the board. Visible only while a timed threat is active; fill = remaining active seconds, Danger colour in the last 3 s. Optional sprite HUD_17 (track); fill uses the HUD_17_FILL child |
-| HUD_18 | FLASH SALE tracker pill (ĐỀ XUẤT 12/12/2026) | Small gold pill in the free strip under HUD_08, above CHAR_01. Text `SALE IN 3 \| 2 WAVES LEFT`, last wave `LAST SALE IN n`, item types when `saleVisibility=items`. Only on sale levels; hidden after the last wave. Never red (distinct from HUD_04/HUD_17), never over the board. Optional sprite HUD_18; placement is a placeholder for the art pipeline |
+| HUD_18 | FLASH SALE tracker pill (ĐỀ XUẤT 12/12/2026) | Small gold pill in the free strip under HUD_08, above CHAR_01. Text `SALE IN 3 \| 2 WAVES LEFT`, last wave `LAST SALE IN n`, item types when `saleVisibility=items`, suffix ` \| SOONER IF STUCK` when the level opts into `saleRescue`. Only on sale levels; hidden after the last wave. Never red (distinct from HUD_04/HUD_17), never over the board. Optional sprite HUD_18; placement is a placeholder for the art pipeline |
 | HAND_01 | Player hand over match target | Optional temporary single-cell overlay for square match, not final hand animation |
 | HAND_02 | Rival hand over stolen target | Optional temporary single-cell overlay during grab; not final approach/grip/exit |
 

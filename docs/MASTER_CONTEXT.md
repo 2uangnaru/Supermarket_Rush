@@ -151,3 +151,20 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Ngưỡng gate và beat plan, hiện là bot proxy.
   - Vị trí HUD_18.
   - Có đưa Adaptive Zone vào MVP hay không.
+- 12/12/2026 (sau review) — ĐÃ TRIỂN KHAI, sửa lỗi Adaptive Zone (C# và JS):
+  - Relocate không còn tạo vùng lớn hơn vùng gốc: altZone bị cắt theo số ô gốc, và Validate từ chối altZone lớn hơn vùng gốc.
+  - Khi không dời được, vùng giữ các ô chưa SOLD OUT chứ không giữ nguyên vùng gốc.
+  - Replenish ưu tiên ô đang có hàng hơn ô trống còn nạp được.
+  - Đã có test hồi quy, gồm ca vùng 1 ô với altZone 3 ô.
+- 12/12/2026 (sau review) — ĐỀ XUẤT, SALE sớm khi kẹt thành tùy chọn từng level `saleRescue: "early"`, mặc định tắt (kẹt thì thua).
+  - Lý do đo được: ở L306, cố tình kẹt cho đường thắng ngắn hơn (khai thác); bẫy SALE sớm làm Lookahead thua L305/L307; countdown sai khi đợt đến sớm.
+  - Generator mới chặn kẹt trước SALE (≤ 2% nước) và loại level chỉ thắng được nhờ kẹt.
+  - Khi bật, tracker báo trước `SOONER IF STUCK`.
+- 12/12/2026 (sau review) — ĐỀ XUẤT, pack 301–314:
+  - Bỏ 305 (bẫy SALE sớm), 306 và 310 (thắng được trước khi AI ra tay).
+  - Thêm 311 Adaptive Zone Intro, 312 Relief SALE (intent mới ReliefSale), 313 Comeback v2 và 314 Competitive v2. 314 dùng thiết kế "đua lấy hàng mới": rival công bố một nước trước đợt nạp trên đúng cột đó; 80% món AI muốn từ SALE rơi vào vùng đỏ.
+  - Nguồn v2 tái lập byte-identical bằng regen.sh; nguồn v1 giữ nguyên file.
+- 12/12/2026 (sau review) — ĐỀ XUẤT, Progression Director so sánh 4 beat plan (SALE ở slot 4, 5, 6, 8) × giới hạn số SALE × khoảng cách, có điểm SaleFreshness và sổ trả lời GD.
+  - Chọn `1,2,3,302,4,5,6,7,312,105,8,304,102,10,313,12,110,14,112,15`: 4 level SALE, SALE đầu ở slot 4, không có SALE kề nhau; điểm 0,832.
+  - Slot 6 (sau Critical Rescue) đạt 0,807 và vẫn hợp lệ. CHƯA CHỐT, cần playtest.
+- 12/12/2026 (sau review) — ĐÃ KIỂM CHỨNG local: Mono UnitChecks 10.884 (FlashSale 7.772, 11 level), JS flash-sale 7.383, timed-rival 236, bot-reference 75, layout 200, fixture sync không đổi, biên dịch scratch Game + Editor với DLL Unity 6. CHƯA kiểm chứng: Unity Editor, Play Mode, dotnet local.
