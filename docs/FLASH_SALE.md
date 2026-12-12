@@ -163,11 +163,12 @@ Kiến trúc:
 
 **Gate cứng**: giải được; nếu SALE thì không thắng được khi không có SALE (trừ ComboSale và ReliefSale, nơi SALE là phần thưởng); stuck before sale ≤ 2%; không có lối thắng chỉ nhờ kẹt; Greedy đi tới SALE ≥ 80%; level 1 không rival; mỗi level giới thiệu tối đa một mechanic. Competitive thêm `win-before-rival` và `fresh-target-not-contested`. **Điểm mềm**: các ngưỡng còn lại theo intent. Đây là ĐỀ XUẤT, chưa kiểm chứng bằng người chơi.
 
-## 5. Pack thử nghiệm (levels/flash_sale_levels.json, id 301–314, ĐỀ XUẤT)
+## 5. Pack thử nghiệm (levels/flash_sale_levels.json, id 301–317, ĐỀ XUẤT)
 
 Đặc tả nằm ở `sources/sale/pack.tsv`; `salepack` dựng lại và kiểm lại mọi level theo luật hiện tại. Ý đồ, lời giải và cảm xúc của từng level có trong `designIntent` và `expectedSolution`. Nguồn:
 - **v1** (intro, combo, preparation, comeback-hybrid, last-chance) giữ nguyên file, vì generator mới có gate chặt hơn nên sinh draft khác.
 - **v2** tái lập y hệt từng byte bằng `bash tools/timed-rival/sources/sale/regen.sh` (đã kiểm).
+- **multi-wave.json** (L317) là nguồn đóng băng: draft sinh tự động rồi chỉnh tay thời điểm đợt và goal. Chi tiết ở `regen.sh` và mục 6.4.
 
 | L | Archetype | Min | Trạng thái sau review |
 |---|---|---|---|
@@ -185,6 +186,9 @@ Kiến trúc:
 | 312 | Relief SALE "Happy Hour" | 3 | **Mới.** Không AI; cascade sau SALE 86%; Greedy 100%, Random 60%. SALE không bắt buộc (không SALE vẫn thắng trong 4 nước) |
 | 313 | SALE Comeback v2 "Restock Rescue" | 3 | **Mới.** Hụt kho 21%, gỡ được 90%; stuck 0%; Greedy 67%, Objective và Lookahead 100% |
 | 314 | Competitive SALE v2 "First Pick" | 3 | **Mới.** 80% món AI muốn từ SALE rơi vào vùng đỏ; không thắng được trước khi AI ra tay; Random 8%, Greedy 50%, Lookahead 100% |
+| 315 | Multi-Rival Intro "Two Shoppers" | 4 | **Mới (review #2).** Hai mối nối tiếp, mỗi lúc một vùng đỏ; proxy 0,32; thay L110 ở slot 17. Mục 6.4 |
+| 316 | Adaptive Zone Teach "Shelf Swap" | 4 | **Mới (review #2).** Chu kỳ 1 vùng mất hàng; chu kỳ 2 cùng kệ quay lại và được bù (Replenish); proxy 0,25; ngoài MVP 20. Mục 6.4 |
+| 317 | Multi-Wave SALE "Two Waves" | 4 | **Mới (review #2).** Hai đợt ở nước 2 và 4 với một nước yên ở giữa, cần cả hai; ngoài MVP 20. Mục 6.4 |
 
 **Phân tích theo review:**
 - **L305/L307, vì sao Lookahead 0%:** không phải bẫy ẩn trong board mà là bẫy SALE sớm (mục 1b). Tắt luật chung thì Lookahead thắng 307 100%. Độ sâu quyết định vẫn còn: 307 có meaningful choice 60%, Greedy 50%.
@@ -209,81 +213,122 @@ So với bản không SALE công bằng (`timed-rival salecompare levels/flash_s
 
 314 là level duy nhất mà SALE làm nước mở đầu khó hơn (60% so với 100%). Đó là chủ ý: hàng mới vào vùng đỏ, nên đi sai nhịp là mất. Đây là giả thuyết cần playtest: căng thẳng hay khó chịu?
 
-## 6. Progression Director: so sánh hướng đặt SALE (ĐỀ XUẤT, không ghi đè catalog chính)
+## 6. Progression Director: đường độ khó và vị trí SALE (ĐỀ XUẤT, không ghi đè catalog chính)
 
-Lệnh: `timed-rival progcompare levels/prototype_levels.json levels/time_rival_levels.json levels/flash_sale_levels.json -- <4 beat plan>`. Kết quả đầy đủ, gồm bảng 60 ứng viên và sổ SALE, ở `sources/sale/progression.md`.
-- 4 beat plan có cùng phần đuôi (hybrid slot 10, discard slot 12, multi-rival slot 17, finale L15), chỉ khác chỗ dạy SALE:
-  - `beats-sale-early4`: SALE ở slot 4, sau L3, trước đỉnh L4–L5.
-  - `beats-sale-early5`: slot 5, giữa L4 và L5.
-  - `beats-sale-mid6`: slot 6, sau Critical Rescue L5 (vị trí của bản trước).
-  - `beats-sale-late8`: slot 8.
-- Mỗi plan chạy với giới hạn số level SALE {3, 4, 5, 6, không giới hạn} × khoảng cách tối thiểu {1, 2, 3}.
-- Không đặt tỉ lệ SALE cố định. Điểm mới `SaleFreshness` phạt khi SALE dày (nhiều SALE trong 5 slot, SALE kề nhau, lặp archetype).
-- Director dành riêng level được ghim cho đúng beat của nó (lỗi trước: beat Peak lấy mất L15 của Climax).
+Lệnh: `timed-rival progcompare levels/prototype_levels.json levels/time_rival_levels.json levels/flash_sale_levels.json -- <5 beat plan>` (dòng lệnh đầy đủ trong `tools/timed-rival/README.md`). Kết quả đầy đủ, gồm bảng ứng viên, bảng retention và sổ SALE, ở `sources/sale/progression.md`. Độ khó là bot proxy (1 − trung bình tỉ lệ thắng của Random, Greedy, Objective), chưa phải dữ liệu người chơi.
 
-| Ứng viên tốt nhất | Điểm | SALE (số, slot đầu, max/5, kề nhau) | Smooth | Tension | Comeback | Mastery |
+### 6.1 Luật retention mới (review 12/12/2026 #2, ĐỀ XUẤT)
+
+Điểm tổng cao hơn không có nghĩa là giữ chân tốt hơn. Vì vậy Director có thêm luật cứng và một bảng retention in riêng, không cộng vào điểm:
+- **Luật cứng:** trong slot 1–10, không có hai level liền nhau cùng ≥ 0,85. Không level nào dạy mechanic mới khi độ khó > 0,6.
+- **Bảng retention:** số level khó liền nhau (slot 1–10 / cả chuỗi), max/trung bình/số spike của slot 1–10, level dạy khó nhất, slot SALE đầu, đường cong 10 level đầu.
+- Theo luật mới, bản chọn trước (`…,4,5,…,110,…`) **không còn hợp lệ**: L4 (0,94) và L5 (0,90) liền nhau ở slot 5–6, và L110 (0,99) dạy Multi-Rival.
+
+### 6.2 Sửa các đỉnh khó mà review nêu
+
+| Slot (bản trước) | Vấn đề | Cách xử lý |
+|---|---|---|
+| 5–6 | L4 0,94 rồi L5 0,90 liền nhau | Chen L312 Relief SALE (0,13) vào giữa: `…,302,4,312,5,…` |
+| 17 | L110 0,99 dạy Multi-Rival | Thay bằng **L315 "Two Shoppers"** (0,32), level mới. Mục 6.4 |
+| 11 | L8 0,90 sau L105 0,38 (+0,51) | Giữ: L8 là level gốc đã duyệt, không sửa. Có L304 (0,50) giải tỏa ngay sau |
+| 19 | L112 0,89 sau L14 0,04 (+0,85) | Giữ, ghi là rủi ro. L112 là level duy nhất ôn Multi-Rival ở dạng giàu hơn (timer + 2 mối), nên bỏ nó thì mastery giảm. Phương án thay ở mục 6.5 |
+
+Đỉnh ở slot 5 và 7 (L4, L5) vẫn là spike +0,7 theo proxy. Lý do: đó là hai level Critical Rescue gốc. Luật bảo toàn level gốc không cho hạ độ khó của chúng. Điều làm được là không để hai level này liền nhau.
+
+### 6.3 SALE ở slot 4, 5, 6 hay 8
+
+5 beat plan có cùng phần đuôi (hybrid slot 10, discard slot 12, multi-rival slot 17, finale L15). Mỗi plan chạy với giới hạn số level SALE {3, 4, 5, 6, không giới hạn} × khoảng cách tối thiểu {1, 2, 3}:
+- `beats-sale-slot4`: SALE ở slot 4, rồi L4, Relief, L5.
+- `beats-sale-slot4-adaptive`: như slot4, nhưng level dạy Adaptive Zone thay đỉnh slot 19.
+- `beats-sale-slot5`: L4, rồi SALE làm nhịp thở ở slot 5, rồi L5.
+- `beats-sale-slot6`: L4, nghỉ, SALE ở slot 6, rồi L5.
+- `beats-sale-slot8`: L4, nghỉ, L5, nghỉ, SALE ở slot 8.
+
+| Ứng viên tốt nhất | Điểm | SALE (số, slot đầu, max/5, kề nhau) | Khó liền nhau (1–10 / tất cả) | Slot 1–10 max / TB / spike | Smooth | Mastery |
 |---|---|---|---|---|---|---|
-| 15 level cũ | 0,418 | 0 | 71% | 100% | 0% | 0% |
-| Bản trước (mid6, 7 SALE dồn L12–19) | – | 7 | 84% | 100% | 35% | 60% |
-| **early4, tối đa 4** | **0,832** | 4, L4, 2, 0 | 79% | 100% | 11% | 80% |
-| early5, tối đa 4 | 0,809 | 4, L5, 2, 0 | 74% | 100% | 11% | 80% |
-| mid6, tối đa 4 | 0,807 | 4, L6, 2, 0 | 79% | 100% | 11% | 80% |
-| late8, tối đa 5 | 0,777 | 5, L8, 3, 2 | 79% | 100% | 11% | 80% |
+| 15 level cũ | 0,418 (vi phạm) | 0 | 2 / 2 | 0,94 / 0,36 / 2 | 71% | 0% |
+| **slot4, tối đa 4** | **0,832** | 4, L4, 2, 0 | **1 / 1** | 0,94 / 0,33 / 2 | 79% | 80% |
+| slot5, tối đa 4 | 0,819 | 4, L5, 2, 0 | 1 / 1 | 0,94 / 0,33 / 2 | 79% | 80% |
+| slot4-adaptive, tối đa 4 | 0,777 | 4, L4, 2, 0 | 1 / 1 | 0,94 / 0,33 / 2 | 84% | 33% |
+| slot6, slot8 | không có thứ tự hợp lệ | – | – | – | – | – |
 
-Tần suất trên plan early4: 3 SALE cho 0,816; giới hạn 4 hoặc 5 cùng cho 0,832; 6 SALE giảm còn 0,711 (có SALE kề nhau, freshness 0,86, mastery 40%). **Chọn 4 SALE trên 20 level.**
+**Vì sao slot6 và slot8 không xếp được.** Khi tách L4 khỏi L5, slot ở giữa phải là level nghỉ. Level gốc giữ thứ tự, nên L6 không thể đứng trước L5. Level nghỉ còn lại trong pool đều là level SALE (302, 312). Vì thế "SALE sau Critical Rescue" chỉ làm được bằng một trong hai cách: thêm một level nghỉ không SALE mới, hoặc để L4–L5 liền nhau, mà luật retention mới cấm. Theo yêu cầu "không mở rộng phạm vi", tôi không tạo level nghỉ mới.
 
-**Chọn `early4`:**
+**Slot 4 hay slot 5.** Hai bản có cùng số liệu retention. Khác nhau ở thứ tự:
+- **Slot 4** (`1,2,3,302,4,312,5`): bức tường đầu tiên (L4) đến ở slot 5. Trước đó người chơi đã có 4 level dễ, trong đó có một mechanic mới. Giữa hai đỉnh là Relief SALE, nên SALE đầu tiên gắn với cảm giác dễ chịu. Đổi lại, 2 trong 6 level đầu là SALE, và SALE đến trước khi người chơi học Critical Rescue.
+- **Slot 5** (`1,2,3,4,302,5,…,312`): Critical Rescue đến trước (spike +0,70 ngay slot 4), rồi SALE làm nhịp thở. SALE thưa hơn ở đầu game (slot 5 và 9). Đổi lại, bức tường đến sớm hơn một level. Chuỗi 3 level rival liền nhau (L2–L4) làm lặp dài nhất là 3.
+- **Đề xuất: slot 4** (0,832). Lý do retention: bức tường đến muộn hơn một level, và hai đỉnh khó luôn có một level SALE dễ ở giữa. Nếu playtest cho thấy SALE xuất hiện dày ở đầu game, slot 5 là phương án dự phòng (0,819) với cùng chỉ số retention.
 
-`1, 2, 3, 302, 4, 5, 6, 7, 312, 105, 8, 304, 102, 10, 313, 12, 110, 14, 112, 15`
+Tần suất SALE trên plan slot4: 3 SALE cho 0,816; 4 SALE cho 0,832 (5 SALE với khoảng cách 2 cũng 0,832); 5–6 SALE với khoảng cách 1 giảm còn 0,72 (SALE kề nhau, mastery 40%). **Giữ 4 SALE trên 20 level.**
 
-| Slot | Level | Vì sao ở đây | Mới so với level trước | Sẵn sàng? |
-|---|---|---|---|---|
-| 4 | 302 Intro SALE | Sau 3 level rival dễ, trước đỉnh L4–L5. Độ khó 0,22: một nhịp thở có mechanic mới. Không có AI | Lần đầu gặp SALE | Có: chỉ một mechanic, complexity 1,0 |
-| 9 | 312 Relief SALE | Sau L6–L7, trước timer đầu tiên (105). Nhịp nghỉ | SALE như phần thưởng, cascade 86% | Có: đã gặp SALE 1 lần |
-| 12 | 304 SALE Preparation | Giải tỏa sau đỉnh L8. Dạy `discard` | Phải chuẩn bị board cho đợt nạp | Có: đã gặp SALE 2 lần |
-| 15 | 313 SALE Comeback | Twist sau slot nghỉ L10. Lần đầu SALE cùng rival | Bị AI lấy vẫn gỡ được nhờ SALE | Có: đã gặp SALE 3 lần, rival 9 lần |
+**Chọn:** `1, 2, 3, 302, 4, 312, 5, 6, 7, 105, 8, 304, 102, 10, 313, 12, 315, 14, 112, 15`
 
-Trả lời GD:
-- **Level nào cần SALE?** 302, 304, 313 cần SALE để thắng. 312 không cần; SALE ở đó là phần thưởng.
-- **Vì sao early4 thắng mid6?** Ít lặp hơn (lặp dài nhất 2 so với 4), vì SALE chen giữa chuỗi rival L1–L3 → L4–L5. Đổi lại, SALE đến trước Critical Rescue.
-  - Nếu chủ dự án muốn người chơi trải qua Critical Rescue trước khi gặp mechanic mới, mid6 chỉ kém 0,025 điểm và hợp lệ.
-  - Đây là quyết định CHƯA CHỐT, cần playtest.
-- **Late8 kém nhất:** SALE dồn về sau (3 SALE trong 5 slot, 2 cặp kề nhau) và không đủ level cho beat discard đúng chỗ.
-- **Khi nào giải tỏa:** slot 7 (L6), 9 (312), 14 (L10), 18 (L14).
-- **Khi nào giữ đơn giản:** 302 và 304 là level dạy, giữ 1–2 mechanic.
-- **Level nào tốt hơn khi không có SALE?** Sổ SALE so mỗi level với bản không SALE: cả 4 đều giữ SALE. 303, 307, 308, 309, 311, 314 không vào chuỗi; Director gợi ý slot cho từng level trong `progression.md`.
-- **Comeback frequency giảm từ 35% xuống 11%** vì bớt 3 level SALE có rival. Đây là đánh đổi có chủ ý để SALE giữ cảm giác đặc biệt. Muốn thêm comeback thì có thể đặt 314 ở slot 11 (Director gợi ý) và thử bằng playtest.
+Đường cong: 0,00 0,21 0,24 0,22 **0,94** 0,13 **0,90** 0,07 0,21 0,38 **0,90** 0,50 0,50 0,10 0,33 0,64 0,32 0,04 **0,89** 0,58.
 
-**Cảnh báo cần review:**
-- Đỉnh khó ở slot 5, 11, 17, 19 (L4, L8, 110, 112) theo bot proxy; đều là level cũ.
-- Adaptive Zone không vào MVP 20. 311 nếu dùng thì Director gợi ý slot 10. Fixed vẫn đủ cho level đầu game.
+| Slot | Level | Vì sao ở đây |
+|---|---|---|
+| 4 | 302 Intro SALE | Sau 3 level rival dễ, trước đỉnh L4. Độ khó 0,22, không có AI |
+| 6 | 312 Relief SALE | Chen giữa L4 (0,94) và L5 (0,90). Không bắt buộc SALE, cascade 86% |
+| 12 | 304 SALE Preparation | Giải tỏa sau đỉnh L8, dạy `discard` |
+| 15 | 313 SALE Comeback | Lần đầu SALE cùng rival, bị lấy vẫn gỡ được |
+| 17 | 315 Multi-Rival Intro | Giới thiệu hai mối đe dọa nối tiếp ở độ khó 0,32, thay L110 (0,99) |
+
+### 6.4 Level mới của vòng này (ĐỀ XUẤT, chờ playtest)
+
+**L315 "Two Shoppers": Multi-Rival Intro.** Nguồn: `generate Direct turn Tension 6 800 3 … 7500 2 turn`, draft 7500. Đây là draft dễ nhất trong 17 chuỗi hai mối đã sinh (proxy 0,32 – 1,00).
+- Board 6×5, cần 8 phô mai và 6 sữa. Mối 1 đòi 1 phô mai ở góc trái trên (hàng 1–2, cột 1–2), cảnh báo 2 nước. Kệ có đúng 8 phô mai, nên mối này bắt buộc phải cứu (lời giải cứu bằng Gravity).
+- Mối 1 xong thì mối 2 công bố ngay: 2 sữa ở góc phải dưới, cảnh báo 1 nước. Kệ có 8 sữa cho list 6, nên mất 1 sữa vẫn thắng. Mỗi lúc chỉ một vùng đỏ.
+- Số liệu: min 4, gate chuỗi PASS (cả hai mối đều xuất hiện trên lời giải), không bao giờ rỗng (sure-miss 0%), Greedy/Objective/Lookahead 100%.
+- Bài học: cứu cái bắt buộc, chấp nhận mất cái dư.
+- `chainintro` (biến level một mối dễ thành chuỗi) không ra ứng viên trên catalog: 632 biến thể thắng trước khi mối 2 xuất hiện, 136 vô nghiệm. Vì thế L315 lấy từ pool sinh chuỗi.
+
+**L316 "Shelf Swap": dạy Adaptive Zone qua hai chu kỳ.** Nguồn: `generate Cascade turn Tension 4 …`, rồi `zoneteach … 7500 … 316`.
+- Chu kỳ 1: AI đòi 1 cà chua ở hàng 1–2, cột 2–3 (Fixed, cảnh báo 2 nước). Người chơi cứu bằng cascade, các ô đó hết cà chua.
+- Chu kỳ 2: cùng kệ quay lại ở chế độ Replenish, cảnh báo 1 nước. Lúc công bố, vùng gốc đã mất 100% (Fixed sẽ là mối rỗng 100%). Replenish dời vùng sang các ô còn cà chua (sure-miss còn 19%), người chơi cứu lần hai bằng Direct.
+- Số liệu: proxy 0,25, min 4, gate chuỗi PASS. Greedy thấy vùng 1 mất hàng 100% (Random 57%), thấy vùng 2 được bù 100% (Random 61%). AI chu kỳ 2 ra tay 100%. Greedy/Objective/Lookahead thắng 100%.
+- Pool một mối không cho được level này: 622 biến thể thắng trước chu kỳ 2. Nên `zoneteach` nhận thêm nguồn là chuỗi hai mối.
+- **Không đưa vào MVP 20.** Thay đỉnh slot 19 bằng level dạy Adaptive (plan slot4-adaptive) làm điểm giảm từ 0,832 xuống 0,777 và mastery từ 80% xuống 33%. Lý do: Adaptive không được ôn lại, và L112 (ôn Multi-Rival) bị bỏ. Nếu chủ dự án muốn dạy Adaptive Zone, thứ tự đề xuất là 311 (luật) → 316 (chứng kiến mất ô rồi bù) → 309 (thử thách), đặt sau slot 17.
+
+**L317 "Two Waves": SALE hai đợt có nhịp chuẩn bị.** Nguồn đóng băng `sources/sale/multi-wave.json`: draft L981 của `sale LastChanceSale gen:Direct:6 1 1200 2 … 980`, chỉnh tay hai đợt từ nước 3/4 sang 2/4 và list từ 10 xuống 9 phô mai.
+- Đã thử 96 biến thể khoảng cách đợt và goal (`vgap`) trên các draft LastChanceSale/SalePreparation. L317 là bản tốt nhất có một nước yên giữa hai đợt.
+- Số liệu: min 4, cần cả 2 đợt (không SALE thì vô nghiệm), stuck trước SALE 1%, post-sale có ý nghĩa 78%, hụt kho 17% và gỡ được 80%, không cờ.
+- Bot: Random 42%, Greedy 89%, Objective 0%, Lookahead 100%. Objective 0% vì bot đó gom hàng mục tiêu ngay, làm hỏng chỗ rơi của đợt 2. Đây đúng là sai lầm mà level muốn dạy, nhưng cần playtest xem người chơi có hiểu không.
+- So với L307 (3 đợt ở nước 2, 3, 4): các đợt của 307 liền nhau, nên không có nước yên để chuẩn bị. Đã thử dời đợt của 307: bản tốt nhất (đợt ở nước 1, 2, 3) hết kẹt trước SALE nhưng vẫn liền nhau, còn các khoảng cách khác bị cờ `DEADLOCK_BEFORE_SALE`. 307 giữ nguyên trong pack nhưng không vào progression.
+- **Không ép vào MVP 20.** Với giới hạn 4 SALE, Director không chọn 317. Gợi ý slot 5 của nó (0,56 trước L4) không tốt cho retention. Đề xuất dùng 317 ở nửa sau (sau 313), khi người chơi đã gặp SALE 3 lần. Cần playtest trước khi chọn.
+
+### 6.5 Rủi ro còn lại của đường cong
+
+- Slot 19 (L112, +0,85). Có hai phương án, cả hai cần playtest: (a) giữ L112 làm đỉnh cuối trước Climax; (b) thay bằng 317 (0,56) và chấp nhận Multi-Rival không được ôn ở dạng giàu hơn.
+- Spike ở slot 5, 7 và 11 đến từ level gốc (L4, L5, L8). Mỗi đỉnh đều có một level dễ ngay sau. Sửa tận gốc đòi hỏi chỉnh level đã duyệt, nằm ngoài phạm vi vòng này.
 
 ## 7. Kiểm tra
 
-Chạy ngày 12/12/2026 trên máy local, sau các sửa đổi theo review:
-- **Mono (Unity 6000.0.80f1)**: UnitChecks PASS 10.884 assertions (timed 464; FlashSaleChecks 7.772 trên 11 level pack và 132 lượt chơi seed cố định). Gồm:
-  - Test hồi quy Adaptive Zone: vùng 1 ô với altZone 3 ô bị Validate từ chối và vùng không lớn lên; relocate 1 → 1; 1/4 vùng SOLD OUT; altZone chết; Replenish chọn ô có hàng trước ô trống. Mọi ca đều kiểm vùng không lớn lên và capacity giữ nguyên.
-  - SALE sớm ở cả hai chế độ: mặc định thua khi kẹt, tracker không có STUCK; `early` thì đợt đến sớm và tracker báo trước. `saleRescue` sai giá trị hoặc không có waves thì bị từ chối.
-  - Lượt chơi seed: vùng công bố ở turn 0 cũng được kiểm. Lỗi kiểm tra trước đây bỏ sót trạng thái Start; L311 lộ ra lỗi này.
-  - Cổng chất lượng pack: mọi level SALE trong progression không kẹt trước SALE và không bỏ qua được rival; pack có ít nhất một Competitive SALE tranh thật (≥ 25%).
-- **Node 12 (đã hạ cấp cú pháp tạm thời)**:
-  - flash-sale PASS 7.383, gồm parity đồ thị C#/JS cho 11 level và cùng bộ test hồi quy.
-  - timed-rival PASS 236; bot-reference PASS 75; mobile-layout PASS 200. core.test chạy hết, không lỗi.
-  - expanded-reference không chạy được trên Node 12 (lỗi y hệt trên commit 13d6325 chưa sửa); CI Node 22 sẽ chạy.
-- **Fixture sync**: chạy lại `tools/sync-unity-fixtures.mjs` không tạo khác biệt nào ở cả 3 mirror.
-- **Tái lập nguồn**: `regen.sh` sinh lại 5 nguồn v2 trùng từng byte.
-- **Biên dịch**: toàn bộ `Assets/Scripts` và `Assets/Editor` biên dịch được bằng Roslyn của Mono với DLL Unity 6 và UnityEngine.UI. Đây là bản sao tạm, có vá một dòng cũ chỉ vì compiler Mono không hiểu target-typed conditional. **Đây không phải Unity Editor compile.**
-- **CHƯA chạy**: Unity Editor import/compile, Play Mode, dotnet local (máy không có SDK; CI chạy). Unity Editor đang mở project nên không chạy được batchmode.
+Chạy ngày 12/12/2026 trên máy local, vòng review #2 (commit level `b288b87` trên `feature/flash-sale`):
+- **Mono (Unity 6000.0.80f1)**: UnitChecks PASS 13.547 assertions, 10.147 BFS states, 200 ca layout. Trong đó timed rival 464; FlashSaleChecks 10.435 trên 14 level pack và 168 lượt chơi seed cố định.
+  - Kiểm tra mới cho pack: có level SALE nhiều đợt với ít nhất một nước yên giữa hai đợt; có chuỗi hai mối theo lượt không SALE (Multi-Rival Intro); có level dạy Adaptive Zone (cùng kệ quay lại, chu kỳ 2 thích ứng). Giới hạn pack 8–15 level.
+  - Các test hồi quy của vòng trước (Adaptive Zone, SALE sớm, lượt chơi seed, cổng chất lượng pack) vẫn chạy.
+- **Node 12 (đã hạ cấp cú pháp tạm thời)**: flash-sale PASS 9.971 (parity đồ thị C#/JS cho 14 level, 168 lượt), timed-rival PASS 236, bot-reference PASS 75, mobile-layout PASS 200, core.test chạy hết không lỗi. expanded-reference vẫn không chạy được trên Node 12 (lỗi hạ cấp cú pháp, không liên quan thay đổi); CI Node 22 sẽ chạy.
+- **Fixture sync**: chạy lại `tools/sync-unity-fixtures.mjs` không đổi nội dung mirror nào.
+- **Tái lập nguồn**: `regen.sh` sinh lại các nguồn v2, gồm `multi-rival-intro.json` và `adaptive-teach.json` mới (kết quả ghi ở Decision Log).
+- **Biên dịch**: `Assets/Scripts` và `Assets/Editor` biên dịch được bằng Roslyn của Mono với DLL Unity 6 và UnityEngine.UI, trên cả `feature/flash-sale` và nhánh tích hợp. **Đây không phải Unity Editor compile.**
+- **Tích hợp với nhánh Codex** (`integration/flash-sale-board-visual`, local, chưa push): merge `feature/flash-sale` vào `codex/board-visual-rework` tại 49e0cec. 3 file xung đột, giải bằng cách giữ cả hai phía:
+  - FeelPlanner: ID `BOARD_SOLD_OUT_01_Imprint` của Codex và HUD_18/ANIM_17/ANIM_18 của SALE.
+  - MobilePrototype.Render: `RenderRedZone` chiếu phối cảnh của Codex, cộng `RenderSaleTracker`.
+  - MASTER_CONTEXT: giữ cả hai Decision Log.
+  - Sửa thêm cho board chiếu phối cảnh: `RenderRedZone` vẽ vùng thật `RuleEngine.Zone` (để vùng Adaptive dời đúng), không vẽ vùng gốc; ANIM_18 cho hàng rơi từ một hàng phía trên ô đỉnh của từng cột theo phép chiếu, thay vì theo khoảng cách hàng đều.
+  - Trên nhánh tích hợp: Mono UnitChecks PASS 14.781 (gồm check phép chiếu của Codex), JS flash-sale/timed-rival/core/bot-reference/layout PASS, Roslyn compile PASS.
+- **BLOCKER: Unity Editor.** Chạy batchmode (`-executeMethod SupermarketRush.EditorTools.ExpandedChecks.Run`) trên project tích hợp thì Unity thoát mã 198: "No valid Unity Editor license found". Vì vậy **CHƯA kiểm chứng**: Unity Editor import/compile, Expanded Unit Checks trong Editor, Play Mode smoke test, Save/Load, Undo, Retry, Continue, timer pause, Reduced Motion, HUD nhiều màn hình, pack bật/tắt. dotnet local cũng chưa chạy (máy không có SDK; CI chạy).
 
 Smoke test đề nghị cho chủ dự án (Unity):
-1. Bật `includeFlashSalePack` rồi chơi lần lượt 302, 312, 304, 313, 314, 308, 311, 309.
+1. Bật `includeFlashSalePack` rồi chơi lần lượt 302, 312, 304, 313, 315, 314, 308, 317, 311, 316, 309. Chạy trên nhánh tích hợp để thấy board chiếu phối cảnh của Codex.
 2. Tracker HUD_18 hiện đúng trên phone hẹp, phone dài và tablet; ẩn sau đợt cuối; không che board; màu vàng không lẫn với countdown đỏ của rival.
 3. Banner ANIM_17 quét ngang trái → phải khoảng 0,35 s, rồi hàng rơi (ANIM_18) và cascade. Với Reduced Motion, board cập nhật ngay.
 4. Ô SOLD OUT không bao giờ nhận hàng hay sống lại; ô trống còn nạp được không bị đóng dấu.
 5. Ở 311, ô (1,4) trống từ đầu hiện SOLD OUT, và vùng đỏ công bố gồm (1,3) chứ không gồm (1,4).
 6. Ở 314, vùng đỏ cột 1 xuất hiện ngay; sau nước 1, phô mai mới rơi vào cột đó.
 7. Ở 308, timer dừng trong lúc SALE, cascade và animation.
-8. Ở 309, vùng đỏ thứ hai dời sang ô còn hàng và giữ nguyên suốt countdown.
+8. Ở 309, vùng đỏ thứ hai dời sang ô còn hàng và giữ nguyên suốt countdown. Ở 316, vùng chu kỳ 1 hết cà chua, rồi vùng chu kỳ 2 hiện ở ô còn cà chua với cảnh báo trước khi lấy. Trên board phối cảnh, vùng đỏ vẽ đúng vùng đã dời chứ không phải vùng gốc.
+8b. Ở 315, chỉ có một vùng đỏ mỗi lúc: góc trái trên trước, góc phải dưới ngay sau đó. Ở 317, tracker báo "SALE IN n | 2 WAVES LEFT" rồi "LAST SALE IN n", có một nước yên giữa hai đợt.
 9. Undo, Retry, Continue sau khi khởi động lại app, Save/Load: giữ đúng đợt SALE, carry và vùng đã resolve.
 10. Level Editor: Apply SALE với "If no move before SALE", Analyze SALE, Compare zone modes, tô altZone quá cỡ bị từ chối.
 11. Loading Screen, Level Map và Gameplay Art của main vẫn chạy với pack bật/tắt.
@@ -296,9 +341,11 @@ Smoke test đề nghị cho chủ dự án (Unity):
 4. **Kiểm tra thua sau SALE** thay vì trước như đề xuất 1–11.
 5. **Ngưỡng gate, beat plan và độ khó** đều là bot proxy, chưa có dữ liệu người chơi.
 6. **Vị trí HUD_18** là placeholder; cần Art/Codex chốt.
-7. **Adaptive Zone**: đề xuất giữ Fixed cho MVP. Nếu muốn dạy, dùng 311 trước 309.
+7. **Adaptive Zone**: đề xuất giữ Fixed cho MVP. Nếu muốn dạy, dùng 311 → 316 → 309, đặt sau slot 17.
 8. **SFX_11** mới giữ chỗ.
-9. **SALE ở slot 4 hay slot 6**: Director chọn slot 4 (điểm 0,832 so với 0,807). Slot 6 cho người chơi trải qua Critical Rescue trước. Cần playtest.
+9. **SALE ở slot 4 hay slot 5**: Director chọn slot 4 (0,832 so với 0,819, cùng chỉ số retention). Slot 6 và 8 không còn hợp lệ khi cấm L4–L5 liền nhau, trừ khi thêm một level nghỉ không SALE. Cần playtest.
+9b. **Luật retention mới** (≥ 0,85 không liền nhau trong slot 1–10; level dạy ≤ 0,6) là ngưỡng proxy, cần chốt sau playtest.
+9c. **L317 và L316 chưa vào MVP 20**; slot 19 (L112, +0,85) còn là rủi ro (mục 6.5).
 10. **Giả thuyết cần người chơi kiểm chứng:**
     - 314 căng thẳng hay khó chịu (Random 8%)?
     - 312 có thật sự "đã mắt" không, hay quá dễ?

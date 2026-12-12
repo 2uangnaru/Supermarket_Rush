@@ -181,3 +181,15 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Chọn `1,2,3,302,4,5,6,7,312,105,8,304,102,10,313,12,110,14,112,15`: 4 level SALE, SALE đầu ở slot 4, không có SALE kề nhau; điểm 0,832.
   - Slot 6 (sau Critical Rescue) đạt 0,807 và vẫn hợp lệ. CHƯA CHỐT, cần playtest.
 - 12/12/2026 (sau review) — ĐÃ KIỂM CHỨNG local: Mono UnitChecks 10.884 (FlashSale 7.772, 11 level), JS flash-sale 7.383, timed-rival 236, bot-reference 75, layout 200, fixture sync không đổi, biên dịch scratch Game + Editor với DLL Unity 6. CHƯA kiểm chứng: Unity Editor, Play Mode, dotnet local.
+- 12/12/2026 (review #2) — ĐỀ XUẤT, sửa đường độ khó và retention. Director có thêm luật cứng: trong slot 1–10 không có hai level ≥ 0,85 liền nhau; không dạy mechanic mới ở level > 0,6. Bảng retention in riêng, không cộng vào điểm.
+  - Thứ tự chọn: `1,2,3,302,4,312,5,6,7,105,8,304,102,10,313,12,315,14,112,15` (0,832). L312 Relief SALE chen giữa L4 và L5; L315 thay L110 (0,99) để giới thiệu Multi-Rival.
+  - SALE slot 4 (0,832) và slot 5 (0,819) có cùng chỉ số retention. Slot 6/8 không còn thứ tự hợp lệ vì giữa L4 và L5 chỉ có level nghỉ là level SALE. CHƯA CHỐT, cần playtest.
+  - Đỉnh còn lại: slot 5, 7, 11 (level gốc L4, L5, L8, không sửa) và slot 19 (L112, +0,85). Đều có level dễ ngay sau.
+- 12/12/2026 (review #2) — ĐỀ XUẤT, 3 level mới trong pack (301–317, 14 level):
+  - 315 "Two Shoppers" (Multi-Rival Intro, proxy 0,32): hai mối nối tiếp, mỗi lúc một vùng đỏ.
+  - 316 "Shelf Swap" (Adaptive Zone Teach, proxy 0,25): chu kỳ 1 vùng hết hàng, chu kỳ 2 cùng kệ quay lại ở Replenish và được bù, có cảnh báo. Không vào MVP 20; thứ tự dạy đề xuất 311 → 316 → 309.
+  - 317 "Two Waves" (SALE hai đợt ở nước 2 và 4, cần cả hai; nguồn đóng băng chỉnh tay). Không vào MVP 20.
+  - Công cụ mới `zoneteach`, `chainintro`. Chi tiết ở docs/FLASH_SALE.md mục 6.
+- 12/12/2026 (review #2) — ĐÃ KIỂM CHỨNG local: Mono UnitChecks 13.547 (FlashSale 10.435, 14 level, 168 lượt), JS flash-sale 9.971, timed-rival 236, bot-reference 75, layout 200, fixture sync không đổi, Roslyn compile Game + Editor.
+- 12/12/2026 (review #2) — TÍCH HỢP với `codex/board-visual-rework` (49e0cec) trên nhánh local `integration/flash-sale-board-visual`, không sửa nhánh Codex. Giữ cả hai phía ở FeelPlanner (ID), MobilePrototype.Render và Decision Log. Thêm: vùng đỏ chiếu phối cảnh vẽ `RuleEngine.Zone`; ANIM_18 rơi theo phép chiếu. Mono 14.781, JS và Roslyn compile PASS trên nhánh tích hợp.
+- 12/12/2026 (review #2) — BLOCKER: Unity batchmode thoát mã 198 "No valid Unity Editor license found". CHƯA kiểm chứng Unity Editor import, Expanded Checks trong Editor, Play Mode, Save/Load, Undo/Retry/Continue, timer pause, Reduced Motion, HUD nhiều màn hình, pack bật/tắt. Vì vậy **không merge main**.
