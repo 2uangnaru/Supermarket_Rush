@@ -6,9 +6,12 @@ namespace SupermarketRush.Mobile
     internal sealed class LevelMapPath : MaskableGraphic
     {
         private int count;
-        internal void SetNodeCount(int value)
+        private LevelMapLayout.Route route;
+
+        internal void SetLayout(int nodeCount,LevelMapLayout.Route layout)
         {
-            count=value;
+            count=nodeCount;
+            route=layout;
             raycastTarget=false;
             SetVerticesDirty();
         }
@@ -32,7 +35,7 @@ namespace SupermarketRush.Mobile
             for(int i=0;i<count-1;i++)
             {
                 float a=(float)LevelMapLayout.X(i),b=(float)LevelMapLayout.X(i+1);
-                float y0=(float)LevelMapLayout.Y(i,width),y1=(float)LevelMapLayout.Y(i+1,width);
+                float y0=(float)route.NodeY(i),y1=(float)route.NodeY(i+1);
                 for(int n=i==0?0:1;n<=samples;n++)
                 {
                     float t=(float)n/samples;

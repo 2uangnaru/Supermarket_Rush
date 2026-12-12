@@ -397,22 +397,32 @@ namespace SupermarketRush.Checks
                     LevelMapLayout.State(packProgress,firstExtra)==MapNodeState.Current,"Packed map uses catalog position, not internal level ID");
             }
             const double mapWidth=390,mapViewport=720;
-            double initialHeight=LevelMapLayout.ContentHeight(catalog.levels.Length,mapWidth,mapViewport);
-            double extendedHeight=LevelMapLayout.ContentHeight(catalog.levels.Length+30,mapWidth,mapViewport);
-            Check(extendedHeight>initialHeight&&LevelMapLayout.Y(1,mapWidth)>LevelMapLayout.Y(0,mapWidth)&&
+            var initialRoute=LevelMapLayout.Fit(catalog.levels.Length,mapWidth,mapViewport);
+            var extendedRoute=LevelMapLayout.Fit(catalog.levels.Length+30,mapWidth,mapViewport);
+            Check(extendedRoute.Height>initialRoute.Height&&initialRoute.NodeY(1)>initialRoute.NodeY(0)&&
                 LevelMapLayout.X(1)<LevelMapLayout.X(0),"Adding levels extends the same bottom-up zigzag");
-            Check(LevelMapLayout.ScrollTarget(LevelMapLayout.Y(0,mapWidth),initialHeight,mapViewport)==0&&
-                Math.Abs(LevelMapLayout.ScrollTarget(LevelMapLayout.Y(35,mapWidth),extendedHeight,mapViewport)+.42*mapViewport-
-                    LevelMapLayout.Y(35,mapWidth))<1e-6&&
-                LevelMapLayout.ScrollTarget(double.MaxValue,extendedHeight,mapViewport)==extendedHeight-mapViewport,
+            Check(LevelMapLayout.ScrollTarget(initialRoute.NodeY(0),initialRoute.Height,mapViewport)==0&&
+                Math.Abs(LevelMapLayout.ScrollTarget(extendedRoute.NodeY(35),extendedRoute.Height,mapViewport)+.42*mapViewport-
+                    extendedRoute.NodeY(35))<1e-6&&
+                LevelMapLayout.ScrollTarget(double.MaxValue,extendedRoute.Height,mapViewport)==extendedRoute.Height-mapViewport,
                 "Map scroll anchors current node and clamps both ends");
             const int firstVisibleCount=2;
-            double previewInset=LevelMapLayout.PathBottomInset(firstVisibleCount,mapWidth,mapViewport);
-            double previewY=LevelMapLayout.Y(firstVisibleCount-1,mapWidth)+previewInset;
-            Check(LevelMapLayout.ContentHeight(firstVisibleCount,mapWidth,mapViewport)==mapViewport&&
-                previewInset>0&&previewY<mapViewport&&LevelMapLayout.ScrollTarget(previewY,mapViewport,mapViewport)==0&&
-                LevelMapLayout.PathBottomInset(catalog.levels.Length+30,mapWidth,mapViewport)==0,
-                "Short map centers its visible path without overscrolling; long maps keep their original spacing");
+            var shortRoute=LevelMapLayout.Fit(firstVisibleCount,mapWidth,mapViewport);
+            Check(shortRoute.Height==mapViewport&&LevelMapLayout.ScrollTarget(shortRoute.NodeY(1),shortRoute.Height,mapViewport)==0&&
+                shortRoute.NodeY(1)-shortRoute.NodeY(0)>initialRoute.NodeY(1)-initialRoute.NodeY(0)&&
+                Math.Abs(extendedRoute.NodeY(1)-initialRoute.NodeY(1))<1e-6,
+                "Short maps use the available height for the route without adding scroll; long maps keep their node spacing");
+            foreach(double aspect in new[]{1.16,1.60,2.04,2.30})
+            {
+                double viewHeight=mapWidth*aspect;
+                foreach(int count in new[]{1,2,3,10,15,24})
+                {
+                    var route=LevelMapLayout.Fit(count,mapWidth,viewHeight);
+                    double shopBottom=route.Height-route.ShopTopInset-.45*mapWidth;
+                    Check(route.Height>=viewHeight-1e-6&&route.ShopTopInset>0&&shopBottom-route.NodeY(count-1)>.16*mapWidth,
+                        "Level Map reserves room for the whole shop above the last node");
+                }
+            }
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)

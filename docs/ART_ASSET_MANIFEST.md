@@ -128,7 +128,7 @@ Loading reference và Map reference là hai ảnh được duyệt ngày 11/12/2
 | `MAP_DECOR_CART_01` | MAP_DECOR_CART_01.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
 | `MAP_DECOR_CART_02` | MAP_DECOR_CART_02.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
 | `MAP_DECOR_TREE` | MAP_DECOR_TREE.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
-| `MAP_DECOR_SHOP` | MAP_DECOR_SHOP.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
+| `MAP_DECOR_SHOP` | MAP_DECOR_SHOP_FULL.png | ImageGen từ sprite gốc và phong cách Map reference | Resources/Visuals | Level Map | Mặt tiền nguyên vẹn ở đầu đường, giữ tỷ lệ | Giữa | Cuộn cùng content | Đang dùng. Giữ `MAP_DECOR_SHOP.png` làm bản nguồn cũ |
 | `MAP_DECOR_GIFT` | MAP_DECOR_GIFT.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
 | `MAP_SETTINGS` | HUD_09.png | Art Integration · gear | Resources/Visuals | Level Map | Button / header | Giữa | Cố định | Tái sử dụng |
 | `MAP_CONTINUE` | UI_BUTTON_PRIMARY.png | Art Integration · nền nút xanh | Resources/Visuals | Level Map | Button / CTA của saved attempt | Giữa | Cố định | Tái sử dụng |

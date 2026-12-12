@@ -9,6 +9,7 @@ namespace SupermarketRush.Mobile
     public sealed partial class MobilePrototype
     {
         private const string MapUnlockAnimation="ANIM_15",MapCurrentAnimation="ANIM_16";
+        private const string MapShopArt="MAP_DECOR_SHOP_FULL";
         private static readonly Color MapPurple=new Color32(110,53,126,255);
         private static readonly Color MapGold=new Color32(255,183,59,255);
         private static readonly Color MapGray=new Color32(181,181,181,255);
@@ -16,9 +17,11 @@ namespace SupermarketRush.Mobile
         private static readonly string[] MapArt={
             "MAP_BG_01","MAP_HEADER","MAP_NODE_COMPLETED","MAP_NODE_CURRENT","MAP_NODE_LOCKED",
             "MAP_FRAME","MAP_COMPLETED_ICON","MAP_LOCK_ICON","MAP_CURRENT_GLOW","MAP_DECOR_CART_01",
-            "MAP_DECOR_CART_02","MAP_DECOR_TREE","MAP_DECOR_SHOP","MAP_DECOR_GIFT"
+            "MAP_DECOR_CART_02","MAP_DECOR_TREE",MapShopArt,"MAP_DECOR_GIFT"
         };
-        private RectTransform mapBackdrop,mapView,mapFrame,mapViewport,mapContent,mapPath;
+        private RectTransform mapBackdrop,mapView,mapFrame,mapViewport,mapContent;
+        private LevelMapPath mapPath;
+        private RectTransform mapShop,mapShopGift;
         private LevelMapScrollRect mapScroll;
         private readonly List<MapNode> mapNodes=new List<MapNode>();
         private readonly List<MapDecor> mapDecor=new List<MapDecor>();
@@ -42,6 +45,7 @@ namespace SupermarketRush.Mobile
         private sealed class MapDecor
         {
             public RectTransform Rect;
+            public int NodeIndex;
             public float X,Y,Width;
         }
 
@@ -109,26 +113,13 @@ namespace SupermarketRush.Mobile
             VisualSlot.Skin(floorImage,"MAP_BG_01",floorImage.color);
             if(floorImage.sprite!=null)floorImage.type=Image.Type.Tiled;
 
-            AddMapDecoration("MAP_DECOR_TREE",.018f,.25f,.31f,true);
-            AddMapDecoration("MAP_DECOR_TREE",.99f,.28f,.35f);
-            AddMapDecoration("MAP_DECOR_CART_01",.82f,.65f,.28f);
-            AddMapDecoration("MAP_DECOR_CART_02",.12f,.98f,.26f);
-            AddMapDecoration("MAP_DECOR_SHOP",.87f,1.43f,.47f);
-            float top=(float)LevelMapLayout.Y(count-1,1);
-            for(float y=1.22f;y<top;y+=1.35f)
-            {
-                AddMapDecoration("MAP_DECOR_TREE",.02f,y,.27f,true);
-                if(y+.33f<top)AddMapDecoration("MAP_DECOR_GIFT",.15f,y+.33f,.15f);
-                if(y+.76f<top)AddMapDecoration("MAP_DECOR_SHOP",.91f,y+.76f,.41f);
-                if(y+1.09f<top)AddMapDecoration("MAP_DECOR_TREE",.98f,y+1.09f,.30f);
-            }
+            BuildMapScenery(count);
 
-            mapPath=Panel(mapContent,"MAP_PATH_01",Color.clear,false);
-            Stretch(mapPath,0,0,1,1);
-            mapPath.gameObject.AddComponent<CanvasRenderer>();
-            var pathGraphic=mapPath.gameObject.AddComponent<LevelMapPath>();
-            VisualSlot.Mark(pathGraphic,"MAP_PATH_01");
-            pathGraphic.SetNodeCount(count);
+            var path=Panel(mapContent,"MAP_PATH_01",Color.clear,false);
+            Stretch(path,0,0,1,1);
+            path.gameObject.AddComponent<CanvasRenderer>();
+            mapPath=path.gameObject.AddComponent<LevelMapPath>();
+            VisualSlot.Mark(mapPath,"MAP_PATH_01");
 
             for(int i=0;i<count;i++) AddMapNode(i,savedIndex==i);
 
@@ -155,12 +146,55 @@ namespace SupermarketRush.Mobile
             ResizeLevelMap();
         }
 
-        private void AddMapDecoration(string id,float x,float y,float width,bool flip=false)
+        private void BuildMapScenery(int count)
+        {
+            AddMapDecoration("MAP_DECOR_TREE",.018f,.15f,.30f,flip:true);
+            AddMapDecoration("MAP_DECOR_TREE",.98f,.20f,.32f);
+            AddMapDecoration("MAP_DECOR_CART_01",.81f,-.025f,.23f,nodeIndex:0);
+            if(count>1)AddMapDecoration("MAP_DECOR_CART_02",.14f,-.105f,.18f,nodeIndex:1);
+            for(int index=3;index<count-1;index+=4)
+            {
+                bool left=index%8==3;
+                AddMapDecoration("MAP_DECOR_TREE",left?.025f:.975f,.02f,.23f,index,left);
+            }
+
+            var shop=SpriteSlot(mapContent,MapShopArt,.5f,0,.5f,0);
+            VisualSlot.Mark(shop,"MAP_DECOR_SHOP");
+            mapShop=shop.rectTransform;
+            mapShopGift=SpriteSlot(mapContent,"MAP_DECOR_GIFT",.5f,0,.5f,0).rectTransform;
+        }
+
+        private void AddMapDecoration(string id,float x,float y,float width,int nodeIndex=-1,bool flip=false)
         {
             var image=SpriteSlot(mapContent,id,.5f,0,.5f,0);
             if(!image.enabled)return;
             image.rectTransform.localScale=new Vector3(flip?-1:1,1,1);
-            mapDecor.Add(new MapDecor{Rect=image.rectTransform,X=x,Y=y,Width=width});
+            mapDecor.Add(new MapDecor{Rect=image.rectTransform,NodeIndex=nodeIndex,X=x,Y=y,Width=width});
+        }
+
+        private void ResizeMapScenery(LevelMapLayout.Route route,float width)
+        {
+            foreach(var decor in mapDecor)
+            {
+                float y=width*decor.Y;
+                if(decor.NodeIndex>=0)y+=(float)route.NodeY(decor.NodeIndex);
+                PlaceMapArt(decor.Rect,width*(decor.X-.5f),y,width*decor.Width);
+            }
+
+            float shopTop=(float)(route.Height-route.ShopTopInset);
+            float shopCenter=shopTop-.225f*width;
+            PlaceMapArt(mapShop,.064f*width,shopCenter,.60f*width,.45f*width);
+            PlaceMapArt(mapShopGift,-.32f*width,shopCenter-.11f*width,.143f*width);
+        }
+
+        private static void PlaceMapArt(RectTransform rect,float x,float y,float width,float maxHeight=float.PositiveInfinity)
+        {
+            var sprite=rect.GetComponent<Image>().sprite;
+            if(sprite==null)return;
+            float aspect=sprite.rect.width/sprite.rect.height;
+            width=Mathf.Min(width,maxHeight*aspect);
+            rect.sizeDelta=new Vector2(width,width/aspect);
+            rect.anchoredPosition=new Vector2(x,y);
         }
 
         private void AddMapNode(int index,bool saved)
@@ -260,9 +294,9 @@ namespace SupermarketRush.Mobile
             float position=mapScroll.verticalNormalizedPosition;
             if(!mapNeedsFocus)StopMapMotion();
             mapViewportSize=size;
-            mapContent.sizeDelta=new Vector2(0,(float)LevelMapLayout.ContentHeight(mapNodes.Count,size.x,size.y));
-            float pathInset=(float)LevelMapLayout.PathBottomInset(mapNodes.Count,size.x,size.y);
-            mapPath.offsetMin=new Vector2(0,pathInset);
+            var route=LevelMapLayout.Fit(mapNodes.Count,size.x,size.y);
+            mapContent.sizeDelta=new Vector2(0,(float)route.Height);
+            mapPath.SetLayout(mapNodes.Count,route);
             mapScroll.vertical=mapContent.sizeDelta.y>size.y;
             foreach(var node in mapNodes)
             {
@@ -270,16 +304,10 @@ namespace SupermarketRush.Mobile
                 float diameter=size.x*(node.State==MapNodeState.Current?.252f:.232f);
                 node.Rect.sizeDelta=new Vector2(diameter,diameter*.90f);
                 node.Rect.anchoredPosition=new Vector2(size.x*((float)LevelMapLayout.X(index)-.5f),
-                    pathInset+(float)LevelMapLayout.Y(index,size.x));
+                    (float)route.NodeY(index));
             }
 
-            foreach(var decor in mapDecor)
-            {
-                var sprite=decor.Rect.GetComponent<Image>().sprite;
-                float w=size.x*decor.Width;
-                decor.Rect.sizeDelta=new Vector2(w,w*sprite.rect.height/sprite.rect.width);
-                decor.Rect.anchoredPosition=new Vector2(size.x*(decor.X-.5f),size.x*decor.Y);
-            }
+            ResizeMapScenery(route,size.x);
             mapContent.ForceUpdateRectTransforms();
             Canvas.ForceUpdateCanvases();
 
@@ -376,6 +404,8 @@ namespace SupermarketRush.Mobile
             mapView=null;
             mapScroll=null;
             mapPath=null;
+            mapShop=null;
+            mapShopGift=null;
             currentGlow=null;
             currentMapNode=null;
             mapNodes.Clear();
