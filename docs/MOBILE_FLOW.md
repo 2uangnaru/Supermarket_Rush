@@ -8,7 +8,7 @@ Loading phủ toàn màn hình khi mở app, khi chọn level từ map và khi k
 
 ## Level Map và progression
 
-Map đi từ Level 1 ở dưới. Map hiện các level đã thắng, level đang mở và tối đa một level khóa kế tiếp. Node, đường nối và vùng cuộn dừng ở level cuối đang hiển thị. Số hiển thị bằng vị trí catalog + 1. Node lưu ID nội bộ để khôi phục attempt. Catalog thường có 15 level. Catalog ghép với Time Rival Pack có 24 theo thứ tự LevelPacks. Pack vẫn tắt mặc định.
+Map đi từ Level 1 ở dưới. Khi bắt đầu, cả sáu level đầu nằm trong khung map, với Level 1 có thể chơi và Level 2–6 khóa. Khi tiến lên, map giữ các level đã thắng, level đang mở và tối đa năm level khóa kế tiếp. Node, đường nối và vùng cuộn dừng ở level cuối đang hiển thị. Số hiển thị bằng vị trí catalog + 1. Node lưu ID nội bộ để khôi phục attempt. Catalog thường có 15 level. Catalog ghép với Time Rival Pack có 24 theo thứ tự LevelPacks. Pack vẫn tắt mặc định.
 
 - **Completed** màu vàng, có dấu tích và có thể chơi lại. **Current** màu xám sáng, có viền sáng và có thể chơi. **Locked** màu xám tím, có ổ khóa và không mở gameplay. Khi thắng hết catalog, mọi node đều vàng và có thể chơi lại.
 - Chỉ ProgressFlow ghi nhận thắng đúng thứ tự, lưu ngay bằng `rush.progress.v1` hoặc `rush.progress.v1.timepack`. Lose, Retry, Quit, replay và debug tiếp tục dùng quy tắc cũ.

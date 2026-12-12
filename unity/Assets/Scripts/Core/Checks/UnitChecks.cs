@@ -370,16 +370,17 @@ namespace SupermarketRush.Checks
             Check(flow.Complete&&!flow.RecordResult(16,Outcome.Win),"Campaign complete");
             Check(new ProgressFlow(15,99).Cleared==15&&new ProgressFlow(15,7).ContinueLevel==8,"Saved progress sanitization");
             var mapProgress=new ProgressFlow(catalog.levels.Length,0);
-            Check(LevelMapLayout.VisibleCount(mapProgress)==2&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
-                LevelMapLayout.State(mapProgress,1)==MapNodeState.Locked,"Fresh map exposes the playable first level and one locked preview");
+            Check(LevelMapLayout.VisibleCount(mapProgress)==6&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
+                Enumerable.Range(1,5).All(i=>LevelMapLayout.State(mapProgress,i)==MapNodeState.Locked),
+                "Fresh map exposes the playable first level and five locked previews");
             mapProgress.RecordResult(1,Outcome.Win);
-            Check(!mapProgress.RecordResult(1,Outcome.Win)&&LevelMapLayout.VisibleCount(mapProgress)==3&&
+            Check(!mapProgress.RecordResult(1,Outcome.Win)&&LevelMapLayout.VisibleCount(mapProgress)==7&&
                 LevelMapLayout.State(mapProgress,0)==MapNodeState.Completed&&
                 LevelMapLayout.State(mapProgress,1)==MapNodeState.Current&&
-                LevelMapLayout.State(mapProgress,2)==MapNodeState.Locked,"Map projects sequential completion and ignores duplicate wins");
+                LevelMapLayout.State(mapProgress,6)==MapNodeState.Locked,"Map projects sequential completion and ignores duplicate wins");
             mapProgress.RecordResult(2,Outcome.Win);
-            Check(LevelMapLayout.VisibleCount(mapProgress)==4&&LevelMapLayout.State(mapProgress,2)==MapNodeState.Current&&
-                LevelMapLayout.State(mapProgress,3)==MapNodeState.Locked,"Map advances to level three");
+            Check(LevelMapLayout.VisibleCount(mapProgress)==8&&LevelMapLayout.State(mapProgress,2)==MapNodeState.Current&&
+                LevelMapLayout.State(mapProgress,7)==MapNodeState.Locked,"Map advances to level three and reveals preview level eight");
             var finalMap=new ProgressFlow(catalog.levels.Length,catalog.levels.Length-1);
             Check(LevelMapLayout.VisibleCount(finalMap)==finalMap.Total&&
                 LevelMapLayout.State(finalMap,finalMap.Total-1)==MapNodeState.Current,"Map has no preview past the last playable level");
@@ -387,13 +388,14 @@ namespace SupermarketRush.Checks
             Check(LevelMapLayout.VisibleCount(completeMap)==completeMap.Total&&
                 LevelMapLayout.State(completeMap,completeMap.ContinueLevel-1)==MapNodeState.Completed&&
                 LevelMapLayout.State(completeMap,completeMap.Total)==MapNodeState.Locked,"Completed map ends on a replayable node with no extra level");
-            Check(LevelMapLayout.VisibleCount(new ProgressFlow(1,0))==1,"Single-level catalog has no locked preview");
+            Check(LevelMapLayout.VisibleCount(new ProgressFlow(1,0))==1&&LevelMapLayout.VisibleCount(new ProgressFlow(4,0))==4,
+                "Preview window fits catalogs with fewer than six levels");
             if(timePack!=null)
             {
                 var composed=LevelPacks.Compose(catalog,timePack);
                 int firstExtra=Array.FindIndex(composed.levels,l=>l.id==timePack.levels[0].id);
                 var packProgress=new ProgressFlow(composed.levels.Length,firstExtra);
-                Check(firstExtra>=0&&composed.levels[firstExtra].id!=firstExtra+1&&LevelMapLayout.VisibleCount(packProgress)==firstExtra+2&&
+                Check(firstExtra>=0&&composed.levels[firstExtra].id!=firstExtra+1&&LevelMapLayout.VisibleCount(packProgress)==firstExtra+6&&
                     LevelMapLayout.State(packProgress,firstExtra)==MapNodeState.Current,"Packed map uses catalog position, not internal level ID");
             }
             const double mapWidth=390,mapViewport=720;
@@ -406,8 +408,7 @@ namespace SupermarketRush.Checks
                     extendedRoute.NodeY(35))<1e-6&&
                 LevelMapLayout.ScrollTarget(double.MaxValue,extendedRoute.Height,mapViewport)==extendedRoute.Height-mapViewport,
                 "Map scroll anchors current node and clamps both ends");
-            const int firstVisibleCount=2;
-            var shortRoute=LevelMapLayout.Fit(firstVisibleCount,mapWidth,mapViewport);
+            var shortRoute=LevelMapLayout.Fit(2,mapWidth,mapViewport);
             Check(shortRoute.Height==mapViewport&&LevelMapLayout.ScrollTarget(shortRoute.NodeY(1),shortRoute.Height,mapViewport)==0&&
                 shortRoute.NodeY(1)-shortRoute.NodeY(0)>initialRoute.NodeY(1)-initialRoute.NodeY(0)&&
                 Math.Abs(extendedRoute.NodeY(1)-initialRoute.NodeY(1))<1e-6,
@@ -415,11 +416,15 @@ namespace SupermarketRush.Checks
             foreach(double aspect in new[]{1.16,1.60,2.04,2.30})
             {
                 double viewHeight=mapWidth*aspect;
-                foreach(int count in new[]{1,2,3,10,15,24})
+                var openingRoute=LevelMapLayout.Fit(6,mapWidth,viewHeight);
+                var nextRoute=LevelMapLayout.Fit(7,mapWidth,viewHeight);
+                Check(Math.Abs(openingRoute.Height-viewHeight)<1e-6&&openingRoute.Unit==nextRoute.Unit,
+                    "All six starting nodes and the shop fit in view without resizing tokens when level seven appears");
+                foreach(int count in new[]{1,2,3,6,10,15,24})
                 {
                     var route=LevelMapLayout.Fit(count,mapWidth,viewHeight);
-                    double shopBottom=route.Height-route.ShopTopInset-.45*mapWidth;
-                    Check(route.Height>=viewHeight-1e-6&&route.ShopTopInset>0&&shopBottom-route.NodeY(count-1)>.16*mapWidth,
+                    double shopBottom=route.Height-route.ShopTopInset-.45*route.Unit;
+                    Check(route.Height>=viewHeight-1e-6&&route.ShopTopInset>0&&shopBottom-route.NodeY(count-1)>.16*route.Unit,
                         "Level Map reserves room for the whole shop above the last node");
                 }
             }

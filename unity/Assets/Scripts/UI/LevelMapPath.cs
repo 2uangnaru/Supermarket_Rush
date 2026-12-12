@@ -31,6 +31,7 @@ namespace SupermarketRush.Mobile
             const int samples=14;
             var rect=rectTransform.rect;
             float width=rect.width;
+            float unit=(float)route.Unit;
             int start=vertices.currentVertCount;
             for(int i=0;i<count-1;i++)
             {
@@ -40,8 +41,8 @@ namespace SupermarketRush.Mobile
                 {
                     float t=(float)n/samples;
                     float smooth=t*t*(3-2*t);
-                    var p=new Vector2(rect.xMin+width*Mathf.Lerp(a,b,smooth),rect.yMin+Mathf.Lerp(y0,y1,t)+offset*width);
-                    var side=new Vector2(y1-y0,-width*(b-a)*6*t*(1-t)).normalized*(thickness*width*.5f);
+                    var p=new Vector2(rect.xMin+width*Mathf.Lerp(a,b,smooth),rect.yMin+Mathf.Lerp(y0,y1,t)+offset*unit);
+                    var side=new Vector2(y1-y0,-width*(b-a)*6*t*(1-t)).normalized*(thickness*unit*.5f);
                     int j=vertices.currentVertCount;
                     vertices.AddVert(p-side,tint,Vector2.zero);
                     vertices.AddVert(p+side,tint,Vector2.zero);

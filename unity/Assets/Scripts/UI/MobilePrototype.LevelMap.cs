@@ -174,17 +174,18 @@ namespace SupermarketRush.Mobile
 
         private void ResizeMapScenery(LevelMapLayout.Route route,float width)
         {
+            float unit=(float)route.Unit;
             foreach(var decor in mapDecor)
             {
-                float y=width*decor.Y;
+                float y=unit*decor.Y;
                 if(decor.NodeIndex>=0)y+=(float)route.NodeY(decor.NodeIndex);
-                PlaceMapArt(decor.Rect,width*(decor.X-.5f),y,width*decor.Width);
+                PlaceMapArt(decor.Rect,width*(decor.X-.5f),y,unit*decor.Width);
             }
 
             float shopTop=(float)(route.Height-route.ShopTopInset);
-            float shopCenter=shopTop-.225f*width;
-            PlaceMapArt(mapShop,.064f*width,shopCenter,.60f*width,.45f*width);
-            PlaceMapArt(mapShopGift,-.32f*width,shopCenter-.11f*width,.143f*width);
+            float shopCenter=shopTop-.225f*unit;
+            PlaceMapArt(mapShop,.064f*unit,shopCenter,.60f*unit,.45f*unit);
+            PlaceMapArt(mapShopGift,-.32f*unit,shopCenter-.11f*unit,.143f*unit);
         }
 
         private static void PlaceMapArt(RectTransform rect,float x,float y,float width,float maxHeight=float.PositiveInfinity)
@@ -301,7 +302,7 @@ namespace SupermarketRush.Mobile
             foreach(var node in mapNodes)
             {
                 int index=node.CatalogIndex;
-                float diameter=size.x*(node.State==MapNodeState.Current?.252f:.232f);
+                float diameter=(float)route.Unit*(node.State==MapNodeState.Current?.252f:.232f);
                 node.Rect.sizeDelta=new Vector2(diameter,diameter*.90f);
                 node.Rect.anchoredPosition=new Vector2(size.x*((float)LevelMapLayout.X(index)-.5f),
                     (float)route.NodeY(index));
