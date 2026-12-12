@@ -73,14 +73,23 @@ namespace SupermarketRush.Mobile
 
             var rect=matchFx.rectTransform;
             rect.anchorMin=rect.anchorMax=new Vector2(.5f,.5f);
-            rect.sizeDelta=Vector2.one*layout.CellSize*(square?2.05f:.94f);
+            int middle=frame.Cells[frame.Cells.Length/2];
+            rect.sizeDelta=Vector2.one*CellSide(middle)*.94f;
             if(square)
             {
-                Vector3 center=Vector3.zero;
-                foreach(int i in frame.Cells)center+=tileImages[i].rectTransform.position;
-                rect.position=center/frame.Cells.Length;
+                Vector3[] corners=new Vector3[4];
+                Vector2 min=new Vector2(float.PositiveInfinity,float.PositiveInfinity);
+                Vector2 max=new Vector2(float.NegativeInfinity,float.NegativeInfinity);
+                foreach(int i in frame.Cells)
+                {
+                    tileImages[i].rectTransform.GetWorldCorners(corners);
+                    min=Vector2.Min(min,corners[0]);
+                    max=Vector2.Max(max,corners[2]);
+                }
+                rect.sizeDelta=(max-min)/canvas.scaleFactor;
+                rect.position=(min+max)*.5f;
             }
-            else rect.position=tileImages[frame.Cells[frame.Cells.Length/2]].rectTransform.position;
+            else rect.position=tileImages[middle].rectTransform.position;
         }
 
         private void SettingRow(RectTransform panel,string id,string caption,string icon,bool on,float bottom,Action click)

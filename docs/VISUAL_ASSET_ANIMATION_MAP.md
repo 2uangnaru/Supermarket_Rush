@@ -13,14 +13,15 @@
 | CHAR_02 | Right rival avatar | Purple composite and R01–R07 expressions |
 | HUD_04 | AI warning / target / countdown | Live text over optional HUD_04_BG sprite |
 | HUD_05 | Tutorial hint | Text node |
-| BOARD_01 | Central board backing | Sprite background |
-| BOARD_02 | Normal tile | Sprite resource key, shared by each cell |
-| BOARD_03 | Red zone tile | Sprite resource key, shared by threatened cells |
-| BOARD_04 | Outer board frame | Optional sprite behind BOARD_01; responsive padding outside the grid |
-| BOARD_SOLD_OUT_01 | Ô trống vĩnh viễn | Lớp mực tĩnh từ `BOARD_SOLD_OUT_01_InkMark.png` trong pack, bind bằng tên ID trong Resources |
-| BOARD_SOLD_OUT_01_EmptyTile | Nền gỗ của ô SOLD OUT | Sprite trong pack, dùng khi chưa có sprite BOARD_02 |
-| BOARD_SOLD_OUT_01_StampTool | Con dấu cao su | Sprite di chuyển trong vùng cắt của ô |
-| FX_SOLD_OUT_Impact / FX_SOLD_OUT_PressShadow / FX_SOLD_OUT_Dust | Tác động trong ô | Tia, bóng ép và bụi ngắn từ pack |
+| BOARD_01 | Lòng khay | Mesh bo góc và bóng trong theo BoardProjection |
+| BOARD_02 | Mặt gỗ của mọi ô | Sprite tách từ một ô của board 6×6 đã duyệt, chỉnh sắc độ và chiếu theo từng hàng |
+| BOARD_03 | Red Zone | Mesh đỏ bán trong suốt, viền nét đứt ở cạnh ngoài cả vùng |
+| BOARD_04 | Khung ngoài | Mesh theo phối cảnh, bevel mỏng và cạnh trước có độ dày |
+| BOARD_SOLD_OUT_01 | Mực in trên ô cạn hàng | PNG V2 gồm vòng tròn, hai sao và băng chữ SOLD OUT. Cùng mặt gỗ BOARD_02 |
+| BOARD_SOLD_OUT_01_Imprint | Vết hằn dưới mực | Overlay alpha khớp silhouette dấu V2, highlight và shadow ngược chiều |
+| BOARD_SOLD_OUT_01_EmptyTile | Nền gỗ SOLD OUT V1 | ID giữ cho asset pack cũ. Renderer V2 dùng BOARD_02 |
+| BOARD_SOLD_OUT_01_StampTool | Con dấu cao su | Tái sử dụng thân và tay cầm 3D. Mặt dấu khi nhấc bind họa tiết V2 |
+| FX_SOLD_OUT_Impact / FX_SOLD_OUT_PressShadow / FX_SOLD_OUT_Dust | Tác động trong ô | Tia kem V2, bóng ép và bụi V1 dùng với opacity thấp |
 | CELL_R02_C03 | Example row 2 column 3 | Runtime hierarchy name, 1-based from top-left; actual position responsive |
 | CHAR_03 | Left player pop-in | Optional sprite, only if safe reaction space exists |
 | CHAR_04 | Right rival pop-in | Optional sprite, same constraint |
@@ -56,7 +57,7 @@ ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITE
 | ANIM_10 | Win | Terminal priority paired reaction; final celebration pending |
 | ANIM_11 | Lose | Terminal priority paired reaction; final animation pending |
 | ANIM_12 | Collect to list | 250 ms reserved tuning field; actual fly-to-goal tween pending |
-| ANIM_13 | Ô mới SOLD OUT sau khi board ổn định | Rơi 0–120 ms, chạm và nén 120–200 ms, nhấc 200–350 ms, mực ổn định 350–450 ms. Tối đa ba nhóm cách nhau 40 ms. |
+| ANIM_13 | Ô mới SOLD OUT sau khi board ổn định | 0–120 ms rơi nhanh và bóng áp sát. 120–200 ms nén 4%, rung vi mô, tia và tiếng CỘP. 200–350 ms nhấc và lộ mực. 350–450 ms trở về mặt gỗ tĩnh với imprint. Tối đa ba nhóm cách nhau 35 ms mặc định. |
 | ANIM_14 | Timer expire pulse | 350 ms vertical pulse of HUD_17 when the active timer reaches zero; skipped with reduced motion. Placeholder tween, final FX pending. (Was ANIM_13 on the unmerged time-rival branch; renumbered at integration because main assigned ANIM_13 to SOLD OUT.) |
 
 FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2. Reduced motion bypasses tweens. Combo counts player match waves per turn, not item count. Major nonterminal reaction cooldown 3 valid turns, terminal win/lose overrides. Resolve board first; reaction does not lock input. These are prototype timings, not final acceptance. Actual UI/animation clips, mobile frame pacing, touch QA need Unity.
@@ -73,6 +74,8 @@ See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 an
 ## SOLD OUT
 
 SFX_10 là tiếng dập ngắn 115 ms được tổng hợp cho tính năng này. Game phát một tiếng cho mỗi lượt có ô SOLD OUT mới, theo tùy chọn Sound. Reduced motion hiện dấu tĩnh ngay. Hiệu ứng luôn nằm trong ô và không chặn input sau khi board ổn định. Sprite sheet, ảnh bố cục, GIF và frame ghép trong ZIP là tài liệu đối chiếu.
+
+Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, opacity/viền Red Zone, kích thước và độ hằn dấu, thời lượng, nén gỗ, impact và stagger. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
 
 ## Mobile flow IDs
 See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOME_*` remain reserved for historical art review after Level Map replaces Home.

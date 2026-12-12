@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SupermarketRush.Core;
+using SupermarketRush.Presentation;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SupermarketRush.Mobile
+{
+    public sealed partial class MobilePrototype
+    {
+        [SerializeField] private BoardLook boardLook = new BoardLook();
+        private BoardProjection boardProjection;
+        private BoardTrayGraphic trayFrame, trayBacking;
+        private BoardZoneGraphic redZone;
+        private readonly List<BoardTileWarp> tileWarps = new List<BoardTileWarp>();
+        private readonly List<BoardItemShadow> itemShadows = new List<BoardItemShadow>();
+        private bool boardLookDirty;
+
+        private void OnValidate() => boardLookDirty = true;
+
+        private T BoardLayer<T>(string id) where T : Graphic
+        {
+            var rect = Panel(board,id,Color.clear,false);
+            Stretch(rect,0,0,1,1);
+            rect.gameObject.AddComponent<CanvasRenderer>();
+            var layer = rect.gameObject.AddComponent<T>();
+            layer.raycastTarget = false;
+            VisualSlot.Mark(layer,id);
+            return layer;
+        }
+
+        private void ProjectBoard()
+        {
+            if (level == null || board.rect.width <= 0 || board.rect.height <= 0) return;
+            boardLookDirty = false;
+            boardProjection = new BoardProjection(board.rect.width, board.rect.height,
+                level.rows, level.columns, boardLook.topWidthRatio, boardLook.perspectiveStrength,
+                boardLook.frameThickness, boardLook.padding, boardLook.cellGap);
+            trayFrame.SetProjection(boardProjection,true);
+            trayBacking.SetProjection(boardProjection,false);
+            redZone.SetProjection(boardProjection,boardLook);
+
+            for (int i = 0; i < tileImages.Count; i++)
+            {
+                var rect = tileImages[i].rectTransform;
+                var b = boardProjection.Bounds(i);
+                Vector2 center = Project(b.X + b.W * .5,b.Y + b.H * .5);
+                Vector2 bl = Project(b.X,b.Y) - center, tl = Project(b.X,b.Y + b.H) - center;
+                Vector2 tr = Project(b.X + b.W,b.Y + b.H) - center, br = Project(b.X + b.W,b.Y) - center;
+                Vector2 extents = Vector2.Max(Vector2.Max(Abs(bl),Abs(tl)),Vector2.Max(Abs(tr),Abs(br)));
+                Vector2 bounds = extents * 2;
+                rect.anchorMin = rect.anchorMax = new Vector2(.5f,.5f);
+                rect.anchoredPosition = center;
+                rect.sizeDelta = bounds;
+                tileWarps[i].SetCorners(bl/bounds,tl/bounds,tr/bounds,br/bounds);
+                float side = Mathf.Min(tr.x - tl.x,tl.y - bl.y);
+                itemVisuals[i].sizeDelta = Vector2.one * side;
+                itemShadows[i].color = new Color(.17f,.075f,.04f,boardLook.itemShadowStrength);
+                soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side);
+            }
+            redZone.transform.SetAsLastSibling();
+        }
+
+        private Vector2 Project(double x, double y)
+        {
+            var p = boardProjection.Project(x,y);
+            return new Vector2((float)p.X,(float)p.Y);
+        }
+
+        private static Vector2 Abs(Vector2 p) => new Vector2(Mathf.Abs(p.x),Mathf.Abs(p.y));
+        private float CellSide(int cell) => itemVisuals[cell].sizeDelta.x;
+
+        private void StyleGrocery(int cell, char item)
+        {
+            // The approved 512px item sprites have about 20% clear outer padding.
+            float extent = boardLook.itemScale / .80f;
+            Vector2 offset = boardLook.itemOffset + new Vector2(0,item=='M' ? -.005f : -.016f);
+            var rect = groceryImages[cell].rectTransform;
+            Stretch(rect,.5f - extent*.5f + offset.x,.5f - extent*.5f + offset.y,
+                .5f + extent*.5f + offset.x,.5f + extent*.5f + offset.y);
+            float half = item == 'M' ? .25f : .37f;
+            float contact = item == 'M' ? .11f : .15f;
+            Stretch(itemShadows[cell].rectTransform,.5f-half+offset.x,contact-.09f+offset.y,
+                .5f+half+offset.x,contact+.09f+offset.y);
+            itemShadows[cell].enabled = groceryImages[cell].enabled;
+        }
+
+        private void RenderRedZone(RivalEvent[] warnings)
+        {
+            var zone = new HashSet<int>(warnings.SelectMany(e => e.zone
+                .Select(p => RuleEngine.Index(level,p.row,p.column))));
+            bool imminent = Array.Exists(warnings,e =>
+            {
+                int floor = RuleEngine.FloorMovesLeft(level,state,e);
+                return floor <= 1 && (!RuleEngine.IsTimed(e) ||
+                    rivalClock != null && rivalClock.Remaining(Array.IndexOf(level.rivalEvents,e)) <= 2.5);
+            });
+            redZone.Show(zone,imminent,feel.reducedMotion);
+        }
+
+        internal bool ContainsTile(int index, Vector2 screenPoint, Camera eventCamera) =>
+            boardProjection.Width > 0 &&
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(board,screenPoint,eventCamera,out var p) &&
+            boardProjection.Contains(index,p.x,p.y);
+    }
+}

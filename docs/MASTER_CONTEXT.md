@@ -126,3 +126,9 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 12/12/2026 — ĐÃ TRIỂN KHAI. Theo phản hồi Loading biến mất quá nhanh, hiển thị thanh và số phần trăm từ 0% đến 100% khi mở app hoặc vào level từ map, gồm Continue ván đã lưu. 100% chỉ hiện sau khi màn kế tiếp đã dựng xong và Rival Timer đợi hết Loading. [Luồng mobile](MOBILE_FLOW.md)
 - 12/12/2026 — ĐÃ TRIỂN KHAI theo phản hồi chủ dự án. Level đã thắng mới dùng node vàng. Level đang mở và level khóa có màu xám. Map chỉ hiện các level đã thắng, level đang mở và tối đa một level khóa kế tiếp trong catalog. [Luồng mobile](MOBILE_FLOW.md)
 - 12/12/2026 — ĐÃ TRIỂN KHAI theo phản hồi chủ dự án. Cửa hàng dùng mặt tiền nguyên vẹn và có vùng riêng phía trên đường. Khi map mới mở có ít level, đường và đạo cụ giãn theo chiều cao màn hình. [Quy tắc responsive](MOBILE_RESPONSIVE_SPEC.md)
+
+## Decision Log — Board Visual Rework và SOLD OUT V2
+
+- 12/12/2026 — ĐÃ DUYỆT về thiết kế. Board dùng phối cảnh đối xứng, cạnh trên bằng 93% cạnh dưới mặc định. Dùng khay và ô gỗ theo ảnh board 6×6 duyệt, Red Zone liền vùng theo Gameplay Showcase, dấu tròn SOLD OUT hai sao và băng chữ chéo.
+- 12/12/2026 — ĐÃ TRIỂN KHAI trên nhánh `codex/board-visual-rework`. Logical grid vẫn vuông. Phép chiếu dùng chung cho render, vị trí animation và hit test ngược. Red Zone hợp nhất theo cạnh, giữ phạm vi do engine trả về. SOLD OUT V2 dùng mặt BOARD_02, thêm imprint và tia impact, giữ trigger, lưu lượt và 450 ms animation. Chờ Owner duyệt hình trước khi merge. [ID và binding](VISUAL_ASSET_ANIMATION_MAP.md)
+- 12/12/2026 — ĐÃ KIỂM CHỨNG bằng Unity Play Mode 6000.0.80f1. Bắt lại Level 2 ở 390×844 để so ảnh trước/sau. uGUI replay qua swap, cascade, rival lấy hàng, hoàn thành, Undo, restore và Restart. Ca timed idle của test cũ đã chạy qua runtime đến bốn dấu, kể cả Reduced Motion. Expanded Unit Checks pass 4.338 assertions trên cả pack timed. Chưa đo trên thiết bị Android/iOS.

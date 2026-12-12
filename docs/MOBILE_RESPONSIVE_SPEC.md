@@ -19,6 +19,8 @@ Assets/Scripts/UI/MobileGeometry.cs — pure C# geometry.
 Assets/Scripts/UI/MobileResponsiveLayout.cs — MonoBehaviour, wire panels as direct children of SafeArea and board GridLayoutGroup; no nested competing LayoutGroup or ContentSizeFitter on board/panels. CellSize returned in canvas units. Ensure SafeArea/parent full screen and canvas scale correct. Grid cell sprites should use preserve aspect. Reaction panel is only a reserved container; animator controls visibility of actual character elements. Do not put essential controls inside reaction panel.
 These files are import-ready source candidates, not a generated Unity project. Need Unity Editor to create scene, add Canvas/UI package, configure portrait Android/iOS, assign fields and run actual compilation. Commit Assets + .meta, Packages, ProjectSettings; ignore Library/Temp/Logs/UserSettings/Obj/builds. No APK/IPA yet.
 
+Board Visual Rework giữ hình vuông trong lưới logical. `BoardProjection` dành chỗ cho khung trong vùng board responsive và chiếu hàng xa hẹp hơn. Hit test đi qua phép chiếu ngược; item giữ aspect ratio và dùng kích thước theo hàng. GridLayoutGroup vẫn là tùy chọn scaffold, board gameplay dùng projection để đặt ô.
+
 ## Loading và Level Map
 
 - Loading dùng ảnh nền phủ viewport. Logo, nhân vật, tiến trình và tip nằm trong Safe Area. Sprite nhân vật giữ tỷ lệ gốc.

@@ -8,13 +8,15 @@ namespace SupermarketRush.Mobile
     // All animation lives inside the tile's fixed bounds. The input rect never moves.
     public sealed class SoldOutStamp : MonoBehaviour
     {
-        private const float ImpactAt = .12f, LiftAt = .20f, SettleAt = .35f;
-        public const float Duration = .45f;
-        private Image face, ink, tool, impact, shadow, dust;
-        private float elapsed;
+        private const float ImpactAt = 12f/45, LiftAt = 20f/45, SettleAt = 35f/45;
+        private Image face, ink, imprint, tool, toolFace, impact, shadow, dust;
+        private BoardTileWarp inkWarp, imprintWarp;
+        private BoardLook look;
+        private Vector2 restingInkSize;
+        private float elapsed, cellSide;
         private Action onImpact;
 
-        public static SoldOutStamp Create(RectTransform tile, Image face)
+        public static SoldOutStamp Create(RectTransform tile, Image face, BoardTileWarp warp, BoardLook look, float side)
         {
             var root = new GameObject(VisualIds.SoldOutStamp, typeof(RectTransform), typeof(RectMask2D));
             var rect = root.GetComponent<RectTransform>();
@@ -26,9 +28,30 @@ namespace SupermarketRush.Mobile
             var stamp = root.AddComponent<SoldOutStamp>();
             VisualSlot.Mark(stamp, VisualIds.SoldOutStamp);
             stamp.face = face;
-            stamp.ink = stamp.Layer(VisualIds.SoldOutTile, .13f);
+            stamp.imprint = stamp.Layer(VisualIds.SoldOutImprint, 0);
+            stamp.ink = stamp.Layer(VisualIds.SoldOutTile, 0);
+            stamp.inkWarp = stamp.ink.gameObject.AddComponent<BoardTileWarp>();
+            stamp.imprintWarp = stamp.imprint.gameObject.AddComponent<BoardTileWarp>();
+            stamp.UpdateProjection(warp,look,side);
+            stamp.Finish();
             stamp.enabled = false;
             return stamp;
+        }
+
+        public void UpdateProjection(BoardTileWarp warp, BoardLook settings, float side)
+        {
+            look = settings;
+            cellSide = side;
+            restingInkSize = Vector2.one * cellSide * look.soldOutScale;
+            foreach (var image in new[] { imprint, ink })
+            {
+                var rect = image.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(.5f,.5f);
+                rect.sizeDelta = restingInkSize;
+            }
+            warp.CopyTo(inkWarp);
+            warp.CopyTo(imprintWarp);
+            if (!enabled) Fade(imprint,look.imprintStrength);
         }
 
         private Image Layer(string id, float inset)
@@ -64,7 +87,13 @@ namespace SupermarketRush.Mobile
             {
                 shadow = Layer(VisualIds.SoldOutShadow, .13f);
                 tool = Layer(VisualIds.SoldOutTool, .13f);
-                impact = Layer(VisualIds.SoldOutImpact, .05f);
+                toolFace = Layer("StampFace", .25f);
+                toolFace.rectTransform.SetParent(tool.rectTransform,false);
+                toolFace.rectTransform.anchorMin = new Vector2(.23f,.035f);
+                toolFace.rectTransform.anchorMax = new Vector2(.77f,.20f);
+                VisualSlot.Optional(toolFace,VisualIds.SoldOutTile);
+                toolFace.preserveAspect = false;
+                impact = Layer(VisualIds.SoldOutImpact, .08f);
                 dust = Layer(VisualIds.SoldOutDust, .12f);
             }
             elapsed = -delay;
@@ -76,12 +105,12 @@ namespace SupermarketRush.Mobile
         private void Update()
         {
             elapsed += Time.unscaledDeltaTime;
-            if (elapsed >= ImpactAt && onImpact != null)
+            if (elapsed >= ImpactAt * look.stampDuration && onImpact != null)
             {
                 onImpact();
                 onImpact = null;
             }
-            if (elapsed >= Duration) Finish();
+            if (elapsed >= look.stampDuration) Finish();
             else Draw();
         }
 
@@ -90,10 +119,13 @@ namespace SupermarketRush.Mobile
             enabled = false;
             onImpact = null;
             face.rectTransform.localScale = Vector3.one;
+            face.rectTransform.anchoredPosition = Vector2.zero;
             ink.rectTransform.localScale = Vector3.one;
             Fade(ink, 1);
+            Fade(imprint,look.imprintStrength);
             if (tool == null) return;
             Fade(tool, 0);
+            Fade(toolFace,0);
             Fade(impact, 0);
             Fade(shadow, 0);
             Fade(dust, 0);
@@ -101,22 +133,30 @@ namespace SupermarketRush.Mobile
 
         private void Draw()
         {
-            float drop = Mathf.InverseLerp(0, ImpactAt, elapsed);
-            float lift = Mathf.InverseLerp(LiftAt, SettleAt, elapsed);
-            float rebound = Mathf.InverseLerp(ImpactAt, LiftAt, elapsed);
-            float press = elapsed >= ImpactAt ? 1 - rebound : 0;
-            float inkSettle = Mathf.InverseLerp(LiftAt, Duration, elapsed);
-            float height = ((RectTransform)transform).rect.height;
+            float t = elapsed / look.stampDuration;
+            float drop = Mathf.InverseLerp(0, ImpactAt, t);
+            float lift = Mathf.InverseLerp(LiftAt, SettleAt, t);
+            float impactProgress = Mathf.InverseLerp(ImpactAt, LiftAt, t);
+            float hit = t >= ImpactAt ? 1 - impactProgress : 0;
+            float settle = Mathf.InverseLerp(SettleAt, 1, t);
+            float press = t >= ImpactAt ? .84f * hit + .16f * (1 - settle) : 0;
+            float liftEase = 1 - (1 - lift) * (1 - lift);
+            float shake = Mathf.Sin(impactProgress * Mathf.PI * 4) * hit * cellSide * .012f * look.impactStrength;
+            float shadowAlpha = t < 0 ? 0 : .66f * drop * drop * (1 - liftEase);
+            float inkAlpha = t >= LiftAt ? Mathf.Lerp(.91f,1,settle) : 0;
 
-            face.rectTransform.localScale = new Vector3(1 + .01f * press, 1 - .04f * press, 1);
-            tool.rectTransform.anchoredPosition = Vector2.up * height *
-                (.13f + .46f * (1 - drop * drop) + .45f * lift);
-            Fade(tool, Mathf.Clamp01(drop * 4) * (1 - lift));
-            Fade(impact, .85f * press);
-            Fade(shadow, .75f * press);
-            Fade(dust, elapsed >= ImpactAt ? .42f * (1 - Mathf.InverseLerp(ImpactAt, .28f, elapsed)) : 0);
-            Fade(ink, elapsed >= LiftAt ? Mathf.Lerp(.7f, 1, inkSettle) : 0);
-            ink.rectTransform.localScale = Vector3.one * Mathf.Lerp(.97f, 1, inkSettle);
+            face.rectTransform.localScale = new Vector3(1 + look.woodCompression*.2f*press, 1 - look.woodCompression*press, 1);
+            face.rectTransform.anchoredPosition = Vector2.right * shake;
+            tool.rectTransform.anchoredPosition = new Vector2(shake,cellSide *
+                (.10f + .56f * (1-drop*drop) + .58f * liftEase));
+            Fade(tool,Mathf.Clamp01(drop*4)*(1-lift));
+            Fade(toolFace,.54f*Mathf.Sin(lift*Mathf.PI));
+            Fade(impact,look.impactStrength*hit);
+            Fade(shadow,shadowAlpha);
+            Fade(dust,t>=ImpactAt ? .27f*look.impactStrength*(1-Mathf.InverseLerp(ImpactAt,.57f,t)) : 0);
+            Fade(ink,inkAlpha);
+            Fade(imprint,inkAlpha*look.imprintStrength);
+            ink.rectTransform.localScale = Vector3.one * Mathf.Lerp(.983f,1,settle);
         }
 
         private static void Fade(Image image, float alpha)

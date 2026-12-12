@@ -15,6 +15,13 @@ Repository: 2uangnaru/Supermarket_Rush, branch main. Before changing anything: g
 
 Standalone CI kiểm tra rules, fixture, progression và geometry, còn MonoBehaviours và EditorWindow được kiểm tra trong Unity Editor.
 
+## Board Visual Rework và SOLD OUT V2
+
+- Ở Unity 6000.0.80f1, dùng Level 2 cho ảnh cùng màn trước/sau. Replay nước đầu để có năm dấu và Red Zone, rồi chạy nước thứ hai để kiểm cascade và rival grab. Dùng Undo, Restart và Continue để đối chiếu dấu với board đã ổn định.
+- Kiểm tap và swipe ở hàng trên, dưới, sát cạnh. Ở 320×568, 390×844 và 768×1024, đối chiếu tâm sprite, đường biên hit test, Safe Area và kích thước hàng hóa. Projection checks bao phủ board 4–8 hàng và cột, kiểm inverse hit test, giới hạn khay và cạnh chung của Red Zone.
+- Bật pack Time Rival và chạy lại case idle True grab ở TIME_BASED_RIVAL.md §10. Kiểm Reduced Motion hiện thẳng dấu, hiệu ứng không nhận raycast, tiếng dập chỉ phát một lần cho nhóm, và dấu vẫn hiện sau restore. Chờ chủ dự án duyệt ảnh và video trước khi merge.
+- Kết quả 12/12/2026 trên Editor 6000.0.80f1. Expanded Unit Checks pass 4.338 assertions, 10.147 BFS states, 200 layout cases, gồm 464 assertion timed rival. Play Mode pass các checkpoint Level 2, 320×568, 390×844 và 768×1024. Raycast đã kiểm đủ 25 tổ hợp board từ 4×4 đến 8×8 trong Game View, cùng import sprite và audio clip. Ca timed 4×4 từ C# regression được dựng trong Play Mode và đưa đồng hồ tới mốc hết giờ để kiểm tra grab lúc đứng yên, cascade, dấu tĩnh và Reduced Motion.
+
 ## Kết quả kiểm tra ngày 09/12/2026
 
 - Source đầu phiên là `3bd1b709434eea9a4d3b2f38d685759eea7b5373`, đã đồng bộ với `origin/main`. [Core unit checks #64](https://github.com/2uangnaru/Supermarket_Rush/actions/runs/48308607999) pass trên đúng SHA này, gồm .NET 8. Chạy lại local pass cả bốn bài JavaScript và kiểm tra fixture sync. Local .NET 8 build pass, nhưng Windows Application Control chặn chạy chương trình kiểm tra.

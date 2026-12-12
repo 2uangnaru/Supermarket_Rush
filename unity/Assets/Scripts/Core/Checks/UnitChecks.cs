@@ -433,10 +433,55 @@ namespace SupermarketRush.Checks
                     Math.Abs(g.Header.Y-g.Board.Y-g.Board.H-safeHeight*.02)<1e-6&&
                     g.Reaction.Y+g.Reaction.H<=g.Board.Y+1e-6,"Board fits below the HUD and above the reaction area");
                 Check(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cell");
+                CheckBoardProjection(g.Board,r,c,Check);
                 cases++;
             }
             assertions+=TimedRivalChecks.Run(catalog,timePack,log);
             log("PASS: "+assertions+" assertions, "+total+" BFS states, "+cases+" layout cases");
+        }
+
+        private static void CheckBoardProjection(LayoutRect viewport,int rows,int columns,Action<bool,string> check)
+        {
+            var p=new BoardProjection(viewport.W,viewport.H,rows,columns,.93,1,.026,.004,.025);
+            var left=p.Project(0,p.Height);
+            var right=p.Project(p.Width,p.Height);
+            check(Math.Abs((right.X-left.X)/p.Width-.93)<1e-9&&Math.Abs(right.Y-left.Y)<1e-9&&
+                Math.Abs(left.X+right.X)<1e-9,"Projection keeps the top edge horizontal and centered at 93% width");
+            var lower=p.Project(0,0);
+            var upperRowBottom=p.Project(0,p.Bounds(0).Y);
+            check(p.Project(0,p.Cell).Y-lower.Y>left.Y-upperRowBottom.Y,
+                "Near cells are taller than far cells");
+            var outerBottom=p.Project(-p.Rim-p.Padding,-p.Rim-p.Padding);
+            var outerTop=p.Project(p.Width+p.Rim+p.Padding,p.Height+p.Rim+p.Padding);
+            check(outerBottom.X>=-viewport.W*.5-1e-8&&outerBottom.Y-p.Depth>=-viewport.H*.5-1e-8&&
+                outerTop.X<=viewport.W*.5+1e-8&&outerTop.Y<=viewport.H*.5+1e-8,
+                "Projected tray and front lip fit the mobile board area");
+            bool centers=true,horizontal=true,vertical=true;
+            for(int i=0;i<rows*columns;i++)
+            {
+                var b=p.Bounds(i);
+                var center=p.Project(b.X+b.W*.5,b.Y+b.H*.5);
+                centers&=p.Contains(i,center.X,center.Y);
+                if(i%columns<columns-1)
+                {
+                    var gutter=p.Project(b.X+b.W+p.Gap*.5,b.Y+b.H*.5);
+                    horizontal&=!p.Contains(i,gutter.X,gutter.Y)&&!p.Contains(i+1,gutter.X,gutter.Y);
+                }
+                if(i>=columns)
+                {
+                    var gutter=p.Project(b.X+b.W*.5,b.Y+b.H+p.Gap*.5);
+                    vertical&=!p.Contains(i,gutter.X,gutter.Y)&&!p.Contains(i-columns,gutter.X,gutter.Y);
+                }
+            }
+            check(centers&&horizontal&&vertical,"Projected cells hit their own centers and leave gutters unclaimed");
+            var connected=new HashSet<int>{0,1,columns};
+            check(p.ZoneEdges(0,connected)==3&&p.ZoneEdges(1,connected)==14&&p.ZoneEdges(columns,connected)==13,
+                "Only the perimeter of an L-shaped threat receives dashes");
+            var a=p.ZoneBounds(0);
+            var bRight=p.ZoneBounds(1);
+            var bBelow=p.ZoneBounds(columns);
+            check(Math.Abs(a.X+a.W-bRight.X)<1e-9&&Math.Abs(bBelow.Y+bBelow.H-a.Y)<1e-9,
+                "Adjacent threat fills meet across the horizontal and vertical gutters");
         }
 
         private static void CheckSoldOut(Level level,Action<bool,string> check)
