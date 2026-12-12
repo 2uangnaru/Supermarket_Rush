@@ -44,6 +44,12 @@ namespace SupermarketRush.Core.Generation
         public double ComebackFrequency;    // levels with a comeback path / levels with a rival or a sale
         public double Mastery;              // mechanics revisited in a richer combination after their intro / mechanics
         public double[] Curve;
+        // FLASH SALE placement and frequency (review 12/12/2026): SALE should stay fresh and special, not a default.
+        public int SaleCount, SaleFirstSlot, SaleMaxInWindow, SaleAdjacentPairs; // window = any 5 consecutive levels
+        public double SaleVariety;          // distinct SALE archetypes / SALE levels
+        public double SaleFreshness;        // 0..1 composite of variety, spacing and clustering
+        public double Score;                // soft composite (ĐỀ XUẤT weights, see ProgressionDirector.ScoreOf); hard violations excluded
+        public string Name;
     }
 
     public static class ProgressionDirector
@@ -93,18 +99,24 @@ namespace SupermarketRush.Core.Generation
 
         // Greedy beat filling. Hard rules: pins are honoured, base levels keep their approved relative order, an
         // Introduce beat brings exactly that one new mechanic, other beats bring none, every pick is solvable.
-        public static ProgressionReport Direct(IList<Beat> beats,IList<LevelProfile> pool,ISet<int> baseIds)
+        // maxSale / minSaleGap: frequency limits for FLASH SALE levels (a pinned or SALE-introducing beat is never blocked).
+        // minSaleGap 2 = at least one non-SALE level between two SALE levels.
+        public static ProgressionReport Direct(IList<Beat> beats,IList<LevelProfile> pool,ISet<int> baseIds,int maxSale=int.MaxValue,int minSaleGap=1)
         {
             var used=new HashSet<int>();var known=new HashSet<string>();var slots=new List<ProgressionSlot>();
-            int lastBase=int.MinValue;LevelProfile prev=null;
+            int lastBase=int.MinValue;LevelProfile prev=null;int sales=0,lastSale=-100;
+            var pinned=new HashSet<int>(beats.Where(x=>x.Pin.HasValue).Select(x=>x.Pin.Value)); // reserved for their own beat
             for(int i=0;i<beats.Count;i++)
             {
                 var b=beats[i];LevelProfile pick=null;double best=double.MaxValue;
+                bool saleForced=b.Pin.HasValue||b.Introduce==Sale;
                 foreach(var p in pool)
                 {
                     if(used.Contains(p.Id)||!p.Solvable)continue;
                     if(b.Pin.HasValue&&p.Id!=b.Pin.Value)continue;
+                    if(!b.Pin.HasValue&&pinned.Contains(p.Id))continue;
                     if(baseIds.Contains(p.Id)&&p.Id<lastBase)continue;
+                    if(!saleForced&&p.Mechanics.Contains(Sale)&&(sales>=maxSale||i-lastSale<minSaleGap))continue;
                     var fresh=p.Mechanics.Where(m=>!known.Contains(m)).ToArray();
                     if(!b.Pin.HasValue)
                     {
@@ -121,6 +133,7 @@ namespace SupermarketRush.Core.Generation
                 var added=pick.Mechanics.Where(m=>!known.Contains(m)).ToArray();
                 slots.Add(new ProgressionSlot{Index=i+1,Beat=b,Level=pick,New=added,Why=Explain(b,pick,added,prev)});
                 used.Add(pick.Id);foreach(var m in pick.Mechanics)known.Add(m);
+                if(pick.Mechanics.Contains(Sale)){sales++;lastSale=i;}
                 if(baseIds.Contains(pick.Id))lastBase=pick.Id;prev=pick;
             }
             return Evaluate(slots);
@@ -202,7 +215,96 @@ namespace SupermarketRush.Core.Generation
                 else if(kv.Key!=SaleDiscard)rep.Warnings.Add($"{kv.Key} is never revisited in a richer level after slot {kv.Value+1}");
             }
             rep.Mastery=firstSeen.Count==0?1:mastered/(double)firstSeen.Count;
+            // FLASH SALE frequency: fresh and special, not a default.
+            var saleAt=Enumerable.Range(0,n).Where(i=>seq[i].Mechanics.Contains(Sale)).ToList();
+            rep.SaleCount=saleAt.Count;rep.SaleFirstSlot=saleAt.Count==0?0:saleAt[0]+1;
+            for(int i=0;i<n;i++)rep.SaleMaxInWindow=Math.Max(rep.SaleMaxInWindow,saleAt.Count(j=>j>=i&&j<i+5));
+            rep.SaleAdjacentPairs=saleAt.Zip(saleAt.Skip(1),(a,b)=>b-a==1?1:0).Sum();
+            rep.SaleVariety=saleAt.Count==0?0:saleAt.Select(i=>seq[i].Archetype.Length>0?seq[i].Archetype:seq[i].Signature).Distinct().Count()/(double)saleAt.Count;
+            rep.SaleFreshness=saleAt.Count==0?0:0.5*rep.SaleVariety+0.3*(1-Math.Min(1,Math.Max(0,rep.SaleMaxInWindow-2)/3.0))+
+                0.2*(1-rep.SaleAdjacentPairs/(double)Math.Max(1,saleAt.Count-1));
+            if(rep.SaleMaxInWindow>=4)rep.Warnings.Add($"FLASH SALE clustered: {rep.SaleMaxInWindow} SALE levels within 5 slots");
+            if(rep.SaleAdjacentPairs>0)rep.Warnings.Add($"{rep.SaleAdjacentPairs} back-to-back SALE pair(s)");
+            rep.Score=ScoreOf(rep);
             return rep;
+        }
+
+        // Soft composite, 0..1 (ĐỀ XUẤT weights; only ranks candidates that pass every hard rule). Novelty is best near
+        // one new idea every 3-4 levels; learning load 1 is best.
+        public static double ScoreOf(ProgressionReport r)
+        {
+            double novelty=r.NoveltyIntervalMean==0?0:1-Math.Min(1,Math.Abs(r.NoveltyIntervalMean-3.5)/3.5);
+            double learning=r.MaxLearningLoad<=1?1:0.5;
+            double repeat=1-Math.Min(1,Math.Max(0,r.LongestRepeat-2)/4.0);
+            return 0.2*r.CurveSmoothness+0.2*r.TensionRelease+0.15*r.Mastery+0.1*r.ComebackFrequency+0.1*novelty+
+                   0.15*r.SaleFreshness+0.05*learning+0.05*repeat;
+        }
+
+        // Explores complete candidates: every beat plan under several SALE frequency limits. Each result is a full
+        // order with hard checks and soft scores; the caller compares them (the Director never hides a loser).
+        public static List<ProgressionReport> Explore(IList<(string Name,IList<Beat> Beats)> plans,IList<LevelProfile> pool,ISet<int> baseIds,
+            IEnumerable<int> maxSales,IEnumerable<int> minGaps)
+        {
+            var list=new List<ProgressionReport>();
+            foreach(var (name,beats) in plans)
+            foreach(int cap in maxSales)
+            foreach(int gap in minGaps)
+            {
+                string id=$"{name} max{(cap==int.MaxValue?"-":cap.ToString())} gap{gap}";
+                ProgressionReport r;
+                try{r=Direct(beats,pool,baseIds,cap,gap);}
+                catch(InvalidOperationException ex){r=new ProgressionReport();r.HardViolations.Add(ex.Message);r.Score=-1;}
+                r.Name=id;
+                if(r.Slots.Count>0&&list.Any(o=>o.Slots.Select(s=>s.Level.Id).SequenceEqual(r.Slots.Select(s=>s.Level.Id))))continue; // same order
+                list.Add(r);
+            }
+            return list.OrderBy(r=>r.HardViolations.Count>0).ThenByDescending(r=>r.Score).ToList();
+        }
+
+        // GD questions for each SALE slot of an order. noSale: profile of the fair no-SALE twin of a level (same board
+        // and rival, list capped at the shelf), so "would it be better without SALE?" is answered with numbers.
+        public static List<string> SaleLedger(ProgressionReport rep,Func<LevelProfile,LevelProfile> noSale)
+        {
+            var lines=new List<string>();var seq=rep.Slots.Select(s=>s.Level).ToList();
+            var seen=new Dictionary<string,int>();LevelProfile lastSale=null;
+            for(int i=0;i<seq.Count;i++)
+            {
+                var p=seq[i];var slot=rep.Slots[i];
+                if(p.Mechanics.Contains(Sale))
+                {
+                    var r=p.Report;var twin=noSale(p);
+                    var prev=i>0?seq[i-1]:null;var next=i+1<seq.Count?seq[i+1]:null;
+                    lines.Add($"Slot {i+1} L{p.Id} {p.Name} ({(p.Archetype.Length>0?p.Archetype:p.Signature)})");
+                    bool needed=r!=null&&!r.SolvableWithoutSale;
+                    lines.Add("  - Cần SALE không: "+(needed?"có, kệ không đủ hàng để hoàn thành danh sách nếu không có SALE":
+                        "không bắt buộc để thắng; SALE mở thêm lựa chọn/combo")+(r!=null&&r.WavesNeeded>0?$" (mọi lối thắng đều đã nhận ít nhất {r.WavesNeeded} đợt)":""));
+                    lines.Add($"  - Vì sao ở đây: {slot.Beat?.Role??"thứ tự cố định"}, độ khó {p.Difficulty:0.00} (trước {(prev!=null?prev.Difficulty.ToString("0.00"):"-")}, sau {(next!=null?next.Difficulty.ToString("0.00"):"-")})"+
+                        (slot.New!=null&&slot.New.Length>0?", giới thiệu "+string.Join(", ",slot.New):""));
+                    var gained=prev==null?p.Mechanics:p.Mechanics.Except(prev.Mechanics).ToArray();
+                    lines.Add("  - Khác level trước: "+(gained.Length>0?"thêm "+string.Join(", ",gained):"cùng mechanic")+
+                        (lastSale!=null?$"; SALE trước đó là L{lastSale.Id} ({lastSale.Archetype}), lần này {(lastSale.Archetype==p.Archetype?"CÙNG archetype":"archetype khác")}":"; lần đầu gặp SALE"));
+                    var others=p.Mechanics.Where(m=>slot.New==null||!slot.New.Contains(m)).ToArray();
+                    var known=others.Select(m=>m+"×"+(seen.TryGetValue(m,out int c)?c:0)).ToArray();
+                    bool ready=others.All(m=>seen.TryGetValue(m,out int c)&&c>=1);
+                    lines.Add("  - Đủ kiến thức kết hợp: "+(ready?"có":"CHƯA")+(known.Length>0?" (đã gặp: "+string.Join(", ",known)+")":" (mechanic đầu tiên)"));
+                    bool afterPeak=prev!=null&&prev.Difficulty>=PeakLevel&&prev.Difficulty-p.Difficulty>=ReleaseDrop;
+                    bool peakNoRelease=p.Difficulty>=PeakLevel&&(next==null||p.Difficulty-next.Difficulty<ReleaseDrop);
+                    lines.Add("  - Nhịp: "+(afterPeak?"level giải tỏa sau đỉnh":peakNoRelease?"đỉnh, CẦN level giải tỏa ngay sau":p.Difficulty>=PeakLevel?"đỉnh, có giải tỏa sau":"nhịp vừa"));
+                    bool teaching=slot.New!=null&&slot.New.Length>0;
+                    lines.Add("  - Giữ đơn giản: "+(teaching?$"có, level dạy mechanic: {p.Mechanics.Length} mechanic, complexity {p.Complexity:0.0}":
+                        p.Complexity>=4?"không, level kết hợp (complexity "+p.Complexity.ToString("0.0")+")":"vừa phải (complexity "+p.Complexity.ToString("0.0")+")"));
+                    if(twin!=null)
+                    {
+                        double dc=p.CascadeMoveShare-twin.CascadeMoveShare,dd=p.Difficulty-twin.Difficulty;
+                        bool little=(r?.Flags?.Contains("SALE_ADDS_LITTLE")??false)||(Math.Abs(dc)<0.03&&Math.Abs(dd)<0.05&&p.Comeback==twin.Comeback);
+                        lines.Add($"  - Bỏ SALE: độ khó {twin.Difficulty:0.00} -> {p.Difficulty:0.00} với SALE, nước có cascade {twin.CascadeMoveShare:P0} -> {p.CascadeMoveShare:P0}"+
+                            (p.Comeback&&!twin.Comeback?", SALE thêm đường gỡ":"")+"; "+(little?"SALE thêm rất ít: cân nhắc giữ level đơn giản không SALE":"giữ SALE"));
+                    }
+                    lastSale=p;
+                }
+                foreach(var m in p.Mechanics)seen[m]=(seen.TryGetValue(m,out int k)?k:0)+1;
+            }
+            return lines;
         }
 
         // Where a new level would fit best in an existing order (Level Tool "suggested slot").

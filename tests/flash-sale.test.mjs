@@ -2,7 +2,7 @@
 // C#/JS parity: every pack level's full reachable graph (states, winning ends, min moves, openings, steal counts) must
 // equal the verification block written by the C# pipeline (timed-rival salepack).
 import {readFileSync} from 'node:fs';
-import {start,play,solve,warnings,validMoves,validateLevel,isAdaptive,isTimed,hasSale,isSoldOut,zone,saleSupply,saleWavesLeft,saleMovesLeft} from '../prototype/core.mjs';
+import {start,play,solve,warnings,validMoves,validateLevel,isAdaptive,isTimed,hasSale,isSoldOut,canRestock,zone,saleSupply,saleWavesLeft,saleMovesLeft} from '../prototype/core.mjs';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 const base=read('../levels/prototype_levels.json'),time=read('../levels/time_rival_levels.json'),pack=read('../levels/flash_sale_levels.json');
 let n=0;const assert=(x,m)=>{n++;if(!x)throw Error('flash sale: '+m)};
@@ -39,11 +39,16 @@ throws(()=>validateLevel({...structuredClone(good),saleWaves:undefined,rivalEven
   assert(t.valid&&k>0&&t.trace[k].source==='sale'&&t.state.status==='win'&&t.state.sale.cursor===1,'restock cascade wins');
   const before=t.trace[k-1].board;assert(t.trace[k].cells.every(i=>before[i]==='.'),'restock lands on empty cells only');
 }
-// Dead board before the sale: the next wave comes early; with nothing left the level is lost.
+// Dead board before the sale. Default: it loses (no early wave). saleRescue "early" (GD opt-in): the next wave comes at once;
+// with nothing left the level is lost.
 {
-  const l=L(['....','....','TTC.','CCTM'],{T:3,M:3},[W(5,[4,'MM'])]),t=play(l,start(l),[3,3,4,3]),k=at(t,'sale');
+  const off=L(['....','....','TTC.','CCTM'],{T:3,M:3},[W(5,[4,'MM'])]),o=play(off,start(off),[3,3,4,3]);
+  assert(at(o,'sale')<0&&o.state.status==='lose'&&o.state.reason==='dead-board'&&o.state.sale.cursor===0,'rescue off: dead board loses');
+  throws(()=>validateLevel({...off,saleRescue:'always'}),'saleRescue value');
+  throws(()=>validateLevel({...L(['TMCE','MCET','CETM','ETMC'],{T:1}),saleRescue:'early'}),'saleRescue needs waves');
+  const l={...off,saleRescue:'early'},t=play(l,start(l),[3,3,4,3]),k=at(t,'sale');
   assert(k>0&&t.trace[k].source==='sale-early'&&t.state.sale.cursor===1&&t.state.status!=='lose','early sale on dead board');
-  const x=L(['....','....','TTC.','CCTM'],{T:3,M:2},[W(5,[4,'M'])]),u=play(x,start(x),[3,3,4,3]);
+  const x={...L(['....','....','TTC.','CCTM'],{T:3,M:2},[W(5,[4,'M'])]),saleRescue:'early'},u=play(x,start(x),[3,3,4,3]);
   assert(at(u,'sale')>0&&u.state.status==='lose','lost after the last wave');
 }
 // Carry vs discard.
@@ -75,6 +80,9 @@ for(const l of pack.levels){
   for(let seed=1;seed<=12;seed++){
     walks++;let x=seed*2654435761%4294967296,rand=k=>{x=(x*1103515245+12345)%2147483648;return x%k};
     let cur=start(l),landed=0;const dead=new Set(),announced=new Map();
+    // Seed from the start state: a zone announced at turn 0 (and a hole already SOLD OUT) count from there.
+    for(let c=0;c<cur.board.length;c++)if(isSoldOut(l,cur,c))dead.add(c);
+    const live0=warnings(l,cur);l.rivalEvents.forEach((e,k)=>{if(!live0.includes(e))return;const z0=zone(l,cur,k).slice().sort((a,b)=>a-b);announced.set(k,JSON.stringify(z0));if(isAdaptive(e))assert(z0.every(i=>!isSoldOut(l,cur,i)),"announced zone has no SOLD OUT L"+l.id)});
     for(let step=0;step<40&&cur.status==='playing';step++){
       const ms=validMoves(l,cur.board);if(!ms.length)break;
       const t=play(l,cur,ms[rand(ms.length)]);assert(t.valid,'walk move L'+l.id);
@@ -102,5 +110,19 @@ for(const l of pack.levels){
     }
     assert(landed<=total,'finite supply L'+l.id);
   }
+}
+// Review fixes (12/12/2026): relocate never grows the zone or keeps a SOLD OUT cell; replenish prefers stocked cells.
+{
+  const holes=['..CE','MCET','CETM','ETMC'];
+  const ev=(cells,mode,alt)=>({triggerTurn:0,countdown:2,capacity:1,target:'T',zone:cells,zoneMode:mode,...(alt?{altZone:alt}:{})});
+  const announced=x=>{validateLevel(x);const s=start(x);const z=zone(x,s,0).slice().sort((a,b)=>a-b);assert(z.every(i=>!isSoldOut(x,s,i)),'announced adaptive zone has no SOLD OUT '+x.rivalEvents[0].zoneMode);assert(z.length<=x.rivalEvents[0].zone.length,'adaptive zone never grows');return JSON.stringify(z)};
+  throws(()=>validateLevel(L(holes,{T:1},null,null,[ev([[1,1]],'relocate',[[3,1],[3,2],[3,3]])])),'relocate altZone larger than the zone is rejected');
+  assert(announced(L(holes,{T:1},null,null,[ev([[1,1]],'relocate',[[3,2]])]))==='[9]','relocate 1 cell to 1 cell');
+  assert(announced(L(holes,{T:1},null,null,[ev([[1,1],[1,3],[2,1],[2,2]],'relocate',[[4,1],[4,2],[4,3],[4,4]])]))==='[2,4,5]','relocate below threshold drops SOLD OUT');
+  assert(announced(L(holes,{T:1},null,null,[ev([[1,1],[1,2]],'relocate',[[1,2]])]))==='[]','relocate without live alternative');
+  const rep=L(['....','T.CE','MCET','TTCT'],{T:1},[W(5,[2,'M'])],null,[ev([[1,2]],'replenish')]);
+  const rs=start(rep);
+  assert(isSoldOut(rep,rs,1)&&canRestock(rep,rs,5)&&!canRestock(rep,rs,4),'replenish board cells');
+  assert(announced(rep)==='[9]','replenish prefers stocked over restockable empty');
 }
 console.log('PASS flash sale JS: '+n+' assertions, '+pack.levels.length+' pack levels, '+walks+' walks');

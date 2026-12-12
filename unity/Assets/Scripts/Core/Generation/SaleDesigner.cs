@@ -11,7 +11,9 @@ namespace SupermarketRush.Core.Generation
     // SaleComeback: the rival can take what you need; the sale is the way back.
     // LastChanceSale: the list is only finishable once the last wave has arrived.
     // CompetitiveSale: restock lands where the rival is reaching, rescue the fresh stock too.
-    public enum SaleIntent { IntroSale, ComboSale, SalePreparation, SaleComeback, LastChanceSale, CompetitiveSale }
+    // ReliefSale: a breather after a peak. No rival, short, generous: the wave lands into matches (satisfying cascade);
+    // the sale may be optional (it adds options and combos, not pressure).
+    public enum SaleIntent { IntroSale, ComboSale, SalePreparation, SaleComeback, LastChanceSale, CompetitiveSale, ReliefSale }
 
     public sealed class SaleSpec
     {
@@ -20,7 +22,7 @@ namespace SupermarketRush.Core.Generation
         public int MinExtra=1,MaxExtra=3;   // how much the sale item's goal exceeds the shelf
         public string Overflow=SaleRule.Carry;
         public int MinMoves=2,MaxMoves=8; public double MinOpening=0.4;
-        public bool NeedsRival;
+        public bool NeedsRival, NoRival;
         public int StateBudget=60000,BotBudget=60000;
         public static SaleSpec For(SaleIntent i)
         {
@@ -32,6 +34,7 @@ namespace SupermarketRush.Core.Generation
                 case SaleIntent.SaleComeback:return new SaleSpec{Intent=i,MaxWaves=2,FirstTurnMin=3,FirstTurnMax=5,MaxColumns=2,MinDrop=2,MaxDrop=3,MinExtra=1,MaxExtra=2,MinMoves=3,MaxMoves=8,NeedsRival=true,MinOpening=0.35};
                 case SaleIntent.LastChanceSale:return new SaleSpec{Intent=i,MinWaves=2,MaxWaves=3,FirstTurnMin=2,FirstTurnMax=3,GapMin=2,GapMax=3,MaxColumns=2,MinDrop=2,MaxDrop=3,MinExtra=2,MaxExtra=3,MinMoves=4,MaxMoves=9,MinOpening=0.4};
                 case SaleIntent.CompetitiveSale:return new SaleSpec{Intent=i,MaxWaves=2,FirstTurnMin=2,FirstTurnMax=3,MaxColumns=1,MinDrop=2,MaxDrop=3,MinExtra=1,MaxExtra=2,MinMoves=3,MaxMoves=8,MinOpening=0.35};
+                case SaleIntent.ReliefSale:return new SaleSpec{Intent=i,MaxWaves=1,FirstTurnMin=1,FirstTurnMax=2,MaxColumns=2,MinDrop=3,MaxDrop=4,MinExtra=0,MaxExtra=1,MinMoves=2,MaxMoves=4,MinOpening=0.7,NoRival=true};
                 default:throw new ArgumentException(i.ToString());
             }
         }
@@ -46,7 +49,8 @@ namespace SupermarketRush.Core.Generation
     public static class SaleDesigner
     {
         // Graph-stage gates (cheap) then bot-stage gates. Thresholds are ĐỀ XUẤT, tuned on the experimental pack.
-        public static double ReachFloor=0.8, DeadlockMax=0.15;
+        public static double ReachFloor=0.8, DeadlockMax=0.15, DeadlockBeforeMax=SaleAnalysis.DeadlockBeforeFlag;
+        public static int CompetitiveLead=1;   // moves the competitive rival announces before the first wave
         static double P(bool fail,double w,List<string> fails,string reason){if(fail){fails.Add(reason);return w;}return 0;}
 
         public static List<string> GraphGates(SaleSpec s,Level l,SaleReport r,out double pen)
@@ -58,7 +62,12 @@ namespace SupermarketRush.Core.Generation
             pen+=P(r.MinMoves>s.MaxMoves,300,f,"minMoves>"+s.MaxMoves);
             pen+=P(r.WinningFirstMoveRatio<s.MinOpening,400*(s.MinOpening-r.WinningFirstMoveRatio)+40,f,"opening<"+s.MinOpening);
             pen+=P(r.DeadlockSaleRate>DeadlockMax,300*(r.DeadlockSaleRate-DeadlockMax)+30,f,"deadlock-sale>"+DeadlockMax);
-            pen+=P(r.WavesNeeded<1,500,f,"sale-optional");
+            // Prefer levels that cannot jam before the sale: a dead board before a wave is a loss (rescue off) or a
+            // rule players may not expect (rescue on).
+            pen+=P(r.DeadlockBeforeSaleRate>DeadlockBeforeMax,400*(r.DeadlockBeforeSaleRate-DeadlockBeforeMax)+40,f,"deadlock-before-sale>"+DeadlockBeforeMax);
+            pen+=P(r.RescueOnly,800,f,"win-needs-deadlock");
+            // The sale must be needed except where it is a relief / combo beat (it may just open options there).
+            if(s.Intent!=SaleIntent.ComboSale&&s.Intent!=SaleIntent.ReliefSale)pen+=P(r.WavesNeeded<1,500,f,"sale-optional");
             switch(s.Intent)
             {
                 case SaleIntent.IntroSale:
@@ -85,7 +94,17 @@ namespace SupermarketRush.Core.Generation
                     break;
                 case SaleIntent.CompetitiveSale:
                     pen+=P(r.IntoZoneRate<0.3,400*(0.3-r.IntoZoneRate)+30,f,"restock-outside-zone");
+                    // Review 12/12: a competitive level must not be winnable before the rival has acted.
+                    pen+=P(r.WinBeforeRival,500,f,"win-before-rival");
+                    // ...and the fresh stock must be what the rival wants, inside its zone (not just any restock nearby).
+                    pen+=P(r.FreshTargetIntoZoneRate<0.25,400*(0.25-r.FreshTargetIntoZoneRate)+40,f,"fresh-target-not-contested");
                     pen+=P(r.PostSaleSolvability<0.4,300*(0.4-r.PostSaleSolvability)+30,f,"post-sale<0.4");
+                    break;
+                case SaleIntent.ReliefSale:
+                    pen+=P((l.rivalEvents?.Length??0)>0,1000,f,"relief-has-rival");
+                    pen+=P(r.SaleCascadeRate<0.6,400*(0.6-r.SaleCascadeRate)+30,f,"cascade<0.6");
+                    pen+=P(r.PostSaleSolvability<0.7,300*(0.7-r.PostSaleSolvability)+30,f,"post-sale<0.7");
+                    pen+=P(r.CascadeMoveShare<0.15,300*(0.15-r.CascadeMoveShare)+20,f,"cascade-moves<0.15");
                     break;
             }
             return f;
@@ -103,6 +122,9 @@ namespace SupermarketRush.Core.Generation
                     pen+=P(greedy.Win<0.6,300*(0.6-greedy.Win)+30,f,"greedy-win<0.6");
                     break;
                 case SaleIntent.ComboSale:pen+=P(greedy.Win<0.4,300*(0.4-greedy.Win)+30,f,"greedy-win<0.4");break;
+                case SaleIntent.ReliefSale:
+                    pen+=P(greedy.Win<0.8,300*(0.8-greedy.Win)+30,f,"greedy-win<0.8");
+                    pen+=P(r.Bot(BotProfile.Random).Win<0.5,300*(0.5-r.Bot(BotProfile.Random).Win)+30,f,"random-win<0.5");break;
                 case SaleIntent.LastChanceSale:
                 case SaleIntent.SalePreparation:
                     pen+=P(Math.Max(obj.Win,r.Bot(BotProfile.Lookahead).Win)<0.5,300,f,"planner-win<0.5");break;
@@ -118,6 +140,7 @@ namespace SupermarketRush.Core.Generation
         {
             var l=TimedRivalDesigner.Clone(baseLevel);
             var board=string.Concat(l.board);
+            if(s.NoRival)l.rivalEvents=new RivalEvent[0];
             string pal=new string(board.Where(c=>c!='.').Distinct().OrderBy(c=>c).ToArray());
             char item;
             var rival=(l.rivalEvents??Array.Empty<RivalEvent>()).FirstOrDefault();
@@ -166,11 +189,13 @@ namespace SupermarketRush.Core.Generation
             if(supplied<need||turn>SaleRule.MaxTurn+s.GapMax)return null;
             if(s.Intent==SaleIntent.CompetitiveSale)
             {
-                // The rival announces it wants the fresh stock: a turn threat on the restocked column, announced when
-                // the first wave lands (full countdown), after any earlier threat has resolved (one red zone at a time).
+                // Race for the fresh stock (review 12/12/2026): the rival lines up one move BEFORE the wave on the column the
+                // wave restocks, and the wave tops that column with its target, so the fresh items land in the red zone and
+                // the rival takes them unless the player uses them first. One red zone at a time (after any earlier threat).
                 var first=list[0];var drop=first.drops.OrderByDescending(d=>d.items.Count(x=>x==item)).First();
+                drop.items+=new string(item,2);if(drop.items.Length>SaleRule.MaxItems)drop.items=drop.items.Substring(drop.items.Length-SaleRule.MaxItems);
                 var ev=(l.rivalEvents??Array.Empty<RivalEvent>()).ToList();
-                ev.Add(new RivalEvent{triggerTurn=first.turn,countdown=2+rng.Int(2),capacity=1+rng.Int(2),target=item.ToString(),
+                ev.Add(new RivalEvent{triggerTurn=Math.Max(0,first.turn-CompetitiveLead),countdown=2+rng.Int(2),capacity=1+rng.Int(2),target=item.ToString(),
                     zone=Enumerable.Range(1,Math.Min(3,l.rows)).Select(r=>new Cell{row=r,column=drop.column}).ToArray(),after=ev.Count});
                 l.rivalEvents=ev.ToArray();
             }
@@ -209,6 +234,8 @@ namespace SupermarketRush.Core.Generation
                     d.items=new string(x.ToArray());if(SupplyShort(l))return null;break;
                 }
             }
+            // Competitive: the rival announces CompetitiveLead moves before the first wave; keep it on the (possibly moved) wave.
+            if(s.Intent==SaleIntent.CompetitiveSale&&l.rivalEvents.Length>0)l.rivalEvents[l.rivalEvents.Length-1].triggerTurn=Math.Max(0,l.saleWaves[0].turn-CompetitiveLead);
             return l;
         }
         static bool SupplyShort(Level l)

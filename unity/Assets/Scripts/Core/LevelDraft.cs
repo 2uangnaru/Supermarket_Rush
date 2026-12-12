@@ -28,7 +28,7 @@ namespace SupermarketRush.Core
                 board=(string[])l.board.Clone(),
                 goals=(l.goals??Array.Empty<Goal>()).Select(g=>new Goal{item=g.item,count=g.count}).ToArray(),
                 rivalEvents=(l.rivalEvents??Array.Empty<RivalEvent>()).Select(RuleEngine.CloneEvent).ToArray(),
-                saleWaves=RuleEngine.CloneWaves(l.saleWaves),saleOverflow=l.saleOverflow,saleVisibility=l.saleVisibility,
+                saleWaves=RuleEngine.CloneWaves(l.saleWaves),saleOverflow=l.saleOverflow,saleVisibility=l.saleVisibility,saleRescue=l.saleRescue,
                 expectedSolution=(l.expectedSolution??Array.Empty<Move>()).Select(CloneMove).ToArray(),
                 verification=l.verification==null?null:new Verification{
                     states=l.verification.states,winningTerminalStates=l.verification.winningTerminalStates,
@@ -204,20 +204,24 @@ namespace SupermarketRush.Core
             var old=At(index);
             if(old.zoneMode!=ZoneMode.Relocate)throw new ArgumentException("Only a relocate zone has an alternative zone.");
             if(RuleEngine.Index(draft,row,col)<0)throw new ArgumentException("Invalid cell");
+            var cur=old.altZone??Array.Empty<Cell>();
+            if(!cur.Any(p=>p.row==row&&p.column==col)&&cur.Length>=old.zone.Length)
+                throw new ArgumentException("The alternative zone cannot have more cells than the zone ("+old.zone.Length+").");
             Edit(()=>{var e=draft.rivalEvents[index];var zone=(e.altZone??Array.Empty<Cell>()).ToList();
                 var hit=zone.FirstOrDefault(p=>p.row==row&&p.column==col);
                 if(hit!=null)zone.Remove(hit);else zone.Add(new Cell{row=row,column=col});
                 e.altZone=zone.OrderBy(p=>p.row).ThenBy(p=>p.column).ToArray();});
         }
         // FLASH SALE waves as text (SaleAnalysis.ParseWaves); empty text removes the sale. Checked by Validate.
-        public void SetSale(string waves,string overflow,string visibility)
+        public void SetSale(string waves,string overflow,string visibility,string rescue=null)
         {
             var parsed=SaleAnalysis.ParseWaves(waves);
-            if(parsed==null){if(!RuleEngine.HasSale(draft))return;Edit(()=>{draft.saleWaves=null;draft.saleOverflow=null;draft.saleVisibility=null;});return;}
+            if(parsed==null){if(!RuleEngine.HasSale(draft))return;Edit(()=>{draft.saleWaves=null;draft.saleOverflow=null;draft.saleVisibility=null;draft.saleRescue=null;});return;}
             var probe=Clone(draft);probe.saleWaves=parsed;probe.saleOverflow=overflow==SaleRule.Discard?overflow:null;
             probe.saleVisibility=visibility==SaleRule.Items?visibility:null;
+            probe.saleRescue=rescue==SaleRule.RescueEarly?rescue:null;
             RuleEngine.Validate(probe);
-            Edit(()=>{draft.saleWaves=probe.saleWaves;draft.saleOverflow=probe.saleOverflow;draft.saleVisibility=probe.saleVisibility;});
+            Edit(()=>{draft.saleWaves=probe.saleWaves;draft.saleOverflow=probe.saleOverflow;draft.saleVisibility=probe.saleVisibility;draft.saleRescue=probe.saleRescue;});
         }
         public SaleReport AnalyzeSale(int budget=200000){Validate();return SaleAnalysis.Analyze(draft,budget,Math.Min(budget,60000),true);}
         public (Generation.ZoneModeReport Best,List<Generation.ZoneModeReport> All,string Why) RecommendZone(int index,int budget=200000)

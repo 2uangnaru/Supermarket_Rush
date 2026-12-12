@@ -1,10 +1,11 @@
-# role	target	introduce	pin  (ĐỀ XUẤT 12/12/2026: 20-slot beat plan for the Progression Director; difficulty = bot proxy)
+# role	target	introduce	pin  (ĐỀ XUẤT 12/12/2026, Progression Director candidate; difficulty = bot proxy)
+# SALE early: introduced at slot 5, between the critical-rescue peaks L4 and L5
 Intro	0	-	1
 Intro	0.2	-	2
 Practice	0.25	-	3
 Peak	0.9	-	4
-Peak	0.9	-	5
 Intro	0.2	flash-sale	-
+Peak	0.9	-	5
 Release	0.1	-	-
 Practice	0.2	-	-
 Practice	0.25	-	-

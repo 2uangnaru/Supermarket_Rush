@@ -36,7 +36,7 @@ namespace SupermarketRush.Core
     [Serializable] public class SaleWave { public int turn; public SaleDrop[] drops; }
     [Serializable] public class Verification { public int states,winningTerminalStates,minMoves,validFirstMoves; public int[] winningStealCounts; }
     [Serializable] public class Level { public int id,rows,columns; public string name,designIntent; public string[] board; public Goal[] goals; public RivalEvent[] rivalEvents; public Move[] expectedSolution; public Verification verification;
-        public SaleWave[] saleWaves; public string saleOverflow,saleVisibility; }
+        public SaleWave[] saleWaves; public string saleOverflow,saleVisibility,saleRescue; }
     // progression (optional, level packs): play order by level id, mixing packs; empty = file order.
     [Serializable] public class LevelCatalog { public int schemaVersion; public Level[] levels; public int[] progression; }
     public enum Outcome { Playing, Win, Lose }
@@ -61,7 +61,7 @@ namespace SupermarketRush.Core
     }
     public static class SaleRule
     {
-        public const string Carry="carry",Discard="discard",Count="count",Items="items",Scheduled="sale",Early="sale-early";
+        public const string Carry="carry",Discard="discard",Count="count",Items="items",Scheduled="sale",Early="sale-early",RescueEarly="early";
         public const int MaxTurn=64,MaxItems=16;
     }
 
@@ -225,17 +225,18 @@ namespace SupermarketRush.Core
                 if(!(string.IsNullOrEmpty(e.zoneMode)||e.zoneMode==ZoneMode.Fixed||e.zoneMode==ZoneMode.Shrink||e.zoneMode==ZoneMode.Replenish||e.zoneMode==ZoneMode.Relocate))
                     throw new ArgumentException("Invalid zone mode");
                 var alt=e.altZone??Array.Empty<Cell>();
-                if(e.zoneMode==ZoneMode.Relocate?alt.Length==0||alt.Any(p=>p==null||Index(l,p.row,p.column)<0)||
+                if(e.zoneMode==ZoneMode.Relocate?alt.Length==0||alt.Length>e.zone.Length||alt.Any(p=>p==null||Index(l,p.row,p.column)<0)||
                    alt.Select(p=>Index(l,p.row,p.column)).Distinct().Count()!=alt.Length:alt.Length!=0)
                     throw new ArgumentException("Invalid relocate zone");
             }
             if(!HasSale(l))
             {
-                if(!string.IsNullOrEmpty(l.saleOverflow)||!string.IsNullOrEmpty(l.saleVisibility))throw new ArgumentException("Sale fields need sale waves");
+                if(!string.IsNullOrEmpty(l.saleOverflow)||!string.IsNullOrEmpty(l.saleVisibility)||!string.IsNullOrEmpty(l.saleRescue))throw new ArgumentException("Sale fields need sale waves");
                 return;
             }
             if(!(string.IsNullOrEmpty(l.saleOverflow)||l.saleOverflow==SaleRule.Carry||l.saleOverflow==SaleRule.Discard)||
-               !(string.IsNullOrEmpty(l.saleVisibility)||l.saleVisibility==SaleRule.Count||l.saleVisibility==SaleRule.Items))
+               !(string.IsNullOrEmpty(l.saleVisibility)||l.saleVisibility==SaleRule.Count||l.saleVisibility==SaleRule.Items)||
+               !(string.IsNullOrEmpty(l.saleRescue)||l.saleRescue==SaleRule.RescueEarly))
                 throw new ArgumentException("Invalid sale options");
             for(int w=0;w<l.saleWaves.Length;w++)
             {
@@ -303,27 +304,36 @@ namespace SupermarketRush.Core
             ?ResolveZone(l,l.rivalEvents[k],s.Board.ToCharArray(),Limits(l,s.Board.ToCharArray(),s.SaleCursor,s.Carry)):Zone(l,s,k);
         private static bool SoldOut(Level l,char[] b,int[] limit,int i)=>b[i]=='.'&&(limit==null||l.rows-i/l.columns>limit[i%l.columns]);
         // Deterministic and item-blind: the rival never looks at which groceries sit where when its zone adapts.
+        // Every adaptive zone, when announced: no SOLD OUT cell, never more cells than the authored zone (capacity is
+        // the event's own and never changes); it is stored at activation and kept for the whole countdown.
         private static int[] ResolveZone(Level l,RivalEvent e,char[] b,int[] limit)
         {
             var zone=BaseZone(l,e);
-            var lost=zone.Where(i=>SoldOut(l,b,limit,i)).ToArray();
-            if(lost.Length==0||!IsAdaptive(e))return zone;
+            if(!IsAdaptive(e))return zone;
+            var kept=zone.Where(i=>!SoldOut(l,b,limit,i)).ToList();
+            if(kept.Count==zone.Length)return zone;
             if(e.zoneMode==ZoneMode.Relocate)
             {
-                if(lost.Length*2<zone.Length)return zone;
-                var alt=BaseZone(l,e,e.altZone).Where(i=>!SoldOut(l,b,limit,i)).ToArray();
-                return alt.Length>0?alt:zone;
+                // Move only once at least half of the zone is gone; otherwise keep what is left (no SOLD OUT cell).
+                if((zone.Length-kept.Count)*2>=zone.Length)
+                {
+                    var alt=BaseZone(l,e,e.altZone).Where(i=>!SoldOut(l,b,limit,i)).Take(zone.Length).ToArray();
+                    if(alt.Length>0)return alt;
+                }
+                return kept.ToArray();
             }
-            var kept=zone.Where(i=>!SoldOut(l,b,limit,i)).ToList();
-            foreach(int gone in lost)
+            // Replenish: each SOLD OUT cell is swapped for the nearest cell within reach that is not SOLD OUT and not
+            // already in the zone. Stocked cells come first (the rival goes where goods are); an empty cell that can
+            // still be restocked is only a fallback. Item types are never looked at.
+            foreach(int gone in zone.Where(i=>SoldOut(l,b,limit,i)))
             {
-                int gr=gone/l.columns,gc=gone%l.columns,best=-1;(int,int,int,int) bestKey=(int.MaxValue,0,0,0);
+                int gr=gone/l.columns,gc=gone%l.columns,best=-1;(int,int,int,int,int) bestKey=(int.MaxValue,0,0,0,0);
                 for(int i=0;i<b.Length;i++)
                 {
                     if(SoldOut(l,b,limit,i)||kept.Contains(i))continue;
                     int r=i/l.columns,c=i%l.columns,d=Math.Abs(r-gr)+Math.Abs(c-gc);
                     if(d>ZoneMode.ReplenishReach)continue;
-                    var key=(d,Math.Abs(c-gc),r,c);
+                    var key=(b[i]=='.'?1:0,d,Math.Abs(c-gc),r,c);
                     if(key.CompareTo(bestKey)<0){bestKey=key;best=i;}
                 }
                 if(best>=0)kept.Add(best);
@@ -428,13 +438,14 @@ namespace SupermarketRush.Core
             return Make(Outcome.Playing,null);
         }
         // End of every transition: announce what activates on the settled board (adaptive zones are fixed here), and
-        // if no move is left while sale waves remain, bring the next wave forward so the level can never stall.
+        // if no move is left while sale waves remain and the GD opted in (saleRescue "early"), bring the next wave forward;
+        // otherwise a dead board loses like on any level (generators keep sale levels free of deadlocks before the sale).
         private static State Finish(Level l,Work w,List<Frame> frames)
         {
             while(!Won(w.G))
             {
                 if(w.Timed!=null)Activate(l,w);
-                if(w.Carry==null||w.Cursor>=l.saleWaves.Length||FindMoves(l,w.B))break;
+                if(w.Carry==null||l.saleRescue!=SaleRule.RescueEarly||w.Cursor>=l.saleWaves.Length||FindMoves(l,w.B))break;
                 FireWave(l,w,frames,SaleRule.Early);
             }
             return Verdict(l,w);

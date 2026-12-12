@@ -15,6 +15,7 @@ namespace SupermarketRush.Core
         public bool SolvableWithoutSale; public int? MinMovesWithoutSale;
         public int WavesNeeded;            // fewest waves arrived at any winning end (0: the sale is optional)
         public bool PreSaleWin;            // a win exists before the first wave
+        public bool WinBeforeRival;        // a win exists while some rival event has not acted yet (the threat can be skipped)
         // Choice quality.
         public double WinningFirstMoveRatio;
         public double MeaningfulChoiceRate; // winnable decision states where some move loses the level
@@ -23,10 +24,14 @@ namespace SupermarketRush.Core
         public double PreparationStakes;   // 1 - PostSaleSolvability: how much play before the sale decides it
         public double SaleCascadeRate;     // wave arrivals whose restock makes a match
         public double DeadlockSaleRate;    // wave arrivals brought forward by a dead board
+        public double DeadlockBeforeSaleRate; // reachable moves that leave no move while waves remain (lose, or early wave with saleRescue)
+        public bool RescueOnly;            // saleRescue early and the level cannot be won with the rescue off (the win needs a dead board)
+        public int? MinMovesWithoutRescue; // with saleRescue early: fewest moves with the rescue off (lower with rescue = shortcut)
         public double ComebackPotential;   // playing states short on board stock (supply needed) that can still win
         public double BehindShare;         // share of playing states that are short on board stock
         public double LateWinShare;        // winning ends reached only after the last wave
         public double IntoZoneRate;        // wave arrivals that restock a cell of an announced red zone
+        public double FreshTargetIntoZoneRate; // wave arrivals that drop the rival's own target item inside its announced zone (real contest)
         public double CascadeMoveShare;    // reachable moves whose resolution has 2+ match waves (any source): satisfaction proxy
         public double MechanicComplexity;
         public BotReport[] Bots, BotsWithoutSale;
@@ -38,9 +43,11 @@ namespace SupermarketRush.Core
 
     public static class SaleAnalysis
     {
+        // Share of reachable moves that may jam the board before a wave (a losing move like any other below this; ĐỀ XUẤT).
+        public const double DeadlockBeforeFlag=0.02;
         public static Level WithoutSale(Level l)
         {
-            var x=TimedRivalDesigner.Clone(l);x.saleWaves=null;x.saleOverflow=null;x.saleVisibility=null;return x;
+            var x=TimedRivalDesigner.Clone(l);x.saleWaves=null;x.saleOverflow=null;x.saleVisibility=null;x.saleRescue=null;return x;
         }
         // The fair no-sale counterpart for design comparison: same board and rival, but the list only asks for what
         // the shelf holds (goal capped at the board stock), so it stays finishable without a restock.
@@ -102,10 +109,26 @@ namespace SupermarketRush.Core
             var wins=g.Nodes.Where(n=>n.S.Outcome==Outcome.Win).ToList();
             rep.WavesNeeded=wins.Count==0?-1:wins.Min(n=>n.S.NextSaleWave);
             rep.PreSaleWin=wins.Any(n=>n.S.NextSaleWave==0);
+            int events=l.rivalEvents?.Length??0;
+            rep.WinBeforeRival=events>0&&wins.Any(n=>Enumerable.Range(0,events).Any(k=>RuleEngine.Activation(l,n.S,k)!=RivalStatus.Done));
             rep.LateWinShare=!sale||wins.Count==0?0:wins.Count(n=>n.S.NextSaleWave>=rep.Waves)/(double)wins.Count;
             if(sale)
             {
-                int arrivals=0,cascades=0,early=0,intoZone=0;var firstArrival=new HashSet<int>();
+                int arrivals=0,cascades=0,early=0,intoZone=0,freshInto=0;var firstArrival=new HashSet<int>();
+                int stuck=0,allMoves=0;
+                foreach(var n in playing)foreach(var e in n.Out)
+                {
+                    allMoves++;var c=g.Nodes[e.To].S;
+                    if(c.Outcome==Outcome.Lose&&c.Reason=="dead-board"&&c.NextSaleWave<rep.Waves)stuck++;
+                    else if(c.NextSaleWave>n.S.NextSaleWave&&RuleEngine.Play(l,n.S,e.Move).Frames.Any(f=>f.Kind==FrameKind.Sale&&f.Source==SaleRule.Early))stuck++;
+                }
+                rep.DeadlockBeforeSaleRate=allMoves==0?0:stuck/(double)allMoves;
+                if(l.saleRescue==SaleRule.RescueEarly)
+                {
+                    var off=TimedRivalDesigner.Clone(l);off.saleRescue=null;
+                    var os=Solver.Solve(off,null,budget);
+                    rep.RescueOnly=os.Status=="unsolvable";rep.MinMovesWithoutRescue=os.MinMoves;
+                }
                 foreach(var n in playing)foreach(var e in n.Out)
                 {
                     var c=g.Nodes[e.To];
@@ -119,6 +142,9 @@ namespace SupermarketRush.Core
                         if(i+1<frames.Count&&frames[i+1].Kind==FrameKind.Match&&frames[i+1].Source==SaleRule.Scheduled)cascades++;
                         var zones=new HashSet<int>(Enumerable.Range(0,l.rivalEvents?.Length??0).Where(k=>RuleEngine.Activation(l,c.S,k)>=0).SelectMany(k=>RuleEngine.Zone(l,c.S,k)));
                         if(frames[i].Cells.Any(zones.Contains))intoZone++;
+                        var fr=frames[i];
+                        if(Enumerable.Range(0,l.rivalEvents?.Length??0).Where(k=>RuleEngine.Activation(l,c.S,k)>=0)
+                            .Any(k=>{var z=RuleEngine.Zone(l,c.S,k);char t=l.rivalEvents[k].target[0];return fr.Cells.Any(x=>z.Contains(x)&&fr.Board[x]==t);}))freshInto++;
                         si=i;
                     }
                     if(si>=0&&n.S.NextSaleWave==0)firstArrival.Add(e.To);
@@ -126,6 +152,7 @@ namespace SupermarketRush.Core
                 rep.SaleCascadeRate=arrivals==0?0:cascades/(double)arrivals;
                 rep.DeadlockSaleRate=arrivals==0?0:early/(double)arrivals;
                 rep.IntoZoneRate=arrivals==0?0:intoZone/(double)arrivals;
+                rep.FreshTargetIntoZoneRate=arrivals==0?0:freshInto/(double)arrivals;
                 var arrived=firstArrival.Select(i=>g.Nodes[i]).Where(n=>n.Val!=GraphValue.Unknown).ToList();
                 rep.PostSaleSolvability=arrived.Count==0?0:arrived.Count(n=>n.Val==GraphValue.Win)/(double)arrived.Count;
                 rep.PreparationStakes=arrived.Count==0?0:1-rep.PostSaleSolvability;
@@ -152,6 +179,9 @@ namespace SupermarketRush.Core
             if(!RuleEngine.HasSale(l))yield break;
             if(r.SolvableWithoutSale&&r.PreSaleWin)yield return "SALE_OPTIONAL";
             if(r.DeadlockSaleRate>.2)yield return "SALE_OFTEN_FROM_DEADLOCK";
+            if(l.saleRescue!=SaleRule.RescueEarly&&r.DeadlockBeforeSaleRate>DeadlockBeforeFlag)yield return "DEADLOCK_BEFORE_SALE";
+            if(r.RescueOnly)yield return "WIN_NEEDS_DEADLOCK";
+            if(l.saleRescue==SaleRule.RescueEarly&&r.MinMoves!=null&&(r.MinMovesWithoutRescue==null||r.MinMoves<r.MinMovesWithoutRescue))yield return "DEADLOCK_SHORTCUT";
             double greedyReach=r.ReachSale==null?double.NaN:r.ReachSale[(int)BotProfile.Greedy];
             if(!double.IsNaN(greedyReach)&&greedyReach<.6)yield return "SALE_RARELY_REACHED";
             if(r.PostSaleSolvability<.25)yield return "SALE_ARRIVES_TOO_LATE";

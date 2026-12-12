@@ -123,7 +123,7 @@ namespace SupermarketRush.Presentation
             if(f.Kind!=FrameKind.Sale)return Array.Empty<ItemMotion>();
             return f.Cells.Select(i=>new ItemMotion(i-(i/l.columns+1)*l.columns,i)).ToArray();
         }
-        // Tracker pill (HUD_18): "SALE IN 3 | 2 WAVES LEFT"; empty when the level has no sale or no wave is left.
+        // Tracker pill (HUD_18): "SALE IN 3 | 2 WAVES LEFT" (+ " | SOONER IF STUCK" with saleRescue early); empty when the level has no sale or no wave is left.
         public static string SaleTracker(Level l,State s,Func<char,string> name=null)
         {
             int left=RuleEngine.SaleWavesLeft(l,s);
@@ -132,6 +132,8 @@ namespace SupermarketRush.Presentation
             string text=(left==1?"LAST SALE IN ":"SALE IN ")+moves+(left>1?" | "+left+" WAVES LEFT":"");
             if(l.saleVisibility==SaleRule.Items&&name!=null)
                 text+=" | "+string.Join(" ",l.saleWaves[s.NextSaleWave].drops.SelectMany(d=>d.items).Distinct().Select(name));
+            // Rescue levels say so up front: a dead board brings the wave now (no surprise, no hidden rule).
+            if(l.saleRescue==SaleRule.RescueEarly)text+=" | SOONER IF STUCK";
             return text;
         }
         public static ReactionPlan Reaction(TurnResult t,int lastMajorTurn=-100)

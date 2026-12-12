@@ -90,7 +90,7 @@ namespace SupermarketRush.Core
             id=l.id,rows=l.rows,columns=l.columns,name=l.name,designIntent=l.designIntent,board=(string[])l.board.Clone(),
             goals=l.goals.Select(g=>new Goal{item=g.item,count=g.count}).ToArray(),
             rivalEvents=(l.rivalEvents??Array.Empty<RivalEvent>()).Select(RuleEngine.CloneEvent).ToArray(),
-            saleWaves=RuleEngine.CloneWaves(l.saleWaves),saleOverflow=l.saleOverflow,saleVisibility=l.saleVisibility,
+            saleWaves=RuleEngine.CloneWaves(l.saleWaves),saleOverflow=l.saleOverflow,saleVisibility=l.saleVisibility,saleRescue=l.saleRescue,
             expectedSolution=(l.expectedSolution??Array.Empty<Move>()).Select(m=>new Move(m.r1,m.c1,m.r2,m.c2)).ToArray(),
             verification=l.verification
         };

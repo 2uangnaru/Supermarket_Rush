@@ -50,7 +50,7 @@ namespace SupermarketRush.Tools
                         zoneMode=(string)G(e,"zoneMode"),altZone=G(e,"altZone")==null?null:L(G(e,"altZone")).Select(p=>new Cell{row=I(L(p)[0]),column=I(L(p)[1])}).ToArray()}).ToArray(),
                     saleWaves=G(x,"saleWaves")==null?null:L(G(x,"saleWaves")).Select(w=>new SaleWave{turn=I(G(w,"turn")),
                         drops=L(G(w,"drops")).Select(d=>new SaleDrop{column=I(G(d,"column")),items=(string)G(d,"items")}).ToArray()}).ToArray(),
-                    saleOverflow=(string)G(x,"saleOverflow"),saleVisibility=(string)G(x,"saleVisibility"),
+                    saleOverflow=(string)G(x,"saleOverflow"),saleVisibility=(string)G(x,"saleVisibility"),saleRescue=(string)G(x,"saleRescue"),
                     expectedSolution=L(G(x,"expectedSolution")).Select(m=>{var z=L(m);return new Move(I(z[0]),I(z[1]),I(z[2]),I(z[3]));}).ToArray()};
                 var v=G(x,"verification");
                 if(v!=null)l.verification=new Verification{states=I(G(v,"states")),winningTerminalStates=I(G(v,"winningTerminalStates")),minMoves=I(G(v,"minMoves")),
@@ -73,6 +73,7 @@ namespace SupermarketRush.Tools
                 o.Add("saleWaves",l.saleWaves.Select(w=>(object)new Obj{{"turn",w.turn},{"drops",w.drops.Select(d=>(object)new Obj{{"column",d.column},{"items",d.items}}).ToList()}}).ToList());
                 if(!string.IsNullOrEmpty(l.saleOverflow))o.Add("saleOverflow",l.saleOverflow);
                 if(!string.IsNullOrEmpty(l.saleVisibility))o.Add("saleVisibility",l.saleVisibility);
+                if(!string.IsNullOrEmpty(l.saleRescue))o.Add("saleRescue",l.saleRescue);
             }
             if(timeDesign!=null)o.Add("timeDesign",timeDesign);
             if(notes!=null)o.Add("notes",notes);

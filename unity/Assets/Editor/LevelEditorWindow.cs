@@ -30,7 +30,7 @@ namespace SupermarketRush.EditorTools
         private static readonly string[] Modes={RivalMode.Turn,RivalMode.Time,RivalMode.Triggered},Expiries={RivalMode.NextMove,RivalMode.Immediate};
         private const string Palette="TMCELS.";
         // FLASH SALE / Adaptive Zone authoring (ĐỀ XUẤT 12/12/2026).
-        private string saleText;private int saleOverflow,saleVisibility;private bool altZonePaint;
+        private string saleText;private int saleOverflow,saleVisibility,saleRescue;private bool altZonePaint;
         private SaleReport saleReport;private string zoneAdvice,slotAdvice;
         private static readonly string[] ZoneModes={ZoneMode.Fixed,ZoneMode.Shrink,ZoneMode.Replenish,ZoneMode.Relocate};
 
@@ -192,12 +192,13 @@ namespace SupermarketRush.EditorTools
                 }
                 // FLASH SALE: finite restock waves after the valid move that reaches the turn (after the rival).
                 EditorGUILayout.LabelField("FLASH SALE",EditorStyles.boldLabel);
-                if(saleText==null){saleText=SaleAnalysis.FormatWaves(l);saleOverflow=l.saleOverflow==SaleRule.Discard?1:0;saleVisibility=l.saleVisibility==SaleRule.Items?1:0;}
+                if(saleText==null){saleText=SaleAnalysis.FormatWaves(l);saleOverflow=l.saleOverflow==SaleRule.Discard?1:0;saleVisibility=l.saleVisibility==SaleRule.Items?1:0;saleRescue=l.saleRescue==SaleRule.RescueEarly?1:0;}
                 saleText=EditorGUILayout.TextField(new GUIContent("Waves","T<turn> c<column>:<items>, waves split by |, first item lands lowest. Empty = no sale."),saleText);
                 saleOverflow=EditorGUILayout.Popup("Overflow",saleOverflow,new[]{"carry to next wave","discard"});
                 saleVisibility=EditorGUILayout.Popup("Tracker shows",saleVisibility,new[]{"moves + waves left","moves + waves + item types"});
+                saleRescue=EditorGUILayout.Popup(new GUIContent("If no move before SALE","Off: a dead board loses (design the level so it cannot happen; see DEADLOCK_BEFORE_SALE). Early: the next wave arrives at once, announced on the tracker; check WIN_NEEDS_DEADLOCK."),saleRescue,new[]{"lose (default)","SALE arrives early (rescue)"});
                 EditorGUILayout.BeginHorizontal();
-                if(GUILayout.Button("Apply SALE"))Edit(()=>draft.SetSale(saleText,saleOverflow==1?SaleRule.Discard:SaleRule.Carry,saleVisibility==1?SaleRule.Items:SaleRule.Count));
+                if(GUILayout.Button("Apply SALE"))Edit(()=>draft.SetSale(saleText,saleOverflow==1?SaleRule.Discard:SaleRule.Carry,saleVisibility==1?SaleRule.Items:SaleRule.Count,saleRescue==1?SaleRule.RescueEarly:null));
                 if(GUILayout.Button("Analyze SALE (vs no SALE)"))Run(()=>saleReport=draft.AnalyzeSale(budget*4));
                 if(GUILayout.Button("Suggest progression slot"))Run(()=>{
                     var order=catalog.levels.Select(x=>SupermarketRush.Core.Generation.ProgressionDirector.Profile(x,null,budget,budget)).ToList();
@@ -212,8 +213,8 @@ namespace SupermarketRush.EditorTools
                     EditorGUILayout.HelpBox(r.Status+" | states "+r.States+" | min "+(r.MinMoves?.ToString()??"—")+" | complexity "+r.MechanicComplexity.ToString("0.0")+
                         "\nWithout SALE: "+(r.SolvableWithoutSale?"solvable (min "+r.MinMovesWithoutSale+")":"unsolvable")+" | waves needed "+r.WavesNeeded+
                         "\nWinning openings "+r.WinningFirstMoveRatio.ToString("P0")+" | meaningful choice "+r.MeaningfulChoiceRate.ToString("P0")+" | cascade moves "+r.CascadeMoveShare.ToString("P0")+
-                        "\nPost-sale solvability "+r.PostSaleSolvability.ToString("P0")+" | restock cascade "+r.SaleCascadeRate.ToString("P0")+" | deadlock sale "+r.DeadlockSaleRate.ToString("P0")+
-                        "\nBehind on stock "+r.BehindShare.ToString("P0")+" | comeback "+r.ComebackPotential.ToString("P0")+" | restock into red zone "+r.IntoZoneRate.ToString("P0")+
+                        "\nPost-sale solvability "+r.PostSaleSolvability.ToString("P0")+" | restock cascade "+r.SaleCascadeRate.ToString("P0")+" | deadlock sale "+r.DeadlockSaleRate.ToString("P0")+" | stuck before sale "+r.DeadlockBeforeSaleRate.ToString("P0")+(r.RescueOnly?" | WIN NEEDS DEADLOCK":"")+
+                        "\nBehind on stock "+r.BehindShare.ToString("P0")+" | comeback "+r.ComebackPotential.ToString("P0")+" | restock into red zone "+r.IntoZoneRate.ToString("P0")+" (rival's own item "+r.FreshTargetIntoZoneRate.ToString("P0")+")"+(r.WinBeforeRival?" | WIN POSSIBLE BEFORE THE RIVAL ACTS":"")+
                         "\nBots with SALE: "+Bots(r.Bot)+"\nBots without:   "+Bots(r.BotNoSale)+
                         (r.Flags.Length>0?"\nFlags: "+string.Join(", ",r.Flags):"")+"\n(Exact graph + bot distributions, not human win rates.)",
                         r.Flags.Length>0?MessageType.Warning:MessageType.Info);

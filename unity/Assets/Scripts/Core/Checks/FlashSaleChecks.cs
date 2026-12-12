@@ -89,14 +89,23 @@ namespace SupermarketRush.Checks
                 Check(!RuleEngine.Play(good,s,new Move(1,1,1,2)).Valid,"invalid swap does not count toward the sale");
             }
 
-            // 4. Dead board before a sale never stalls: the next wave comes early; with nothing left the level is lost.
+            // 4. Dead board before a sale never stalls. Default (no saleRescue): it loses like any dead board, the wave is not
+            //    pulled forward. saleRescue "early" (GD opt-in): the next wave comes at once; with nothing left the level is lost.
             {
-                var early=L(new[]{"....","....","TTC.","CCTM"},"T3,M3",new[]{W(5,(4,"MM"))});
+                var off=L(new[]{"....","....","TTC.","CCTM"},"T3,M3",new[]{W(5,(4,"MM"))});
+                var o=RuleEngine.Play(off,RuleEngine.Start(off),new Move(3,3,4,3));
+                Check(Index(o,FrameKind.Sale)<0&&o.State.Outcome==Outcome.Lose&&o.State.Reason=="dead-board"&&o.State.NextSaleWave==0,"rescue off: dead board before the sale loses, no early wave");
+                Check(FeelPlanner.SaleTracker(off,RuleEngine.Start(off)).IndexOf("STUCK")<0,"rescue off: tracker has no rescue promise");
+                Throws(()=>{var x=TimedRivalDesigner.Clone(off);x.saleRescue="always";RuleEngine.Validate(x);},"saleRescue is early or empty");
+                Throws(()=>{var x=L(new[]{"TMCE","MCET","CETM","ETMC"},"T1",null);x.saleRescue=SaleRule.RescueEarly;RuleEngine.Validate(x);},"saleRescue needs sale waves");
+                var early=TimedRivalDesigner.Clone(off);early.saleRescue=SaleRule.RescueEarly;
+                Check(FeelPlanner.SaleTracker(early,RuleEngine.Start(early)).EndsWith("SOONER IF STUCK"),"rescue on: tracker announces it");
                 var t=RuleEngine.Play(early,RuleEngine.Start(early),new Move(3,3,4,3));
                 int sale=Index(t,FrameKind.Sale);
                 Check(sale>0&&t.Frames[sale].Source==SaleRule.Early&&t.State.NextSaleWave==1,"dead board brings the next wave early");
                 Check(t.State.Outcome==Outcome.Playing||t.State.Outcome==Outcome.Win,"early sale keeps the level alive");
                 var lose=L(new[]{"....","....","TTC.","CCTM"},"T3,M2",new[]{W(5,(4,"M"))});
+                lose.saleRescue=SaleRule.RescueEarly;
                 var u=RuleEngine.Play(lose,RuleEngine.Start(lose),new Move(3,3,4,3));
                 Check(Index(u,FrameKind.Sale)>0&&u.State.Outcome==Outcome.Lose,"no move after the last wave ends the level");
             }
@@ -138,6 +147,11 @@ namespace SupermarketRush.Checks
                     walks++;var rng=new Random(seed*7919+l.id);
                     var cur=RuleEngine.Start(l);int landed=0;var dead=new HashSet<int>();
                     var announced=new Dictionary<int,int[]>();
+                    // Seed from the start state: a zone announced at turn 0 (and a hole already SOLD OUT) count from there.
+                    for(int c=0;c<cur.Board.Length;c++)if(cur.IsSoldOut(c))dead.Add(c);
+                    for(int k=0;k<l.rivalEvents.Length;k++)if(RuleEngine.Warnings(l,cur).Contains(l.rivalEvents[k]))
+                    {var z0=RuleEngine.Zone(l,cur,k).OrderBy(i=>i).ToArray();announced[k]=z0;
+                     if(RuleEngine.IsAdaptive(l.rivalEvents[k]))Check(z0.All(i=>!cur.IsSoldOut(i)),"L"+l.id+" adaptive zone never targets SOLD OUT when announced");}
                     for(int step=0;step<40&&cur.Outcome==Outcome.Playing;step++)
                     {
                         var moves=RuleEngine.ValidMoves(l,cur.Board);
@@ -201,6 +215,17 @@ namespace SupermarketRush.Checks
                 Check(all.levels.Take(salePack.progression.Length).Select(x=>x.id).SequenceEqual(salePack.progression),"pack progression leads the composed run");
                 Check(catalog.levels.Select(x=>x.id).SequenceEqual(baseIds),"approved catalog unchanged");
                 Check(salePack.progression.Length==20&&salePack.progression[0]==1&&salePack.progression[1]==2,"20-level proposal keeps the approved opening");
+                // Review 12/12/2026 quality gates: a SALE level in the proposed run cannot jam before its wave (no early
+                // SALE rescue unless the GD opts in), and a rival on a SALE level cannot be skipped by winning first.
+                double contest=0;
+                foreach(var l in levels.Where(x=>RuleEngine.HasSale(x)&&salePack.progression.Contains(x.id)))
+                {
+                    var r=SaleAnalysis.Analyze(l,bots:false);
+                    Check(l.saleRescue==SaleRule.RescueEarly||r.DeadlockBeforeSaleRate<=SaleAnalysis.DeadlockBeforeFlag,"L"+l.id+" cannot jam before its SALE");
+                    Check(!r.WinBeforeRival,"L"+l.id+" rival cannot be skipped by an early win");
+                }
+                foreach(var l in levels.Where(x=>RuleEngine.HasSale(x)&&x.rivalEvents.Length>0))contest=Math.Max(contest,SaleAnalysis.Analyze(l,bots:false).FreshTargetIntoZoneRate);
+                Check(contest>=0.25,"pack has a Competitive SALE where the fresh stock really lands in the red zone");
             }
 
             // 8. Adaptive zone semantics on a hand board: replenish swaps SOLD OUT cells for the nearest live ones,
@@ -215,6 +240,35 @@ namespace SupermarketRush.Checks
                     var z=RuleEngine.Zone(x,RuleEngine.Start(x),0).OrderBy(i=>i).ToArray();
                     Check(z.SequenceEqual(new[]{0,1}),mode+" equals the authored zone while nothing is SOLD OUT");
                 }
+                // Review fixes (12/12/2026): relocate never grows the zone and never keeps a SOLD OUT cell, and
+                // replenish prefers stocked cells over empty cells that a sale could still restock.
+                int[] Announced(Level x){RuleEngine.Validate(x);var st=RuleEngine.Start(x);return RuleEngine.Zone(x,st,0).OrderBy(i=>i).ToArray();}
+                bool Clean(Level x,int[] z){var st=RuleEngine.Start(x);return z.All(i=>!st.IsSoldOut(i));}
+                var holes=new[]{"..CE","MCET","CETM","ETMC"};   // (1,1) and (1,2) are SOLD OUT: no sale, no refill
+                Cell[] C(params (int r,int c)[] p)=>p.Select(q=>new Cell{row=q.r,column=q.c}).ToArray();
+                var one=L(holes,"T1",null,null,new[]{Ev(2,'T',1,(1,1))});
+                one.rivalEvents[0].zoneMode=ZoneMode.Relocate;one.rivalEvents[0].altZone=C((3,1),(3,2),(3,3));
+                Throws(()=>RuleEngine.Validate(one),"relocate altZone larger than the authored zone is rejected");
+                Check(RuleEngine.ZonePreview(one,RuleEngine.Start(L(holes,"T1",null)),0).Length<=1,"relocate preview never exceeds a 1-cell authored zone");
+                one.rivalEvents[0].altZone=C((3,2));
+                var z1=Announced(one);
+                Check(z1.SequenceEqual(new[]{9})&&Clean(one,z1),"relocate 1 cell -> 1 cell, not SOLD OUT");
+                var quarter=L(holes,"T1",null,null,new[]{Ev(2,'T',1,(1,1),(1,3),(2,1),(2,2))});
+                quarter.rivalEvents[0].zoneMode=ZoneMode.Relocate;quarter.rivalEvents[0].altZone=C((4,1),(4,2),(4,3),(4,4));
+                var z2=Announced(quarter);
+                Check(z2.SequenceEqual(new[]{2,4,5})&&Clean(quarter,z2),"relocate below the threshold drops the SOLD OUT cell instead of keeping it");
+                var gone=L(holes,"T1",null,null,new[]{Ev(2,'T',1,(1,1),(1,2))});
+                gone.rivalEvents[0].zoneMode=ZoneMode.Relocate;gone.rivalEvents[0].altZone=C((1,2));
+                var z3=Announced(gone);
+                Check(z3.Length==0,"relocate with no live alternative announces no SOLD OUT cell");
+                var rep=L(new[]{"....","T.CE","MCET","TTCT"},"T1",new[]{W(5,(2,"M"))},null,new[]{Ev(2,'T',1,(1,2))});
+                rep.rivalEvents[0].zoneMode=ZoneMode.Replenish;
+                var rs=RuleEngine.Start(rep);
+                Check(rs.IsSoldOut(1)&&rs.CanRestock(5)&&!rs.CanRestock(4),"replenish board: SOLD OUT, restockable and stocked cells");
+                var z4=Announced(rep);
+                Check(z4.SequenceEqual(new[]{9})&&Clean(rep,z4),"replenish prefers a stocked cell over a closer restockable empty cell");
+                foreach(var x in new[]{one,quarter,gone,rep})
+                    Check(RuleEngine.Zone(x,RuleEngine.Start(x),0).Length<=x.rivalEvents[0].zone.Length&&x.rivalEvents[0].capacity==1,"adaptive zone never grows, capacity unchanged");
                 var adaptive=levels.FirstOrDefault(x=>x.rivalEvents.Any(RuleEngine.IsAdaptive))??b;
                 var report=ZoneDesigner.Recommend(adaptive,Math.Max(0,Array.FindIndex(adaptive.rivalEvents,RuleEngine.IsAdaptive)),50000);
                 Check(report.All.Count==4&&report.Why.Length>0,"zone designer compares every mode and explains");
