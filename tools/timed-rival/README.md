@@ -24,6 +24,17 @@ bash tools/timed-rival/build.sh
 | `quality <canonical.json> [ids]` | Chất lượng toàn màn (không chỉ nước đầu) theo hai mô hình timing: `slow` (luôn chậm hơn đồng hồ) và `onTime`. Gồm forgiveness theo từng lượt, Hidden Trap (nước gom nhiều nhất nhưng thua), Recovery (sai một nước có còn thắng không), Greedy/Random win và trap trên đường giải. |
 | `bench <seedFrom-seedTo> <attempts> [configFilter\|all] [out.md]` | Benchmark generator trên 17 cấu hình intent × timing. Đo: success, thời gian, solvability, trap, recovery, mechanic necessity, độ đa dạng cấu trúc (dedup màu/gương) và chiến lược, phân bố độ khó, tỉ lệ và nguyên nhân loại. Mỗi cấu hình được chạy lại một seed để kiểm tra tái lập. Ví dụ: `bench 1-6 300 all bench.md`. |
 | `pack <base canonical> <spec.tsv> <progression> <out canonical> <out unity>` | Dựng pack: verify lại bằng solver, chấm lại bằng Designer (trượt gate thì dừng), ghi canonical + mirror Unity. Level nhiều event: cột intent ghi một intent cho mỗi event (`Turn,Tension`); pack chạy gate chuỗi rồi chấm từng event timed với bản tham chiếu theo lượt của chính event đó. |
+| `sale <intent> <bases> <seed> <attempts> <want> <out.json> [firstId]` | FLASH SALE thiết kế ngược (intent: IntroSale, ComboSale, SalePreparation, SaleComeback, LastChanceSale, CompetitiveSale, ReliefSale). bases = `file.json[:ids]` hoặc `gen:<RescueIntent>:<n>`. In lý do loại, bản gần đạt nhất và câu giải thích vì sao dùng SALE. |
+| `salereport <canonical.json> [ids]` | Báo cáo chất lượng SALE: solvable có/không SALE, waves cần, openings, meaningful choice, post-sale, stakes, cascade nạp, deadlock, stuck-before-sale, rescue-only, behind/comeback, into-zone, fresh-target-in-zone, win-before-rival, bot có/không SALE, reach sale, flags. |
+| `salecompare <canonical.json> [ids]` | So level SALE với bản không SALE công bằng (goal giới hạn bằng kho trên kệ): min, openings, choice, nước có cascade, 4 bot, complexity (bảng markdown). |
+| `zone <canonical.json> <id> <event> [out.json]` | So 4 zone mode (fixed/shrink/replenish/relocate) cho một Rival Event: mất ô lúc công bố, trượt chắc chắn, độ phơi bày, bot; khuyến nghị kèm lý do (mặc định giữ Fixed). |
+| `zoneintro <canonical.json> <ids\|all> [out.json newId]` | Tìm biến thể Adaptive Zone dễ nhất mà vùng dời hiện ra rõ (ô trống sẵn trong vùng, trigger, goal, countdown), chấm bằng việc Greedy/Random có thấy vùng dời và rival có ra tay trước khi thắng; verify bằng solver trước khi ghi. |
+| `zoneteach <canonical.json> <ids\|all> [out.json newId]` | Level dạy Adaptive Zone qua hai chu kỳ: nguồn là một mối đe dọa theo lượt (hoặc chuỗi hai mối), chu kỳ 2 là cùng kệ quay lại ở chế độ Replenish. Chấm bằng việc Greedy/Random thấy vùng chu kỳ 1 mất ô (SOLD OUT) rồi vùng chu kỳ 2 được bù, AI chu kỳ 2 có lấy thật, độ dễ; in lý do loại (`rejected:`). Ghi biến thể tốt nhất nếu có `out.json newId`. |
+| `chainintro <canonical.json> <ids\|all> [out.json newId]` | Biến level một mối đe dọa dễ thành chuỗi hai mối (cùng mặt hàng, sức chứa 1, cảnh báo 2–3 nước, mỗi lúc một vùng đỏ) để giới thiệu Multi-Rival; lọc bỏ biến thể thắng trước khi mối 2 xuất hiện hoặc mối 2 thường rỗng. Không có ứng viên trên catalog hiện tại (thắng trước mối 2), nên L315 lấy từ pool `generate ... Tension ... 2 turn` (xem `sources/sale/regen.sh`). |
+| `salepack <spec.tsv> <progression> <out canonical> <out unity>` | Dựng pack FLASH SALE: verify lại bằng solver, SaleAnalysis không được NO_SOLUTION; srcId `950/nosale` tạo baseline không SALE. |
+| `profile <canonical.json>...` | Độ khó proxy (1 - trung bình thắng Random/Greedy/Objective), mechanics, min, complexity, comeback, cascade. |
+| `progression <beats.tsv> <base canonical> <pack canonical>...` | Progression Director: điền beat plan bằng level trong pool, so với 15 level cũ (before/after), gate cứng và điểm mềm (novelty, learning load, repetition, similarity, curve, tension-release, comeback, mastery). Mã thoát 1 nếu vi phạm gate cứng. |
+| `progcompare <base canonical> <pack canonical>... -- <beats.tsv>...` | So nhiều beat plan × giới hạn số level SALE {3,4,5,6,∞} × khoảng cách tối thiểu {1,2,3}; in bảng ứng viên, tần suất SALE, sổ SALE trả lời câu hỏi GD (tiếng Việt) và slot gợi ý cho level pack chưa dùng. Mã thoát 1 nếu không ứng viên nào qua gate cứng. |
 
 Tạo lại pack mẫu:
 ```
@@ -31,3 +42,13 @@ mono tools/timed-rival/bin/timed-rival.exe pack levels/prototype_levels.json too
 ```
 `sources/`: các file `*_seedN.json` do lệnh `generate` trong repo sinh ra (lệnh đầy đủ ghi ở `pack.tsv` và TIME_BASED_RIVAL.md §5); chạy lại cho file giống từng byte. Các file cũ (`*_0.json`, `-surplus`) từ RD sandbox phase 1 được giữ để tra cứu; trong số đó chỉ 102 còn trong pack. `tension-flashsale-true_seed2.json` (109) giữ làm dự phòng, không còn trong pack.
 Mirror Unity cũng được tạo bằng `node tools/sync-unity-fixtures.mjs`; CI so sánh hai bản này.
+
+Tạo lại pack FLASH SALE (ĐỀ XUẤT, id 301–304, 307–309, 311–314):
+```
+bash tools/timed-rival/sources/sale/regen.sh
+mono tools/timed-rival/bin/timed-rival.exe salepack tools/timed-rival/sources/sale/pack.tsv 1,2,3,302,4,312,5,6,7,105,8,304,102,10,313,12,315,14,112,15 levels/flash_sale_levels.json unity/Assets/Resources/FlashSaleLevels.json
+B=tools/timed-rival/sources/sale
+mono tools/timed-rival/bin/timed-rival.exe progcompare levels/prototype_levels.json levels/time_rival_levels.json levels/flash_sale_levels.json -- $B/beats-sale-slot4.tsv $B/beats-sale-slot4-adaptive.tsv $B/beats-sale-slot5.tsv $B/beats-sale-slot6.tsv $B/beats-sale-slot8.tsv > $B/progression.md
+```
+`regen.sh` chỉ sinh lại nguồn v2; nguồn v1 giữ nguyên file (xem đầu script). Trường level `saleRescue: "early"` (tùy chọn GD) cho đợt kế tiếp đến sớm khi board kẹt; mặc định kẹt thì thua.
+Luật và chỉ số: [docs/FLASH_SALE.md](../../docs/FLASH_SALE.md).

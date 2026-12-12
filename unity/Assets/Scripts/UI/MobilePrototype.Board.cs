@@ -107,8 +107,9 @@ namespace SupermarketRush.Mobile
 
         private void RenderRedZone(RivalEvent[] warnings)
         {
-            var zone = new HashSet<int>(warnings.SelectMany(e => e.zone
-                .Select(p => RuleEngine.Index(level,p.row,p.column))));
+            // The live zone (RuleEngine.Zone), not the authored one: an adaptive zone (FLASH SALE pack) moves or shrinks
+            // when it is announced, and the projected red zone must follow it.
+            var zone = new HashSet<int>(warnings.SelectMany(e => RuleEngine.Zone(level,state,e)));
             bool imminent = Array.Exists(warnings,e =>
             {
                 int floor = RuleEngine.FloorMovesLeft(level,state,e);

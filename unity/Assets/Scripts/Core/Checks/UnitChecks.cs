@@ -12,7 +12,8 @@ namespace SupermarketRush.Checks
     public static class UnitChecks
     {
         public static void Run(LevelCatalog catalog, Action<string> log) => Run(catalog,null,log);
-        public static void Run(LevelCatalog catalog, LevelCatalog timePack, Action<string> log)
+        public static void Run(LevelCatalog catalog, LevelCatalog timePack, Action<string> log) => Run(catalog,timePack,null,log);
+        public static void Run(LevelCatalog catalog, LevelCatalog timePack, LevelCatalog salePack, Action<string> log)
         {
             int assertions=0;
             void Check(bool ok,string message){assertions++;if(!ok)throw new InvalidOperationException(message);}
@@ -442,6 +443,7 @@ namespace SupermarketRush.Checks
                 cases++;
             }
             assertions+=TimedRivalChecks.Run(catalog,timePack,log);
+            assertions+=FlashSaleChecks.Run(catalog,timePack,salePack,log);
             log("PASS: "+assertions+" assertions, "+total+" BFS states, "+cases+" layout cases");
         }
 

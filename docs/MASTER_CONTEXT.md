@@ -136,3 +136,48 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 12/12/2026 — ĐÃ TRIỂN KHAI theo feedback màu của Owner. BOARD_02 dùng shader gỗ để làm dịu vân và đặt màu riêng cho vùng tối, mặt gỗ và highlight. Palette đồng bộ với mesh BOARD_01/04. Bóng tiếp xúc dùng nâu ấm ở mức 0,32. Red Zone dùng opacity 0,31 để hàng trong vùng vẫn dễ đọc.
 - 12/12/2026 — ĐỀ XUẤT chọn A Warm Caramel. B Honey Wood sáng và vàng hơn, C Peach Caramel thiên cam hồng. Cả ba có thể chọn trong Inspector tại Board Look → Wood Palette. Chờ Owner duyệt màu trước khi merge.
 - 12/12/2026 — ĐÃ KIỂM CHỨNG trong Unity 6000.0.80f1. Chụp A/B/C trên cùng Level 2 ở 390×844 cho các trạng thái ban đầu, Red Zone và SOLD OUT. Bàn QA 6×6 đối chiếu đủ sáu loại hàng. Play Mode pass raycast, tap/swipe, replay, Undo và Restart, kiểm thêm 320×568 và 768×1024. Expanded Unit Checks pass 4.338 assertions và 10.147 trạng thái BFS.
+
+## Decision Log — FLASH SALE, Adaptive Red Zone, Level Experience Generator V2 (nhánh feature/flash-sale)
+- 12/12/2026 — ĐỀ XUẤT, chờ chủ dự án review. Thêm FLASH SALE: các đợt nạp hàng hữu hạn, deterministic, kích hoạt theo số nước hợp lệ. Hàng chỉ rơi vào ô trống còn nạp được, sau đó cascade. Phần thừa `carry` (mặc định) hoặc `discard`. Level không có sale chạy y hệt main. Chi tiết: [FLASH_SALE.md](FLASH_SALE.md).
+- 12/12/2026 — ĐÃ TRIỂN KHAI (ĐỀ XUẤT về luật). Thứ tự trong một nước:
+  - Người chơi, rồi kiểm tra thắng.
+  - Rival tới hạn, rồi SALE tới hạn.
+  - Kích hoạt event và resolve zone; SALE đến sớm nếu board kẹt.
+  - Cuối cùng kiểm tra thua, có tính nguồn hàng tương lai. Kiểm tra thua chạy sau SALE (lệch đề xuất 1–11) để không kết luận thua khi hàng sắp tới.
+- 12/12/2026 — ĐÃ TRIỂN KHAI. SOLD OUT có tính nguồn hàng: `Limit[col] = min(rows, kho cột + carry + các đợt còn lại)`. Limit chỉ giảm, nên ô đã đóng dấu không bao giờ nhận hàng. Ô trống còn nạp được hiển thị khác ô SOLD OUT.
+- 12/12/2026 — ĐỀ XUẤT. Adaptive Red Zone gồm Fixed (mặc định), Shrink, Replenish và Relocate.
+  - Vùng chỉ resolve lúc công bố và cố định suốt countdown. Nó không lớn hơn vùng gốc, không chứa ô SOLD OUT lúc công bố và không nhìn loại hàng.
+  - ZoneDesigner giữ Fixed nếu không chứng minh được lợi ích. Kết quả: L110 nên dùng Replenish (đe dọa trượt chắc chắn 78% → 44%); L111 và L113 giữ Fixed.
+- 12/12/2026 — ĐỀ XUẤT. ID mới HUD_18 (tracker), ANIM_17 (quét), ANIM_18 (rơi), SFX_11 (giữ chỗ). Không đổi ID cũ.
+- 12/12/2026 — ĐÃ TRIỂN KHAI. Phần authoring gồm SaleAnalysis, SaleDesigner (6 intent SALE), ZoneDesigner và ProgressionDirector; CLI có `sale`, `salereport`, `salecompare`, `zone`, `salepack`, `profile`, `progression`. Level Editor chỉnh được SALE và zone mode, phân tích SALE so với bản không SALE và gợi ý slot.
+- 12/12/2026 — ĐỀ XUẤT. Pack thử nghiệm `levels/flash_sale_levels.json` có id 301–310: 1 baseline không SALE, 8 level SALE và 1 Adaptive Zone. Pack không ghi đè catalog chính. Đề xuất progression 20 level: `1,2,3,4,5,302,6,7,306,105,8,304,305,10,307,102,310,11,308,15`; L6 là Intro SALE.
+- 12/12/2026 — ĐÃ KIỂM CHỨNG local:
+  - Mono UnitChecks 10.757 assertions, trong đó 3.112 cũ không đổi và 7.645 FlashSale.
+  - JS flash-sale 7.152, với parity đồ thị C#/JS cho cả 10 level.
+  - timed-rival 236, bot-reference 75, layout 200.
+  - Script game và Editor biên dịch được với DLL Unity 6 qua Roslyn của Mono.
+  - CHƯA kiểm chứng: Unity Editor import, Play Mode và dotnet local.
+- CHƯA CHỐT:
+  - Đổi tên L107 "Flash Sale" (trùng tên mechanic mới).
+  - Luật SALE sớm khi kẹt.
+  - Overflow mặc định.
+  - Ngưỡng gate và beat plan, hiện là bot proxy.
+  - Vị trí HUD_18.
+  - Có đưa Adaptive Zone vào MVP hay không.
+- 12/12/2026 (sau review) — ĐÃ TRIỂN KHAI, sửa lỗi Adaptive Zone (C# và JS):
+  - Relocate không còn tạo vùng lớn hơn vùng gốc: altZone bị cắt theo số ô gốc, và Validate từ chối altZone lớn hơn vùng gốc.
+  - Khi không dời được, vùng giữ các ô chưa SOLD OUT chứ không giữ nguyên vùng gốc.
+  - Replenish ưu tiên ô đang có hàng hơn ô trống còn nạp được.
+  - Đã có test hồi quy, gồm ca vùng 1 ô với altZone 3 ô.
+- 12/12/2026 (sau review) — ĐỀ XUẤT, SALE sớm khi kẹt thành tùy chọn từng level `saleRescue: "early"`, mặc định tắt (kẹt thì thua).
+  - Lý do đo được: ở L306, cố tình kẹt cho đường thắng ngắn hơn (khai thác); bẫy SALE sớm làm Lookahead thua L305/L307; countdown sai khi đợt đến sớm.
+  - Generator mới chặn kẹt trước SALE (≤ 2% nước) và loại level chỉ thắng được nhờ kẹt.
+  - Khi bật, tracker báo trước `SOONER IF STUCK`.
+- 12/12/2026 (sau review) — ĐỀ XUẤT, pack 301–314:
+  - Bỏ 305 (bẫy SALE sớm), 306 và 310 (thắng được trước khi AI ra tay).
+  - Thêm 311 Adaptive Zone Intro, 312 Relief SALE (intent mới ReliefSale), 313 Comeback v2 và 314 Competitive v2. 314 dùng thiết kế "đua lấy hàng mới": rival công bố một nước trước đợt nạp trên đúng cột đó; 80% món AI muốn từ SALE rơi vào vùng đỏ.
+  - Nguồn v2 tái lập byte-identical bằng regen.sh; nguồn v1 giữ nguyên file.
+- 12/12/2026 (sau review) — ĐỀ XUẤT, Progression Director so sánh 4 beat plan (SALE ở slot 4, 5, 6, 8) × giới hạn số SALE × khoảng cách, có điểm SaleFreshness và sổ trả lời GD.
+  - Chọn `1,2,3,302,4,5,6,7,312,105,8,304,102,10,313,12,110,14,112,15`: 4 level SALE, SALE đầu ở slot 4, không có SALE kề nhau; điểm 0,832.
+  - Slot 6 (sau Critical Rescue) đạt 0,807 và vẫn hợp lệ. CHƯA CHỐT, cần playtest.
+- 12/12/2026 (sau review) — ĐÃ KIỂM CHỨNG local: Mono UnitChecks 10.884 (FlashSale 7.772, 11 level), JS flash-sale 7.383, timed-rival 236, bot-reference 75, layout 200, fixture sync không đổi, biên dịch scratch Game + Editor với DLL Unity 6. CHƯA kiểm chứng: Unity Editor, Play Mode, dotnet local.

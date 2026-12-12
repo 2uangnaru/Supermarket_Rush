@@ -320,7 +320,9 @@ namespace SupermarketRush.Core.Generation
     public static class LevelGenerator
     {
         public static string Fingerprint(Level l)=>string.Concat(l.board)+"|"+string.Join(",",l.goals.Select(g=>g.item+g.count))+"|"+
-            string.Join(";",l.rivalEvents.Select(e=>e.target+e.capacity+":"+string.Join(",",e.zone.Select(z=>z.row+"."+z.column))));
+            string.Join(";",l.rivalEvents.Select(e=>e.target+e.capacity+":"+string.Join(",",e.zone.Select(z=>z.row+"."+z.column))+
+                (RuleEngine.IsAdaptive(e)||e.zoneMode==ZoneMode.Shrink?"~"+e.zoneMode+string.Join(",",(e.altZone??new Cell[0]).Select(z=>z.row+"."+z.column)):"")))+
+            (RuleEngine.HasSale(l)?"|$"+l.saleOverflow+":"+string.Join(";",l.saleWaves.Select(w=>w.turn+"="+string.Join(",",w.drops.Select(d=>d.column+d.items)))):"");
 
         // Duplicate key that ignores colour (items relabelled by first appearance) and the left-right mirror (gravity
         // forbids vertical flips). Two drafts with the same key are the same puzzle for a player.
@@ -343,6 +345,14 @@ namespace SupermarketRush.Core.Generation
                       .Append(':').Append(e.mode).Append('/').Append(e.timerSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture))
                       .Append('/').Append(e.expiry).Append('/').Append(Item(e.activateItem)).Append(e.activateCount);
                     if(e.after>0)sb.Append('>').Append(e.after).Append('+').Append(e.rest);
+                    if(!string.IsNullOrEmpty(e.zoneMode)&&e.zoneMode!=ZoneMode.Fixed)sb.Append('~').Append(e.zoneMode).Append(':')
+                      .Append(string.Join(",",(e.altZone??new Cell[0]).Select(z=>z.row+"."+Col(z.column)).OrderBy(x=>x,StringComparer.Ordinal)));
+                }
+                if(RuleEngine.HasSale(l))
+                {
+                    sb.Append('$').Append(l.saleOverflow);
+                    foreach(var w in l.saleWaves)sb.Append('|').Append(w.turn).Append('=').Append(string.Join(",",w.drops
+                        .Select(d=>Col(d.column)+":"+string.Concat(d.items.Select(Map))).OrderBy(x=>x,StringComparer.Ordinal)));
                 }
                 var key=sb.ToString();if(best==null||string.CompareOrdinal(key,best)<0)best=key;
             }

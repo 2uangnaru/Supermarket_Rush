@@ -54,9 +54,11 @@ namespace SupermarketRush.Core
         {
             var masks = expiredMasks ?? new List<int>();
             var idle = expiries ?? new List<int>();
-            // Every valid move removes at least three items and the board has no refill.
+            // Every valid move removes at least three items; only finite sale waves add items.
+            int stock = level.rows * level.columns;
+            if (level.saleWaves != null) foreach (var w in level.saleWaves) foreach (var d in w.drops ?? new SaleDrop[0]) stock += d.items?.Length ?? 0;
             if (level.id != levelId || moves == null || moves.Count + idle.Count == 0 ||
-                moves.Count > level.rows * level.columns / 3 ||
+                moves.Count > stock / 3 ||
                 (masks.Count != 0 && masks.Count != moves.Count))
                 return null;
 
