@@ -6,6 +6,8 @@
 # rules): intro.json, combo.json, preparation.json, comeback-hybrid.json, last-chance.json. The current generator has
 # stricter gates (no deadlock before the sale, rival must act before a win, real contest for fresh stock) and produces
 # different drafts from the same arguments, so do not regenerate these; second-wave-replenish.json is reproducible.
+# multi-wave.json is FROZEN too (review 12/12/2026 #2): "sale LastChanceSale gen:Direct:6 1 1200 2 <out> 980" draft L981
+# edited by hand (SALE waves moved from moves 3/4 to 2/4, list cut from 10 to 9 cheeses); salepack re-verifies it.
 # v2 sources (review 12/12/2026) are reproduced by the commands below.
 set -e
 cd "$(dirname "$0")/../../../.."
@@ -20,3 +22,9 @@ X sale CompetitiveSale gen:Relax:6 2 1500 2 $O/competitive-v2.json 975
 # Adaptive Zone intro: a turn-based Cascade pool, then the easiest variant whose zone visibly adapts (zoneintro).
 X generate Cascade turn Intro 11 1500 16 $T/sale-zone-pool.json 7100
 X zoneintro $T/sale-zone-pool.json 7101 $O/adaptive-intro.json 311
+# Review 12/12/2026 #2. Multi-Rival intro (L315 = draft 7500): two turn threats in a chain, the easiest of the Direct pool.
+X generate Direct turn Tension 6 800 3 $O/multi-rival-intro.json 7500 2 turn
+# Adaptive Zone teaching (L316): a turn-based Cascade chain, then zoneteach turns its second threat into the same shelf
+# coming back in Replenish mode (the player sees the first zone sell out, then the second cycle adapt, with a warning).
+X generate Cascade turn Tension 4 800 3 $T/sale-teach-pool.json 7500 2 turn
+X zoneteach $T/sale-teach-pool.json 7500 $O/adaptive-teach.json 316

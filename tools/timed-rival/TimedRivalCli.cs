@@ -118,6 +118,10 @@ namespace SupermarketRush.Tools
                     return SaleCli.Zone(levels.First(x=>x.id==int.Parse(a[2])),int.Parse(a[3])-1,a.Length>4?a[4]:null);
                 case "zoneintro":
                     return SaleCli.ZoneIntro(a.Length>2&&a[2]!="all"?Pick(2):levels,a.Length>4?a[3]:null,a.Length>4?int.Parse(a[4]):0);
+                case "chainintro":
+                    return SaleCli.ChainIntro(a.Length>2&&a[2]!="all"?Pick(2):levels,a.Length>4?a[3]:null,a.Length>4?int.Parse(a[4]):0);
+                case "zoneteach":
+                    return SaleCli.ZoneTeach(a.Length>2&&a[2]!="all"?Pick(2):levels,a.Length>4?a[3]:null,a.Length>4?int.Parse(a[4]):0);
                 case "salecompare":
                     return SaleCli.Compare(Pick(2));
                 case "salereport":

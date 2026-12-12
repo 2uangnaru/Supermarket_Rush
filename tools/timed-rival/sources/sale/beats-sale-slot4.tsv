@@ -1,13 +1,14 @@
-# role	target	introduce	pin  (ĐỀ XUẤT 12/12/2026, Progression Director candidate; difficulty = bot proxy)
-# SALE early: introduced at slot 4, before the critical-rescue peaks L4-L5
+# role	target	introduce	pin  (ĐỀ XUẤT 12/12/2026 #2, Progression Director candidate; difficulty = bot proxy)
+# Retention: L4 and L5 (both critical-rescue peaks) never back to back; a release sits between them.
+# FLASH SALE introduced at slot 4, before the critical-rescue peaks
 Intro	0	-	1
 Intro	0.2	-	2
 Practice	0.25	-	3
 Intro	0.2	flash-sale	-
 Peak	0.9	-	4
+Release	0.1	-	-
 Peak	0.9	-	5
 Release	0.1	-	-
-Practice	0.2	-	-
 Practice	0.25	-	-
 Intro	0.4	hybrid-timer	-
 Peak	0.9	-	-

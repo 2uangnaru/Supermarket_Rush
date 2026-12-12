@@ -65,7 +65,7 @@ throws(()=>validateLevel({...structuredClone(good),saleWaves:undefined,rivalEven
   assert(r>=0&&k>r,'rival resolves before restock');
 }
 // Pack: C#/JS graph parity, replay and invariants on deterministic walks.
-assert(pack.schemaVersion===2&&pack.levels.length>=8&&pack.levels.length<=12&&pack.progression.length===20,'pack header');
+assert(pack.schemaVersion===2&&pack.levels.length>=8&&pack.levels.length<=15&&pack.progression.length===20,'pack header');
 assert(pack.levels.some(l=>!hasSale(l)&&!l.rivalEvents.some(isAdaptive))&&pack.levels.some(l=>l.rivalEvents.some(isAdaptive))&&pack.levels.some(l=>hasSale(l)&&l.rivalEvents.some(isTimed)),'pack coverage');
 const known=new Set([...base.levels,...time.levels,...pack.levels].map(l=>l.id));
 assert(pack.progression.every(id=>known.has(id))&&new Set(pack.progression).size===pack.progression.length,'progression ids exist once');

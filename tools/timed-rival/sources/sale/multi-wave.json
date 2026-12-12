@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 2,
+  "levels": [
+    {
+      "id": 990,
+      "name": "LastChanceSale two-wave draft",
+      "designIntent": "FROZEN DRAFT (review 12/12/2026 #2): from \"sale LastChanceSale gen:Direct:6 1 1200 2 <out> 980\" draft L981, edited by hand: SALE waves moved from moves 3/4 to moves 2/4 (one quiet move between them) and the list cut from 10 to 9 tomatoes. Both waves are needed; see FLASH_SALE.md.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "ETTMM",
+        "CCECC",
+        "METCE",
+        "CMMEC",
+        "MMEMT"
+      ],
+      "goal": {
+        "C": 9
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [],
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "CTCE"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 2,
+              "items": "CCMC"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

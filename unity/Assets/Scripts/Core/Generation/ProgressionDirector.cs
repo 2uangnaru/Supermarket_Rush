@@ -44,6 +44,9 @@ namespace SupermarketRush.Core.Generation
         public double ComebackFrequency;    // levels with a comeback path / levels with a rival or a sale
         public double Mastery;              // mechanics revisited in a richer combination after their intro / mechanics
         public double[] Curve;
+        // Retention view (review 12/12/2026 #2), reported next to the score, never folded into it: hard levels in a row,
+        // the first ten levels on their own, and how hard each new mechanic is when it is introduced.
+        public int HardInARow, EarlyHardInARow, EarlySpikes; public double EarlyMax, EarlyMean, MaxIntroDifficulty;
         // FLASH SALE placement and frequency (review 12/12/2026): SALE should stay fresh and special, not a default.
         public int SaleCount, SaleFirstSlot, SaleMaxInWindow, SaleAdjacentPairs; // window = any 5 consecutive levels
         public double SaleVariety;          // distinct SALE archetypes / SALE levels
@@ -55,6 +58,9 @@ namespace SupermarketRush.Core.Generation
     public static class ProgressionDirector
     {
         public const double SpikeJump=0.35, PeakLevel=0.5, ReleaseDrop=0.15, SimilarityLimit=0.85;
+        // Retention rules (ĐỀ XUẤT): a level at or above HardLevel counts as hard; two hard levels in a row inside the first
+        // EarlySlots, or a new mechanic taught on a level above IntroMax, break the run.
+        public const double HardLevel=0.85, IntroMax=0.6; public const int EarlySlots=10;
         public const string Rival="rival",Chain="multi-rival",Trigger="triggered-rival",Hybrid="hybrid-timer",TrueTime="true-timer",
             Sale="flash-sale",SaleDiscard="sale-discard",Adaptive="adaptive-zone";
 
@@ -180,6 +186,11 @@ namespace SupermarketRush.Core.Generation
                 if(slots[i].New.Length>0)intro.Add(i);
                 foreach(var m in slots[i].New)firstSeen[m]=i;
             }
+            for(int i=0;i<n;i++)if(slots[i].New.Length>0)
+            {
+                rep.MaxIntroDifficulty=Math.Max(rep.MaxIntroDifficulty,seq[i].Difficulty);
+                if(seq[i].Difficulty>IntroMax)rep.HardViolations.Add($"slot {i+1} L{seq[i].Id} teaches {string.Join(", ",slots[i].New)} on a hard level ({seq[i].Difficulty:0.00} > {IntroMax})");
+            }
             rep.MaxLearningLoad=slots.Count==0?0:slots.Max(s=>s.New.Length);
             rep.NoveltyIntervalMean=intro.Count<2?0:intro.Zip(intro.Skip(1),(a,b)=>b-a).Average();
             for(int k=1;k<intro.Count;k++)if(intro[k]-intro[k-1]<2)rep.Warnings.Add($"new mechanics back to back at slots {intro[k-1]+1} and {intro[k]+1}");
@@ -196,6 +207,16 @@ namespace SupermarketRush.Core.Generation
             int spikes=0,peaks=0,released=0;
             for(int i=1;i<n;i++)if(rep.Curve[i]-rep.Curve[i-1]>SpikeJump){spikes++;rep.Warnings.Add($"difficulty spike at slot {i+1} (+{rep.Curve[i]-rep.Curve[i-1]:0.00})");}
             rep.CurveSmoothness=n<2?1:1-spikes/(double)(n-1);
+            int hard=0;
+            for(int i=0;i<n;i++)
+            {
+                hard=rep.Curve[i]>=HardLevel?hard+1:0;rep.HardInARow=Math.Max(rep.HardInARow,hard);
+                if(i<EarlySlots)rep.EarlyHardInARow=Math.Max(rep.EarlyHardInARow,hard);
+                if(hard==2)(i<EarlySlots?rep.HardViolations:rep.Warnings).Add($"two hard levels in a row at slots {i} and {i+1}");
+            }
+            var early=rep.Curve.Take(EarlySlots).ToArray();
+            rep.EarlyMax=early.Length==0?0:early.Max();rep.EarlyMean=early.Length==0?0:early.Average();
+            for(int i=1;i<early.Length;i++)if(early[i]-early[i-1]>SpikeJump)rep.EarlySpikes++;
             for(int i=0;i<n-1;i++)
             {
                 bool peak=rep.Curve[i]>=PeakLevel&&(i==0||rep.Curve[i]>=rep.Curve[i-1])&&rep.Curve[i]>=rep.Curve[i+1];

@@ -203,7 +203,16 @@ namespace SupermarketRush.Checks
             }
             if(salePack!=null)
             {
-                Check(levels.Count>=8&&levels.Count<=12,"experimental pack has 8-12 levels");
+                Check(levels.Count>=8&&levels.Count<=15,"experimental pack has 8-15 levels");
+                // Review 12/12/2026 #2: a SALE level with several waves, an easy multi-rival intro (two threats in a chain,
+                // one red zone at a time) and a teaching level where the same shelf comes back and adapts.
+                Check(levels.Any(x=>RuleEngine.HasSale(x)&&x.saleWaves.Length>=2&&x.saleWaves.Zip(x.saleWaves.Skip(1),(a,b)=>b.turn-a.turn).All(g=>g>=2)),
+                    "pack has a multi-wave SALE level with a quiet move between waves");
+                Check(levels.Any(x=>!RuleEngine.HasSale(x)&&x.rivalEvents.Length==2&&x.rivalEvents[1].after==1&&x.rivalEvents.All(e=>!RuleEngine.IsAdaptive(e)&&!RuleEngine.IsTimed(e))),
+                    "pack has a turn-based two-threat chain without SALE (multi-rival intro)");
+                Check(levels.Any(x=>!RuleEngine.HasSale(x)&&x.rivalEvents.Length==2&&x.rivalEvents[1].after==1&&!RuleEngine.IsAdaptive(x.rivalEvents[0])&&
+                    RuleEngine.IsAdaptive(x.rivalEvents[1])&&x.rivalEvents[1].target==x.rivalEvents[0].target),
+                    "pack has an adaptive teaching level: the same shelf comes back and adapts on the second cycle");
                 Check(levels.Any(x=>!RuleEngine.HasSale(x)&&x.rivalEvents.All(e=>!RuleEngine.IsAdaptive(e))),"pack keeps a no-SALE baseline");
                 Check(levels.Any(x=>x.rivalEvents.Any(RuleEngine.IsAdaptive)),"pack has an adaptive zone level");
                 Check(levels.Any(x=>RuleEngine.HasSale(x)&&x.rivalEvents.Any(RuleEngine.IsTimed)),"pack has SALE + rival timer");

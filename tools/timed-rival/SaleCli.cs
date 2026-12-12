@@ -75,6 +75,36 @@ namespace SupermarketRush.Tools
                 File.WriteAllText(outPath,TimedJson.Stringify(new TimedJson.Obj{{"schemaVersion",2},{"levels",new List<object>{TimedJson.Canonical(l,c[0].Why)}}})+"\n");}
             return 0;
         }
+        // chainintro <canonical> <ids|all> [out.json newId]: easy multi-rival introduction (ZoneDesigner.ChainIntroCandidates).
+        public static int ChainIntro(IEnumerable<Level> pick,string outPath,int newId)
+        {
+            ZoneDesigner.Rejects.Clear();
+            var c=ZoneDesigner.ChainIntroCandidates(pick);
+            Console.WriteLine("  rejected: "+string.Join(", ",ZoneDesigner.Rejects.OrderByDescending(k=>k.Value).Select(k=>k.Key+" x"+k.Value)));
+            Console.WriteLine("  score  level  min  difficulty  acts(G)  sure-miss  greedy  objective  lookahead");
+            foreach(var x in c.Take(12))
+                Console.WriteLine($"  {x.Score,5:0.00}  L{x.Level.id,-4} {x.Second.MinMoves,3}  {x.Difficulty,10:0.00}  {P(x.ActsGreedy)}  {P(x.Second.EmptyThreatShare)}  {P(x.Second.GreedyWin)}   {P(x.Second.ObjectiveWin)}     {P(x.Second.LookaheadWin)}  {string.Join(" ",x.Level.rivalEvents[1].zone.Select(p=>p.row+","+p.column))}");
+            if(c.Count==0){Console.WriteLine("  no candidate");return 1;}
+            Console.WriteLine("  best: "+c[0].Why);
+            if(outPath!=null){var l=TimedRivalDesigner.Clone(c[0].Level);l.id=newId;if(!LevelGenerator.Verify(l))throw new InvalidOperationException("not solved");
+                File.WriteAllText(outPath,TimedJson.Stringify(new TimedJson.Obj{{"schemaVersion",2},{"levels",new List<object>{TimedJson.Canonical(l,c[0].Why)}}})+"\n");}
+            return 0;
+        }
+        // zoneteach <canonical> <ids|all> [out.json newId]: two-cycle adaptive zone teaching level (ZoneDesigner.TwoCycleCandidates).
+        public static int ZoneTeach(IEnumerable<Level> pick,string outPath,int newId)
+        {
+            ZoneDesigner.Rejects.Clear();
+            var c=ZoneDesigner.TwoCycleCandidates(pick);
+            Console.WriteLine("  rejected: "+string.Join(", ",ZoneDesigner.Rejects.OrderByDescending(k=>k.Value).Select(k=>k.Key+" x"+k.Value)));
+            Console.WriteLine("  score  level  min  loss(G/R)  adapt-seen(G/R)  acts(G)  greedy  objective  lookahead");
+            foreach(var x in c.Take(12))
+                Console.WriteLine($"  {x.Score,5:0.00}  L{x.Level.id,-4} {x.Second.MinMoves,3}  {P(x.LossGreedy)}/{P(x.LossRandom)}  {P(x.SeenGreedy)}/{P(x.SeenRandom)}  {P(x.ActsGreedy)}  {P(x.Second.GreedyWin)}   {P(x.Second.ObjectiveWin)}     {P(x.Second.LookaheadWin)}  t{x.Level.rivalEvents[0].triggerTurn} cd{x.Level.rivalEvents[0].countdown} rest{x.Level.rivalEvents[1].rest}");
+            if(c.Count==0){Console.WriteLine("  no candidate");return 1;}
+            Console.WriteLine("  best: "+c[0].Why);
+            if(outPath!=null){var l=TimedRivalDesigner.Clone(c[0].Level);l.id=newId;if(!LevelGenerator.Verify(l))throw new InvalidOperationException("not solved");
+                File.WriteAllText(outPath,TimedJson.Stringify(new TimedJson.Obj{{"schemaVersion",2},{"levels",new List<object>{TimedJson.Canonical(l,c[0].Why)}}})+"\n");}
+            return 0;
+        }
         // salecompare <canonical> [ids]: each sale level next to its fair no-sale counterpart (goal capped at the shelf).
         public static int Compare(IEnumerable<Level> pick)
         {
@@ -195,6 +225,14 @@ namespace SupermarketRush.Tools
             Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             Row("BEFORE (15 approved, catalog order)",before);
             foreach(var g in all.Where(r=>r.HardViolations.Count==0).GroupBy(r=>r.Name.Split(' ')[0]))Row(g.First().Name,g.First());
+            Console.WriteLine();
+            // Retention view (review 12/12/2026 #2): the first ten levels on their own, next to (not inside) the score.
+            Console.WriteLine("Retention view (best of each plan; difficulty = bot proxy):");
+            Console.WriteLine("| Candidate | Hard in a row (1-10 / all) | Slots 1-10 max / mean / spikes | Hardest intro | First SALE | Curve 1-10 |");
+            Console.WriteLine("|---|---|---|---|---|---|");
+            void Ret(string name,ProgressionReport r)=>Console.WriteLine($"| {name} | {r.EarlyHardInARow} / {r.HardInARow} | {r.EarlyMax:0.00} / {r.EarlyMean:0.00} / {r.EarlySpikes} | {r.MaxIntroDifficulty:0.00} | {(r.SaleFirstSlot==0?"-":"slot "+r.SaleFirstSlot)} | {string.Join(" ",r.Curve.Take(10).Select(x=>x.ToString("0.00")))} |");
+            Ret("BEFORE (15 approved, catalog order)",before);
+            foreach(var g in all.Where(r=>r.HardViolations.Count==0).GroupBy(r=>r.Name.Split(' ')[0]))Ret(g.First().Name,g.First());
             Console.WriteLine();
             Console.WriteLine("SALE frequency for the best plan (same beats, other limits):");
             var top=all.FirstOrDefault(r=>r.HardViolations.Count==0);
