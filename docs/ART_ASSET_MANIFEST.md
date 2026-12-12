@@ -120,11 +120,11 @@ Loading reference và Map reference là hai ảnh được duyệt ngày 11/12/2
 | `MAP_HEADER` | MAP_HEADER.png | Map reference · hình và màu pill | Resources/Visuals | Level Map | Image / header, tiêu đề là Text | Giữa | Cố định | Mới |
 | `MAP_FRAME` | MAP_FRAME.png | Map reference · viền hồng bo góc | Resources/Visuals | Level Map | Image 9-slice / viền và stencil clip viewport | Giữa | Cố định | Mới |
 | `MAP_NODE_COMPLETED` | MAP_NODE_COMPLETED.png | Map reference · token vàng, dựng vòng rỗng | Resources/Visuals | Level Map | Image / node đã thắng | Giữa | ANIM_15 | Mới |
-| `MAP_NODE_CURRENT` | MAP_NODE_CURRENT.png | Map reference · token vàng sáng, dựng vòng rỗng | Resources/Visuals | Level Map | Image / node hiện tại | Giữa | ANIM_15 | Mới |
+| `MAP_NODE_CURRENT` | MAP_NODE_CURRENT.png | Token từ map reference, chuyển sang xám sáng | Resources/Visuals | Level Map | Image / node hiện tại | Giữa | ANIM_15 | Đã chỉnh màu |
 | `MAP_NODE_LOCKED` | MAP_NODE_LOCKED.png | Map reference · token xám tím, dựng vòng rỗng | Resources/Visuals | Level Map | Image / node khóa | Giữa | — | Mới |
 | `MAP_LOCK_ICON` | MAP_LOCK_ICON.png | Map reference · crop ổ khóa | Resources/Visuals | Level Map | Image / badge khóa | Giữa | — | Mới |
 | `MAP_COMPLETED_ICON` | MAP_COMPLETED_ICON.png | Badge dấu tích cho trạng thái Completion | Resources/Visuals | Level Map | Image / badge đã thắng | Giữa | ANIM_15 | Mới |
-| `MAP_CURRENT_GLOW` | MAP_CURRENT_GLOW.png | Ánh vàng theo token Current trong reference | Resources/Visuals | Level Map | Image / sau node | Giữa | ANIM_15/16 | Mới |
+| `MAP_CURRENT_GLOW` | MAP_CURRENT_GLOW.png | Ánh viền xám trắng theo token Current | Resources/Visuals | Level Map | Image / sau node | Giữa | ANIM_15/16 | Đã chỉnh màu |
 | `MAP_DECOR_CART_01` | MAP_DECOR_CART_01.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
 | `MAP_DECOR_CART_02` | MAP_DECOR_CART_02.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |
 | `MAP_DECOR_TREE` | MAP_DECOR_TREE.png | Map reference · tách props | Resources/Visuals | Level Map | Image / dưới path và node | Giữa | Cuộn cùng content | Mới |

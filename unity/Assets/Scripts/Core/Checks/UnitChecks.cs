@@ -370,25 +370,30 @@ namespace SupermarketRush.Checks
             Check(flow.Complete&&!flow.RecordResult(16,Outcome.Win),"Campaign complete");
             Check(new ProgressFlow(15,99).Cleared==15&&new ProgressFlow(15,7).ContinueLevel==8,"Saved progress sanitization");
             var mapProgress=new ProgressFlow(catalog.levels.Length,0);
-            Check(LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
-                LevelMapLayout.State(mapProgress,1)==MapNodeState.Locked,"Fresh map exposes only the first level");
+            Check(LevelMapLayout.VisibleCount(mapProgress)==2&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
+                LevelMapLayout.State(mapProgress,1)==MapNodeState.Locked,"Fresh map exposes the playable first level and one locked preview");
             mapProgress.RecordResult(1,Outcome.Win);
-            Check(!mapProgress.RecordResult(1,Outcome.Win)&&
+            Check(!mapProgress.RecordResult(1,Outcome.Win)&&LevelMapLayout.VisibleCount(mapProgress)==3&&
                 LevelMapLayout.State(mapProgress,0)==MapNodeState.Completed&&
                 LevelMapLayout.State(mapProgress,1)==MapNodeState.Current&&
                 LevelMapLayout.State(mapProgress,2)==MapNodeState.Locked,"Map projects sequential completion and ignores duplicate wins");
             mapProgress.RecordResult(2,Outcome.Win);
-            Check(LevelMapLayout.State(mapProgress,2)==MapNodeState.Current&&
+            Check(LevelMapLayout.VisibleCount(mapProgress)==4&&LevelMapLayout.State(mapProgress,2)==MapNodeState.Current&&
                 LevelMapLayout.State(mapProgress,3)==MapNodeState.Locked,"Map advances to level three");
+            var finalMap=new ProgressFlow(catalog.levels.Length,catalog.levels.Length-1);
+            Check(LevelMapLayout.VisibleCount(finalMap)==finalMap.Total&&
+                LevelMapLayout.State(finalMap,finalMap.Total-1)==MapNodeState.Current,"Map has no preview past the last playable level");
             var completeMap=new ProgressFlow(catalog.levels.Length,catalog.levels.Length);
-            Check(LevelMapLayout.State(completeMap,completeMap.ContinueLevel-1)==MapNodeState.Completed&&
+            Check(LevelMapLayout.VisibleCount(completeMap)==completeMap.Total&&
+                LevelMapLayout.State(completeMap,completeMap.ContinueLevel-1)==MapNodeState.Completed&&
                 LevelMapLayout.State(completeMap,completeMap.Total)==MapNodeState.Locked,"Completed map ends on a replayable node with no extra level");
+            Check(LevelMapLayout.VisibleCount(new ProgressFlow(1,0))==1,"Single-level catalog has no locked preview");
             if(timePack!=null)
             {
                 var composed=LevelPacks.Compose(catalog,timePack);
                 int firstExtra=Array.FindIndex(composed.levels,l=>l.id==timePack.levels[0].id);
                 var packProgress=new ProgressFlow(composed.levels.Length,firstExtra);
-                Check(firstExtra>=0&&composed.levels[firstExtra].id!=firstExtra+1&&
+                Check(firstExtra>=0&&composed.levels[firstExtra].id!=firstExtra+1&&LevelMapLayout.VisibleCount(packProgress)==firstExtra+2&&
                     LevelMapLayout.State(packProgress,firstExtra)==MapNodeState.Current,"Packed map uses catalog position, not internal level ID");
             }
             const double mapWidth=390,mapViewport=720;
@@ -401,8 +406,13 @@ namespace SupermarketRush.Checks
                     LevelMapLayout.Y(35,mapWidth))<1e-6&&
                 LevelMapLayout.ScrollTarget(double.MaxValue,extendedHeight,mapViewport)==extendedHeight-mapViewport,
                 "Map scroll anchors current node and clamps both ends");
-            Check(LevelMapLayout.ContentHeight(1,mapWidth,mapViewport)==mapViewport&&
-                LevelMapLayout.ScrollTarget(LevelMapLayout.Y(0,mapWidth),mapViewport,mapViewport)==0,"Short map does not overscroll");
+            const int firstVisibleCount=2;
+            double previewInset=LevelMapLayout.PathBottomInset(firstVisibleCount,mapWidth,mapViewport);
+            double previewY=LevelMapLayout.Y(firstVisibleCount-1,mapWidth)+previewInset;
+            Check(LevelMapLayout.ContentHeight(firstVisibleCount,mapWidth,mapViewport)==mapViewport&&
+                previewInset>0&&previewY<mapViewport&&LevelMapLayout.ScrollTarget(previewY,mapViewport,mapViewport)==0&&
+                LevelMapLayout.PathBottomInset(catalog.levels.Length+30,mapWidth,mapViewport)==0,
+                "Short map centers its visible path without overscrolling; long maps keep their original spacing");
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)

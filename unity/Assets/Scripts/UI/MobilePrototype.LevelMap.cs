@@ -11,13 +11,14 @@ namespace SupermarketRush.Mobile
         private const string MapUnlockAnimation="ANIM_15",MapCurrentAnimation="ANIM_16";
         private static readonly Color MapPurple=new Color32(110,53,126,255);
         private static readonly Color MapGold=new Color32(255,183,59,255);
+        private static readonly Color MapGray=new Color32(181,181,181,255);
         private static readonly Color MapLocked=new Color32(156,127,170,255);
         private static readonly string[] MapArt={
             "MAP_BG_01","MAP_HEADER","MAP_NODE_COMPLETED","MAP_NODE_CURRENT","MAP_NODE_LOCKED",
             "MAP_FRAME","MAP_COMPLETED_ICON","MAP_LOCK_ICON","MAP_CURRENT_GLOW","MAP_DECOR_CART_01",
             "MAP_DECOR_CART_02","MAP_DECOR_TREE","MAP_DECOR_SHOP","MAP_DECOR_GIFT"
         };
-        private RectTransform mapBackdrop,mapView,mapFrame,mapViewport,mapContent;
+        private RectTransform mapBackdrop,mapView,mapFrame,mapViewport,mapContent,mapPath;
         private LevelMapScrollRect mapScroll;
         private readonly List<MapNode> mapNodes=new List<MapNode>();
         private readonly List<MapDecor> mapDecor=new List<MapDecor>();
@@ -72,7 +73,9 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(mapView,"MAP_01");
             mapFrame=Panel(mapView,"MAP_FRAME",new Color32(255,160,226,255));
             mapViewport=Panel(mapFrame,"MAP_VIEWPORT",MapPurple);
+            int count=LevelMapLayout.VisibleCount(progress);
             int savedIndex=savedAttempt==null?-1:IndexOfLevel(savedAttempt.levelId);
+            if(!progress.CanPlay(savedIndex+1))savedIndex=-1;
             Stretch(mapViewport,.009f,savedIndex>=0?.093f:.006f,.991f,.993f);
             var frameImage=mapFrame.GetComponent<Image>();
             var clipImage=mapViewport.GetComponent<Image>();
@@ -111,7 +114,6 @@ namespace SupermarketRush.Mobile
             AddMapDecoration("MAP_DECOR_CART_01",.82f,.65f,.28f);
             AddMapDecoration("MAP_DECOR_CART_02",.12f,.98f,.26f);
             AddMapDecoration("MAP_DECOR_SHOP",.87f,1.43f,.47f);
-            int count=catalog.levels.Length;
             float top=(float)LevelMapLayout.Y(count-1,1);
             for(float y=1.22f;y<top;y+=1.35f)
             {
@@ -121,10 +123,10 @@ namespace SupermarketRush.Mobile
                 if(y+1.09f<top)AddMapDecoration("MAP_DECOR_TREE",.98f,y+1.09f,.30f);
             }
 
-            var path=Panel(mapContent,"MAP_PATH_01",Color.clear,false);
-            Stretch(path,0,0,1,1);
-            path.gameObject.AddComponent<CanvasRenderer>();
-            var pathGraphic=path.gameObject.AddComponent<LevelMapPath>();
+            mapPath=Panel(mapContent,"MAP_PATH_01",Color.clear,false);
+            Stretch(mapPath,0,0,1,1);
+            mapPath.gameObject.AddComponent<CanvasRenderer>();
+            var pathGraphic=mapPath.gameObject.AddComponent<LevelMapPath>();
             VisualSlot.Mark(pathGraphic,"MAP_PATH_01");
             pathGraphic.SetNodeCount(count);
 
@@ -175,8 +177,11 @@ namespace SupermarketRush.Mobile
             string art=status==MapNodeState.Completed?"MAP_NODE_COMPLETED":
                 status==MapNodeState.Current?"MAP_NODE_CURRENT":"MAP_NODE_LOCKED";
             var face=SpriteSlot(rect,art,0,0,1,1);
-            if(!face.enabled&&status==MapNodeState.Current)VisualSlot.Optional(face,"MAP_NODE_COMPLETED");
-            if(!face.enabled){face.enabled=true;face.color=status==MapNodeState.Locked?MapLocked:MapGold;}
+            if(!face.enabled)
+            {
+                face.enabled=true;
+                face.color=status==MapNodeState.Completed?MapGold:status==MapNodeState.Current?MapGray:MapLocked;
+            }
             var number=Label(rect,"MAP_LEVEL_NUMBER",Color.white,98);
             number.text=(index+1).ToString();
             Stretch(number.rectTransform,.15f,.22f,.85f,.84f);
@@ -215,7 +220,8 @@ namespace SupermarketRush.Mobile
 
         private void SelectMapLevel(int index)
         {
-            if(screen!="map"||busy||loadingView!=null||mapScroll.Dragging||!progress.CanPlay(index+1))return;
+            if(screen!="map"||busy||loadingView!=null||mapScroll.Dragging||
+                index<0||index>=mapNodes.Count||!progress.CanPlay(index+1))return;
             StopMapMotion();
             if(savedAttempt==null||savedAttempt.levelId==mapNodes[index].InternalId)
             {
@@ -255,13 +261,16 @@ namespace SupermarketRush.Mobile
             if(!mapNeedsFocus)StopMapMotion();
             mapViewportSize=size;
             mapContent.sizeDelta=new Vector2(0,(float)LevelMapLayout.ContentHeight(mapNodes.Count,size.x,size.y));
+            float pathInset=(float)LevelMapLayout.PathBottomInset(mapNodes.Count,size.x,size.y);
+            mapPath.offsetMin=new Vector2(0,pathInset);
+            mapScroll.vertical=mapContent.sizeDelta.y>size.y;
             foreach(var node in mapNodes)
             {
                 int index=node.CatalogIndex;
                 float diameter=size.x*(node.State==MapNodeState.Current?.252f:.232f);
                 node.Rect.sizeDelta=new Vector2(diameter,diameter*.90f);
                 node.Rect.anchoredPosition=new Vector2(size.x*((float)LevelMapLayout.X(index)-.5f),
-                    (float)LevelMapLayout.Y(index,size.x));
+                    pathInset+(float)LevelMapLayout.Y(index,size.x));
             }
 
             foreach(var decor in mapDecor)
@@ -304,6 +313,7 @@ namespace SupermarketRush.Mobile
         {
             var finished=mapNodes[index-1];
             var unlocked=mapNodes[index];
+            var unlockedColor=unlocked.Face.sprite!=null?Color.white:MapGray;
             finished.Animation=MapUnlockAnimation;
             unlocked.Animation=MapUnlockAnimation;
             float from=MapTravel*mapScroll.verticalNormalizedPosition;
@@ -314,7 +324,7 @@ namespace SupermarketRush.Mobile
                 float scroll=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.48f,t));
                 SetMapPosition(Mathf.Lerp(from,target,scroll));
                 float reveal=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.30f,.56f,t));
-                unlocked.Face.color=Color.Lerp(MapLocked,Color.white,reveal);
+                unlocked.Face.color=Color.Lerp(MapLocked,unlockedColor,reveal);
                 if(currentGlow!=null)currentGlow.color=new Color(1,1,1,reveal);
                 yield return null;
             }
@@ -331,7 +341,7 @@ namespace SupermarketRush.Mobile
                 mapNodes[unlockInView-1].Animation=null;
                 mapNodes[unlockInView].Animation=null;
                 var face=mapNodes[unlockInView].Face;
-                face.color=face.sprite!=null?Color.white:MapGold;
+                face.color=face.sprite!=null?Color.white:MapGray;
             }
             unlockInView=-1;
             if(currentGlow!=null)currentGlow.color=Color.white;
@@ -365,6 +375,7 @@ namespace SupermarketRush.Mobile
             mapBackdrop=null;
             mapView=null;
             mapScroll=null;
+            mapPath=null;
             currentGlow=null;
             currentMapNode=null;
             mapNodes.Clear();

@@ -84,7 +84,7 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `LOADING_BAR_TRACK` / `LOADING_BAR_FILL` / `LOADING_TEXT` | Reuses HUD_12 and HUD_12_FILL. The bar and percentage report completed work at startup and when opening a level from the map |
 | `MAP_BACKDROP` | Solid backdrop covers viewport outside the map Safe Area |
 | `MAP_BG_01` / `MAP_PATH_01` | Tileable scenery and a runtime path through node positions |
-| `MAP_LEVEL_{NN}` | Selectable by catalog position. The number is live text and the face maps to completed/current/locked |
+| `MAP_LEVEL_{NN}` | Live catalog position. Completed is gold, Current is light gray, and Locked is gray with a lock. Shows at most one locked preview beyond Current |
 | `MAP_HEADER` / `MAP_SETTINGS` / `MAP_CONTINUE` | Fixed header, Settings access and saved-attempt action |
 | `ANIM_15` | Completion pulse, scroll and reveal after the most recent unlock. Drag or open Settings to interrupt |
 | `ANIM_16` | Gentle glow on Current. Static with Reduced Motion |

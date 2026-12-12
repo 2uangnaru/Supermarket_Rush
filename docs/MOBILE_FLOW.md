@@ -8,9 +8,9 @@ Loading phủ toàn màn hình khi mở app, khi chọn level từ map và khi k
 
 ## Level Map và progression
 
-Map cuộn dọc từ Level 1 ở dưới, dựng node và đường nối từ catalog đang active. Số hiển thị bằng vị trí catalog + 1. Node lưu cả ID nội bộ để khôi phục attempt. Catalog thường hiện 15 level; catalog ghép với Time Rival Pack hiện 24 và giữ thứ tự do LevelPacks quyết định. Pack vẫn tắt mặc định.
+Map đi từ Level 1 ở dưới. Map hiện các level đã thắng, level đang mở và tối đa một level khóa kế tiếp. Node, đường nối và vùng cuộn dừng ở level cuối đang hiển thị. Số hiển thị bằng vị trí catalog + 1. Node lưu ID nội bộ để khôi phục attempt. Catalog thường có 15 level. Catalog ghép với Time Rival Pack có 24 theo thứ tự LevelPacks. Pack vẫn tắt mặc định.
 
-- **Completed** có dấu tích và có thể chơi lại. **Current** là level tiếp theo, màu vàng sáng và có glow. **Locked** có màu xám tím và không mở gameplay. Khi hoàn thành cả catalog, mọi node đều có thể chơi lại.
+- **Completed** màu vàng, có dấu tích và có thể chơi lại. **Current** màu xám sáng, có viền sáng và có thể chơi. **Locked** màu xám tím, có ổ khóa và không mở gameplay. Khi thắng hết catalog, mọi node đều vàng và có thể chơi lại.
 - Chỉ ProgressFlow ghi nhận thắng đúng thứ tự, lưu ngay bằng `rush.progress.v1` hoặc `rush.progress.v1.timepack`. Lose, Retry, Quit, replay và debug tiếp tục dùng quy tắc cũ.
 - Map mở ở current node. Sau khi có unlock trong phiên, map phát một nhịp completion và đưa màn hình đến level mới nhất. Khi hai node đã nằm trong vùng nhìn và scroll chạm đáy, chỉ phát hiệu ứng node. Người chơi kéo map thì dừng auto-scroll. Reduced Motion áp dụng trạng thái và vị trí ngay.
 - Win có **Continue** sang level kế tiếp và **Home** mở map. Ở level cuối, dùng **Home** hoặc **Replay**. Lose có **Retry** và **Home**.
