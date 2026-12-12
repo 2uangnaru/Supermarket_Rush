@@ -77,6 +77,8 @@ SFX_10 là tiếng dập ngắn 115 ms được tổng hợp cho tính năng nà
 
 Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, opacity/viền Red Zone, kích thước và độ hằn dấu, thời lượng, nén gỗ, impact và stagger. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
 
+`Board Look → Wood Palette` chọn Warm Caramel, Honey Wood hoặc Peach Caramel. Shader `BoardWood` dùng alpha và relief gốc của BOARD_02, làm dịu vân gỗ rồi ánh xạ ba dải sáng tối riêng. Cùng palette cấp màu cho viền, lòng khay và cạnh trước BOARD_01/04. Bóng hàng nâu ấm có strength 0,32. Lớp phủ Red Zone 0,31 có viền và pulse cũ. Dấu V2 vẫn dùng một lớp mực và một lớp vết hằn riêng.
+
 ## Mobile flow IDs
 See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOME_*` remain reserved for historical art review after Level Map replaces Home.
 
@@ -87,7 +89,7 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `LOADING_BAR_TRACK` / `LOADING_BAR_FILL` / `LOADING_TEXT` | Reuses HUD_12 and HUD_12_FILL. The bar and percentage report completed work at startup and when opening a level from the map |
 | `MAP_BACKDROP` | Solid backdrop covers viewport outside the map Safe Area |
 | `MAP_BG_01` / `MAP_PATH_01` | Tileable scenery and a runtime path through node positions |
-| `MAP_LEVEL_{NN}` | Live catalog position. Completed is gold, Current is light gray, and Locked is gray with a lock. Shows at most one locked preview beyond Current |
+| `MAP_LEVEL_{NN}` | Live catalog position. Completed is gold, Current is light gray, and Locked is gray with a lock. Shows up to five locked previews after Current |
 | `MAP_HEADER` / `MAP_SETTINGS` / `MAP_CONTINUE` | Fixed header, Settings access and saved-attempt action |
 | `ANIM_15` | Completion pulse, scroll and reveal after the most recent unlock. Drag or open Settings to interrupt |
 | `ANIM_16` | Gentle glow on Current. Static with Reduced Motion |

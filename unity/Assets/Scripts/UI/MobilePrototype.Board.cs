@@ -14,6 +14,7 @@ namespace SupermarketRush.Mobile
         private BoardProjection boardProjection;
         private BoardTrayGraphic trayFrame, trayBacking;
         private BoardZoneGraphic redZone;
+        private Material boardWoodMaterial;
         private readonly List<BoardTileWarp> tileWarps = new List<BoardTileWarp>();
         private readonly List<BoardItemShadow> itemShadows = new List<BoardItemShadow>();
         private bool boardLookDirty;
@@ -38,8 +39,10 @@ namespace SupermarketRush.Mobile
             boardProjection = new BoardProjection(board.rect.width, board.rect.height,
                 level.rows, level.columns, boardLook.topWidthRatio, boardLook.perspectiveStrength,
                 boardLook.frameThickness, boardLook.padding, boardLook.cellGap);
-            trayFrame.SetProjection(boardProjection,true);
-            trayBacking.SetProjection(boardProjection,false);
+            var wood = BoardWoodColors.For(boardLook.woodPalette);
+            trayFrame.SetProjection(boardProjection,true,wood);
+            trayBacking.SetProjection(boardProjection,false,wood);
+            ApplyBoardWood(wood);
             redZone.SetProjection(boardProjection,boardLook);
 
             for (int i = 0; i < tileImages.Count; i++)
@@ -57,10 +60,25 @@ namespace SupermarketRush.Mobile
                 tileWarps[i].SetCorners(bl/bounds,tl/bounds,tr/bounds,br/bounds);
                 float side = Mathf.Min(tr.x - tl.x,tl.y - bl.y);
                 itemVisuals[i].sizeDelta = Vector2.one * side;
-                itemShadows[i].color = new Color(.17f,.075f,.04f,boardLook.itemShadowStrength);
+                itemShadows[i].color = new Color(.40f,.21f,.13f,boardLook.itemShadowStrength);
                 soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side);
             }
             redZone.transform.SetAsLastSibling();
+        }
+
+        private void ApplyBoardWood(BoardWoodColors wood)
+        {
+            if (boardWoodMaterial == null)
+            {
+                var shader = Resources.Load<Shader>("BoardWood");
+                if (shader == null || !shader.isSupported) return;
+                boardWoodMaterial = new Material(shader) { name = "Board Wood" };
+            }
+            boardWoodMaterial.SetVector("_WoodShadow",(Color)wood.TileShadow);
+            boardWoodMaterial.SetVector("_WoodSurface",(Color)wood.TileSurface);
+            boardWoodMaterial.SetVector("_WoodHighlight",(Color)wood.TileHighlight);
+            foreach (var tile in tileFaces)
+                if (tile.material != boardWoodMaterial) tile.material = boardWoodMaterial;
         }
 
         private Vector2 Project(double x, double y)

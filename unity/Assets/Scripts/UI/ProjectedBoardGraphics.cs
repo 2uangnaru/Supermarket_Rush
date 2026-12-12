@@ -8,6 +8,7 @@ namespace SupermarketRush.Mobile
     [Serializable]
     public sealed class BoardLook
     {
+        public BoardWoodPalette woodPalette = BoardWoodPalette.WarmCaramel;
         [Range(0, 1)] public float perspectiveStrength = 1;
         [Range(.85f, 1)] public float topWidthRatio = .93f;
         [Range(.012f, .048f)] public float frameThickness = .026f;
@@ -15,8 +16,8 @@ namespace SupermarketRush.Mobile
         [Range(.01f, .065f)] public float cellGap = .025f;
         [Range(.75f, .90f)] public float itemScale = .87f;
         public Vector2 itemOffset = Vector2.zero;
-        [Range(0, 1)] public float itemShadowStrength = .46f;
-        [Range(.2f, .55f)] public float redZoneOpacity = .40f;
+        [Range(0, 1)] public float itemShadowStrength = .32f;
+        [Range(.2f, .55f)] public float redZoneOpacity = .31f;
         [Range(.012f, .045f)] public float redZoneBorderThickness = .022f;
         [Range(.65f, .94f)] public float soldOutScale = .89f;
         [Range(0, 1)] public float imprintStrength = .54f;
@@ -30,11 +31,13 @@ namespace SupermarketRush.Mobile
     {
         private BoardProjection projection;
         private bool frame;
+        private BoardWoodColors wood;
 
-        public void SetProjection(BoardProjection value, bool drawFrame)
+        internal void SetProjection(BoardProjection value, bool drawFrame, BoardWoodColors colors)
         {
             projection = value;
             frame = drawFrame;
+            wood = colors;
             SetVerticesDirty();
         }
 
@@ -47,20 +50,20 @@ namespace SupermarketRush.Mobile
             if (frame)
             {
                 Round(mesh, rim + pad, rim * 1.8f, -(float)projection.Depth,
-                    new Color32(62, 35, 25, 255), new Color32(125, 77, 49, 255));
+                    wood.Depth.Bottom, wood.Depth.Top);
                 Round(mesh, rim + pad, rim * 1.8f, 0,
-                    new Color32(124, 77, 47, 255), new Color32(196, 147, 99, 255));
+                    wood.OuterRim.Bottom, wood.OuterRim.Top);
                 Round(mesh, rim * .88f + pad, rim * 1.62f, 0,
-                    new Color32(165, 114, 73, 255), new Color32(224, 177, 125, 255));
+                    wood.Bevel.Bottom, wood.Bevel.Top);
                 Round(mesh, rim * .73f + pad, rim * 1.48f, 0,
-                    new Color32(155, 102, 66, 255), new Color32(181, 127, 84, 255));
+                    wood.Frame.Bottom, wood.Frame.Top);
                 Round(mesh, rim * .23f + pad, rim * 1.04f, 0,
-                    new Color32(125, 78, 50, 255), new Color32(107, 63, 42, 255));
+                    wood.InnerWall.Bottom, wood.InnerWall.Top);
             }
             else
             {
                 Round(mesh, pad, rim * .81f, 0,
-                    new Color32(83, 48, 34, 255), new Color32(60, 34, 26, 255));
+                    wood.Backing.Bottom, wood.Backing.Top);
             }
         }
 

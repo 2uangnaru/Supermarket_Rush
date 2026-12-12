@@ -652,7 +652,11 @@ namespace SupermarketRush.Mobile
         }
         private void CancelGesture(){activePointer=int.MinValue;pointerCell=-1;}
         private void OnApplicationPause(bool paused){appPaused=paused;if(paused){CancelGesture();tracker?.Pause();PersistClock();}else tracker?.Resume();}
-        private void OnDestroy(){tracker?.Quit("scene_exit");}
+        private void OnDestroy()
+        {
+            tracker?.Quit("scene_exit");
+            if(boardWoodMaterial!=null)Destroy(boardWoodMaterial);
+        }
         private void OnApplicationFocus(bool focus){appFocused=focus;if(!focus)CancelGesture();}
         private void TryMove(Move move)
         {
