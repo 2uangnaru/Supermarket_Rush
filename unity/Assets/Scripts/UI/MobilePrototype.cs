@@ -364,8 +364,14 @@ namespace SupermarketRush.Mobile
         {
             if(busy||!progress.CanPlay(i+1,debugPlayMode))return;
             var nextLevel=catalog.levels[i];
-            var restored=resume?savedAttempt?.Restore(nextLevel):null;
-            if(resume&&restored==null)return;
+            var attempt=PrepareAttempt(nextLevel,resume);
+            if(attempt!=null)ShowAttempt(i,nextLevel,attempt,source,resume);
+        }
+        private State PrepareAttempt(Level nextLevel,bool resume) =>
+            resume?savedAttempt?.Restore(nextLevel):RuleEngine.Start(nextLevel);
+
+        private void ShowAttempt(int i,Level nextLevel,State attempt,string source,bool resume)
+        {
             CloseModal();screen="game";
             CloseLevelMap();
             if(board==null)BuildGameplay();
@@ -375,7 +381,7 @@ namespace SupermarketRush.Mobile
             activeAnimationId="";ResetVisualTransforms();
             levelIndex=i;level=nextLevel;
             if(!debugPlayMode&&!resume)ClearAttempt();
-            state=restored??RuleEngine.Start(level);
+            state=attempt;
             if(!resume||state.Outcome==Outcome.Playing)tracker?.Begin(level,state,source);
             // Timed rival: a resumed attempt also gets back the elapsed active time saved with it.
             rivalClock=level.rivalEvents!=null&&level.rivalEvents.Any(RuleEngine.IsTimed)?new RivalClock(level):null;
@@ -458,7 +464,7 @@ namespace SupermarketRush.Mobile
         // Active time only: board idle and interactive, no modal, app foreground and not paused.
         private void TickRivalClock()
         {
-            if(rivalClock==null||state==null||screen!="game")return;
+            if(rivalClock==null||state==null||screen!="game"||loadingView!=null)return;
             bool running=state.Outcome==Outcome.Playing&&!busy&&modal==null&&!appPaused&&appFocused;
             var expired=rivalClock.Tick(Mathf.Min(Time.unscaledDeltaTime,.1f),running);
             foreach(int k in expired)
@@ -1000,7 +1006,7 @@ namespace SupermarketRush.Mobile
             if(activePointer!=int.MinValue&&Input.touchCount>1)CancelGesture();
             TickRivalClock();
             TickLevelMap();
-            if(debugPlayMode||busy||!Input.GetKeyDown(KeyCode.Escape))return;
+            if(debugPlayMode||busy||loadingView!=null||!Input.GetKeyDown(KeyCode.Escape))return;
             NavigateBack();
         }
         private void NavigateBack()

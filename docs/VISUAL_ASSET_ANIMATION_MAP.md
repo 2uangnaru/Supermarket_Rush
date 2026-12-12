@@ -81,7 +81,7 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 |---|---|
 | `LOADING_BG_01` / `LOADING_LOGO` | Full-screen graded variant of BG_01 and the shared HUD_08 logo |
 | `LOADING_CHAR_01` / `LOADING_TIP_ICON` | Transparent art cut from the approved Loading reference |
-| `LOADING_BAR_TRACK` / `LOADING_BAR_FILL` | Reuses HUD_12 and HUD_12_FILL at startup; fill reports completed startup work |
+| `LOADING_BAR_TRACK` / `LOADING_BAR_FILL` / `LOADING_TEXT` | Reuses HUD_12 and HUD_12_FILL. The bar and percentage report completed work at startup and when opening a level from the map |
 | `MAP_BACKDROP` | Solid backdrop covers viewport outside the map Safe Area |
 | `MAP_BG_01` / `MAP_PATH_01` | Tileable scenery and a runtime path through node positions |
 | `MAP_LEVEL_{NN}` | Selectable by catalog position. The number is live text and the face maps to completed/current/locked |

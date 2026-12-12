@@ -4,7 +4,7 @@
 
 ## Loading
 
-Loading hiện trước khi đọc catalog và dựng UI gameplay. Thanh tiến trình cập nhật theo các việc đã hoàn thành gồm đọc catalog, đọc progression và Settings, kiểm tra attempt, chuẩn bị sprite cần cho map và khởi tạo session. Map mở sau khi các việc đó xong, với chuyển cảnh ngắn có thể bỏ qua bằng Reduced Motion. Gameplay HUD được dựng khi vào level đầu tiên.
+Loading phủ toàn màn hình khi mở app, khi chọn level từ map và khi khôi phục ván bằng Continue. Thanh và số phần trăm bắt đầu từ 0%, đi tới mốc công việc đã xong và giữ 100% trong một nhịp ngắn trước khi chuyển màn. Lúc mở app, 100% nghĩa là catalog, Settings, saved attempt, session và map đã sẵn sàng. Lúc vào level, 100% nghĩa là ván đã được tạo hoặc khôi phục, HUD và board đã dựng xong. Board chỉ nhận thao tác và đếm Rival Timer sau khi Loading đóng. Reduced Motion giữ phần trăm và bỏ fade. Continue sau Win, Retry và debug vào board trực tiếp.
 
 ## Level Map và progression
 

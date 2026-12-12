@@ -215,11 +215,11 @@ namespace SupermarketRush.Mobile
 
         private void SelectMapLevel(int index)
         {
-            if(screen!="map"||busy||mapScroll.Dragging||!progress.CanPlay(index+1))return;
+            if(screen!="map"||busy||loadingView!=null||mapScroll.Dragging||!progress.CanPlay(index+1))return;
             StopMapMotion();
             if(savedAttempt==null||savedAttempt.levelId==mapNodes[index].InternalId)
             {
-                Load(index,savedAttempt==null?"normal":"resume",savedAttempt!=null);
+                StartMapLevel(index,savedAttempt!=null);
                 return;
             }
 
@@ -231,7 +231,7 @@ namespace SupermarketRush.Mobile
             ModalText(panel,"MAP_DISCARD_TITLE","Leave saved level?",.58f,.81f,Ink,62);
             ModalText(panel,"MAP_DISCARD_TEXT","Starting another level will discard your saved attempt.",.33f,.58f,Ink,42);
             ModalButton(panel,"MAP_DISCARD_CANCEL","Keep save",.12f,.30f,NavigateBack,.10f,.49f);
-            ModalButton(panel,"MAP_DISCARD_CONFIRM","Start level "+(index+1),.12f,.30f,()=>Load(index),.51f,.90f);
+            ModalButton(panel,"MAP_DISCARD_CONFIRM","Start level "+(index+1),.12f,.30f,()=>StartMapLevel(index),.51f,.90f);
         }
 
         private void ResizeLevelMap()

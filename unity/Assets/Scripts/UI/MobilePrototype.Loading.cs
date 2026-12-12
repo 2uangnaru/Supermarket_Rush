@@ -37,23 +37,56 @@ namespace SupermarketRush.Mobile
             Load(0,"debug_navigation");
         }
 
-        private IEnumerator Boot()
+        private IEnumerator Boot() => PresentLoading(.85f,"Could not load the game","Retry",
+            ()=>StartCoroutine(Boot()),ReadStartupCatalog,ReadStartupPreferences,ReadAttempt,
+            PrepareMapArt,InitializeSession,ShowLevelMap);
+
+        private void StartMapLevel(int index,bool resume=false)
+        {
+            if(loadingView!=null||busy||!progress.CanPlay(index+1))return;
+            var nextLevel=catalog.levels[index];
+            State attempt=null;
+            CloseModal();
+            screen="loading";
+            StartCoroutine(PresentLoading(.68f,"Could not load the level","Back to map",ShowLevelMap,
+                ()=>{
+                    attempt=PrepareAttempt(nextLevel,resume);
+                    if(attempt==null)throw new InvalidOperationException("Saved attempt could not be restored.");
+                },
+                ()=>ShowAttempt(index,nextLevel,attempt,resume?"resume":"normal",resume),
+                Canvas.ForceUpdateCanvases));
+        }
+
+        private IEnumerator PresentLoading(float fillDuration,string failureText,string recoveryLabel,
+            Action recover,params Action[] stages)
         {
             BuildLoadingView();
-            yield return null; // Present the screen before the first catalog read.
-            Action[] stages={ReadStartupCatalog,ReadStartupPreferences,ReadAttempt,PrepareMapArt,InitializeSession};
-            for(int i=0;i<stages.Length;i++)
+            int completed=0,percent=0;
+            float displayed=0,openingTime=.12f;
+            while(displayed<1)
             {
-                if(!RunBootStage(stages[i])) yield break;
-                loadingFill.fillAmount=(i+1f)/stages.Length;
-                yield return null; // Let the frame present completed work before the next stage.
+                yield return null;
+                if(completed<stages.Length)
+                {
+                    if(!TryLoadingStep(stages[completed],failureText,recoveryLabel,recover))yield break;
+                    completed++;
+                }
+
+                // Pace the visible bar, and never let it get ahead of completed work.
+                float delta=Mathf.Min(Time.unscaledDeltaTime,.10f);
+                if(openingTime>0){openingTime-=delta;continue;}
+                displayed=Mathf.MoveTowards(displayed,(float)completed/stages.Length,delta/fillDuration);
+                loadingFill.fillAmount=displayed;
+                int nextPercent=Mathf.FloorToInt(displayed*100);
+                if(nextPercent==percent)continue;
+                percent=nextPercent;
+                loadingStatus.text=$"Loading… {percent}%";
             }
 
-            ShowLevelMap();
-            loadingView.SetAsLastSibling();
+            yield return new WaitForSecondsRealtime(.20f);
             if(!feel.reducedMotion)
             {
-                var fade=loadingView.gameObject.AddComponent<CanvasGroup>();
+                var fade=loadingBackdrop.gameObject.AddComponent<CanvasGroup>();
                 for(float t=0;t<.16f;t+=Time.unscaledDeltaTime)
                 {
                     fade.alpha=1-t/.16f;
@@ -63,16 +96,16 @@ namespace SupermarketRush.Mobile
             CloseLoadingView();
         }
 
-        private bool RunBootStage(Action stage)
+        private bool TryLoadingStep(Action stage,string failureText,string recoveryLabel,Action recover)
         {
             try { stage(); return true; }
             catch(Exception error)
             {
                 Debug.LogException(error,this);
-                loadingStatus.text="Could not load the game";
-                ModalButton(loadingView,"LOADING_RETRY","Retry",.025f,.103f,()=>{
+                loadingStatus.text=failureText;
+                ModalButton(loadingView,"LOADING_RETRY",recoveryLabel,.025f,.103f,()=>{
                     CloseLoadingView();
-                    StartCoroutine(Boot());
+                    recover();
                 },.25f,.75f);
                 return false;
             }
@@ -82,16 +115,16 @@ namespace SupermarketRush.Mobile
         {
             var root=canvas.GetComponent<RectTransform>();
             loadingBackdrop=Panel(root,"LOADING_BG_01",new Color32(109,51,161,255));
-            loadingBackdrop.SetAsFirstSibling();
             Stretch(loadingBackdrop,0,0,1,1);
             var backdrop=loadingBackdrop.GetComponent<Image>();
             VisualSlot.Mark(backdrop,"LOADING_BG_01");
             VisualSlot.Skin(backdrop,VisualSlot.Find("LOADING_BG_01")!=null?"LOADING_BG_01":VisualIds.Background,backdrop.color);
             Cover(backdrop);
+            backdrop.raycastTarget=true;
 
-            loadingView=Panel(safe,"LOADING_01",Color.clear);
+            loadingView=Panel(loadingBackdrop,"LOADING_01",Color.clear,false);
             Stretch(loadingView,0,0,1,1);
-            loadingView.GetComponent<Image>().raycastTarget=true;
+            loadingBackdrop.gameObject.AddComponent<MobileResponsiveLayout>().ConfigureSafeArea(loadingView);
             VisualSlot.Mark(loadingView,"LOADING_01");
             var logo=SpriteSlot(loadingView,"LOADING_LOGO",.095f,.755f,.905f,.98f);
             VisualSlot.Optional(logo,VisualIds.Logo);
@@ -101,7 +134,7 @@ namespace SupermarketRush.Mobile
             var character=SpriteSlot(loadingView,"LOADING_CHAR_01",.07f,.285f,.93f,.78f);
             if(!character.enabled) VisualSlot.Optional(character,"HOME_PLAYER_CART");
             loadingStatus=Label(loadingView,"LOADING_TEXT",Color.white,86);
-            loadingStatus.text="Loading…";
+            loadingStatus.text="Loading… 0%";
             Stretch(loadingStatus.rectTransform,.10f,.223f,.90f,.285f);
             OutlineType(loadingStatus);
             loadingStatus.fontStyle=FontStyle.BoldAndItalic;
@@ -133,11 +166,13 @@ namespace SupermarketRush.Mobile
 
         private void CloseLoadingView()
         {
-            loadingView.gameObject.SetActive(false);
-            Destroy(loadingView.gameObject);
+            loadingBackdrop.gameObject.SetActive(false);
             Destroy(loadingBackdrop.gameObject);
             loadingView=null;
             loadingBackdrop=null;
+            loadingFill=null;
+            loadingStatus=null;
+            loadingTip=null;
         }
 
         private void SetGameplayVisible(bool visible)
