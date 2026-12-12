@@ -1,0 +1,879 @@
+{
+  "schemaVersion": 2,
+  "flashSaleNote": "Experimental FLASH SALE / Adaptive Zone pack (schema 2). Never overrides levels/prototype_levels.json or the time pack. saleWaves: restock after the valid move that reaches turn (after the rival), items drop per column, first item lowest; verification = BFS under worst-case timing.",
+  "progression": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    302,
+    6,
+    7,
+    306,
+    105,
+    8,
+    304,
+    305,
+    10,
+    307,
+    102,
+    310,
+    11,
+    308,
+    15
+  ],
+  "levels": [
+    {
+      "id": 301,
+      "name": "Shelf Check",
+      "archetype": "Baseline (no SALE)",
+      "designIntent": "Baseline không SALE: cùng board với 302 nhưng danh sách chỉ đòi đúng số hàng trên kệ (6 trứng, 3 phô mai). Dùng để so cảm giác trước/sau SALE; không phải level đề xuất đưa vào progression.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "ETCMM",
+        "ETCCM",
+        "CMEEC",
+        "ECMCC",
+        "CMCME"
+      ],
+      "goal": {
+        "E": 6,
+        "C": 3
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          3,
+          1,
+          4,
+          1
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 555,
+        "winningTerminalStates": 76,
+        "minMoves": 2,
+        "validFirstMoves": 9,
+        "winningStealCounts": [
+          0
+        ]
+      }
+    },
+    {
+      "id": 302,
+      "name": "Fresh Eggs",
+      "archetype": "Intro SALE",
+      "designIntent": "Intro SALE: kệ chỉ có 6 trứng mà cần 8. Sau nước thứ 2, SALE đổ 4 trứng vào cột 4; trứng rơi tạo cascade (46% số nước sau SALE). Không có AI: dạy SALE là hàng mới tới, ăn mừng chứ không phạt.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "ETCMM",
+        "ETCCM",
+        "CMEEC",
+        "ECMCC",
+        "CMCME"
+      ],
+      "goal": {
+        "E": 8,
+        "C": 3
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          3,
+          1,
+          4,
+          1
+        ],
+        [
+          3,
+          4,
+          3,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 502,
+        "winningTerminalStates": 47,
+        "minMoves": 2,
+        "validFirstMoves": 9,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 4,
+              "items": "EEEE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 303,
+      "name": "Tomato Rain",
+      "archetype": "Combo SALE",
+      "designIntent": "Combo SALE: AI đòi cà chua góc phải trên ngay đầu. Nước 2 SALE đổ 7 cà chua vào cột 2-3, 73% nước sau SALE có cascade. Cứu cà chua khỏi vùng đỏ hoặc nhường 1 quả rồi bù bằng SALE: cảm giác bùng nổ.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "EECTE",
+        "MCTTE",
+        "ECCET",
+        "ETECT",
+        "TEMEM"
+      ],
+      "goal": {
+        "T": 8
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          5,
+          3,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 463,
+        "winningTerminalStates": 85,
+        "minMoves": 2,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "TTTT"
+            },
+            {
+              "column": 3,
+              "items": "TTT"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 304,
+      "name": "Make Room",
+      "archetype": "SALE Preparation",
+      "designIntent": "SALE Preparation: SALE nước 3 chỉ rơi vào chỗ trống của cột 1-2, phần dư bị bỏ (discard). Dọn trống cột 1-2 trước nước 3 thì nhận đủ cà chua; dọn sai chỗ là mất hàng (stakes 69%). Dạy đọc tracker và chuẩn bị.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MCECT",
+        "CTCCM",
+        "MTTMM",
+        "EECMT",
+        "ETETM"
+      ],
+      "goal": {
+        "T": 9,
+        "M": 4
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          4,
+          2,
+          5,
+          2
+        ],
+        [
+          4,
+          4,
+          5,
+          4
+        ],
+        [
+          2,
+          2,
+          3,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 908,
+        "winningTerminalStates": 150,
+        "minMoves": 3,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 1,
+              "items": "TET"
+            },
+            {
+              "column": 2,
+              "items": "TTCTT"
+            }
+          ]
+        }
+      ],
+      "saleOverflow": "discard"
+    },
+    {
+      "id": 305,
+      "name": "Back in Stock",
+      "archetype": "SALE Comeback",
+      "designIntent": "SALE Comeback: AI có thể lấy cà chua sớm làm thiếu hàng (28% trạng thái bị hụt). Hai đợt SALE nước 4-5 mở đường gỡ (68% trạng thái hụt vẫn thắng). Không có SALE thì không thể thắng: thua một pha chưa phải thua cả ván.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MMCEE",
+        "TCECM",
+        "TCMME",
+        "MTTEM",
+        "MTCTM"
+      ],
+      "goal": {
+        "T": 7
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          2,
+          1,
+          3
+        ],
+        [
+          1,
+          3,
+          2,
+          3
+        ],
+        [
+          5,
+          3,
+          5,
+          4
+        ],
+        [
+          2,
+          1,
+          3,
+          1
+        ]
+      ],
+      "verification": {
+        "states": 2804,
+        "winningTerminalStates": 660,
+        "minMoves": 4,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 1,
+              "items": "TTM"
+            }
+          ]
+        },
+        {
+          "turn": 5,
+          "drops": [
+            {
+              "column": 3,
+              "items": "TCT"
+            },
+            {
+              "column": 5,
+              "items": "TM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 306,
+      "name": "Fresh Fight",
+      "archetype": "Competitive SALE",
+      "designIntent": "Competitive SALE: SALE đầu đổ sữa và trứng vào cột 2, rồi AI công bố muốn trứng ở đúng cột đó (3 ô, 3 nước bảo đảm). Ăn trứng mới trước khi AI lấy; 65% nước nạp hàng rơi vào vùng đỏ. Hai bên cùng chờ một đợt hàng.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "METCT",
+        "MTEET",
+        "ECMTE",
+        "CTTCC",
+        "TECMC"
+      ],
+      "goal": {
+        "E": 8,
+        "T": 3
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 3,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "E",
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          5,
+          3,
+          5
+        ],
+        [
+          4,
+          1,
+          5,
+          1
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 2206,
+        "winningTerminalStates": 213,
+        "minMoves": 3,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "MME"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 3,
+              "items": "EE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 307,
+      "name": "Final Call",
+      "archetype": "Last Chance SALE",
+      "designIntent": "Last Chance SALE: cần cả 3 đợt SALE mới đủ sữa; đợt cuối ở nước 4 (4 hộp sữa cột 5) là cơ hội cuối. Đi lãng phí trước đó thì đợt cuối rơi vào board không còn đường ăn: cảm giác vừa kịp.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MCECT",
+        "CTCCM",
+        "MTTMM",
+        "EECMT",
+        "ETETM"
+      ],
+      "goal": {
+        "T": 7,
+        "M": 9
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          4,
+          2,
+          5,
+          2
+        ],
+        [
+          4,
+          5,
+          5,
+          5
+        ],
+        [
+          4,
+          3,
+          4,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 976,
+        "winningTerminalStates": 140,
+        "minMoves": 4,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 5,
+              "items": "EM"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 2,
+              "items": "TMT"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 2,
+              "items": "TECC"
+            },
+            {
+              "column": 5,
+              "items": "MMMM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 308,
+      "name": "Clock Sale",
+      "archetype": "SALE + Rival Timer",
+      "designIntent": "SALE + Rival Timer: đồng hồ Hybrid 8 giây + 2 nước bảo đảm canh sữa góc phải; SALE nước 3 đổ 3 hộp sữa giữa board. Chậm mất 1 hộp vẫn gỡ được nhờ SALE (75% trạng thái hụt vẫn thắng). Timer không phải trừng phạt tuyệt đối.",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MEETT",
+        "EMTCM",
+        "MTTEM",
+        "TCMMT",
+        "CTTEE"
+      ],
+      "goal": {
+        "M": 8
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "M",
+          "mode": "time",
+          "timerSeconds": 8,
+          "expiry": "nextMove",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          1,
+          2,
+          1
+        ],
+        [
+          3,
+          1,
+          4,
+          1
+        ],
+        [
+          3,
+          5,
+          4,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 581,
+        "winningTerminalStates": 77,
+        "minMoves": 3,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 3,
+              "items": "MMM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 309,
+      "name": "Moving Target",
+      "archetype": "Adaptive Zone (Replenish)",
+      "designIntent": "Adaptive Zone: bản Second Wave, vùng đỏ thứ hai bù mỗi ô SOLD OUT bằng ô còn hàng gần nhất (tối đa 2 ô, không nhìn loại hàng). Đe dọa trượt chắc chắn giảm 78% -> 44%: AI tranh thật thay vì nhắm vùng trống; lời giải tối thiểu giữ 6.",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "CTCTM",
+        "CTEEC",
+        "EMMCE",
+        "CEMCE",
+        "ECETT",
+        "TMMEE"
+      ],
+      "goal": {
+        "T": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "T",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ]
+          ],
+          "zoneMode": "replenish"
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          4,
+          2,
+          5
+        ],
+        [
+          4,
+          1,
+          4,
+          2
+        ],
+        [
+          4,
+          2,
+          4,
+          3
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ],
+        [
+          5,
+          3,
+          6,
+          3
+        ],
+        [
+          6,
+          3,
+          6,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 288,
+        "winningTerminalStates": 15,
+        "minMoves": 6,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0
+        ]
+      }
+    },
+    {
+      "id": 310,
+      "name": "Cheese Rush",
+      "archetype": "Mixed Challenge",
+      "designIntent": "Mixed Challenge: hai lượt tranh phô mai nối tiếp + 2 đợt SALE. Vùng đỏ thứ hai nằm đúng cột SALE đầu: phải chọn ăn hàng mới hay giữ góc phải. Level tổng hợp cuối pack, độ phức tạp cao nhất (4.0).",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "ETTMM",
+        "CCECC",
+        "METCE",
+        "CMMEC",
+        "MMEMT"
+      ],
+      "goal": {
+        "C": 8
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 3,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "C",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          4,
+          3,
+          5
+        ],
+        [
+          4,
+          1,
+          5,
+          1
+        ],
+        [
+          4,
+          2,
+          4,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 1344,
+        "winningTerminalStates": 148,
+        "minMoves": 3,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 1,
+              "items": "CMT"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 3,
+              "items": "TCCC"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

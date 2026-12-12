@@ -45,7 +45,7 @@ namespace SupermarketRush.Core
                 int demand=next.Remaining.TryGetValue(target,out int n)?n:0;
                 int stock=next.Board.Count(c=>c==target);
                 int exposure=RuleEngine.ThreatPending(level,next,e)?
-                    Math.Min(e.capacity,e.zone.Count(p=>next.Board[RuleEngine.Index(level,p.row,p.column)]==target)):0;
+                    Math.Min(e.capacity,RuleEngine.Zone(level,next,e).Count(i=>next.Board[i]==target)):0;
                 risk+=Math.Max(0,demand-stock+exposure);
             }
             return risk;
@@ -139,6 +139,25 @@ namespace SupermarketRush.Core
             return new BotReport{Profile=profile,States=expanded,Win=mass.Win,StockLoss=mass.Stock,
                 DeadBoardLoss=mass.Dead,OtherLoss=mass.Other,Unknown=mass.Unknown,
                 ExpectedTurns=mass.Turns,ExpectedStolen=mass.Stolen};
+        }
+        // Exact probability that this bot passes through a state where hit() holds (for example: a sale wave has
+        // arrived) before the level ends. NaN when the budget runs out.
+        public static double Reach(Level level,BotProfile profile,Func<State,bool> hit,int stateBudget=50000)
+        {
+            var memo=new Dictionary<string,double>();int expanded=0;bool cut=false;
+            double Visit(State s)
+            {
+                if(hit(s))return 1;
+                if(s.Outcome!=Outcome.Playing)return 0;
+                if(memo.TryGetValue(s.Key,out double cached))return cached;
+                if(expanded++>=stateBudget){cut=true;return 0;}
+                var choices=Candidates(level,s);long best=long.MinValue;var selected=new List<Choice>();
+                foreach(var c in choices){long score=Score(level,c,profile);if(score<best)continue;if(score>best){best=score;selected.Clear();}selected.Add(c);}
+                double p=selected.Sum(c=>Visit(c.Next))/selected.Count;
+                memo[s.Key]=p;return p;
+            }
+            double r=Visit(RuleEngine.Start(level));
+            return cut?double.NaN:r;
         }
         public static BotReport[] EvaluateAll(Level level,int stateBudget=50000)
             => ((BotProfile[])Enum.GetValues(typeof(BotProfile))).Select(p=>Evaluate(level,p,stateBudget)).ToArray();

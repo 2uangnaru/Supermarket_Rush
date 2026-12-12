@@ -17,7 +17,8 @@ namespace SupermarketRush.Mobile
         private void ReadStartupCatalog()
         {
             catalog=LevelLoader.Load();
-            if(includeTimeRivalPack) catalog=LevelLoader.WithTimeRivalPack(catalog);
+            if(includeFlashSalePack) catalog=LevelLoader.WithFlashSalePack(catalog);
+            else if(includeTimeRivalPack) catalog=LevelLoader.WithTimeRivalPack(catalog);
         }
 
         private void ReadStartupPreferences()

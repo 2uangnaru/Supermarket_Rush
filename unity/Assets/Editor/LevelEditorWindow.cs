@@ -29,19 +29,23 @@ namespace SupermarketRush.EditorTools
         private System.Collections.Generic.List<SupermarketRush.Core.Generation.GeneratedLevel> generated;
         private static readonly string[] Modes={RivalMode.Turn,RivalMode.Time,RivalMode.Triggered},Expiries={RivalMode.NextMove,RivalMode.Immediate};
         private const string Palette="TMCELS.";
+        // FLASH SALE / Adaptive Zone authoring (ĐỀ XUẤT 12/12/2026).
+        private string saleText;private int saleOverflow,saleVisibility;private bool altZonePaint;
+        private SaleReport saleReport;private string zoneAdvice,slotAdvice;
+        private static readonly string[] ZoneModes={ZoneMode.Fixed,ZoneMode.Shrink,ZoneMode.Replenish,ZoneMode.Relocate};
 
         [MenuItem("Supermarket Rush/Level Editor")]
         public static void Open()=>GetWindow<LevelEditorWindow>("Rush Level Editor");
 
         private void OnEnable()
         {
-            try{catalog=LevelLoader.Load();try{catalog=LevelLoader.WithTimeRivalPack(catalog);}catch(Exception){}LoadFixture(0);}catch(Exception e){notice=e.Message;}
+            try{catalog=LevelLoader.Load();try{catalog=LevelLoader.WithFlashSalePack(catalog);}catch(Exception){try{catalog=LevelLoader.WithTimeRivalPack(catalog);}catch(Exception){}}LoadFixture(0);}catch(Exception e){notice=e.Message;}
         }
         private void LoadFixture(int i)
         {
-            fixtureIndex=i;draft=new LevelDraft(catalog.levels[i]);Clear();
+            fixtureIndex=i;draft=new LevelDraft(catalog.levels[i]);saleText=null;Clear();
         }
-        private void Clear(){selected=-1;frameIndex=-1;solved=null;analysis=null;difficulty=null;timerAdvice=null;notice="";}
+        private void Clear(){selected=-1;frameIndex=-1;solved=null;analysis=null;difficulty=null;timerAdvice=null;saleReport=null;zoneAdvice=null;slotAdvice=null;notice="";}
         private void Run(Action action)
         {
             try{action();notice="";}catch(Exception e){notice=e.Message;}Repaint();
@@ -99,7 +103,7 @@ namespace SupermarketRush.EditorTools
                 if(!string.IsNullOrEmpty(path))Run(()=>{
                     var imported=JsonUtility.FromJson<Level>(File.ReadAllText(path));
                     RuleEngine.Validate(imported);
-                    draft=new LevelDraft(imported);Clear();
+                    draft=new LevelDraft(imported);saleText=null;Clear();
                 });
             }
             DrawGenerator();
@@ -174,7 +178,47 @@ namespace SupermarketRush.EditorTools
                     EditorGUILayout.EndHorizontal();
                     if(timerAdvice!=null)EditorGUILayout.HelpBox("Event #"+(timerAdvice.EventIndex+1)+": "+timerAdvice.Rationale+"\n(Bot simulation under hypothetical speed profiles, not player data.)",
                         timerAdvice.UseTimer?MessageType.Info:MessageType.Warning);
+                    // Adaptive Red Zone: what the zone becomes when cells are SOLD OUT before the announcement. The
+                    // zone is fixed for the whole countdown once announced; it never grows and never targets SOLD OUT.
+                    EditorGUI.BeginChangeCheck();
+                    int zm=EditorGUILayout.Popup("Zone mode",Math.Max(0,Array.IndexOf(ZoneModes,string.IsNullOrEmpty(e.zoneMode)?ZoneMode.Fixed:e.zoneMode)),ZoneModes);
+                    if(EditorGUI.EndChangeCheck())Edit(()=>draft.SetZoneMode(k,ZoneModes[zm]));
+                    if(e.zoneMode==ZoneMode.Relocate)altZonePaint=EditorGUILayout.Toggle("Paint alternative zone (blue)",altZonePaint);else altZonePaint=false;
+                    if(GUILayout.Button("Compare zone modes for #"+(k+1)))
+                        Run(()=>{var z=draft.RecommendZone(k,budget*4);zoneAdvice=string.Join("\n",z.All.Select(x=>x.Mode+": "+x.Status+" min "+(x.MinMoves?.ToString()??"—")+
+                            " | lost at announce "+x.LostShare.ToString("P0")+" | sure miss "+x.EmptyThreatShare.ToString("P0")+" | adapted "+x.AdaptedShare.ToString("P0")+
+                            " | Lookahead "+x.LookaheadWin.ToString("P0")))+"\nRecommendation: "+z.Why;});
+                    if(zoneAdvice!=null)EditorGUILayout.HelpBox(zoneAdvice+"\n(Exact graph + bot distributions, not player data.)",MessageType.Info);
                 }
+                // FLASH SALE: finite restock waves after the valid move that reaches the turn (after the rival).
+                EditorGUILayout.LabelField("FLASH SALE",EditorStyles.boldLabel);
+                if(saleText==null){saleText=SaleAnalysis.FormatWaves(l);saleOverflow=l.saleOverflow==SaleRule.Discard?1:0;saleVisibility=l.saleVisibility==SaleRule.Items?1:0;}
+                saleText=EditorGUILayout.TextField(new GUIContent("Waves","T<turn> c<column>:<items>, waves split by |, first item lands lowest. Empty = no sale."),saleText);
+                saleOverflow=EditorGUILayout.Popup("Overflow",saleOverflow,new[]{"carry to next wave","discard"});
+                saleVisibility=EditorGUILayout.Popup("Tracker shows",saleVisibility,new[]{"moves + waves left","moves + waves + item types"});
+                EditorGUILayout.BeginHorizontal();
+                if(GUILayout.Button("Apply SALE"))Edit(()=>draft.SetSale(saleText,saleOverflow==1?SaleRule.Discard:SaleRule.Carry,saleVisibility==1?SaleRule.Items:SaleRule.Count));
+                if(GUILayout.Button("Analyze SALE (vs no SALE)"))Run(()=>saleReport=draft.AnalyzeSale(budget*4));
+                if(GUILayout.Button("Suggest progression slot"))Run(()=>{
+                    var order=catalog.levels.Select(x=>SupermarketRush.Core.Generation.ProgressionDirector.Profile(x,null,budget,budget)).ToList();
+                    var s=SupermarketRush.Core.Generation.ProgressionDirector.SuggestSlot(order,SupermarketRush.Core.Generation.ProgressionDirector.Profile(draft.Snapshot(),null,budget,budget));
+                    slotAdvice="Slot "+s.Slot+" of "+(order.Count+1)+": "+s.Why;});
+                EditorGUILayout.EndHorizontal();
+                if(RuleEngine.HasSale(l))EditorGUILayout.LabelField("Supply on the way: "+string.Join("  ",RuleEngine.SaleSupply(l,draft.Current??RuleEngine.Start(l)).Select(p=>p.Key+":"+p.Value)));
+                if(saleReport!=null)
+                {
+                    var r=saleReport;
+                    string Bots(Func<BotProfile,BotReport> pick)=>string.Join("  ",new[]{BotProfile.Random,BotProfile.Greedy,BotProfile.Objective,BotProfile.Lookahead}.Select(p=>p+" "+(pick(p)?.Win??0).ToString("P0")));
+                    EditorGUILayout.HelpBox(r.Status+" | states "+r.States+" | min "+(r.MinMoves?.ToString()??"—")+" | complexity "+r.MechanicComplexity.ToString("0.0")+
+                        "\nWithout SALE: "+(r.SolvableWithoutSale?"solvable (min "+r.MinMovesWithoutSale+")":"unsolvable")+" | waves needed "+r.WavesNeeded+
+                        "\nWinning openings "+r.WinningFirstMoveRatio.ToString("P0")+" | meaningful choice "+r.MeaningfulChoiceRate.ToString("P0")+" | cascade moves "+r.CascadeMoveShare.ToString("P0")+
+                        "\nPost-sale solvability "+r.PostSaleSolvability.ToString("P0")+" | restock cascade "+r.SaleCascadeRate.ToString("P0")+" | deadlock sale "+r.DeadlockSaleRate.ToString("P0")+
+                        "\nBehind on stock "+r.BehindShare.ToString("P0")+" | comeback "+r.ComebackPotential.ToString("P0")+" | restock into red zone "+r.IntoZoneRate.ToString("P0")+
+                        "\nBots with SALE: "+Bots(r.Bot)+"\nBots without:   "+Bots(r.BotNoSale)+
+                        (r.Flags.Length>0?"\nFlags: "+string.Join(", ",r.Flags):"")+"\n(Exact graph + bot distributions, not human win rates.)",
+                        r.Flags.Length>0?MessageType.Warning:MessageType.Info);
+                }
+                if(slotAdvice!=null)EditorGUILayout.HelpBox(slotAdvice+"\n(Difficulty = bot proxy, not player data.)",MessageType.Info);
                 palette=GUILayout.Toolbar(palette,Palette.Select(c=>c.ToString()).ToArray());
                 zoneMode=EditorGUILayout.Toggle("Paint Red Zone of #"+(eventIndex+1)+" (toggle)",zoneMode);
                 EditorGUILayout.BeginHorizontal();
@@ -187,9 +231,11 @@ namespace SupermarketRush.EditorTools
             if(frameIndex>=0&&draft.LastTurn!=null&&frameIndex<draft.LastTurn.Frames.Count)
                 board=draft.LastTurn.Frames[frameIndex].Board;
             var events=draft.IsPlaying?RuleEngine.Warnings(l,draft.Current):l.rivalEvents;
-            var zone=events.SelectMany(e=>e.zone).Select(p=>RuleEngine.Index(l,p.row,p.column)).ToHashSet();
-            // Editing: the selected event's zone is solid red, the other events' zones are pale.
+            var zone=(draft.IsPlaying?events.SelectMany(e=>RuleEngine.Zone(l,draft.Current,e)):events.SelectMany(e=>e.zone).Select(p=>RuleEngine.Index(l,p.row,p.column))).ToHashSet();
+            // Editing: the selected event's zone is solid red, the other events' zones are pale, a relocate target blue.
             var mine=!draft.IsPlaying&&eventIndex<l.rivalEvents.Length?l.rivalEvents[eventIndex].zone.Select(p=>RuleEngine.Index(l,p.row,p.column)).ToHashSet():zone;
+            var alt=!draft.IsPlaying&&eventIndex<l.rivalEvents.Length&&l.rivalEvents[eventIndex].altZone!=null?
+                l.rivalEvents[eventIndex].altZone.Select(p=>RuleEngine.Index(l,p.row,p.column)).ToHashSet():new System.Collections.Generic.HashSet<int>();
             EditorGUILayout.LabelField(draft.IsPlaying?"Simulation board":"Draft board",EditorStyles.boldLabel);
             for(int r=0;r<l.rows;r++)
             {
@@ -198,11 +244,13 @@ namespace SupermarketRush.EditorTools
                 {
                     int index=r*l.columns+c;
                     Color old=GUI.backgroundColor;
-                    GUI.backgroundColor=index==selected?Color.yellow:mine.Contains(index)?new Color(1,.48f,.48f):zone.Contains(index)?new Color(1,.8f,.8f):Color.white;
-                    if(GUILayout.Button(board[index].ToString(),GUILayout.Height(36)))
+                    bool soldOut=draft.IsPlaying&&draft.Current.IsSoldOut(index);
+                    GUI.backgroundColor=index==selected?Color.yellow:soldOut?Color.gray:alt.Contains(index)?new Color(.55f,.7f,1):
+                        mine.Contains(index)?new Color(1,.48f,.48f):zone.Contains(index)?new Color(1,.8f,.8f):Color.white;
+                    if(GUILayout.Button(soldOut?"✕":board[index].ToString(),GUILayout.Height(36)))
                     {
                         int row=r+1,col=c+1;
-                        if(!draft.IsPlaying)Edit(()=>{if(zoneMode)draft.ToggleZone(eventIndex,row,col);else draft.SetCell(row,col,Palette[palette]);});
+                        if(!draft.IsPlaying)Edit(()=>{if(altZonePaint)draft.ToggleAltZone(eventIndex,row,col);else if(zoneMode)draft.ToggleZone(eventIndex,row,col);else draft.SetCell(row,col,Palette[palette]);});
                         else if(frameIndex<0)Tap(index,l);
                     }
                     GUI.backgroundColor=old;
@@ -214,7 +262,14 @@ namespace SupermarketRush.EditorTools
                 var s=draft.Current;
                 EditorGUILayout.LabelField("Turn "+s.Turn+" | "+s.Outcome+" | AI stolen "+s.Stolen+" | "+s.Reason);
                 EditorGUILayout.LabelField("Remaining: "+string.Join("  ",s.Remaining.Select(p=>p.Key+":"+p.Value)));
-                foreach(var e in RuleEngine.Warnings(l,s))EditorGUILayout.LabelField("Rival #"+(Array.IndexOf(l.rivalEvents,e)+1)+" "+e.target+" ×"+e.capacity+(RuleEngine.IsTimed(e)?" — timer "+e.timerSeconds+"s, simulated as expired: grab after ":" in ")+RuleEngine.FloorMovesLeft(l,s,e)+" turns");
+                if(RuleEngine.HasSale(l))
+                {
+                    string tracker=SupermarketRush.Presentation.FeelPlanner.SaleTracker(l,s);
+                    EditorGUILayout.LabelField("SALE: "+(tracker.Length>0?tracker:"no wave left")+" | supply "+string.Join("  ",RuleEngine.SaleSupply(l,s).Select(p=>p.Key+":"+p.Value))+" | ✕ = SOLD OUT");
+                }
+                for(int ev=0;ev<l.rivalEvents.Length;ev++)if(RuleEngine.IsAdaptive(l.rivalEvents[ev]))
+                    EditorGUILayout.LabelField("Zone #"+(ev+1)+" ("+l.rivalEvents[ev].zoneMode+") if announced now: "+string.Join(" ",RuleEngine.ZonePreview(l,s,ev).Select(i=>(i/l.columns+1)+","+(i%l.columns+1))));
+                foreach(var e in RuleEngine.Warnings(l,s))EditorGUILayout.LabelField("Rival #"+(RuleEngine.EventIndex(l,e)+1)+" "+e.target+" ×"+e.capacity+(RuleEngine.IsTimed(e)?" — timer "+e.timerSeconds+"s, simulated as expired: grab after ":" in ")+RuleEngine.FloorMovesLeft(l,s,e)+" turns");
                 EditorGUILayout.BeginHorizontal();
                 if(GUILayout.Button("Reset simulation"))Run(()=>{draft.Start();Clear();});
                 using(new EditorGUI.DisabledScope(!draft.CanUndoMove))if(GUILayout.Button("Undo move"))Run(()=>{draft.UndoMove();Clear();});

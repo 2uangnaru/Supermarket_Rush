@@ -24,6 +24,9 @@ namespace SupermarketRush.Mobile
         [SerializeField] private bool debugPlayMode;
         // Experimental: insert Resources/TimeRivalLevels.json into the run (separate save slot). Off by default.
         [SerializeField] private bool includeTimeRivalPack;
+        // Experimental: Resources/FlashSaleLevels.json on top of the time pack (own progression and save slot). Off by default.
+        [SerializeField] private bool includeFlashSalePack;
+        private Text saleTracker;private Image saleTrackerPill;private RectTransform saleBanner;
         private RivalClock rivalClock;
         private bool appPaused, appFocused=true;
         private RectTransform timerTrack, timerFill;
@@ -33,10 +36,10 @@ namespace SupermarketRush.Mobile
         private RectTransform modal;
         private string screen="loading", settingsReturn="map";
         private const string SaveKey="rush.progress.v1";
-        private string ProgressKey=>includeTimeRivalPack?SaveKey+".timepack":SaveKey;
+        private string ProgressKey=>includeFlashSalePack?SaveKey+".salepack":includeTimeRivalPack?SaveKey+".timepack":SaveKey;
         // Saved attempt per campaign: the time rival pack has its own progression, so its attempt is kept apart.
         private const string AttemptKeyBase="rush.attempt.v1";
-        private string AttemptKey=>includeTimeRivalPack?AttemptKeyBase+".timepack":AttemptKeyBase;
+        private string AttemptKey=>includeFlashSalePack?AttemptKeyBase+".salepack":includeTimeRivalPack?AttemptKeyBase+".timepack":AttemptKeyBase;
         private const string SoundKey="rush.sound.v1", HapticKey="rush.haptic.v1", MotionKey="rush.motion.v1";
         [SerializeField] private bool enableLocalTracking;
         private PlaytestTracker tracker;
@@ -224,6 +227,19 @@ namespace SupermarketRush.Mobile
             turnCount.fontStyle=FontStyle.Bold;
             Stretch(turnCount.rectTransform,.04f,.02f,.96f,.55f);
 
+            // HUD_18 (ĐỀ XUẤT): FLASH SALE tracker pill in the free strip under the logo, above the player avatar.
+            // Gold, not red: it must never read as the rival countdown. Hidden on levels without a sale and after the
+            // last wave. Placeholder placement; final art/position belongs to the art pipeline.
+            var pill=Panel(header,VisualIds.SaleTracker,new Color32(255,219,90,235));
+            Stretch(pill,.02f,.445f,.28f,.555f);
+            VisualSlot.Mark(pill,VisualIds.SaleTracker);
+            saleTrackerPill=pill.GetComponent<Image>();
+            VisualSlot.Skin(saleTrackerPill,VisualIds.SaleTracker,new Color32(255,219,90,235));
+            saleTracker=Label(pill,"SaleTrackerText",Purple,24);
+            saleTracker.fontStyle=FontStyle.Bold;
+            Stretch(saleTracker.rectTransform,.04f,.04f,.96f,.96f);
+            pill.gameObject.SetActive(false);
+
             if(!debugPlayMode)
             {
                 var button=AddControl("Settings",header,.83f,.66f,.98f,.99f,()=>ShowSettings("game"));
@@ -331,6 +347,7 @@ namespace SupermarketRush.Mobile
             foreach(var r in itemVisuals){if(r!=null){r.anchoredPosition=Vector2.zero;r.localScale=Vector3.one;}}
             if(playerHand!=null)playerHand.enabled=false;if(rivalHand!=null)rivalHand.enabled=false;if(secondHand!=null)secondHand.enabled=false;
             if(matchFx!=null)matchFx.enabled=false;
+            if(saleBanner!=null)saleBanner.gameObject.SetActive(false);
             foreach(var f in flightPool)if(f!=null)f.gameObject.SetActive(false);
         }
         private Text Label(RectTransform parent,string name,Color color,int maxSize)
@@ -438,12 +455,52 @@ namespace SupermarketRush.Mobile
         {
             string head="Rival: "+Item(e.target[0])+" x"+e.capacity;
             if(!RuleEngine.IsTimed(e))return head+" in "+RuleEngine.FloorMovesLeft(level,state,e)+" moves";
-            int k=Array.IndexOf(level.rivalEvents,e),floor=RuleEngine.FloorMovesLeft(level,state,e);
+            int k=RuleEngine.EventIndex(level,e),floor=RuleEngine.FloorMovesLeft(level,state,e);
             if(rivalClock==null||!rivalClock.Expired(k))
                 return head+" in "+Mathf.CeilToInt((float)(rivalClock?.Remaining(k)??e.timerSeconds))+"s"+(floor>1?" (min "+floor+" moves)":"");
             if(floor>1)return head+" after "+floor+" more moves";
             return head+(RuleEngine.IsImmediate(e)&&floor==0?" now!":" after your next move!");
         }));
+        private void RenderSaleTracker()
+        {
+            if(saleTracker==null)return;
+            string text=state==null?"":FeelPlanner.SaleTracker(level,state,Item);
+            saleTrackerPill.gameObject.SetActive(text.Length>0);
+            saleTracker.text=text;
+        }
+        private IEnumerator SaleSweep(int epoch)
+        {
+            float duration=feel.Duration(VisualIds.SaleSweep);
+            if(duration<=0||tileImages.Count==0)yield break;
+            activeAnimationId=VisualIds.SaleSweep;
+            if(saleBanner==null)
+            {
+                var fill=new Color32(255,219,90,220);
+                saleBanner=Panel(flightLayer,VisualIds.SaleSweep,fill);
+                saleBanner.anchorMin=saleBanner.anchorMax=saleBanner.pivot=new Vector2(.5f,.5f);
+                VisualSlot.Mark(saleBanner,VisualIds.SaleSweep);
+                VisualSlot.Skin(saleBanner.GetComponent<Image>(),VisualIds.SaleSweep,fill);
+                var caption=Label(saleBanner,"SaleSweepText",Pink,48);
+                caption.text="FLASH SALE";caption.fontStyle=FontStyle.Bold;
+                Stretch(caption.rectTransform,0,0,1,1);
+            }
+            var image=saleBanner.GetComponent<Image>();var label=saleBanner.GetComponentInChildren<Text>();
+            saleBanner.sizeDelta=new Vector2(layout.CellSize*Mathf.Min(level.columns,3.2f),layout.CellSize*.62f);
+            // Along the top row: enters left of the board, leaves right of it.
+            Vector3 a=tileImages[0].rectTransform.position,b=tileImages[level.columns-1].rectTransform.position;
+            Vector3 span=level.columns>1?(b-a):Vector3.right*layout.CellSize*canvas.scaleFactor;
+            Vector3 from=a-span*.6f,to=b+span*.6f;
+            saleBanner.gameObject.SetActive(true);saleBanner.SetAsLastSibling();
+            for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+            {
+                float p=Mathf.Clamp01(elapsed/duration),alpha=Mathf.Clamp01(Mathf.Min(p,1-p)*5);
+                saleBanner.position=Vector3.Lerp(from,to,p*p*(3-2*p));
+                var c=image.color;c.a=alpha*.86f;image.color=c;
+                var t=label.color;t.a=alpha;label.color=t;
+                yield return null;
+            }
+            saleBanner.gameObject.SetActive(false);
+        }
         private void RenderTimerBar()
         {
             int k=-1;
@@ -549,7 +606,7 @@ namespace SupermarketRush.Mobile
         private void Render(string b,IReadOnlyDictionary<char,int> remaining)
         {
             var warnings=RuleEngine.Warnings(level,state);
-            var zone=new HashSet<int>(warnings.SelectMany(e=>e.zone.Select(p=>RuleEngine.Index(level,p.row,p.column))));
+            var zone=new HashSet<int>(warnings.SelectMany(e=>RuleEngine.Zone(level,state,e)));
             if(debugPlayMode||showVisualIds)
             {
                 title.enabled=true;
@@ -568,7 +625,7 @@ namespace SupermarketRush.Mobile
             }
             Stretch(playerFill,0,0,Mathf.Clamp01((float)collected/goalTotal),1);
             Stretch(rivalFill,1-(rivalCapacity==0?0:Mathf.Clamp01((float)state.Stolen/rivalCapacity)),0,1,1);
-            warning.text=WarningText(warnings);RenderTimerBar();
+            warning.text=WarningText(warnings);RenderTimerBar();RenderSaleTracker();
             if(!busy&&!showingReaction)SetIdleFaces(warnings);
             for(int j=0;j<b.Length;j++)
             {
@@ -708,11 +765,28 @@ namespace SupermarketRush.Mobile
                 }
                 ResetVisualTransforms();Render(frame.Board,frame.Remaining);
             }
+            else if(frame.Kind==FrameKind.Sale)
+            {
+                // ANIM_17 sweep (300-400 ms, left to right, no popup), then ANIM_18: restocked items fall in from
+                // above with a slight bounce. Reduced motion: both durations are 0, the board simply updates.
+                yield return SaleSweep(epoch);
+                activeAnimationId=id;
+                Render(frame.Board,frame.Remaining);
+                var drops=FeelPlanner.SaleDrops(current,frame);
+                float step=current.rows>1?tileImages[0].rectTransform.anchoredPosition.y-tileImages[current.columns].rectTransform.anchoredPosition.y:layout.CellSize;
+                for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+                {
+                    float q=Mathf.Clamp01(elapsed/duration)-1,back=1+1.8f*q*q*q+.8f*q*q; // easeOutBack, small overshoot
+                    foreach(var d in drops)itemVisuals[d.To].anchoredPosition=new Vector2(0,(d.To-d.From)/current.columns*step*(1-back));
+                    yield return null;
+                }
+                ResetVisualTransforms();
+            }
             else
             {
                 Render(frame.Board,frame.Remaining);
                 int missCell=-1;
-                if(frame.Kind==FrameKind.Miss&&!feel.reducedMotion){var w=RuleEngine.Warnings(level,state).FirstOrDefault(e=>e.target[0]==frame.Target);if(w!=null){missCell=RuleEngine.Index(level,w.zone[0].row,w.zone[0].column);PlaceHand(rivalHand,missCell);}}
+                if(frame.Kind==FrameKind.Miss&&!feel.reducedMotion){var w=RuleEngine.Warnings(level,state).FirstOrDefault(e=>e.target[0]==frame.Target);if(w!=null){var wz=RuleEngine.Zone(level,state,w);missCell=wz.Length>0?wz[0]:RuleEngine.Index(level,w.zone[0].row,w.zone[0].column);PlaceHand(rivalHand,missCell);}}
                 for(int k=0;k<motions.Length;k++)
                     offsets[k]=tileImages[motions[k].From].rectTransform.anchoredPosition-tileImages[motions[k].To].rectTransform.anchoredPosition;
                 for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
@@ -789,6 +863,7 @@ namespace SupermarketRush.Mobile
                 if(f.Kind==FrameKind.Match)result.text="Match!";
                 if(f.Kind==FrameKind.Grab)result.text="Rival took "+f.Cells.Length+" "+Item(f.Target);
                 if(f.Kind==FrameKind.Miss)result.text="Nice Save!";
+                if(f.Kind==FrameKind.Sale)result.text=(f.Source==SaleRule.Early?"No moves left - FLASH SALE early! +":"FLASH SALE! +")+f.Cells.Length+" items";
                 if(f.Kind==FrameKind.Match&&f.Source=="player")matchWave++;
                 yield return TweenFrame(level,before,priorGoals,f,matchWave);before=f.Board;priorGoals=f.Remaining;
             }

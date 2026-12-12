@@ -27,10 +27,8 @@ namespace SupermarketRush.Core
                 id=l.id,name=l.name,designIntent=l.designIntent,rows=l.rows,columns=l.columns,
                 board=(string[])l.board.Clone(),
                 goals=(l.goals??Array.Empty<Goal>()).Select(g=>new Goal{item=g.item,count=g.count}).ToArray(),
-                rivalEvents=(l.rivalEvents??Array.Empty<RivalEvent>()).Select(e=>new RivalEvent{
-                    triggerTurn=e.triggerTurn,countdown=e.countdown,capacity=e.capacity,target=e.target,
-                    zone=(e.zone??Array.Empty<Cell>()).Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),
-                    mode=e.mode,timerSeconds=e.timerSeconds,expiry=e.expiry,activateItem=e.activateItem,activateCount=e.activateCount,after=e.after,rest=e.rest}).ToArray(),
+                rivalEvents=(l.rivalEvents??Array.Empty<RivalEvent>()).Select(RuleEngine.CloneEvent).ToArray(),
+                saleWaves=RuleEngine.CloneWaves(l.saleWaves),saleOverflow=l.saleOverflow,saleVisibility=l.saleVisibility,
                 expectedSolution=(l.expectedSolution??Array.Empty<Move>()).Select(CloneMove).ToArray(),
                 verification=l.verification==null?null:new Verification{
                     states=l.verification.states,winningTerminalStates=l.verification.winningTerminalStates,
@@ -58,7 +56,9 @@ namespace SupermarketRush.Core
                 var board=Enumerable.Range(0,rows).Select(r=>new string(Enumerable.Range(0,cols)
                     .Select(c=>r<draft.rows&&c<draft.columns?draft.board[r][c]:'.').ToArray())).ToArray();
                 draft.rows=rows;draft.columns=cols;draft.board=board;
-                foreach(var e in draft.rivalEvents)e.zone=e.zone.Where(p=>p.row<=rows&&p.column<=cols).ToArray();
+                foreach(var e in draft.rivalEvents){e.zone=e.zone.Where(p=>p.row<=rows&&p.column<=cols).ToArray();
+                    if(e.altZone!=null)e.altZone=e.altZone.Where(p=>p.row<=rows&&p.column<=cols).ToArray();}
+                if(draft.saleWaves!=null)foreach(var w in draft.saleWaves)w.drops=w.drops.Where(d=>d.column<=cols).ToArray();
             });
         }
         public void SetGoal(char item,int count)
@@ -188,6 +188,40 @@ namespace SupermarketRush.Core
             if(draft.rivalEvents.Length==0)throw new ArgumentException("Enable one rival event first.");
             ToggleZone(0,row,col);
         }
+        // Adaptive Red Zone of one event: fixed (default), shrink, replenish or relocate. Relocate gets the default
+        // alternative zone (same shape pushed down) until the GD paints one.
+        public void SetZoneMode(int index,string mode)
+        {
+            var old=At(index);
+            if(mode!=ZoneMode.Fixed&&mode!=ZoneMode.Shrink&&mode!=ZoneMode.Replenish&&mode!=ZoneMode.Relocate)throw new ArgumentException("Invalid zone mode.");
+            string m=mode==ZoneMode.Fixed?null:mode;
+            if(old.zoneMode==m)return;
+            Edit(()=>{var e=draft.rivalEvents[index];e.zoneMode=m;
+                e.altZone=m==ZoneMode.Relocate?(e.altZone!=null&&e.altZone.Length>0?e.altZone:Generation.ZoneDesigner.DefaultAltZone(draft,e)):null;});
+        }
+        public void ToggleAltZone(int index,int row,int col)
+        {
+            var old=At(index);
+            if(old.zoneMode!=ZoneMode.Relocate)throw new ArgumentException("Only a relocate zone has an alternative zone.");
+            if(RuleEngine.Index(draft,row,col)<0)throw new ArgumentException("Invalid cell");
+            Edit(()=>{var e=draft.rivalEvents[index];var zone=(e.altZone??Array.Empty<Cell>()).ToList();
+                var hit=zone.FirstOrDefault(p=>p.row==row&&p.column==col);
+                if(hit!=null)zone.Remove(hit);else zone.Add(new Cell{row=row,column=col});
+                e.altZone=zone.OrderBy(p=>p.row).ThenBy(p=>p.column).ToArray();});
+        }
+        // FLASH SALE waves as text (SaleAnalysis.ParseWaves); empty text removes the sale. Checked by Validate.
+        public void SetSale(string waves,string overflow,string visibility)
+        {
+            var parsed=SaleAnalysis.ParseWaves(waves);
+            if(parsed==null){if(!RuleEngine.HasSale(draft))return;Edit(()=>{draft.saleWaves=null;draft.saleOverflow=null;draft.saleVisibility=null;});return;}
+            var probe=Clone(draft);probe.saleWaves=parsed;probe.saleOverflow=overflow==SaleRule.Discard?overflow:null;
+            probe.saleVisibility=visibility==SaleRule.Items?visibility:null;
+            RuleEngine.Validate(probe);
+            Edit(()=>{draft.saleWaves=probe.saleWaves;draft.saleOverflow=probe.saleOverflow;draft.saleVisibility=probe.saleVisibility;});
+        }
+        public SaleReport AnalyzeSale(int budget=200000){Validate();return SaleAnalysis.Analyze(draft,budget,Math.Min(budget,60000),true);}
+        public (Generation.ZoneModeReport Best,List<Generation.ZoneModeReport> All,string Why) RecommendZone(int index,int budget=200000)
+        {Validate();At(index);return Generation.ZoneDesigner.Recommend(Snapshot(),index,budget);}
         public void ApplyGravity()
         {
             var b=RuleEngine.Gravity(string.Concat(draft.board).ToCharArray(),draft.rows,draft.columns);

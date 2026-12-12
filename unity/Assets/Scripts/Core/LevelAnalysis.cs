@@ -35,7 +35,7 @@ namespace SupermarketRush.Core
             var branches=new List<BranchReport>();
             var warning=RuleEngine.Warnings(level,initial).FirstOrDefault();
             int TargetInZone(State s,RivalEvent e)
-                =>e.zone.Count(p=>s.Board[RuleEngine.Index(level,p.row,p.column)]==e.target[0]);
+                =>RuleEngine.Zone(level,s,e).Count(i=>s.Board[i]==e.target[0]);
             if(warning!=null)
             {
                 char target=warning.target[0];

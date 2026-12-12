@@ -16,6 +16,7 @@ namespace SupermarketRush.Tools
     //   judge   <canonical.json> <id:Intent,...> re-judge authored timed levels
     //   generate <intent> <timing> <timedIntent> <seed> <attempts> <want> <out.json> [firstId] [events] [followUpTimings]
     //   sequence <canonical.json> [ids]         per rival event: threat, rescue, rest, overlap (multi-event levels)
+    //   sale / salereport                       FLASH SALE design and quality (SaleCli.cs)
     public static class TimedRivalCli
     {
         static string P(double x)=>double.IsNaN(x)?"  - ":(x*100).ToString("0",CultureInfo.InvariantCulture).PadLeft(3)+"%";
@@ -24,6 +25,10 @@ namespace SupermarketRush.Tools
             if(a.Length<2){Console.WriteLine("usage: scan|analyze|design|judge <canonical.json> ... | generate <intent> <timing> <timedIntent> <seed> <attempts> <want> <out.json>");return 2;}
             if(a[0]=="generate")return Generate(a);
             if(a[0]=="bench")return Bench.Run(a);
+            if(a[0]=="sale")return SaleCli.Design(a);
+            if(a[0]=="salepack")return SaleCli.Pack(a[1],a[2],a[3],a[4]);
+            if(a[0]=="profile")return SaleCli.Profiles(a.Skip(1).ToArray());
+            if(a[0]=="progression")return SaleCli.Progression(a[1],a[2],a.Skip(3).ToArray());
             var levels=TimedJson.LoadCanonical(a[1]);
             IEnumerable<Level> Pick(int at)=>a.Length>at?a[at].Split(',').Select(int.Parse).Select(id=>levels.First(l=>l.id==id)):levels;
             switch(a[0])
@@ -107,6 +112,12 @@ namespace SupermarketRush.Tools
                         Console.WriteLine("  gates: "+(g.Count==0?"PASS":string.Join("; ",g)));
                     }
                     return 0;
+                case "zone":
+                    return SaleCli.Zone(levels.First(x=>x.id==int.Parse(a[2])),int.Parse(a[3])-1,a.Length>4?a[4]:null);
+                case "salecompare":
+                    return SaleCli.Compare(Pick(2));
+                case "salereport":
+                    return SaleCli.Report(levels,Pick(2));
                 case "pack":
                     return Pack(a[1],a[2],a[3],a[4],a[5]);
                 default:Console.WriteLine("unknown command");return 2;

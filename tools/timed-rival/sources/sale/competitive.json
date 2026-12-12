@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 2,
+  "levels": [
+    {
+      "id": 970,
+      "name": "CompetitiveSale draft",
+      "designIntent": "GENERATED-DRAFT CompetitiveSale: CompetitiveSale: 2 wave(s) at move 3/4; without the sale the list cannot be finished: the shelf is short; min 3 moves, winning openings 100%; restock cascades 16%, winnable when wave 1 lands 64%; behind-on-stock states 8%, still winnable 75%; restock into red zone 40%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "ETCMM",
+        "ETCCM",
+        "CMEEC",
+        "ECMCC",
+        "CMCME"
+      ],
+      "goal": {
+        "E": 6,
+        "C": 11
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 3,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          4,
+          2,
+          5
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ],
+        [
+          5,
+          2,
+          5,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 2500,
+        "winningTerminalStates": 515,
+        "minMoves": 3,
+        "validFirstMoves": 9,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 1,
+              "items": "ECC"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 4,
+              "items": "CMCC"
+            }
+          ]
+        }
+      ],
+      "notes": "Base 804. CompetitiveSale: 2 wave(s) at move 3/4; without the sale the list cannot be finished: the shelf is short; min 3 moves, winning openings 100%; restock cascades 16%, winnable when wave 1 lands 64%; behind-on-stock states 8%, still winnable 75%; restock into red zone 40%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale"
+    },
+    {
+      "id": 971,
+      "name": "CompetitiveSale draft",
+      "designIntent": "GENERATED-DRAFT CompetitiveSale: CompetitiveSale: 2 wave(s) at move 2/4; without the sale the list cannot be finished: the shelf is short; min 3 moves, winning openings 100%; restock cascades 27%, winnable when wave 1 lands 71%; behind-on-stock states 17%, still winnable 62%; restock into red zone 65%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "METCT",
+        "MTEET",
+        "ECMTE",
+        "CTTCC",
+        "TECMC"
+      ],
+      "goal": {
+        "E": 8,
+        "T": 3
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 3,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "E",
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          5,
+          3,
+          5
+        ],
+        [
+          4,
+          1,
+          5,
+          1
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 2206,
+        "winningTerminalStates": 213,
+        "minMoves": 3,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "MME"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 3,
+              "items": "EE"
+            }
+          ]
+        }
+      ],
+      "notes": "Base 800. CompetitiveSale: 2 wave(s) at move 2/4; without the sale the list cannot be finished: the shelf is short; min 3 moves, winning openings 100%; restock cascades 27%, winnable when wave 1 lands 71%; behind-on-stock states 17%, still winnable 62%; restock into red zone 65%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale"
+    }
+  ]
+}
