@@ -123,3 +123,31 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 11/12/2026 — ĐÃ DUYỆT. Luồng chính là **Loading → Level Map → Gameplay → Win/Lose**. Level Map thay Home có nút Play. Loading dùng các bước khởi tạo thật. Map cuộn dọc, tạo đường và node từ catalog đang active và phản ánh ProgressFlow.
 - 11/12/2026 — ĐÃ TRIỂN KHAI. Node Completed có dấu tích và replay, Current được highlight, Locked không bắt đầu màn. Hộp xác nhận hiện khi chọn level khác với attempt đã lưu. Giữ nguyên các key save, thứ tự catalog và toàn bộ trạng thái có thể replay. Animation dùng unlock gần nhất trong phiên, dừng khi kéo map và bỏ chuyển động với Reduced Motion. [Luồng mobile](MOBILE_FLOW.md)
 - 12/12/2026 — ĐÃ KIỂM CHỨNG bằng Unity Personal 6000.0.80f1. Core and Layout Checks và Expanded Unit Checks pass, tổng 3.112 assertions, gồm 464 timed rival. Play Mode kiểm tra mở khóa, replay, cuộn, Back từ Settings, xác nhận khi đổi level, khôi phục ván có SOLD OUT và timer, level cuối, debug và Reduced Motion. Đã chụp Game View ở 320×568, 390×844, 412×915 và 768×1024. Device Simulator Punch Hole Left xác nhận nền map phủ toàn màn hình, còn header và Settings nằm trong Safe Area. Chưa kiểm tra thiết bị thật.
+
+## Decision Log — FLASH SALE, Adaptive Red Zone, Level Experience Generator V2 (nhánh feature/flash-sale)
+- 12/12/2026 — ĐỀ XUẤT, chờ chủ dự án review. Thêm FLASH SALE: các đợt nạp hàng hữu hạn, deterministic, kích hoạt theo số nước hợp lệ. Hàng chỉ rơi vào ô trống còn nạp được, sau đó cascade. Phần thừa `carry` (mặc định) hoặc `discard`. Level không có sale chạy y hệt main. Chi tiết: [FLASH_SALE.md](FLASH_SALE.md).
+- 12/12/2026 — ĐÃ TRIỂN KHAI (ĐỀ XUẤT về luật). Thứ tự trong một nước:
+  - Người chơi, rồi kiểm tra thắng.
+  - Rival tới hạn, rồi SALE tới hạn.
+  - Kích hoạt event và resolve zone; SALE đến sớm nếu board kẹt.
+  - Cuối cùng kiểm tra thua, có tính nguồn hàng tương lai. Kiểm tra thua chạy sau SALE (lệch đề xuất 1–11) để không kết luận thua khi hàng sắp tới.
+- 12/12/2026 — ĐÃ TRIỂN KHAI. SOLD OUT có tính nguồn hàng: `Limit[col] = min(rows, kho cột + carry + các đợt còn lại)`. Limit chỉ giảm, nên ô đã đóng dấu không bao giờ nhận hàng. Ô trống còn nạp được hiển thị khác ô SOLD OUT.
+- 12/12/2026 — ĐỀ XUẤT. Adaptive Red Zone gồm Fixed (mặc định), Shrink, Replenish và Relocate.
+  - Vùng chỉ resolve lúc công bố và cố định suốt countdown. Nó không lớn hơn vùng gốc, không chứa ô SOLD OUT lúc công bố và không nhìn loại hàng.
+  - ZoneDesigner giữ Fixed nếu không chứng minh được lợi ích. Kết quả: L110 nên dùng Replenish (đe dọa trượt chắc chắn 78% → 44%); L111 và L113 giữ Fixed.
+- 12/12/2026 — ĐỀ XUẤT. ID mới HUD_18 (tracker), ANIM_17 (quét), ANIM_18 (rơi), SFX_11 (giữ chỗ). Không đổi ID cũ.
+- 12/12/2026 — ĐÃ TRIỂN KHAI. Phần authoring gồm SaleAnalysis, SaleDesigner (6 intent SALE), ZoneDesigner và ProgressionDirector; CLI có `sale`, `salereport`, `salecompare`, `zone`, `salepack`, `profile`, `progression`. Level Editor chỉnh được SALE và zone mode, phân tích SALE so với bản không SALE và gợi ý slot.
+- 12/12/2026 — ĐỀ XUẤT. Pack thử nghiệm `levels/flash_sale_levels.json` có id 301–310: 1 baseline không SALE, 8 level SALE và 1 Adaptive Zone. Pack không ghi đè catalog chính. Đề xuất progression 20 level: `1,2,3,4,5,302,6,7,306,105,8,304,305,10,307,102,310,11,308,15`; L6 là Intro SALE.
+- 12/12/2026 — ĐÃ KIỂM CHỨNG local:
+  - Mono UnitChecks 10.757 assertions, trong đó 3.112 cũ không đổi và 7.645 FlashSale.
+  - JS flash-sale 7.152, với parity đồ thị C#/JS cho cả 10 level.
+  - timed-rival 236, bot-reference 75, layout 200.
+  - Script game và Editor biên dịch được với DLL Unity 6 qua Roslyn của Mono.
+  - CHƯA kiểm chứng: Unity Editor import, Play Mode và dotnet local.
+- CHƯA CHỐT:
+  - Đổi tên L107 "Flash Sale" (trùng tên mechanic mới).
+  - Luật SALE sớm khi kẹt.
+  - Overflow mặc định.
+  - Ngưỡng gate và beat plan, hiện là bot proxy.
+  - Vị trí HUD_18.
+  - Có đưa Adaptive Zone vào MVP hay không.
