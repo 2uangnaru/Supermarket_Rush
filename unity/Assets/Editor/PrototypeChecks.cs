@@ -36,7 +36,7 @@ namespace SupermarketRush.EditorTools
                     if(l.id==2&&s.Turn==1)Require(RuleEngine.Warnings(l,s).Single().countdown==1,"L2 warning trigger");
                 }
                 Require(s.Outcome==Outcome.Win,"Replay win L"+l.id);
-                if(l.id==2)Require(grabbed==1,"L2 grab");
+                if(l.id==2)Require(grabbed==4,"L2 grab takes all four occupied red cells");
                 if(l.id==4||l.id==5)Require(misses==1,"Rescue miss L"+l.id);
                 var report=Solver.Solve(l);
                 var v=l.verification;
