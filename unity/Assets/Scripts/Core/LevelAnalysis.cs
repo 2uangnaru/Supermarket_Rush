@@ -34,16 +34,28 @@ namespace SupermarketRush.Core
             var report=new AnalysisReport();
             var branches=new List<BranchReport>();
             var warning=RuleEngine.Warnings(level,initial).FirstOrDefault();
+            // The rival takes every item in its zone: the exposure is every grocery the list still needs there,
+            // and the threat is what the list would be short of if the zone were emptied now.
             int TargetInZone(State s,RivalEvent e)
-                =>RuleEngine.Zone(level,s,e).Count(i=>s.Board[i]==e.target[0]);
+                =>RuleEngine.Zone(level,s,e).Count(i=>s.Remaining.TryGetValue(s.Board[i],out int need)&&need>0);
+            int Shortfall(State s,RivalEvent e,bool exposed)
+            {
+                var zone=exposed?new HashSet<int>(RuleEngine.Zone(level,s,e)):new HashSet<int>();
+                int shortfall=0;
+                foreach(var g in s.Remaining)
+                {
+                    if(g.Value<=0)continue;
+                    int outside=0;for(int i=0;i<s.Board.Length;i++)if(s.Board[i]==g.Key&&!zone.Contains(i))outside++;
+                    shortfall+=Math.Max(0,g.Value-outside);
+                }
+                return shortfall;
+            }
             if(warning!=null)
             {
-                char target=warning.target[0];
-                int demand=initial.Remaining.TryGetValue(target,out int n)?n:0;
                 report.ZoneTargetCount=TargetInZone(initial,warning);
                 report.ExpectedSteal=RuleEngine.Zone(level,initial,warning).Count(i=>initial.Board[i]!='.');
-                report.StockSurplus=initial.Board.Count(c=>c==target)-demand;
-                report.Threat=report.ZoneTargetCount-report.StockSurplus;
+                report.Threat=Shortfall(initial,warning,true);
+                report.StockSurplus=report.ZoneTargetCount-report.Threat;
             }
             if(initial.Outcome!=Outcome.Playing)
             {
@@ -97,11 +109,7 @@ namespace SupermarketRush.Core
                     var s=q.Dequeue();
                     if(s.Outcome==Outcome.Win){min=s.Turn-initial.Turn;break;}
                     if(s.Outcome==Outcome.Lose)continue;
-                    char t=warning.target[0];
-                    int need=s.Remaining.TryGetValue(t,out int n)?n:0;
-                    int count=s.Board.Count(c=>c==t);
-                    int exposure=s.Turn<due?TargetInZone(s,warning):0;
-                    if(count-exposure>=need){min=s.Turn-initial.Turn;break;}
+                    if(Shortfall(s,warning,s.Turn<due)==0){min=s.Turn-initial.Turn;break;}
                     if(s.Turn>=due)continue;
                     foreach(var m in RuleEngine.ValidMoves(level,s.Board))
                     {

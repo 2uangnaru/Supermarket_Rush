@@ -16,10 +16,14 @@ namespace SupermarketRush.Core
         public List<int> expiries = new List<int>();      // idle grabs: movesBefore * 32 + eventIndex
         public List<float> timerElapsed = new List<float>();
         public int firstZoneGrabStep; // 1-based across moves and expiries. Old saves lack this field.
+        // First step played on the retuned zones (RivalEvent.previousZone). Saves made before that retune lack this field.
+        public int firstZoneRetuneStep;
 
         private void BeginZoneGrabRule()
         {
-            if(firstZoneGrabStep==0)firstZoneGrabStep=moves.Count+(expiries?.Count??0)+1;
+            int next=moves.Count+(expiries?.Count??0)+1;
+            if(firstZoneGrabStep==0)firstZoneGrabStep=next;
+            if(firstZoneRetuneStep==0)firstZoneRetuneStep=next;
         }
 
         public void AddMove(Move move, IReadOnlyList<bool> expiredAtInput)
@@ -68,19 +72,27 @@ namespace SupermarketRush.Core
             if (level.id != levelId || moves == null || moves.Count + idle.Count == 0 ||
                 moves.Count > stock / 3 ||
                 (masks.Count != 0 && masks.Count != moves.Count) ||
-                firstZoneGrabStep<0 || firstZoneGrabStep>moves.Count+idle.Count)
+                firstZoneGrabStep<0 || firstZoneGrabStep>moves.Count+idle.Count ||
+                firstZoneRetuneStep<0 || firstZoneRetuneStep>moves.Count+idle.Count ||
+                (firstZoneRetuneStep>0 && (firstZoneGrabStep==0 || firstZoneRetuneStep<firstZoneGrabStep)))
                 return null;
 
             var state = RuleEngine.Start(level);
             int e = 0, step = 0;
-            bool LegacyStep()=>++step<firstZoneGrabStep||firstZoneGrabStep==0;
+            // Each step replays with the rule and zones it was played on.
+            int Era()
+            {
+                step++;
+                if(firstZoneGrabStep==0||step<firstZoneGrabStep)return RivalEra.Capacity;
+                return firstZoneRetuneStep==0||step<firstZoneRetuneStep?RivalEra.FirstTakeAll:RivalEra.Current;
+            }
             for (int i = 0; i <= moves.Count; i++)
             {
                 for (; e < idle.Count && idle[e] / 32 == i; e++)
                 {
                     int k = idle[e] % 32;
                     if (level.rivalEvents == null || k >= level.rivalEvents.Length) return null;
-                    state = RuleEngine.ExpireState(level,state,k,legacyRival:LegacyStep());
+                    state = RuleEngine.ExpireState(level,state,k,era:Era());
                     if(state==null)return null;
                 }
                 if (i == moves.Count) break;
@@ -90,7 +102,7 @@ namespace SupermarketRush.Core
                     flags = new bool[level.rivalEvents?.Length ?? 0];
                     for (int k = 0; k < flags.Length; k++) flags[k] = (masks[i] >> k & 1) != 0;
                 }
-                state = RuleEngine.Advance(level,state,moves[i],null,flags,LegacyStep());
+                state = RuleEngine.Advance(level,state,moves[i],null,flags,Era());
                 if (state == null) return null;
             }
             return e == idle.Count ? state : null;

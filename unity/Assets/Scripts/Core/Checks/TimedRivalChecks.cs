@@ -235,6 +235,20 @@ namespace SupermarketRush.Checks
                 var r=TimeAnalysis.Analyze(t,Array.Empty<PlayerProfile>());Check(r.Status=="ok","analysis handles floor 0");
                 var sol=Solver.Solve(t,null,200000);Check(sol.Status=="solvable"||sol.Status=="unsolvable","solver handles floor 0");
             }
+            // 14b. The rival takes every item in its zone: time metrics count a grab as lost only when it takes a grocery
+            // the list still needs. L7 top row is M C E E C, list C7 T3; (1,1) can only ever hold its milk or nothing.
+            {
+                var t=Timed(7,expiry:RivalMode.Immediate);t.rivalEvents[0].countdown=0;
+                t.rivalEvents[0].zone=new[]{new Cell{row=1,column=1}};RuleEngine.Validate(t);var s=RuleEngine.Start(t);
+                var off=RuleEngine.ExpireState(t,s,0);
+                Check(off.Stolen==1&&!TimeAnalysis.TookNeeded(t,s,off,f=>RuleEngine.ExpireState(t,s,0,f)),"grabbing off-list milk is not a lost grocery");
+                var r=TimeAnalysis.Analyze(t,PlayerProfile.Defaults);
+                Check(r.Profiles.All(p=>p.LostToClock==0)&&r.Profiles.Any(p=>p.TimePressure>0),"clock runs out on off-list milk: no loss to the clock");
+                var listed=Timed(7,expiry:RivalMode.Immediate);listed.rivalEvents[0].countdown=0;
+                listed.rivalEvents[0].zone=new[]{new Cell{row=1,column=2}};RuleEngine.Validate(listed);
+                var need=RuleEngine.ExpireState(listed,s,0);
+                Check(need.Stolen==1&&TimeAnalysis.TookNeeded(listed,s,need,f=>RuleEngine.ExpireState(listed,s,0,f)),"grabbing a needed cheese is a lost grocery");
+            }
             // 15. Bounded-cognition bots: Beginner is limited by what it perceives, not just noisier than optimal.
             {
                 var b=PlayerProfile.Defaults[0];var e=PlayerProfile.Defaults[PlayerProfile.Defaults.Length-1];

@@ -3,8 +3,9 @@ import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 const cells=zone=>zone.map(([row,column])=>({row,column}));
 const mirror=levels=>levels.map(({goal,expectedSolution,rivalEvents,...l})=>({
   ...l,goals:Object.entries(goal).map(([item,count])=>({item,count})),
-  rivalEvents:rivalEvents.map(({zone,altZone,legacyZone,...e})=>({
-    ...e,zone:cells(zone),...(altZone?{altZone:cells(altZone)}:{}),...(legacyZone?{legacyZone:cells(legacyZone)}:{})
+  rivalEvents:rivalEvents.map(({zone,altZone,legacyZone,previousZone,...e})=>({
+    ...e,zone:cells(zone),...(altZone?{altZone:cells(altZone)}:{}),...(legacyZone?{legacyZone:cells(legacyZone)}:{}),
+    ...(previousZone?{previousZone:cells(previousZone)}:{})
   })),
   expectedSolution:expectedSolution.map(([r1,c1,r2,c2])=>({r1,c1,r2,c2}))
 }));

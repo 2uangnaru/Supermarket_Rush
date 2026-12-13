@@ -108,6 +108,8 @@ namespace SupermarketRush.Core
         {
             public State S; public Move[] Moves; public int[] C0,C1; public int Ex=-1, Active=-1, Done, NValid, Zone, Savers;
             public bool Immediate, FloorNow; public bool[] FloorAfter; public int[] ZoneAfter;
+            // Rival grabs that take a grocery still needed for the Shopping List: per move (on time / timer out) and idle expiry.
+            public bool[] Loss0,Loss1; public bool ExLoss;
             public double[][] Score;    // [perception*2+aware][move]: heuristic one-ply score, built lazily
         }
         private sealed class Graph
@@ -117,11 +119,21 @@ namespace SupermarketRush.Core
         }
         private const int LastSecondFlag=1,OvertimeFlag=2,LastTurnFlag=3,Flags=4;
 
+        // The rival takes every item in its zone, so the exposure is every grocery the list still needs there.
         private static int ZoneTargets(Level l,State s,int k)
         {
-            if(k<0)return 0;var e=l.rivalEvents[k];char t=e.target[0];int n=0;
-            foreach(int i in RuleEngine.Zone(l,s,k))if(s.Board[i]==t)n++;
+            if(k<0)return 0;int n=0;
+            foreach(int i in RuleEngine.Zone(l,s,k))if(s.Remaining.TryGetValue(s.Board[i],out int need)&&need>0)n++;
             return n;
+        }
+        // True when a rival grab on this transition took a grocery the list still needed at that moment.
+        // Taking surplus or off-list items is not a loss for the time metrics.
+        internal static bool TookNeeded(Level l,State s,State next,Func<List<Frame>,State> replay)
+        {
+            if(next.Stolen<=s.Stolen)return false;
+            var frames=new List<Frame>();replay(frames);
+            return frames.Any(f=>f.Source=="rival"&&f.Kind==FrameKind.Grab&&f.Counts!=null&&
+                f.Counts.Keys.Any(item=>f.Remaining.TryGetValue(item,out int need)&&need>0));
         }
 
         private static Graph Build(Level l,int budget)
@@ -147,20 +159,28 @@ namespace SupermarketRush.Core
                 var moves=RuleEngine.ValidMoves(l,n.S.Board);n.Moves=moves.ToArray();
                 n.NValid=moves.Count;n.C0=new int[moves.Count];n.C1=new int[moves.Count];
                 n.FloorAfter=new bool[moves.Count];n.ZoneAfter=new int[moves.Count];
+                n.Loss0=new bool[moves.Count];n.Loss1=new bool[moves.Count];
                 n.Zone=ZoneTargets(l,n.S,n.Active);
                 if(n.Active>=0)
                 {
-                    var e=events[n.Active];int a=n.S.Timed[n.Active];
+                    var e=events[n.Active];int a=n.S.Timed[n.Active];int k=n.Active;
                     n.Immediate=RuleEngine.IsImmediate(e);n.FloorNow=n.S.Turn-a>=e.countdown;
                     for(int i=0;i<moves.Count;i++)n.FloorAfter[i]=n.S.Turn+1-a>=e.countdown;
-                    if(n.Immediate&&n.FloorNow){n.Ex=Add(RuleEngine.ExpireState(l,n.S,n.Active));if(n.Ex<0)return g;}
+                    if(n.Immediate&&n.FloorNow)
+                    {
+                        var ex=RuleEngine.ExpireState(l,n.S,k);n.Ex=Add(ex);if(n.Ex<0)return g;
+                        n.ExLoss=TookNeeded(l,n.S,ex,f=>RuleEngine.ExpireState(l,n.S,k,f));
+                    }
                 }
                 for(int i=0;i<moves.Count;i++)
                 {
-                    var s0=RuleEngine.Advance(l,n.S,moves[i],null,none);
-                    var s1=n.Active>=0?RuleEngine.Advance(l,n.S,moves[i],null,null):s0;
+                    var m=moves[i];var s=n.S;
+                    var s0=RuleEngine.Advance(l,s,m,null,none);
+                    var s1=n.Active>=0?RuleEngine.Advance(l,s,m,null,null):s0;
                     n.C0[i]=Add(s0);n.C1[i]=s1.Key==s0.Key?n.C0[i]:Add(s1);
                     if(n.C0[i]<0||n.C1[i]<0)return g;
+                    n.Loss0[i]=TookNeeded(l,s,s0,f=>RuleEngine.Advance(l,s,m,f,none));
+                    n.Loss1[i]=s1.Key==s0.Key?n.Loss0[i]:TookNeeded(l,s,s1,f=>RuleEngine.Advance(l,s,m,f,null));
                     n.ZoneAfter[i]=ZoneTargets(l,s0,n.Active);
                     if(n.Zone>0&&(n.ZoneAfter[i]==0||s0.Outcome==Outcome.Win))n.Savers++;
                 }
@@ -198,12 +218,17 @@ namespace SupermarketRush.Core
                 int left=rem.Values.Sum();
                 double score=(demand-left)+ClearWeight*(s.Board.Count(c=>c!='.')-board.Count(c=>c!='.'));
                 if(left==0)score+=WinValue;
+                // An aware player reads the HUD: the rival takes every red item, so each grocery still on the list counts.
                 if(aware)foreach(var w in warnings)
                 {
-                    char t=w.target[0];int before=0,after=0;
-                    foreach(int ix in RuleEngine.Zone(l,s,w)){if(s.Board[ix]==t)before++;if(board[ix]==t)after++;}
-                    int need=rem.TryGetValue(t,out int q)?q:0,stock=board.Count(c=>c==t);
-                    score+=RescueWeight*Math.Max(0,before-after)-RiskWeight*Math.Max(0,need-(stock-after));
+                    var zone=RuleEngine.Zone(l,s,w);
+                    foreach(var goal in rem)
+                    {
+                        if(goal.Value<=0)continue;char t=goal.Key;int before=0,after=0;
+                        foreach(int ix in zone){if(s.Board[ix]==t)before++;if(board[ix]==t)after++;}
+                        int stock=board.Count(c=>c==t);
+                        score+=RescueWeight*Math.Max(0,before-after)-RiskWeight*Math.Max(0,goal.Value-(stock-after));
+                    }
                 }
                 result[i]=score;
             }
@@ -356,14 +381,14 @@ namespace SupermarketRush.Core
             int window=(int)Math.Round(o.ClutchWindowSeconds/o.BucketSeconds);
             void Credit1(ProfileResult r,int flag,double w){if(flag==LastSecondFlag)r.LastSecond+=w;else if(flag==OvertimeFlag)r.Overtime+=w;else if(flag==LastTurnFlag)r.LastTurn+=w;}
             void Credit(int k,int flag,double w){Credit1(res,flag,w);Credit1(res.Events[k],flag,w);}
-            void Push(int v,int c,int a2,int flag,double w,int moveFlag)
+            void Push(int v,int c,int a2,int flag,double w,int moveFlag,bool loss)
             {
                 var n=N[v];var cn=N[c];int k=n.Active;var ev=k>=0?res.Events[k]:null;
                 bool resolved=k>=0&&(cn.S.Timed==null||cn.S.Timed[k]==RivalStatus.Done);
                 if(k>=0&&cn.S.Outcome==Outcome.Win&&!resolved){res.Saved+=w;ev.Saved+=w;Credit(k,moveFlag!=0?moveFlag:flag,w);}
                 if(resolved)
                 {
-                    if(cn.S.Stolen>n.S.Stolen)
+                    if(loss)
                     {
                         double win=Value(c),solv=robust[c]?1:0;
                         res.LostToClock+=w;grabMass+=w;grabWin+=w*win;grabSolv+=w*solv;
@@ -385,7 +410,7 @@ namespace SupermarketRush.Core
                 if(n.Active<0)
                 {
                     if(ms[v]==0)continue;var pr=Probs(v,heuristic?null:Qs(v,0));
-                    for(int i=0;i<pr.Length;i++)if(pr[i]>0)Push(v,n.C0[i],0,0,ms[v]*pr[i],0);
+                    for(int i=0;i<pr.Length;i++)if(pr[i]>0)Push(v,n.C0[i],0,0,ms[v]*pr[i],0,n.Loss0[i]);
                     continue;
                 }
                 if(mt[v]==null)continue;int NT=nt[v];var pm=Pmf(n.NValid,NT);
@@ -406,7 +431,7 @@ namespace SupermarketRush.Core
                             if(expired&&n.Immediate&&n.FloorNow)
                             {
                                 // True timer: the clock runs out mid-thought and the rival acts before any move.
-                                Push(v,n.Ex,0,f,m*pm[k],0);continue;
+                                Push(v,n.Ex,0,f,m*pm[k],0,n.ExLoss);continue;
                             }
                             for(int i=0;i<pr.Length;i++)
                             {
@@ -420,7 +445,7 @@ namespace SupermarketRush.Core
                                 }
                                 bool empties=n.Zone>0&&n.ZoneAfter[i]==0;
                                 int f2=empties?cat:n.ZoneAfter[i]>0?0:f;
-                                Push(v,expired?n.C1[i]:n.C0[i],a+k,f2,w,empties||n.Zone==0?0:cat);
+                                Push(v,expired?n.C1[i]:n.C0[i],a+k,f2,w,empties||n.Zone==0?0:cat,expired?n.Loss1[i]:n.Loss0[i]);
                             }
                         }
                     }

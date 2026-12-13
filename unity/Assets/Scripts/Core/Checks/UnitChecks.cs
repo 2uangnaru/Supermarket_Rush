@@ -45,7 +45,7 @@ namespace SupermarketRush.Checks
                 "Line and square overlap returns sorted unique cell indices");
             Check(RuleEngine.Matches("....".ToCharArray(),2,2).Length==0,"Empty never matches");
             Check(new string(RuleEngine.Gravity("T.C..M..".ToCharArray(),4,2))=="....T.CM","Gravity order");
-            int[] winning={4,6,5,3,8,7,11,3,4,13,10,7,3,9,8};int[] losing={0,2,2,2,5,0,1,1,4,2,0,3,3,0,5};
+            int[] winning={4,6,5,3,8,7,11,3,8,13,10,7,3,9,8};int[] losing={0,2,2,2,5,0,1,1,0,2,0,3,3,0,5};
             Check(catalog.levels.Length==15&&catalog.levels.Select(l=>l.id).SequenceEqual(Enumerable.Range(1,15)),"15 consecutive levels");
             Check(catalog.levels.Select(l=>string.Concat(l.board)).Distinct().Count()==15,"Distinct authored boards");
             int total=0;
@@ -111,6 +111,29 @@ namespace SupermarketRush.Checks
             migrated.AddMove(l2.expectedSolution[2],null);
             Check(migrated.firstZoneGrabStep==3&&migrated.Restore(l2).Key==RuleEngine.Play(l2,legacyBoard,l2.expectedSolution[2]).State.Key,
                 "Continuing an old attempt keeps its history and uses the new rule for new moves");
+            // L9 zone retuned after the take-all rule (4 -> 3 cells, previousZone keeps the old one). Saves of every era
+            // restore on the rule and zone they were played on; moves added after Continue use the current zone.
+            var l9=L(9);var l9Old=TimedRivalDesigner.Clone(l9);
+            l9Old.rivalEvents[0].zone=l9.rivalEvents[0].previousZone;l9Old.rivalEvents[0].previousZone=null;
+            Check(l9.rivalEvents[0].previousZone!=null&&l9.rivalEvents[0].zone.Length==3&&l9.rivalEvents[0].previousZone.Length==4,"L9 keeps its pre-retune zone");
+            var oldPath=new[]{new Move(2,4,3,4),new Move(2,5,3,5),new Move(5,4,5,5)};
+            State OnOld(int k)=>oldPath.Take(k).Aggregate(RuleEngine.Start(l9Old),(st,m)=>RuleEngine.Play(l9Old,st,m).State);
+            var takeAllSave=new AttemptReplay{levelId=9,moves=oldPath.Take(2).ToList(),firstZoneGrabStep=1};
+            var takeAllBoard=takeAllSave.Restore(l9);
+            Check(takeAllBoard!=null&&takeAllBoard.Key==OnOld(2).Key,"take-all save before the retune rebuilds its history on the old zone");
+            Check(takeAllBoard.Stolen>1,"that save took every item of the old 4-cell zone, not one target (stolen "+takeAllBoard.Stolen+")");
+            takeAllSave.AddMove(oldPath[2],null);
+            var continued=takeAllSave.Restore(l9);
+            Check(takeAllSave.firstZoneRetuneStep==3&&continued.Key==RuleEngine.Play(l9,takeAllBoard,oldPath[2]).State.Key&&continued.Outcome==Outcome.Win,
+                "continuing a pre-retune save keeps its history and plays on the retuned zone");
+            var capacitySave=new AttemptReplay{levelId=9,moves=oldPath.Take(2).ToList()};
+            Check(capacitySave.Restore(l9)?.Key==new AttemptReplay{levelId=9,moves=oldPath.Take(2).ToList()}.Restore(l9Old)?.Key&&capacitySave.Restore(l9).Stolen<=1,
+                "pre take-all save replays target and capacity on the original zone");
+            Check(new AttemptReplay{levelId=9,moves=oldPath.Take(2).ToList(),firstZoneRetuneStep=1}.Restore(l9)==null&&
+                  new AttemptReplay{levelId=9,moves=oldPath.Take(2).ToList(),firstZoneGrabStep=2,firstZoneRetuneStep=1}.Restore(l9)==null,
+                "retune step needs a take-all step at or before it");
+            var fresh=new AttemptReplay{levelId=9};foreach(var m in l9.expectedSolution)fresh.AddMove(m,null);
+            Check(fresh.firstZoneGrabStep==1&&fresh.firstZoneRetuneStep==1&&fresh.Restore(l9)?.Outcome==Outcome.Win,"new attempts play on the current zone from the first move");
             var clip=L(4);
             var clipFirst=RuleEngine.Play(clip,RuleEngine.Start(clip),new Move(1,1,2,1)).State;
             var clipTurn=RuleEngine.Play(clip,clipFirst,new Move(3,3,3,4));
@@ -179,7 +202,7 @@ namespace SupermarketRush.Checks
                 {0.7948979591836733,1,1,1,1},
                 {0.35759572768501346,1,1,1,1},
                 {0.062263257575757576,0.125,0.125,0,1},
-                {0.175,0,0,0,0.6666666666666666},
+                {0.7839285714285714,1,1,1,1},
                 {0.6909325639087542,1,1,1,1},
                 {0.8181746031746031,1,1,1,1},
                 {0.09729938271604939,0,1,1,1},
@@ -195,7 +218,7 @@ namespace SupermarketRush.Checks
                 {81,3,3,3,3},
                 {340,3,3,4,4},
                 {98,22,22,9,4},
-                {90,3,3,4,11},
+                {158,4,4,4,7},
                 {891,7,7,7,7},
                 {172,4,4,4,4},
                 {404,7,3,3,3},

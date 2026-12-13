@@ -32,6 +32,12 @@
           "activateCount": 3,
           "zone": [
             [
+              6,
+              4
+            ]
+          ],
+          "previousZone": [
+            [
               5,
               4
             ],

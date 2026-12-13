@@ -8,6 +8,9 @@
 # different drafts from the same arguments, so do not regenerate these; second-wave-replenish.json is reproducible.
 # multi-wave.json is FROZEN too (review 12/12/2026 #2): "sale LastChanceSale gen:Direct:6 1 1200 2 <out> 980" draft L981
 # edited by hand (SALE waves moved from moves 3/4 to 2/4, list cut from 10 to 9 cheeses); salepack re-verifies it.
+# Retuned by hand 13/12/2026 (Rival lấy hết hàng trong vùng đỏ): comeback-v2.json (L313 zone 4 -> 3 cells) and
+# multi-rival-intro.json (L315 event 1 zone 4 -> 3 cells), each keeping the old zone as previousZone for saves.
+# Rerunning their commands below regenerates the pre-retune drafts: do not commit that; keep the retuned files.
 # v2 sources (review 12/12/2026) are reproduced by the commands below.
 set -e
 cd "$(dirname "$0")/../../../.."

@@ -87,6 +87,8 @@ Mỗi ứng viên (activation × T × expiry × F) được so với **chính le
 
 Điểm = LastSecond(Average) + 0,5 × LastSecond(Casual) [+ 0,5 × min(0,3; TimeoutCost) cho True] − |áp lực − mục tiêu| − 2 × bất công − 0,5 × nới khoảng cách + 0,002 × T. Overtime không được điểm. Không ứng viên nào pass thì kết luận **GIỮ TURN-BASED** kèm lý do.
 
+Từ 13/12/2026 Rival lấy hết hàng trong vùng đỏ. "Thua đua" (`lostToClock`) và các chỉ số kéo theo (PTR, TimeoutCost, cứu giây cuối) chỉ tính một lượt lấy khi lượt đó lấy ít nhất một món danh sách còn cần. Lấy hàng dư hoặc hàng ngoài danh sách không phải là thua đua. Trước đó chỉ số đếm mọi lần `Stolen` tăng, nên khi Rival lấy cả hàng phụ trong vùng, 102/106/107/108 bị báo trượt dù người chơi không mất gì. Bot "aware" cũng chấm rủi ro theo mọi món còn cần trong vùng, không chỉ `target`. Kiểm tra: TimedRivalChecks §14b.
+
 Vì sao True không dùng gate "LastSecond" và "LastTurn": bản tham chiếu của True có floor 1, nên gần như mọi lần cứu đều là "lượt cuối" (L106: 96%), không so sánh được. Giá trị của True là cuộc đua, nên được đo bằng tỉ lệ thua đua, TimeoutCost và PTR.
 
 ## 4. Level Generator tái lập (port từ RD sandbox)

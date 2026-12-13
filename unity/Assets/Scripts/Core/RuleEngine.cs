@@ -20,6 +20,9 @@ namespace SupermarketRush.Core
         public int triggerTurn,countdown,capacity; public string target; public Cell[] zone;
         // Old saves replay the original target/capacity, and original fixed zone where a level was retuned.
         public Cell[] legacyZone;
+        // Zone of take-all steps saved before the follow-up zone retune of 13/12/2026 (null = unchanged). Old-rule steps fall back to
+        // it when legacyZone is null, because the retune also moved away from the zone those saves were made on.
+        public Cell[] previousZone;
         public string mode; public float timerSeconds; public string expiry; public string activateItem; public int activateCount;
         public int after,rest;
         // Adaptive Red Zone (empty = fixed). The zone of a replenish/relocate event is decided once, when the event
@@ -217,6 +220,10 @@ namespace SupermarketRush.Core
                    e.legacyZone.Any(p=>p==null||Index(l,p.row,p.column)<0)||
                    e.legacyZone.Select(p=>Index(l,p.row,p.column)).Distinct().Count()!=e.legacyZone.Length))
                     throw new ArgumentException("Invalid legacy rival zone");
+                if(e.previousZone!=null&&(IsAdaptive(e)||e.previousZone.Length==0||
+                   e.previousZone.Any(p=>p==null||Index(l,p.row,p.column)<0)||
+                   e.previousZone.Select(p=>Index(l,p.row,p.column)).Distinct().Count()!=e.previousZone.Length))
+                    throw new ArgumentException("Invalid previous rival zone");
                 bool timed=IsTimed(e);
                 if(!timed&&!(string.IsNullOrEmpty(e.mode)||e.mode==RivalMode.Turn))throw new ArgumentException("Invalid rival mode");
                 if(!timed&&(e.timerSeconds!=0||!string.IsNullOrEmpty(e.expiry)||!string.IsNullOrEmpty(e.activateItem)||e.activateCount!=0))
@@ -261,7 +268,8 @@ namespace SupermarketRush.Core
             zone=(e.zone??Array.Empty<Cell>()).Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),mode=e.mode,timerSeconds=e.timerSeconds,
             expiry=e.expiry,activateItem=e.activateItem,activateCount=e.activateCount,after=e.after,rest=e.rest,zoneMode=e.zoneMode,
             altZone=e.altZone==null?null:e.altZone.Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),
-            legacyZone=e.legacyZone?.Select(p=>new Cell{row=p.row,column=p.column}).ToArray()};
+            legacyZone=e.legacyZone?.Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),
+            previousZone=e.previousZone?.Select(p=>new Cell{row=p.row,column=p.column}).ToArray()};
         public static SaleWave[] CloneWaves(SaleWave[] waves)=>waves?.Select(w=>new SaleWave{turn=w.turn,
             drops=(w.drops??Array.Empty<SaleDrop>()).Select(d=>new SaleDrop{column=d.column,items=d.items}).ToArray()}).ToArray();
         public static bool HasSale(Level l)=>l?.saleWaves!=null&&l.saleWaves.Length>0;
@@ -554,18 +562,19 @@ namespace SupermarketRush.Core
             var next=ExpireState(l,s,eventIndex,frames);
             return new TurnResult(next!=null,next??s,frames);
         }
-        internal static State ExpireState(Level l,State s,int eventIndex,List<Frame> frames=null,bool legacyRival=false)
+        internal static State ExpireState(Level l,State s,int eventIndex,List<Frame> frames=null,int era=RivalEra.Current)
         {
             if(eventIndex<0||l.rivalEvents==null||eventIndex>=l.rivalEvents.Length||!CanExpire(l,s,eventIndex))return null;
             var w=new Work(s);
             w.Timed[eventIndex]=RivalStatus.Done;if(w.Resolved!=null)w.Resolved[eventIndex]=s.Turn;
-            Grab(l,eventIndex,w,frames,legacyRival);
+            Grab(l,eventIndex,w,frames,era);
             return Finish(l,w,frames);
         }
-        private static void Grab(Level l,int k,Work w,List<Frame> frames,bool legacyRival)
+        private static void Grab(Level l,int k,Work w,List<Frame> frames,int era)
         {
-            var e=l.rivalEvents[k];char target=e.target[0];var b=w.B;
-            var zone=w.Zones?[k]??BaseZone(l,e,legacyRival?e.legacyZone:null);
+            var e=l.rivalEvents[k];char target=e.target[0];var b=w.B;bool legacyRival=era==RivalEra.Capacity;
+            var authored=era==RivalEra.Capacity?e.legacyZone??e.previousZone:era==RivalEra.FirstTakeAll?e.previousZone:null;
+            var zone=w.Zones?[k]??BaseZone(l,e,authored);
             var cells=legacyRival?zone.Where(i=>b[i]==target).Take(e.capacity).ToArray():
                 zone.Where(i=>b[i]!='.').ToArray();
             var counts=frames==null||cells.Length==0?null:
@@ -576,7 +585,7 @@ namespace SupermarketRush.Core
         }
         // Order of one valid move: player swap + cascade, win check, due rival grabs (+ cascade), due sale wave
         // (+ cascade), then Finish: activations on the settled board (next zones), deadlock sale, verdict.
-        internal static State Advance(Level l,State s,Move m,List<Frame> frames=null,IReadOnlyList<bool> timerExpired=null,bool legacyRival=false)
+        internal static State Advance(Level l,State s,Move m,List<Frame> frames=null,IReadOnlyList<bool> timerExpired=null,int era=RivalEra.Current)
         {
             if(s.Outcome!=Outcome.Playing||m==null)return null;
             int i=Index(l,m.r1,m.c1),j=Index(l,m.r2,m.c2);
@@ -605,13 +614,21 @@ namespace SupermarketRush.Core
                     timed[k]=RivalStatus.Done;
                 }
                 if(w.Resolved!=null)w.Resolved[k]=turn;
-                Grab(l,k,w,frames,legacyRival);
+                Grab(l,k,w,frames,era);
                 if(Won(w.G))break;
             }
             while(w.Carry!=null&&!Won(w.G)&&w.Cursor<l.saleWaves.Length&&l.saleWaves[w.Cursor].turn<=turn)
                 FireWave(l,w,frames,SaleRule.Scheduled);
             return Finish(l,w,frames);
         }
+    }
+
+    // Which rival rule and zone a replayed step uses (AttemptReplay). New play always uses Current.
+    internal static class RivalEra
+    {
+        public const int Capacity=0;      // before 13/12/2026: target only, up to capacity, legacyZone ?? previousZone ?? zone
+        public const int FirstTakeAll=1;  // take-all rule on the zones before the follow-up retune (previousZone ?? zone)
+        public const int Current=2;
     }
 
     public sealed class SearchResult

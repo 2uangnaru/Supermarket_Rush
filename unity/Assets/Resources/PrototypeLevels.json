@@ -568,16 +568,16 @@
         "CECCE",
         "TTMCE"
       ],
-      "designIntent": "Có hàng trứng dư; lời giải mẫu cho phép AI lấy một món rồi vẫn thắng. Không bắt buộc chịu mất hàng.",
+      "designIntent": "Có hàng trứng dư; vùng đỏ ba ô. Lời giải mẫu để AI lấy hết hàng trong vùng đỏ (1 trứng, 2 cà chua) rồi vẫn thắng. Không bắt buộc chịu mất hàng.",
       "verification": {
-        "states": 90,
-        "winningTerminalStates": 8,
+        "states": 158,
+        "winningTerminalStates": 58,
         "minMoves": 3,
         "validFirstMoves": 8,
         "winningStealCounts": [
+          1,
           2,
-          3,
-          4
+          3
         ]
       },
       "rows": 5,
@@ -610,6 +610,20 @@
             {
               "row": 5,
               "column": 2
+            }
+          ],
+          "previousZone": [
+            {
+              "row": 4,
+              "column": 2
+            },
+            {
+              "row": 4,
+              "column": 3
+            },
+            {
+              "row": 5,
+              "column": 2
             },
             {
               "row": 5,
@@ -621,21 +635,21 @@
       "expectedSolution": [
         {
           "r1": 2,
-          "c1": 4,
-          "r2": 3,
-          "c2": 4
+          "c1": 1,
+          "r2": 2,
+          "c2": 2
         },
         {
-          "r1": 2,
+          "r1": 3,
           "c1": 5,
-          "r2": 3,
+          "r2": 4,
           "c2": 5
         },
         {
-          "r1": 5,
+          "r1": 4,
           "c1": 4,
           "r2": 5,
-          "c2": 5
+          "c2": 4
         }
       ]
     },

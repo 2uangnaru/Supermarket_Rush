@@ -221,6 +221,50 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 13/12/2026 — ĐÃ TRIỂN KHAI bản tinh chỉnh hình ảnh SOLD OUT V2 trên nhánh `codex/sold-out-stamp-polish`. Thân dấu lớn hơn khoảng 30%, dùng chân sprite làm pivot để chạm mặt gỗ. Nhịp mặc định 600 ms, giữ 120 ms, nén 7% và lệch nhóm 55 ms. Dấu rival lao xuống từ nhịp tay lấy hàng và lộ mực khi nhấc. Mực có một vòng dày, chữ đậm hẹp và vết hằn rõ hơn. Chờ Owner duyệt trước khi merge. [ID và timing](VISUAL_ASSET_ANIMATION_MAP.md)
 - 13/12/2026 — ĐÃ KIỂM CHỨNG bằng Unity Play Mode 6000.0.80f1. Quay cùng replay Level 3 trước/sau ở 390×844. Nước 1 đóng ba dấu, nước 2 rival lấy một sữa và kết thúc với bảy dấu, thua vì thiếu hàng. Đã kiểm swipe kế tiếp trong lúc dấu còn chạy, Reduced Motion, Undo và raycast ở 320×568 và 768×1024.
 - 13/12/2026 — ĐÃ KIỂM CHỨNG thêm timed rival lấy hàng lúc người chơi đứng yên, khôi phục bốn dấu tĩnh từ attempt, và replay thắng Level 303 sau nạp hàng Flash Sale. Expanded Unit Checks pass 14.783 assertions trên cả pack, giữ 10.147 trạng thái BFS. Sáu suite JavaScript pass.
+- 13/12/2026 — ĐỀ XUẤT trên nhánh `feature/rival-take-all-review`, chờ chủ dự án duyệt. Review tác động của luật lấy hết bằng solver C#/JS và bot. Số liệu bot là mô phỏng, không phải dữ liệu người chơi. Chỉ chỉnh vùng đỏ, riêng L111 tăng thêm timer. Không đổi board, mục tiêu, countdown, `after` hay `rest`. Mỗi đợt được chỉnh giữ vùng cũ ở `previousZone`. Bảng dưới so luật cũ (0acbb1c), main 1ed8a63 và bản chỉnh.
+
+  | Level | Thay đổi | Nước mở thắng (cũ / main / chỉnh) | Forgiveness · Trap · Recovery (cũ / main / chỉnh) | Bot R/G/O/Res/Look (main → chỉnh) |
+  |---|---|---|---|---|
+  | L9 | vùng bỏ R05C03 (4 → 3 ô) | 8/8 · 4/8 · 8/8 | 96·0·86 / 63·51·17 / 93·2·80 | 18/0/0/0/67 → 78/100/100/100/100 |
+  | L107 | vùng đáy 4 ô → R06C04 | 10/10 · 9/10 · 10/10 | 79·21·59 / 74·15·49 / 82·16·63 | 26/63/100/100/100 → 37/63/100/100/100 |
+  | L111 | đợt 1 → R01C03, R02C03; đợt 2 True 6 → 8 giây | 6/8 · 1/8 · 5/8 | 56·41·27 / 40·32·19 / 55·28·19 | 0/0/0/0/100 → 2/0/0/0/100 |
+  | L113 | đợt 1 → R01C01, R01C02 | 7/8 · 4/8 · 6/8 | 71·23·37 / 64·50·16 / 61·40·25 | 5/0/0/50/50 → 4/0/0/0/75 |
+  | L313 | bỏ R01C01 (4 → 3 ô) | 10/11 · 9/11 · 11/11 | 77·0·10 / 69·0·12 / 74·0·12 | 32/0/100/50/100 → 32/67/100/50/100 |
+  | L315 | đợt 1 bỏ R02C02 (4 → 3 ô) | 8/13 · 2/13 · 7/13 | 53·45·23 / 38·41·10 / 57·37·25 | 0/0/0/25/50 → 3/100/100/100/100 |
+
+  - L9: proxy độ khó 0,94 → 0,07 (luật cũ 0,04). Bản main tạo cặp khó L8–L9 trong 10 level đầu, bản chỉnh hết cặp này. Đường mẫu mới là R02C01 ↔ R02C02, R03C05 ↔ R04C05, R04C04 ↔ R05C04. AI lấy hết vùng đỏ gồm 1 trứng và 2 cà chua, người chơi vẫn thắng nhờ trứng dư.
+  - L107: gate Designer pass. Win Beginner/Casual/Average 52/76/97%, PTR Casual 31%. Đo theo cách mới trên vùng cũ, PTR Casual chỉ còn 2%, tức hết giờ gần như thua chắc.
+  - L111 đợt 2: Average thắng 26% → 78% (bản theo lượt 76%), PTR Casual 40%. Ở 6 giây không có tổ hợp vùng nào pass. Intent ghi 8 giây.
+  - L313: proxy 0,56 → 0,34, đường mẫu nước 3 đổi sang R02C01 ↔ R03C01. L315: proxy 1,00 → 0,32, đường mẫu đổi thứ tự hai nước giữa, intent ghi AI thứ hai lấy hết vùng.
+- 13/12/2026 — ĐỀ XUẤT sửa cách đo Time Rival theo luật lấy hết. "Thua đua" chỉ tính khi lượt lấy có món danh sách còn cần. Bot "aware" chấm rủi ro trên mọi món còn cần trong vùng. `LevelAnalysis` tính thiếu hụt trên mọi món còn cần thay vì chỉ `target`. Không đổi dữ liệu nào nữa, nhưng 102, 106 và 108 pass gate và bỏ cờ `review`. Nguyên nhân: cách đo cũ coi việc lấy hàng phụ là thua. 105 vẫn pass, nhưng PTR Average giảm 78% → 27%, cần playtest.
+- 13/12/2026 — CHƯA CHỐT: L112 giữ nguyên, ghi `zoneGrabDesignGate: review` qua cột `review` mới của `pack.tsv`. Đợt 2 Average thắng 64%, dưới sàn 75%. PTR Casual 0%, cứu giây cuối 5%. Đã thử mọi tổ hợp vùng con liên thông của hai đợt với timer 5, 6, 8 và 10 giây nhưng không tổ hợp nào pass. Bản tốt nhất (đợt 2 chỉ R05C01) vẫn trượt 2 gate, Average 72–73%, nên không đổi. Cần GD chọn một trong ba hướng: đổi countdown/rest (phải thêm hỗ trợ Continue cho countdown), rút L112 khỏi progression Time, hoặc chấp nhận sau playtest.
+- 13/12/2026 — ĐỀ XUẤT tương thích Continue có ba thời kỳ. Thêm `RivalEvent.previousZone` và `AttemptReplay.firstZoneRetuneStep`.
+  - Bước trước `firstZoneGrabStep`, hoặc ván không có trường này, dùng luật target/capacity trên `legacyZone ?? previousZone ?? zone`.
+  - Bước tạo trên 1ed8a63 (`firstZoneRetuneStep` = 0 hoặc lớn hơn bước đó) dùng luật lấy hết trên `previousZone ?? zone`.
+  - Nước mới dùng vùng hiện tại. Restore từ chối retune step âm, vượt số bước, hoặc nhỏ hơn `firstZoneGrabStep`.
+  - LevelDraft xóa `previousZone` khi resize ra ngoài board hoặc khi đổi sang Adaptive Zone. TimedJson và `sync-unity-fixtures.mjs` mang trường này theo. `regen.sh` ghi chú rằng hai nguồn L313 và L315 đã chỉnh tay.
+- 13/12/2026 — Sửa check nhanh "Run Core and Layout Checks" còn sót từ 1ed8a63: replay L2 lấy 4 ô, không phải 1. Bản cũ ném lỗi `L2 grab` trong Unity.
+- 13/12/2026 — Flash Sale và Adaptive Zone. Rival vẫn xử lý trước SALE cùng lượt (FlashSaleChecks). L307 `DEADLOCK_BEFORE_SALE` có từ trước: level không có Rival, số liệu luật cũ và mới trùng nhau (kẹt trước SALE 2%). L309, L311 và L316 có số liệu giống main, và vùng thích ứng chọn đúng ô lúc công bố, giữ nguyên suốt countdown (check của pack pass).
+- Còn cần playtest:
+  - L4–L5 là cặp khó 0,94/0,99, có từ luật cũ (0,94/0,90). Đây là level gốc đã duyệt nên không đổi.
+  - L5 và L15: Greedy 0%. L313: bot Rescue 50%. L102 và L108: bot Rescue 67% và 0% ở bản theo lượt.
+  - L107: vùng một ô, cần xem người chơi có thấy rõ mối đe dọa không.
+  - L113 và L111 có proxy 0,99 liền nhau ở vị trí 22–23 của progression Time, ngoài 10 level đầu.
+- 13/12/2026 — ĐÃ KIỂM CHỨNG trên nhánh review (chưa commit lúc chạy):
+  - Unity 6000.0.80f1 batchmode, hai menu pass. "Run Core and Layout Checks" chạy 7.074 BFS states và 200 ca layout. "Run Expanded Unit Checks" pass 14.921 assertion, gồm 469 timed rival và 10.567 FlashSale (14 level, 168 lượt chơi).
+  - Mono chạy cùng UnitChecks với kết quả trùng.
+  - Cả 6 suite JavaScript pass trên Node 12 kèm bản hạ cú pháp tạm (CI dùng Node 22). `sync-unity-fixtures.mjs` chạy lại không đổi byte nào.
+  - Cả 38 level giải được và đường mẫu thắng.
+  - Ca L4 R01C01 ↔ R02C01 rồi R03C03 ↔ R03C04: Rival lấy đúng sữa và phô mai trong vùng, chai sữa ở hàng 5 còn lại (UnitChecks và expanded-reference).
+  - Continue ba thời kỳ trên L9: ván trước luật mới, ván tạo trên 1ed8a63, nước thêm sau Continue và ván mới.
+- CHƯA KIỂM CHỨNG: Play Mode chưa chạy, vì cần Editor UI. Cần chạy smoke test ở 320×568, 390×844 và 768×1024 trên L4, L9, L107, L111, L113, L313 và L315:
+  - HUD_04 hiện "Rival takes all red items".
+  - Mỗi tay ANIM_07 mang đúng món.
+  - Lấy hụt hiện "Nice Save!".
+  - Nhịp dấu SOLD OUT theo hàng.
+  - Reduced Motion hoạt động.
+  - True Rival ở L111 lấy hàng lúc đứng yên sau 8 giây.
+  - Continue một ván L9 lưu trên main 1ed8a63.
 
 - 13/12/2026 — ĐÃ TRIỂN KHAI bản polish ANIM_13 trên nhánh `codex/sold-out-stamp-polish`. Một mô hình đỏ/vàng cấp 11 tư thế RGBA với tâm đế nhất quán. Mặt dưới mang họa tiết V2, mực đỏ và vết hằn lộ từ lúc nhấc. Giữ tham số 600 ms, nén gỗ 7%, lệch nhóm 55 ms. Chờ Owner duyệt visual trước khi merge.
 - 13/12/2026 — ĐÃ KIỂM CHỨNG trên Unity 6000.0.80f1. Level 3 dùng hai lượt R02C04 ↔ R02C05 và R02C02 ↔ R02C03, khớp bản quay Owner kết thúc thắng. Play Mode pass ở 320×568, 390×844 và 768×1024, gồm nhập lượt kế khi dấu đang chạy, Undo, Restart, Continue, Reduced Motion, cascade sau lượt timed rival và replay FLASH SALE L303/L309/L316. Expanded Checks pass 14.783 assertion, 10.147 BFS states và 200 ca layout. Chưa đo hiệu năng trên thiết bị thật.

@@ -60,60 +60,60 @@
           "win": 0.931,
           "turnWin": 0.931,
           "timePressure": 0.991,
-          "lastSecondRescue": 0.103,
-          "overtimeRescue": 0.602,
-          "turnLastTurnRescue": 0.159,
-          "lostToClock": 0.178,
-          "postTimeoutRecoverability": 0.677,
-          "timeoutCost": 0.309,
+          "lastSecondRescue": 0.11,
+          "overtimeRescue": 0.72,
+          "turnLastTurnRescue": 0.245,
+          "lostToClock": 0.043,
+          "postTimeoutRecoverability": 0.413,
+          "timeoutCost": 0.541,
           "activated": 1
         },
         "Casual": {
-          "win": 0.97,
-          "turnWin": 0.969,
-          "timePressure": 0.859,
-          "lastSecondRescue": 0.146,
-          "overtimeRescue": 0.448,
-          "turnLastTurnRescue": 0.247,
-          "lostToClock": 0.085,
-          "postTimeoutRecoverability": 0.807,
-          "timeoutCost": 0.178,
+          "win": 0.968,
+          "turnWin": 0.967,
+          "timePressure": 0.847,
+          "lastSecondRescue": 0.17,
+          "overtimeRescue": 0.411,
+          "turnLastTurnRescue": 0.142,
+          "lostToClock": 0.017,
+          "postTimeoutRecoverability": 0.397,
+          "timeoutCost": 0.58,
           "activated": 1
         },
         "Average": {
-          "win": 0.98,
-          "turnWin": 0.979,
-          "timePressure": 0.529,
-          "lastSecondRescue": 0.15,
-          "overtimeRescue": 0.245,
-          "turnLastTurnRescue": 0.254,
-          "lostToClock": 0.037,
-          "postTimeoutRecoverability": 0.784,
-          "timeoutCost": 0.204,
+          "win": 0.978,
+          "turnWin": 0.977,
+          "timePressure": 0.499,
+          "lastSecondRescue": 0.135,
+          "overtimeRescue": 0.165,
+          "turnLastTurnRescue": 0.086,
+          "lostToClock": 0.006,
+          "postTimeoutRecoverability": 0.265,
+          "timeoutCost": 0.717,
           "activated": 1
         },
         "Experienced": {
-          "win": 0.987,
-          "turnWin": 0.987,
-          "timePressure": 0.157,
-          "lastSecondRescue": 0.085,
-          "overtimeRescue": 0.062,
-          "turnLastTurnRescue": 0.2,
-          "lostToClock": 0.009,
-          "postTimeoutRecoverability": 0.749,
-          "timeoutCost": 0.241,
+          "win": 0.985,
+          "turnWin": 0.985,
+          "timePressure": 0.143,
+          "lastSecondRescue": 0.052,
+          "overtimeRescue": 0.032,
+          "turnLastTurnRescue": 0.039,
+          "lostToClock": 0.002,
+          "postTimeoutRecoverability": 0.078,
+          "timeoutCost": 0.909,
           "activated": 1
         },
         "Expert": {
           "win": 0.997,
           "turnWin": 0.994,
           "timePressure": 0.033,
-          "lastSecondRescue": 0.077,
-          "overtimeRescue": 0.027,
-          "turnLastTurnRescue": 0.003,
-          "lostToClock": 0.003,
-          "postTimeoutRecoverability": 0.866,
-          "timeoutCost": 0.131,
+          "lastSecondRescue": 0.078,
+          "overtimeRescue": 0.028,
+          "turnLastTurnRescue": 0.018,
+          "lostToClock": 0.002,
+          "postTimeoutRecoverability": 0.842,
+          "timeoutCost": 0.154,
           "activated": 1
         },
         "zoneGrabDesignGate": "pass"
@@ -200,66 +200,63 @@
           "win": 0.734,
           "turnWin": 0.733,
           "timePressure": 0.99,
-          "lastSecondRescue": 0.075,
-          "overtimeRescue": 0.362,
-          "turnLastTurnRescue": 0.069,
-          "lostToClock": 0.251,
-          "postTimeoutRecoverability": 0.394,
-          "timeoutCost": 0.454,
+          "lastSecondRescue": 0.082,
+          "overtimeRescue": 0.435,
+          "turnLastTurnRescue": 0.118,
+          "lostToClock": 0.157,
+          "postTimeoutRecoverability": 0.037,
+          "timeoutCost": 0.827,
           "activated": 1
         },
         "Casual": {
           "win": 0.995,
           "turnWin": 0.995,
-          "timePressure": 0.861,
-          "lastSecondRescue": 0.097,
-          "overtimeRescue": 0.223,
-          "turnLastTurnRescue": 0.095,
-          "lostToClock": 0.054,
-          "postTimeoutRecoverability": 0.985,
-          "timeoutCost": 0.011,
+          "timePressure": 0.848,
+          "lastSecondRescue": 0.15,
+          "overtimeRescue": 0.318,
+          "turnLastTurnRescue": 0.104,
+          "lostToClock": 0.005,
+          "postTimeoutRecoverability": 0.843,
+          "timeoutCost": 0.153,
           "activated": 1
         },
         "Average": {
           "win": 0.997,
           "turnWin": 0.997,
-          "timePressure": 0.524,
-          "lastSecondRescue": 0.08,
-          "overtimeRescue": 0.086,
-          "turnLastTurnRescue": 0.051,
-          "lostToClock": 0.021,
-          "postTimeoutRecoverability": 0.991,
-          "timeoutCost": 0.007,
+          "timePressure": 0.499,
+          "lastSecondRescue": 0.117,
+          "overtimeRescue": 0.122,
+          "turnLastTurnRescue": 0.057,
+          "lostToClock": 0.001,
+          "postTimeoutRecoverability": 0.832,
+          "timeoutCost": 0.166,
           "activated": 1
         },
         "Experienced": {
           "win": 1,
           "turnWin": 1,
-          "timePressure": 0.144,
-          "lastSecondRescue": 0.031,
-          "overtimeRescue": 0.016,
-          "turnLastTurnRescue": 0.019,
-          "lostToClock": 0.004,
-          "postTimeoutRecoverability": 0.995,
-          "timeoutCost": 0.005,
+          "timePressure": 0.131,
+          "lastSecondRescue": 0.041,
+          "overtimeRescue": 0.022,
+          "turnLastTurnRescue": 0.022,
+          "lostToClock": 0,
+          "postTimeoutRecoverability": 0.777,
+          "timeoutCost": 0.222,
           "activated": 1
         },
         "Expert": {
           "win": 1,
           "turnWin": 1,
           "timePressure": 0.105,
-          "lastSecondRescue": 0.003,
-          "overtimeRescue": 0.001,
-          "turnLastTurnRescue": 0.002,
-          "lostToClock": 0.029,
-          "postTimeoutRecoverability": 1,
-          "timeoutCost": 0,
+          "lastSecondRescue": 0.007,
+          "overtimeRescue": 0.002,
+          "turnLastTurnRescue": 0.007,
+          "lostToClock": 0,
+          "postTimeoutRecoverability": 0.722,
+          "timeoutCost": 0.277,
           "activated": 1
         },
-        "zoneGrabDesignGate": "review",
-        "review": [
-          "ít pha cứu giây cuối (8%)"
-        ]
+        "zoneGrabDesignGate": "pass"
       },
       "goals": [
         {
@@ -344,66 +341,63 @@
           "win": 0.907,
           "turnWin": 0.934,
           "timePressure": 0.983,
-          "lastSecondRescue": 0,
+          "lastSecondRescue": 0.157,
           "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 0.982,
-          "postTimeoutRecoverability": 0.906,
-          "timeoutCost": 0.079,
+          "turnLastTurnRescue": 0.876,
+          "lostToClock": 0.615,
+          "postTimeoutRecoverability": 0.854,
+          "timeoutCost": 0.137,
           "activated": 1
         },
         "Casual": {
           "win": 0.901,
           "turnWin": 0.98,
           "timePressure": 0.805,
-          "lastSecondRescue": 0.002,
+          "lastSecondRescue": 0.168,
           "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 0.797,
-          "postTimeoutRecoverability": 0.876,
-          "timeoutCost": 0.124,
+          "turnLastTurnRescue": 0.943,
+          "lostToClock": 0.276,
+          "postTimeoutRecoverability": 0.643,
+          "timeoutCost": 0.357,
           "activated": 1
         },
         "Average": {
           "win": 0.962,
           "turnWin": 0.987,
           "timePressure": 0.449,
-          "lastSecondRescue": 0.005,
+          "lastSecondRescue": 0.099,
           "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 0.436,
-          "postTimeoutRecoverability": 0.913,
-          "timeoutCost": 0.087,
+          "turnLastTurnRescue": 0.964,
+          "lostToClock": 0.091,
+          "postTimeoutRecoverability": 0.583,
+          "timeoutCost": 0.417,
           "activated": 1
         },
         "Experienced": {
           "win": 1,
           "turnWin": 0.999,
           "timePressure": 0.113,
-          "lastSecondRescue": 0.005,
+          "lastSecondRescue": 0.029,
           "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 0.107,
-          "postTimeoutRecoverability": 0.998,
-          "timeoutCost": 0.002,
+          "turnLastTurnRescue": 0.979,
+          "lostToClock": 0.015,
+          "postTimeoutRecoverability": 0.991,
+          "timeoutCost": 0.009,
           "activated": 1
         },
         "Expert": {
           "win": 1,
           "turnWin": 1,
           "timePressure": 0.064,
-          "lastSecondRescue": 0.002,
+          "lastSecondRescue": 0.004,
           "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 0.008,
-          "postTimeoutRecoverability": 0.997,
-          "timeoutCost": 0.003,
+          "turnLastTurnRescue": 0.979,
+          "lostToClock": 0.002,
+          "postTimeoutRecoverability": 0.992,
+          "timeoutCost": 0.008,
           "activated": 1
         },
-        "zoneGrabDesignGate": "review",
-        "review": [
-          "cuộc đua với đồng hồ không thật (Average thua đua 44%)"
-        ]
+        "zoneGrabDesignGate": "pass"
       },
       "goals": [
         {
@@ -458,7 +452,7 @@
     {
       "id": 107,
       "name": "Flash Sale",
-      "designIntent": "Triggered Hybrid: gom đủ 3 cà chua thì Flash Sale trứng nổ giữa màn, vùng đỏ ở đáy board (chỉ cứu bằng match trực tiếp hoặc swap); 6 giây + 2 nước bảo đảm.",
+      "designIntent": "Triggered Hybrid: gom đủ 3 cà chua thì Flash Sale trứng nổ giữa màn, vùng đỏ một ô ở đáy board (luật mới: AI lấy hết hàng trong vùng đỏ, nên vùng bốn ô cũ gần như không cứu được); 6 giây + 2 nước bảo đảm.",
       "rows": 6,
       "columns": 5,
       "board": [
@@ -470,85 +464,79 @@
         "TCETE"
       ],
       "verification": {
-        "states": 2767,
-        "winningTerminalStates": 469,
+        "states": 3465,
+        "winningTerminalStates": 775,
         "minMoves": 3,
         "validFirstMoves": 10,
         "winningStealCounts": [
           0,
-          1,
-          2,
-          3,
-          4
+          1
         ]
       },
       "timeDesign": {
         "intent": "Tension",
         "source": "bot simulation under hypothetical speed profiles; not player data",
         "Beginner": {
-          "win": 0.512,
-          "turnWin": 0.509,
-          "timePressure": 0.895,
-          "lastSecondRescue": 0.037,
-          "overtimeRescue": 0.375,
-          "turnLastTurnRescue": 0.254,
-          "lostToClock": 0.475,
-          "postTimeoutRecoverability": 0.075,
-          "timeoutCost": 0.831,
+          "win": 0.523,
+          "turnWin": 0.525,
+          "timePressure": 0.888,
+          "lastSecondRescue": 0.083,
+          "overtimeRescue": 0.266,
+          "turnLastTurnRescue": 0.038,
+          "lostToClock": 0.357,
+          "postTimeoutRecoverability": 0.142,
+          "timeoutCost": 0.593,
           "activated": 1
         },
         "Casual": {
-          "win": 0.714,
-          "turnWin": 0.711,
-          "timePressure": 0.62,
-          "lastSecondRescue": 0.128,
-          "overtimeRescue": 0.317,
-          "turnLastTurnRescue": 0.221,
-          "lostToClock": 0.286,
-          "postTimeoutRecoverability": 0.049,
-          "timeoutCost": 0.93,
+          "win": 0.755,
+          "turnWin": 0.754,
+          "timePressure": 0.618,
+          "lastSecondRescue": 0.039,
+          "overtimeRescue": 0.16,
+          "turnLastTurnRescue": 0.123,
+          "lostToClock": 0.134,
+          "postTimeoutRecoverability": 0.307,
+          "timeoutCost": 0.517,
           "activated": 1
         },
         "Average": {
-          "win": 0.961,
-          "turnWin": 0.958,
-          "timePressure": 0.425,
-          "lastSecondRescue": 0.225,
-          "overtimeRescue": 0.379,
-          "turnLastTurnRescue": 0.603,
-          "lostToClock": 0.036,
-          "postTimeoutRecoverability": 0.281,
-          "timeoutCost": 0.705,
-          "activated": 0.956
+          "win": 0.971,
+          "turnWin": 0.97,
+          "timePressure": 0.419,
+          "lastSecondRescue": 0.084,
+          "overtimeRescue": 0.056,
+          "turnLastTurnRescue": 0.011,
+          "lostToClock": 0.005,
+          "postTimeoutRecoverability": 0.374,
+          "timeoutCost": 0.6,
+          "activated": 0.955
         },
         "Experienced": {
-          "win": 0.988,
-          "turnWin": 0.982,
-          "timePressure": 0.031,
-          "lastSecondRescue": 0.056,
-          "overtimeRescue": 0.023,
-          "turnLastTurnRescue": 0.062,
-          "lostToClock": 0.006,
-          "postTimeoutRecoverability": 0.333,
-          "timeoutCost": 0.659,
-          "activated": 0.998
+          "win": 0.986,
+          "turnWin": 0.985,
+          "timePressure": 0.148,
+          "lastSecondRescue": 0.029,
+          "overtimeRescue": 0.01,
+          "turnLastTurnRescue": 0.002,
+          "lostToClock": 0.002,
+          "postTimeoutRecoverability": 0.565,
+          "timeoutCost": 0.422,
+          "activated": 0.979
         },
         "Expert": {
-          "win": 0.999,
-          "turnWin": 0.996,
-          "timePressure": 0.006,
-          "lastSecondRescue": 0.013,
-          "overtimeRescue": 0.002,
-          "turnLastTurnRescue": 0.019,
-          "lostToClock": 0.002,
-          "postTimeoutRecoverability": 0.696,
-          "timeoutCost": 0.303,
+          "win": 1,
+          "turnWin": 1,
+          "timePressure": 0.147,
+          "lastSecondRescue": 0.022,
+          "overtimeRescue": 0.005,
+          "turnLastTurnRescue": 0.095,
+          "lostToClock": 0.01,
+          "postTimeoutRecoverability": 0.996,
+          "timeoutCost": 0.004,
           "activated": 0.999
         },
-        "zoneGrabDesignGate": "review",
-        "review": [
-          "hết giờ là thua chắc (Casual gỡ được 5%): Hybrid cần hàng dư hoặc đường phục hồi"
-        ]
+        "zoneGrabDesignGate": "pass"
       },
       "goals": [
         {
@@ -572,6 +560,12 @@
           "activateItem": "T",
           "activateCount": 3,
           "zone": [
+            {
+              "row": 6,
+              "column": 4
+            }
+          ],
+          "previousZone": [
             {
               "row": 5,
               "column": 4
@@ -644,67 +638,63 @@
           "win": 0.794,
           "turnWin": 0.794,
           "timePressure": 1,
-          "lastSecondRescue": 0,
-          "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 1,
-          "postTimeoutRecoverability": 0.794,
-          "timeoutCost": 0.08,
+          "lastSecondRescue": 0.059,
+          "overtimeRescue": 0.409,
+          "turnLastTurnRescue": 0.497,
+          "lostToClock": 0.503,
+          "postTimeoutRecoverability": 0.715,
+          "timeoutCost": 0.159,
           "activated": 1
         },
         "Casual": {
           "win": 0.943,
           "turnWin": 0.943,
           "timePressure": 0.984,
-          "lastSecondRescue": 0,
-          "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 0.984,
-          "postTimeoutRecoverability": 0.942,
-          "timeoutCost": 0.032,
+          "lastSecondRescue": 0.168,
+          "overtimeRescue": 0.375,
+          "turnLastTurnRescue": 0.712,
+          "lostToClock": 0.283,
+          "postTimeoutRecoverability": 0.898,
+          "timeoutCost": 0.062,
           "activated": 1
         },
         "Average": {
           "win": 0.964,
           "turnWin": 0.963,
           "timePressure": 0.871,
-          "lastSecondRescue": 0.001,
-          "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 0.871,
-          "postTimeoutRecoverability": 0.96,
-          "timeoutCost": 0.03,
+          "lastSecondRescue": 0.216,
+          "overtimeRescue": 0.226,
+          "turnLastTurnRescue": 0.897,
+          "lostToClock": 0.089,
+          "postTimeoutRecoverability": 0.849,
+          "timeoutCost": 0.125,
           "activated": 1
         },
         "Experienced": {
           "win": 0.978,
           "turnWin": 0.978,
           "timePressure": 0.505,
-          "lastSecondRescue": 0.005,
-          "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 0.505,
-          "postTimeoutRecoverability": 0.961,
-          "timeoutCost": 0.033,
+          "lastSecondRescue": 0.131,
+          "overtimeRescue": 0.067,
+          "turnLastTurnRescue": 0.966,
+          "lostToClock": 0.016,
+          "postTimeoutRecoverability": 0.761,
+          "timeoutCost": 0.22,
           "activated": 1
         },
         "Expert": {
           "win": 0.989,
           "turnWin": 0.984,
           "timePressure": 0.472,
-          "lastSecondRescue": 0.001,
+          "lastSecondRescue": 0.002,
           "overtimeRescue": 0,
-          "turnLastTurnRescue": 0,
-          "lostToClock": 0.472,
-          "postTimeoutRecoverability": 0.986,
-          "timeoutCost": 0.006,
+          "turnLastTurnRescue": 0.012,
+          "lostToClock": 0.229,
+          "postTimeoutRecoverability": 0.977,
+          "timeoutCost": 0.016,
           "activated": 1
         },
-        "zoneGrabDesignGate": "review",
-        "review": [
-          "hết giờ gần như không mất gì (3%): true timer vô nghĩa",
-          "cuộc đua với đồng hồ không thật (Average thua đua 87%)"
-        ]
+        "zoneGrabDesignGate": "pass"
       },
       "goals": [
         {
@@ -946,68 +936,71 @@
               "intent": "Tension",
               "source": "bot simulation under hypothetical speed profiles; not player data",
               "Beginner": {
-                "win": 0.129,
-                "turnWin": 0.096,
-                "timePressure": 0.706,
-                "lastSecondRescue": 0.014,
-                "overtimeRescue": 0.012,
-                "turnLastTurnRescue": 0,
-                "lostToClock": 0.677,
-                "postTimeoutRecoverability": 0.145,
-                "timeoutCost": -0.05,
+                "win": 0.125,
+                "turnWin": 0.099,
+                "timePressure": 0.701,
+                "lastSecondRescue": 0.107,
+                "overtimeRescue": 0.142,
+                "turnLastTurnRescue": 0.443,
+                "lostToClock": 0.279,
+                "postTimeoutRecoverability": 0,
+                "timeoutCost": 0.173,
                 "activated": 1
               },
               "Casual": {
-                "win": 0.519,
-                "turnWin": 0.367,
-                "timePressure": 0.817,
-                "lastSecondRescue": 0.039,
-                "overtimeRescue": 0.163,
-                "turnLastTurnRescue": 0,
-                "lostToClock": 0.604,
-                "postTimeoutRecoverability": 0.444,
-                "timeoutCost": 0.191,
+                "win": 0.474,
+                "turnWin": 0.412,
+                "timePressure": 0.739,
+                "lastSecondRescue": 0.108,
+                "overtimeRescue": 0.083,
+                "turnLastTurnRescue": 0.649,
+                "lostToClock": 0.087,
+                "postTimeoutRecoverability": 0,
+                "timeoutCost": 0.519,
                 "activated": 1
               },
               "Average": {
-                "win": 0.673,
-                "turnWin": 0.449,
-                "timePressure": 0.604,
-                "lastSecondRescue": 0.159,
-                "overtimeRescue": 0.213,
-                "turnLastTurnRescue": 0,
-                "lostToClock": 0.324,
-                "postTimeoutRecoverability": 0.446,
-                "timeoutCost": 0.336,
+                "win": 0.643,
+                "turnWin": 0.544,
+                "timePressure": 0.529,
+                "lastSecondRescue": 0.049,
+                "overtimeRescue": 0.021,
+                "turnLastTurnRescue": 0.73,
+                "lostToClock": 0.025,
+                "postTimeoutRecoverability": 0,
+                "timeoutCost": 0.659,
                 "activated": 1
               },
               "Experienced": {
-                "win": 0.939,
-                "turnWin": 0.826,
-                "timePressure": 0.203,
-                "lastSecondRescue": 0.318,
-                "overtimeRescue": 0.126,
-                "turnLastTurnRescue": 0,
-                "lostToClock": 0.057,
-                "postTimeoutRecoverability": 0.676,
-                "timeoutCost": 0.279,
+                "win": 0.923,
+                "turnWin": 0.772,
+                "timePressure": 0.24,
+                "lastSecondRescue": 0.014,
+                "overtimeRescue": 0.003,
+                "turnLastTurnRescue": 0.963,
+                "lostToClock": 0.001,
+                "postTimeoutRecoverability": 0,
+                "timeoutCost": 0.924,
                 "activated": 1
               },
               "Expert": {
                 "win": 0.997,
                 "turnWin": 0.941,
                 "timePressure": 0.004,
-                "lastSecondRescue": 0.007,
-                "overtimeRescue": 0.001,
-                "turnLastTurnRescue": 0,
-                "lostToClock": 0.001,
-                "postTimeoutRecoverability": 0.42,
-                "timeoutCost": 0.578,
+                "lastSecondRescue": 0.002,
+                "overtimeRescue": 0,
+                "turnLastTurnRescue": 0.976,
+                "lostToClock": 0,
+                "postTimeoutRecoverability": 0,
+                "timeoutCost": 0.998,
                 "activated": 1
               },
               "zoneGrabDesignGate": "review",
               "review": [
-                "Average chỉ thắng 67% < sàn 75%"
+                "Average chỉ thắng 64% < sàn 75%",
+                "ít pha cứu giây cuối (5%)",
+                "làm mất pha cứu lượt cuối của bản theo lượt",
+                "hết giờ là thua chắc (Casual gỡ được 0%): Hybrid cần hàng dư hoặc đường phục hồi"
               ]
             }
           }
@@ -1134,7 +1127,7 @@
     {
       "id": 113,
       "name": "Closing Time",
-      "designIntent": "Ba đợt tranh hàng theo lượt nối tiếp. Đợt 2 dùng vùng đỏ một ô để còn đường thắng với luật lấy hết hàng trong vùng đỏ.",
+      "designIntent": "Ba đợt tranh hàng theo lượt nối tiếp. Đợt 1 dùng hai ô hàng 1, đợt 2 dùng vùng đỏ một ô để còn đường thắng với luật lấy hết hàng trong vùng đỏ.",
       "rows": 6,
       "columns": 5,
       "board": [
@@ -1146,14 +1139,15 @@
         "TMMEE"
       ],
       "verification": {
-        "states": 203,
-        "winningTerminalStates": 7,
+        "states": 601,
+        "winningTerminalStates": 30,
         "minMoves": 5,
         "validFirstMoves": 8,
         "winningStealCounts": [
+          0,
+          1,
           2,
-          3,
-          5
+          3
         ]
       },
       "timeDesign": {
@@ -1162,26 +1156,26 @@
           {
             "event": 1,
             "timing": "turn",
-            "rescueOnSolution": "Gravity",
+            "rescueOnSolution": "None",
             "restOnSolution": -1,
-            "fatalGrabs": 17,
-            "recoverableGrabs": 8
+            "fatalGrabs": 12,
+            "recoverableGrabs": 6
           },
           {
             "event": 2,
             "timing": "turn",
             "rescueOnSolution": "None",
             "restOnSolution": 0,
-            "fatalGrabs": 14,
-            "recoverableGrabs": 7
+            "fatalGrabs": 51,
+            "recoverableGrabs": 17
           },
           {
             "event": 3,
             "timing": "turn",
             "rescueOnSolution": "None",
             "restOnSolution": 0,
-            "fatalGrabs": 2,
-            "recoverableGrabs": 1
+            "fatalGrabs": 7,
+            "recoverableGrabs": 3
           }
         ]
       },
@@ -1202,6 +1196,16 @@
           "capacity": 2,
           "target": "T",
           "zone": [
+            {
+              "row": 1,
+              "column": 1
+            },
+            {
+              "row": 1,
+              "column": 2
+            }
+          ],
+          "previousZone": [
             {
               "row": 1,
               "column": 1
@@ -1299,7 +1303,7 @@
     {
       "id": 111,
       "name": "Aftershock",
-      "designIntent": "Lượt + True (generate Direct turn Tension 4 1000 3 … 900 2 true). #1 theo lượt, AI nhắm 1 phô mai, 2 nước: cứu bằng match trực tiếp. #2 xuất hiện ngay sau đó, True 6 giây + 1 nước bảo đảm, nhắm 1 trứng: cứu bằng gravity trước khi hết giờ; trứng dư 2 nên thua cuộc đua vẫn còn đường thắng (điều kiện của True).",
+      "designIntent": "Lượt + True (generate Direct turn Tension 4 1000 3 … 900 2 true). #1 theo lượt, vùng đỏ hai ô cột 3, 2 nước: cứu phô mai bằng match trực tiếp. #2 xuất hiện ngay sau đó, True 8 giây (tăng từ 6 khi AI lấy hết hàng trong vùng đỏ) + 1 nước bảo đảm, nhắm 1 trứng: cứu bằng gravity trước khi hết giờ; trứng dư 2 nên thua cuộc đua vẫn còn đường thắng (điều kiện của True).",
       "rows": 6,
       "columns": 5,
       "board": [
@@ -1311,12 +1315,14 @@
         "MCTMC"
       ],
       "verification": {
-        "states": 127,
-        "winningTerminalStates": 7,
+        "states": 245,
+        "winningTerminalStates": 41,
         "minMoves": 4,
         "validFirstMoves": 8,
         "winningStealCounts": [
-          1
+          0,
+          2,
+          3
         ]
       },
       "timeDesign": {
@@ -1327,84 +1333,80 @@
             "timing": "turn",
             "rescueOnSolution": "Direct",
             "restOnSolution": -1,
-            "fatalGrabs": 3,
-            "recoverableGrabs": 3
+            "fatalGrabs": 7,
+            "recoverableGrabs": 0
           },
           {
             "event": 2,
             "timing": "true",
             "rescueOnSolution": "Gravity",
             "restOnSolution": 0,
-            "fatalGrabs": 5,
-            "recoverableGrabs": 0,
+            "fatalGrabs": 10,
+            "recoverableGrabs": 12,
             "design": {
               "intent": "Tension",
               "source": "bot simulation under hypothetical speed profiles; not player data",
               "Beginner": {
-                "win": 0.047,
-                "turnWin": 0.038,
-                "timePressure": 0.781,
-                "lastSecondRescue": 0.056,
-                "overtimeRescue": 0.142,
-                "turnLastTurnRescue": 0.252,
-                "lostToClock": 0.505,
-                "postTimeoutRecoverability": 0,
-                "timeoutCost": 0.095,
+                "win": 0.1,
+                "turnWin": 0.101,
+                "timePressure": 0.763,
+                "lastSecondRescue": 0.034,
+                "overtimeRescue": 0.048,
+                "turnLastTurnRescue": 0.173,
+                "lostToClock": 0.138,
+                "postTimeoutRecoverability": 0.02,
+                "timeoutCost": 0.093,
                 "activated": 1
               },
               "Casual": {
-                "win": 0.275,
-                "turnWin": 0.194,
-                "timePressure": 0.916,
-                "lastSecondRescue": 0.064,
-                "overtimeRescue": 0.064,
-                "turnLastTurnRescue": 0.248,
-                "lostToClock": 0.445,
-                "postTimeoutRecoverability": 0,
-                "timeoutCost": 0.497,
+                "win": 0.663,
+                "turnWin": 0.66,
+                "timePressure": 0.863,
+                "lastSecondRescue": 0.058,
+                "overtimeRescue": 0.035,
+                "turnLastTurnRescue": 0.36,
+                "lostToClock": 0.161,
+                "postTimeoutRecoverability": 0.395,
+                "timeoutCost": 0.319,
                 "activated": 1
               },
               "Average": {
-                "win": 0.364,
-                "turnWin": 0.141,
-                "timePressure": 0.812,
-                "lastSecondRescue": 0.029,
-                "overtimeRescue": 0.014,
-                "turnLastTurnRescue": 0.166,
-                "lostToClock": 0.287,
-                "postTimeoutRecoverability": 0,
-                "timeoutCost": 0.51,
+                "win": 0.78,
+                "turnWin": 0.764,
+                "timePressure": 0.722,
+                "lastSecondRescue": 0.039,
+                "overtimeRescue": 0.012,
+                "turnLastTurnRescue": 0.486,
+                "lostToClock": 0.073,
+                "postTimeoutRecoverability": 0.449,
+                "timeoutCost": 0.357,
                 "activated": 1
               },
               "Experienced": {
-                "win": 0.922,
-                "turnWin": 0.884,
-                "timePressure": 0.169,
-                "lastSecondRescue": 0.039,
-                "overtimeRescue": 0.01,
-                "turnLastTurnRescue": 0.909,
-                "lostToClock": 0.007,
-                "postTimeoutRecoverability": 0,
-                "timeoutCost": 0.929,
+                "win": 0.257,
+                "turnWin": 0.247,
+                "timePressure": 0.255,
+                "lastSecondRescue": 0.011,
+                "overtimeRescue": 0.004,
+                "turnLastTurnRescue": 0.699,
+                "lostToClock": 0.002,
+                "postTimeoutRecoverability": 0.136,
+                "timeoutCost": 0.121,
                 "activated": 1
               },
               "Expert": {
-                "win": 0.956,
-                "turnWin": 0.923,
-                "timePressure": 0.206,
-                "lastSecondRescue": 0.011,
-                "overtimeRescue": 0.002,
-                "turnLastTurnRescue": 0.942,
-                "lostToClock": 0.001,
-                "postTimeoutRecoverability": 0,
-                "timeoutCost": 0.956,
+                "win": 0.964,
+                "turnWin": 0.96,
+                "timePressure": 0.169,
+                "lastSecondRescue": 0,
+                "overtimeRescue": 0,
+                "turnLastTurnRescue": 0.01,
+                "lostToClock": 0,
+                "postTimeoutRecoverability": 0.563,
+                "timeoutCost": 0.401,
                 "activated": 1
               },
-              "zoneGrabDesignGate": "review",
-              "review": [
-                "Average chỉ thắng 36% < sàn 75%",
-                "hết giờ gần như thua chắc (Casual gỡ được 0%): cần đường phục hồi"
-              ]
+              "zoneGrabDesignGate": "pass"
             }
           }
         ]
@@ -1426,6 +1428,16 @@
           "capacity": 1,
           "target": "C",
           "zone": [
+            {
+              "row": 1,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 3
+            }
+          ],
+          "previousZone": [
             {
               "row": 1,
               "column": 2
@@ -1450,7 +1462,7 @@
           "capacity": 1,
           "target": "E",
           "mode": "time",
-          "timerSeconds": 6,
+          "timerSeconds": 8,
           "expiry": "immediate",
           "after": 1,
           "rest": 0,

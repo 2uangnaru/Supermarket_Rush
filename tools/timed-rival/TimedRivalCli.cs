@@ -144,6 +144,9 @@ namespace SupermarketRush.Tools
                 var c=line.Split('\t');
                 var l=TimedRivalDesigner.Clone(TimedJson.LoadCanonical(c[0]).First(x=>x.id==int.Parse(c[1])));
                 l.id=int.Parse(c[2]);var intent=(TimedIntent)Enum.Parse(typeof(TimedIntent),c[3]);l.name=c[4];l.designIntent=c[5];
+                // Optional column 7 "review": a level whose timer gate still fails (decision pending) is written with its fails
+                // listed (zoneGrabDesignGate = review) instead of stopping the pack. Every other level must pass.
+                bool review=c.Length>6&&c[6].Trim()=="review";
                 RuleEngine.Validate(l);
                 var s=Solver.Solve(l,null,500000);
                 if(s.MinMoves==null)throw new InvalidOperationException("L"+l.id+" not solved: "+s.Status);
@@ -154,7 +157,7 @@ namespace SupermarketRush.Tools
                 if(l.rivalEvents.Length<=1)
                 {
                     var j=TimedRivalDesigner.Evaluate(l,0,intent);
-                    if(!Judged(l,j,intent))return 1;
+                    if(!Judged(l,j,intent)&&!review)return 1;
                     design=Design(j,intent);
                 }
                 else
@@ -172,7 +175,7 @@ namespace SupermarketRush.Tools
                         {
                             var ki=(TimedIntent)Enum.Parse(typeof(TimedIntent),intents[Math.Min(k,intents.Length-1)]);
                             var j=TimedRivalDesigner.Evaluate(l,k,ki);
-                            if(!Judged(l,j,ki))return 1;
+                            if(!Judged(l,j,ki)&&!review)return 1;
                             ev.Add("design",Design(j,ki));
                         }
                         list.Add(ev);
@@ -210,6 +213,8 @@ namespace SupermarketRush.Tools
                     {"turnLastTurnRescue",R(b.LastTurn)},{"lostToClock",R(p.LostToClock)},{"postTimeoutRecoverability",R(p.PostTimeoutRecoverability)},
                     {"timeoutCost",R(p.TimeoutCost)},{"activated",R(p.Activated)}});
             }
+            design.Add("zoneGrabDesignGate",j.Pass?"pass":"review");
+            if(!j.Pass)design.Add("review",j.Fails.Select(f=>(object)f).ToList());
             return design;
         }
         // generate <intent> <turn|hybrid|true|auto> <Intro|Tension|Climax> <seed> <attempts> <want> <out.json> [firstId] [events] [followUps]

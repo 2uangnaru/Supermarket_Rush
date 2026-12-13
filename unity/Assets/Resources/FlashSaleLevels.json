@@ -756,7 +756,7 @@
       "id": 313,
       "name": "Restock Rescue",
       "archetype": "SALE Comeback",
-      "designIntent": "SALE Comeback (v2, thay L305): AI canh cà chua ở góc trái trên ngay từ đầu và lấy sau nước 2. Bị lấy thì kệ thiếu cà chua, nhưng SALE sau nước 3 đổ 3 cà chua vào cột 1 nên vẫn gỡ được. Board không kẹt trước SALE.",
+      "designIntent": "SALE Comeback (v2, thay L305): AI canh cà chua ở góc trái trên (vùng đỏ ba ô) ngay từ đầu và lấy hết hàng trong vùng sau nước 2. Bị lấy thì kệ thiếu cà chua, nhưng SALE sau nước 3 đổ 3 cà chua vào cột 1 nên vẫn gỡ được. Board không kẹt trước SALE.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -767,16 +767,15 @@
         "MTCTM"
       ],
       "verification": {
-        "states": 654,
-        "winningTerminalStates": 162,
+        "states": 615,
+        "winningTerminalStates": 145,
         "minMoves": 3,
         "validFirstMoves": 11,
         "winningStealCounts": [
           0,
           1,
           2,
-          3,
-          4
+          3
         ]
       },
       "saleWaves": [
@@ -803,6 +802,20 @@
           "capacity": 1,
           "target": "T",
           "zone": [
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 1
+            },
+            {
+              "row": 2,
+              "column": 2
+            }
+          ],
+          "previousZone": [
             {
               "row": 1,
               "column": 1
@@ -836,10 +849,10 @@
           "c2": 3
         },
         {
-          "r1": 5,
-          "c1": 3,
-          "r2": 5,
-          "c2": 4
+          "r1": 2,
+          "c1": 1,
+          "r2": 3,
+          "c2": 1
         }
       ]
     },
@@ -934,7 +947,7 @@
       "id": 315,
       "name": "Two Shoppers",
       "archetype": "Multi-Rival Intro",
-      "designIntent": "Multi-Rival Intro: hai mối đe dọa nối tiếp, mỗi lúc chỉ một vùng đỏ. AI đòi 1 phô mai góc trái trên (cảnh báo 2 nước) và kệ chỉ có đúng 8 phô mai cho list 8, nên phải cứu bằng Gravity. Ngay sau đó AI thứ hai đòi 2 sữa góc phải dưới; sữa dư 2 nên mất một hộp vẫn thắng. Bài học: cứu cái bắt buộc, chấp nhận mất cái dư. (review 12/12/2026 #2, thay L110 ở vai giới thiệu)",
+      "designIntent": "Multi-Rival Intro: hai mối đe dọa nối tiếp, mỗi lúc chỉ một vùng đỏ. AI canh phô mai ở góc trái trên (vùng đỏ ba ô, cảnh báo 2 nước) và kệ chỉ có đúng 8 phô mai cho list 8, nên phải cứu bằng Gravity. Ngay sau đó AI thứ hai lấy hết hàng trong vùng đỏ góc phải dưới; sữa dư nên mất phần trong vùng vẫn thắng. Bài học: cứu cái bắt buộc, chấp nhận mất cái dư. (review 12/12/2026 #2, thay L110 ở vai giới thiệu)",
       "rows": 6,
       "columns": 5,
       "board": [
@@ -946,12 +959,13 @@
         "MTCCE"
       ],
       "verification": {
-        "states": 426,
-        "winningTerminalStates": 6,
+        "states": 538,
+        "winningTerminalStates": 14,
         "minMoves": 4,
         "validFirstMoves": 13,
         "winningStealCounts": [
           2,
+          3,
           4
         ]
       },
@@ -972,6 +986,20 @@
           "capacity": 1,
           "target": "C",
           "zone": [
+            {
+              "row": 1,
+              "column": 1
+            },
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 1
+            }
+          ],
+          "previousZone": [
             {
               "row": 1,
               "column": 1
@@ -1025,16 +1053,16 @@
           "c2": 1
         },
         {
-          "r1": 5,
-          "c1": 1,
-          "r2": 5,
-          "c2": 2
-        },
-        {
           "r1": 4,
           "c1": 4,
           "r2": 5,
           "c2": 4
+        },
+        {
+          "r1": 5,
+          "c1": 1,
+          "r2": 5,
+          "c2": 2
         },
         {
           "r1": 5,

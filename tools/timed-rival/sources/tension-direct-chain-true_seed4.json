@@ -28,6 +28,16 @@
           "zone": [
             [
               1,
+              3
+            ],
+            [
+              2,
+              3
+            ]
+          ],
+          "previousZone": [
+            [
+              1,
               2
             ],
             [
@@ -50,7 +60,7 @@
           "capacity": 1,
           "target": "E",
           "mode": "time",
-          "timerSeconds": 6,
+          "timerSeconds": 8,
           "expiry": "immediate",
           "after": 1,
           "rest": 0,

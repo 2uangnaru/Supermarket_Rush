@@ -23,7 +23,7 @@ bash tools/timed-rival/build.sh
 | `sequence <canonical.json> [ids]` | Phân tích từng Rival Event của level (nhiều event): có xuất hiện và bị đối mặt trên lời giải không, độ phơi bày và threat lúc kích hoạt, khoảng nghỉ thực tế, cách cứu (Direct/Swap/Gravity/Cascade), số lần grab gây thua / còn gỡ được / cứu sạch, số timer và số threat chạy cùng lúc, biên tồn kho, và kết quả gate chuỗi. |
 | `quality <canonical.json> [ids]` | Chất lượng toàn màn (không chỉ nước đầu) theo hai mô hình timing: `slow` (luôn chậm hơn đồng hồ) và `onTime`. Gồm forgiveness theo từng lượt, Hidden Trap (nước gom nhiều nhất nhưng thua), Recovery (sai một nước có còn thắng không), Greedy/Random win và trap trên đường giải. |
 | `bench <seedFrom-seedTo> <attempts> [configFilter\|all] [out.md]` | Benchmark generator trên 17 cấu hình intent × timing. Đo: success, thời gian, solvability, trap, recovery, mechanic necessity, độ đa dạng cấu trúc (dedup màu/gương) và chiến lược, phân bố độ khó, tỉ lệ và nguyên nhân loại. Mỗi cấu hình được chạy lại một seed để kiểm tra tái lập. Ví dụ: `bench 1-6 300 all bench.md`. |
-| `pack <base canonical> <spec.tsv> <progression> <out canonical> <out unity>` | Dựng pack: verify lại bằng solver, chấm lại bằng Designer (trượt gate thì dừng), ghi canonical + mirror Unity. Level nhiều event: cột intent ghi một intent cho mỗi event (`Turn,Tension`); pack chạy gate chuỗi rồi chấm từng event timed với bản tham chiếu theo lượt của chính event đó. |
+| `pack <base canonical> <spec.tsv> <progression> <out canonical> <out unity>` | Dựng pack: verify lại bằng solver, chấm lại bằng Designer (trượt gate thì dừng), ghi canonical + mirror Unity. Cột 7 `review` (tùy chọn) cho phép một level đã duyệt vào pack dù gate đồng hồ còn trượt: `timeDesign` ghi `zoneGrabDesignGate: review` và danh sách lỗi `review`; level khác luôn ghi `pass`. Hiện chỉ L112 dùng cột này (Decision Log 13/12/2026). Level nhiều event: cột intent ghi một intent cho mỗi event (`Turn,Tension`); pack chạy gate chuỗi rồi chấm từng event timed với bản tham chiếu theo lượt của chính event đó. |
 | `sale <intent> <bases> <seed> <attempts> <want> <out.json> [firstId]` | FLASH SALE thiết kế ngược (intent: IntroSale, ComboSale, SalePreparation, SaleComeback, LastChanceSale, CompetitiveSale, ReliefSale). bases = `file.json[:ids]` hoặc `gen:<RescueIntent>:<n>`. In lý do loại, bản gần đạt nhất và câu giải thích vì sao dùng SALE. |
 | `salereport <canonical.json> [ids]` | Báo cáo chất lượng SALE: solvable có/không SALE, waves cần, openings, meaningful choice, post-sale, stakes, cascade nạp, deadlock, stuck-before-sale, rescue-only, behind/comeback, into-zone, fresh-target-in-zone, win-before-rival, bot có/không SALE, reach sale, flags. |
 | `salecompare <canonical.json> [ids]` | So level SALE với bản không SALE công bằng (goal giới hạn bằng kho trên kệ): min, openings, choice, nước có cascade, 4 bot, complexity (bảng markdown). |
@@ -38,10 +38,11 @@ bash tools/timed-rival/build.sh
 
 Tạo lại pack mẫu:
 ```
-mono tools/timed-rival/bin/timed-rival.exe pack levels/prototype_levels.json tools/timed-rival/sources/pack.tsv 1,2,3,4,5,6,105,7,8,102,9,10,106,11,12,107,13,108,14,15 levels/time_rival_levels.json unity/Assets/Resources/TimeRivalLevels.json
+mono tools/timed-rival/bin/timed-rival.exe pack levels/prototype_levels.json tools/timed-rival/sources/pack.tsv 1,2,3,4,5,6,105,7,8,102,9,10,106,11,110,12,107,13,112,14,108,113,111,15 levels/time_rival_levels.json unity/Assets/Resources/TimeRivalLevels.json
 ```
 `sources/`: các file `*_seedN.json` do lệnh `generate` trong repo sinh ra (lệnh đầy đủ ghi ở `pack.tsv` và TIME_BASED_RIVAL.md §5); chạy lại cho file giống từng byte. Các file cũ (`*_0.json`, `-surplus`) từ RD sandbox phase 1 được giữ để tra cứu; trong số đó chỉ 102 còn trong pack. `tension-flashsale-true_seed2.json` (109) giữ làm dự phòng, không còn trong pack.
 Mirror Unity cũng được tạo bằng `node tools/sync-unity-fixtures.mjs`; CI so sánh hai bản này.
+Vùng đỏ chỉnh lại sau luật "Rival lấy hết hàng trong vùng đỏ" giữ vùng cũ ở `previousZone` (và `legacyZone` nếu vùng của luật capacity cũ khác nữa) để Continue dựng đúng ván đã lưu; sửa file nguồn bằng tay thì giữ hai trường này.
 
 Tạo lại pack FLASH SALE (ĐỀ XUẤT, id 301–304, 307–309, 311–314):
 ```
