@@ -18,7 +18,7 @@
 | BOARD_03 | Red Zone | Mesh đỏ bán trong suốt, viền nét đứt ở cạnh ngoài cả vùng |
 | BOARD_04 | Khung ngoài | Mesh theo phối cảnh, bevel mỏng và cạnh trước có độ dày |
 | BOARD_SOLD_OUT_01 | Mực in trên ô cạn hàng | PNG V2 với một vòng dày, hai sao và chữ SOLD OUT đậm, hẹp trên băng đỏ sẫm. Cùng mặt gỗ BOARD_02 |
-| BOARD_SOLD_OUT_01_Imprint | Vết hằn dưới mực | Overlay alpha khớp silhouette dấu V2, highlight và shadow ngược chiều |
+| BOARD_SOLD_OUT_01_Imprint | Vết hằn dưới mực | Viền hằn khớp silhouette dấu V2, phối shadow trong và highlight nhẹ theo ánh sáng của gỗ |
 | BOARD_SOLD_OUT_01_EmptyTile | Nền gỗ SOLD OUT V1 | ID giữ cho asset pack cũ. Renderer V2 dùng BOARD_02 |
 | BOARD_SOLD_OUT_01_StampTool | Con dấu cao su | Giữ ID lớp con dấu; PNG gốc dùng dự phòng |
 | BOARD_SOLD_OUT_01_StampPoses | Atlas tư thế con dấu V2 | 11 pose RGBA 512×512 từ cùng một mô hình, đặt tâm ở giữa đế (.50, .29). Approach 0–4, Press 5, Lift 6–10. Nạp một lần cho ANIM_13 |
@@ -77,7 +77,7 @@ See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 an
 
 ## SOLD OUT
 
-SFX_10 phát một lần ở cú chạm đầu tiên trong mỗi lượt, theo tùy chọn Sound. Dấu do Rival lấy hàng bắt đầu từ các vị trí cạn vĩnh viễn tính sau gravity đầu tiên của cú lấy. Các ô cạn thêm do cascade bắt đầu khi board ổn định. Reduced Motion hiện dấu tĩnh ngay. Con dấu xoay từ tư thế lộ mặt dưới sang ép phẳng rồi nghiêng theo hướng ngược lại khi nhấc. Thân dấu ở lớp riêng để hiện trọn khi đi qua mép ô và dùng chung một atlas. Mực lộ từ đầu pha nhấc. Bóng, tia, mực và vết hằn được cắt trong ô. Các lớp hiệu ứng bỏ qua raycast.
+SFX_10 phát một lần ở cú chạm đầu tiên trong mỗi lượt, theo tùy chọn Sound. Dấu do Rival lấy hàng bắt đầu từ các vị trí cạn vĩnh viễn tính sau gravity đầu tiên của cú lấy. Các ô cạn thêm do cascade bắt đầu khi board ổn định. Reduced Motion hiện dấu tĩnh ngay. Con dấu xoay từ tư thế lộ mặt dưới sang ép phẳng rồi nghiêng theo hướng ngược lại khi nhấc. Thân dấu ở lớp riêng và dùng chung một atlas. Con dấu giữ opacity 100% từ lúc xuất hiện đến gần cuối pha nhấc, chỉ fade ở đoạn cuối khoảng 16 ms. Hàng trên rút ngắn quỹ đạo dựa trên đỉnh khay đã chiếu, không cắt thân dấu. Mực lộ từ đầu pha nhấc. Bóng, tia, mực và vết hằn được cắt trong ô. Các lớp hiệu ứng bỏ qua raycast.
 
 Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, opacity/viền Red Zone, kích thước và độ hằn dấu, thời lượng, nén gỗ, impact và stagger. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
 

@@ -9,7 +9,9 @@ namespace SupermarketRush.Mobile
     public sealed class SoldOutStamp : MonoBehaviour
     {
         private const float ImpactAt = 16f/60, LiftAt = 28f/60, SettleAt = 46f/60;
-        private const float ToolScale = .96f;
+        private const float ToolScale = 1.07f;
+        // Highest opaque texel across the 11 poses, measured from the contact pivot.
+        private const float PoseHeadHeight = .616f, TrayClearance = .19f;
         private const float PosePivotY = .29f;
         private const int FrameSide = 512, AtlasColumns = 4, PressFrame = 5, FrameCount = 11;
         private static Sprite[] poses;
@@ -33,12 +35,13 @@ namespace SupermarketRush.Mobile
         private BoardItemShadow shadow;
         private BoardTileWarp inkWarp, imprintWarp;
         private BoardLook look;
-        private float elapsed, cellSide;
+        private float elapsed, cellSide, flightCeiling;
         private Action onImpact;
 
         public float RemainingDuration => enabled ? Mathf.Max(0,look.stampDuration-elapsed) : 0;
 
-        public static SoldOutStamp Create(RectTransform tile, Image face, BoardTileWarp warp, BoardLook look, float side)
+        public static SoldOutStamp Create(RectTransform tile, Image face, BoardTileWarp warp, BoardLook look,
+            float side, float trayTop)
         {
             var root = new GameObject(VisualIds.SoldOutStamp, typeof(RectTransform), typeof(RectMask2D));
             var rect = root.GetComponent<RectTransform>();
@@ -54,16 +57,18 @@ namespace SupermarketRush.Mobile
             stamp.ink = Layer(rect,VisualIds.SoldOutTile);
             stamp.inkWarp = stamp.ink.gameObject.AddComponent<BoardTileWarp>();
             stamp.imprintWarp = stamp.imprint.gameObject.AddComponent<BoardTileWarp>();
-            stamp.UpdateProjection(warp,look,side);
+            stamp.UpdateProjection(warp,look,side,trayTop);
             stamp.Finish();
             stamp.enabled = false;
             return stamp;
         }
 
-        public void UpdateProjection(BoardTileWarp warp, BoardLook settings, float side)
+        public void UpdateProjection(BoardTileWarp warp, BoardLook settings, float side, float trayTop)
         {
             look = settings;
             cellSide = side;
+            float tileY = ((RectTransform)transform.parent).anchoredPosition.y;
+            flightCeiling = trayTop - tileY + TrayClearance * side;
             var inkSize = Vector2.one * cellSide * look.soldOutScale;
             imprint.rectTransform.sizeDelta = ink.rectTransform.sizeDelta = inkSize;
             warp.CopyTo(inkWarp);
@@ -164,48 +169,55 @@ namespace SupermarketRush.Mobile
             float t = elapsed / look.stampDuration;
             float drop = Mathf.InverseLerp(0, ImpactAt, t);
             float lift = Mathf.InverseLerp(LiftAt, SettleAt, t);
-            float impactProgress = Mathf.InverseLerp(ImpactAt, ImpactAt + .15f, t);
+            float impactProgress = Mathf.InverseLerp(ImpactAt, ImpactAt + .17f, t);
             float hit = t >= ImpactAt ? 1 - impactProgress : 0;
             float dropEase = drop * drop;
             float liftEase = lift * (2 - lift);
-            float pressIn = Mathf.InverseLerp(ImpactAt - .013f, ImpactAt + .025f, t);
+            float pressIn = Mathf.InverseLerp(ImpactAt - .008f, ImpactAt + .022f, t);
             float press = pressIn * (1 - Mathf.SmoothStep(0, 1, lift));
             float compressed = 1 - look.woodCompression * press;
             float shake = Mathf.Sin(impactProgress * Mathf.PI * 3) * hit * hit *
-                cellSide * .024f * look.impactStrength;
+                cellSide * .029f * look.impactStrength;
             // Atlas origin is the centre of the contact plane, not the bottom of the silhouette.
             float contactY = (poses.Length == 0 ? -.145f : -.035f) * cellSide * compressed;
             float reveal = t >= LiftAt ? Mathf.Lerp(.85f, 1, Mathf.Clamp01(lift * 2)) : 0;
-            float offsetX = cellSide * (.13f * (1 - dropEase) + .18f * liftEase);
-            float departure = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.81f, 1, lift));
+            float offsetX = cellSide * (.085f * (1 - dropEase) + .135f * liftEase);
+            float departure = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.91f, 1, lift));
+            // Limit each endpoint before easing the flight to keep the top row clear of the HUD.
+            float toolSide = ToolScale * cellSide;
+            float head = poses.Length == 0 ? .91f : PoseHeadHeight;
+            float travelLimit = Mathf.Max(0, flightCeiling - head * toolSide - contactY);
+            float approachHeight = Mathf.Min(.58f * cellSide, travelLimit);
+            float liftHeight = Mathf.Min(.65f * cellSide, travelLimit);
 
             var woodScale = new Vector3(1 + look.woodCompression * .17f * press, compressed, 1);
             face.rectTransform.localScale = woodScale;
             imprint.rectTransform.localScale = ink.rectTransform.localScale = woodScale;
             face.rectTransform.anchoredPosition = Vector2.right * shake;
             imprint.rectTransform.anchoredPosition = ink.rectTransform.anchoredPosition = Vector2.right * shake;
-            tool.rectTransform.sizeDelta = Vector2.one * (ToolScale * cellSide);
+            tool.rectTransform.sizeDelta = Vector2.one * toolSide;
             tool.rectTransform.anchoredPosition = new Vector2(shake + offsetX,
-                contactY + cellSide * (.58f * (1 - dropEase) + .65f * liftEase));
+                contactY + approachHeight * (1 - dropEase) + liftHeight * liftEase);
             if (poses.Length != 0)
             {
                 int pose = Mathf.RoundToInt((drop + lift) * PressFrame);
                 if (tool.sprite != poses[pose]) tool.sprite = poses[pose];
             }
-            Fade(tool,Mathf.Clamp01(drop * 8) * (1 - departure));
+            Fade(tool,t < 0 ? 0 : 1 - departure);
 
             var shadowColor = ContactShadow;
-            shadowColor.a = Mathf.Clamp01(drop * 4) * (.24f + .58f * dropEase) * (1 - liftEase);
+            shadowColor.a = (.18f + .76f * dropEase) * (1 - liftEase);
+            if (t < 0) shadowColor.a = 0;
             shadow.enabled = shadowColor.a > 0;
             shadow.color = shadowColor;
             float proximity = dropEase * (1 - liftEase);
-            shadow.rectTransform.sizeDelta = new Vector2(Mathf.Lerp(.35f, .86f, proximity),
+            shadow.rectTransform.sizeDelta = new Vector2(Mathf.Lerp(.35f, .94f, proximity),
                 Mathf.Lerp(.20f, .37f, proximity)) * cellSide;
             shadow.rectTransform.anchoredPosition = new Vector2(shake + offsetX * .44f, contactY);
 
-            impact.rectTransform.sizeDelta = Vector2.one * (cellSide * Mathf.Lerp(.99f, 1.08f, impactProgress));
-            impact.rectTransform.anchoredPosition = new Vector2(shake, contactY - .085f * cellSide);
-            Fade(impact,look.impactStrength * hit);
+            impact.rectTransform.sizeDelta = Vector2.one * (cellSide * Mathf.Lerp(1.055f, 1.15f, impactProgress));
+            impact.rectTransform.anchoredPosition = new Vector2(shake, contactY - .105f * cellSide);
+            Fade(impact,Mathf.Min(1, look.impactStrength * 1.28f) * hit);
             Fade(ink,reveal);
             Fade(imprint,reveal*look.imprintStrength);
         }

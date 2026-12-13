@@ -18,6 +18,8 @@ namespace SupermarketRush.Mobile
         private readonly List<BoardTileWarp> tileWarps = new List<BoardTileWarp>();
         private readonly List<BoardItemShadow> itemShadows = new List<BoardItemShadow>();
         private bool boardLookDirty;
+        private float StampTrayTop => (float)(boardProjection.Project(0, boardProjection.Height).Y +
+            boardProjection.Rim + boardProjection.Padding);
 
         private void OnValidate() => boardLookDirty = true;
 
@@ -44,6 +46,7 @@ namespace SupermarketRush.Mobile
             trayBacking.SetProjection(boardProjection,false,wood);
             ApplyBoardWood(wood);
             redZone.SetProjection(boardProjection,boardLook);
+            float stampTrayTop = StampTrayTop;
 
             for (int i = 0; i < tileImages.Count; i++)
             {
@@ -61,7 +64,7 @@ namespace SupermarketRush.Mobile
                 float side = Mathf.Min(tr.x - tl.x,tl.y - bl.y);
                 itemVisuals[i].sizeDelta = Vector2.one * side;
                 itemShadows[i].color = new Color(.40f,.21f,.13f,boardLook.itemShadowStrength);
-                soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side);
+                soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side,stampTrayTop);
             }
             redZone.transform.SetAsLastSibling();
         }

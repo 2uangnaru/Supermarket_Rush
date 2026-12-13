@@ -665,7 +665,7 @@ namespace SupermarketRush.Mobile
                 else if(!soldOut&&b[j]=='.')tileFaces[j].color=Empty;
                 if(soldOut&&soldOutStamps[j]==null)
                     soldOutStamps[j]=SoldOutStamp.Create(tileImages[j].rectTransform,tileFaces[j],
-                        tileWarps[j],boardLook,CellSide(j));
+                        tileWarps[j],boardLook,CellSide(j),StampTrayTop);
                 soldOutStamps[j]?.Show(soldOut);
                 tileImages[j].raycastTarget=!soldOut;
                 string groceryId=VisualIds.Grocery(b[j]);
