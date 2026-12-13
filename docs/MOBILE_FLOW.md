@@ -13,8 +13,9 @@ Map đi từ Level 1 ở dưới. Khi bắt đầu, cả sáu level đầu nằm
 - **Completed** màu vàng, có dấu tích và có thể chơi lại. **Current** màu xám sáng, có viền sáng và có thể chơi. **Locked** màu xám tím, có ổ khóa và không mở gameplay. Khi thắng hết catalog, mọi node đều vàng và có thể chơi lại.
 - Chỉ ProgressFlow ghi nhận thắng đúng thứ tự, lưu ngay bằng `rush.progress.v1` hoặc `rush.progress.v1.timepack`. Lose, Retry, Quit, replay và debug tiếp tục dùng quy tắc cũ.
 - Map mở ở current node. Sau khi có unlock trong phiên, map phát một nhịp completion và đưa màn hình đến level mới nhất. Khi hai node đã nằm trong vùng nhìn và scroll chạm đáy, chỉ phát hiệu ứng node. Người chơi kéo map thì dừng auto-scroll. Reduced Motion áp dụng trạng thái và vị trí ngay.
-- Win có **Continue** sang level kế tiếp và **Home** mở map. Ở level cuối, dùng **Home** hoặc **Replay**. Lose có **Retry** và **Home**.
+- Win có **Next Level** để sang level kế tiếp và biểu tượng ngôi nhà để về Level Map. Ở level cuối, dùng **Map** hoặc **Replay**. Lose có **Retry** và biểu tượng về Level Map. Cả hai màn dùng cùng vị trí cho tiêu đề, kết quả và các nút.
 - Settings mở từ map hoặc gameplay. Back và nút đóng trả về đúng màn, giữ vị trí cuộn của map và không bỏ attempt. Cuộn map tạm dừng khi Settings hoặc hộp xác nhận bỏ ván lưu đang mở.
+- Giao diện người chơi dùng tiếng Anh trên Loading, Map, Gameplay, Settings, Win và Lose. Gameplay dùng **Goals** và **Turns**. **Turns** đếm lượt hợp lệ đã chơi.
 
 ## Saved attempt và Back
 

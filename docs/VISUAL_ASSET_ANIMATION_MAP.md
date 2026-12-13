@@ -92,4 +92,8 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `MAP_LEVEL_{NN}` | Live catalog position. Completed is gold, Current is light gray, and Locked is gray with a lock. Shows up to five locked previews after Current |
 | `MAP_HEADER` / `MAP_SETTINGS` / `MAP_CONTINUE` | Fixed header, Settings access and saved-attempt action |
 | `ANIM_15` | Completion pulse, scroll and reveal after the most recent unlock. Drag or open Settings to interrupt |
+| `HUD_05_BG` | Cream panel behind tutorial copy, drawn using `HOME_STATUS_CARD` with 9-sliced edges |
+| `WIN_STARS` | Fixed decorative stars at the top of the Win card |
+| `WIN_SUMMARY_CARD` / `LOSE_SUMMARY_CARD` | Shared cream panel using `HOME_STATUS_CARD`, with live summary text from the level result |
+| `LOSE_PLAYER_STEAM` | Player angry steam puffs on Lose Popup | Left and mirrored right (`LOSE_PLAYER_STEAM_R`) sprites beside `LOSE_PLAYER_ANGRY` ears |
 | `ANIM_16` | Gentle glow on Current. Static with Reduced Motion |

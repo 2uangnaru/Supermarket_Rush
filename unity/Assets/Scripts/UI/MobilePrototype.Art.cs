@@ -8,7 +8,7 @@ namespace SupermarketRush.Mobile
 {
     public sealed partial class MobilePrototype
     {
-        private Image playerAvatar, rivalAvatar, reactionFx, matchFx, warningBackdrop;
+        private Image playerAvatar, rivalAvatar, reactionFx, matchFx, warningBackdrop, tutorialBackdrop;
         private bool showingReaction;
 
         private static void Cover(Image image)
@@ -17,6 +17,16 @@ namespace SupermarketRush.Mobile
             var cover=image.gameObject.AddComponent<AspectRatioFitter>();
             cover.aspectRatio=image.sprite.rect.width/image.sprite.rect.height;
             cover.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;
+        }
+
+        private static void SkinPanel(Image image,string id,Color fallback)
+        {
+            VisualSlot.Skin(image,id,fallback);
+            if(image.sprite!=null&&image.sprite.border!=Vector4.zero)
+            {
+                image.type=Image.Type.Sliced;
+                image.gameObject.AddComponent<SlicedSpriteLayout>();
+            }
         }
 
         private void SetFaces(string player, string rival, ReactionKind kind=ReactionKind.None)
@@ -94,8 +104,8 @@ namespace SupermarketRush.Mobile
 
         private void SettingRow(RectTransform panel,string id,string caption,string icon,bool on,float bottom,Action click)
         {
-            var row=Panel(panel,id,new Color32(255,245,225,120));
-            Stretch(row,.095f,bottom,.905f,bottom+.13f);
+            var row=Panel(panel,id,Color.clear);
+            Stretch(row,.10f,bottom,.90f,bottom+.145f);
             var background=row.GetComponent<Image>();
             background.raycastTarget=true;
             VisualSlot.Mark(background,id);
@@ -103,11 +113,11 @@ namespace SupermarketRush.Mobile
             button.targetGraphic=background;
             button.onClick.AddListener(()=>{if(!busy)click();});
 
-            var label=Label(row,"Label",Ink,43);
+            var label=Label(row,"Label",Ink,47);
             label.text=caption;
             label.fontStyle=FontStyle.Bold;
             label.alignment=TextAnchor.MiddleLeft;
-            Stretch(label.rectTransform,icon==null?.05f:.21f,.08f,.68f,.93f);
+            Stretch(label.rectTransform,.21f,.10f,.68f,.92f);
             if(icon!=null)SpriteSlot(row,icon,.03f,.15f,.17f,.85f);
             var toggle=SpriteSlot(row,on?"SET_TOGGLE_ON":"SET_TOGGLE_OFF",.70f,.07f,.97f,.93f);
             if(!toggle.enabled)
@@ -116,16 +126,32 @@ namespace SupermarketRush.Mobile
                 status.text=on?"ON":"OFF";
                 Stretch(status.rectTransform,.70f,0,.97f,1);
             }
+            if(id!="SET_04")
+                Stretch(Panel(row,"Divider",new Color32(181,115,94,55)),.05f,0,.97f,.018f);
         }
 
         private void BuildResultArt(RectTransform panel,bool won)
         {
-            if(!won)SpriteSlot(panel,"LOSE_RIVAL_CART_AWAY",.72f,.70f,.96f,.95f);
-            SpriteSlot(panel,won?"WIN_PLAYER_CHEER":"LOSE_PLAYER_ANGRY",.07f,.36f,.93f,.88f);
-            SpriteSlot(panel,won?"WIN_RIBBON":"LOSE_RIBBON",.04f,.295f,.96f,.525f);
-            var title=Label(panel,won?"WIN_01_TITLE":"LOSE_01_TITLE",won?Gold:Color.white,92);
+            if(won)SpriteSlot(panel,"WIN_STARS",.225f,.823f,.775f,.98f);
+            else SpriteSlot(panel,"LOSE_RIVAL_CART_AWAY",.745f,.748f,.94f,.95f);
+
+            float heroTop=won?.823f:.887f;
+            var hero=SpriteSlot(panel,won?"WIN_PLAYER_CHEER":"LOSE_PLAYER_ANGRY",.105f,.445f,.895f,heroTop);
+            hero.rectTransform.pivot=new Vector2(.5f,0);
+            Stretch(hero.rectTransform,.105f,.445f,.895f,heroTop);
+            if(!won)
+            {
+                SpriteSlot(panel,"LOSE_PLAYER_STEAM",.075f,.585f,.266f,.70f);
+                var rightSteam=SpriteSlot(panel,"LOSE_PLAYER_STEAM",.734f,.585f,.925f,.70f);
+                rightSteam.name="LOSE_PLAYER_STEAM_R";
+                rightSteam.rectTransform.localScale=new Vector3(-1,1,1);
+            }
+            SpriteSlot(panel,won?"WIN_RIBBON":"LOSE_RIBBON",.025f,.302f,.975f,.565f);
+            string id=won?"WIN_01_TITLE":"LOSE_01_TITLE";
+            var title=Label(panel,id,won?Gold:Color.white,104);
             title.text=won?"You Win!":"You Lose!";
-            Stretch(title.rectTransform,.13f,.36f,.87f,.477f);
+            Stretch(title.rectTransform,.19f,.385f,.81f,.494f);
+            VisualSlot.Mark(title,id);
             OutlineType(title);
         }
 

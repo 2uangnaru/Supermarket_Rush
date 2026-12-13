@@ -127,7 +127,7 @@ namespace SupermarketRush.Mobile
             Stretch(heading,.16f,.968f,.82f,1.055f);
             var headingImage=heading.GetComponent<Image>();
             VisualSlot.Mark(headingImage,"MAP_HEADER");
-            VisualSlot.Skin(headingImage,VisualSlot.Find("MAP_HEADER")!=null?"MAP_HEADER":VisualIds.Turn,Pink);
+            SkinPanel(headingImage,VisualSlot.Find("MAP_HEADER")!=null?"MAP_HEADER":VisualIds.Turn,Pink);
             var mapTitle=Label(heading,"MAP_TITLE",Color.white,88);
             Stretch(mapTitle.rectTransform,.06f,.10f,.94f,.94f);
             mapTitle.text="Level Map";
@@ -266,13 +266,12 @@ namespace SupermarketRush.Mobile
 
             screen="confirm";
             mapScroll.enabled=false;
-            var panel=OpenModal("MAP_DISCARD_01");
-            VisualSlot.Skin(panel.GetComponent<Image>(),"SET_01_PANEL",Cream);
-            Stretch(panel,.10f,.30f,.90f,.70f);
-            ModalText(panel,"MAP_DISCARD_TITLE","Leave saved level?",.58f,.81f,Ink,62);
-            ModalText(panel,"MAP_DISCARD_TEXT","Starting another level will discard your saved attempt.",.33f,.58f,Ink,42);
-            ModalButton(panel,"MAP_DISCARD_CANCEL","Keep save",.12f,.30f,NavigateBack,.10f,.49f);
-            ModalButton(panel,"MAP_DISCARD_CONFIRM","Start level "+(index+1),.12f,.30f,()=>StartMapLevel(index),.51f,.90f);
+            var panel=OpenModal("MAP_DISCARD_01",1.16f,.24f);
+            SkinPanel(panel.GetComponent<Image>(),"SET_01_PANEL",Cream);
+            ModalText(panel,"MAP_DISCARD_TITLE","Leave saved level?",.80f,.96f,Color.white,47);
+            ModalText(panel,"MAP_DISCARD_TEXT","Starting another level will discard your saved attempt.",.35f,.70f,Ink,45);
+            ModalButton(panel,"MAP_DISCARD_CANCEL","Keep Save",.12f,.29f,NavigateBack,.11f,.48f);
+            ModalButton(panel,"MAP_DISCARD_CONFIRM","Start Level "+(index+1),.12f,.29f,()=>StartMapLevel(index),.52f,.89f,VisualIds.Turn);
         }
 
         private void ResizeLevelMap()

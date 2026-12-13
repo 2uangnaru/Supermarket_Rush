@@ -136,3 +136,9 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 12/12/2026 — ĐÃ TRIỂN KHAI theo feedback màu của Owner. BOARD_02 dùng shader gỗ để làm dịu vân và đặt màu riêng cho vùng tối, mặt gỗ và highlight. Palette đồng bộ với mesh BOARD_01/04. Bóng tiếp xúc dùng nâu ấm ở mức 0,32. Red Zone dùng opacity 0,31 để hàng trong vùng vẫn dễ đọc.
 - 12/12/2026 — ĐỀ XUẤT chọn A Warm Caramel. B Honey Wood sáng và vàng hơn, C Peach Caramel thiên cam hồng. Cả ba có thể chọn trong Inspector tại Board Look → Wood Palette. Chờ Owner duyệt màu trước khi merge.
 - 12/12/2026 — ĐÃ KIỂM CHỨNG trong Unity 6000.0.80f1. Chụp A/B/C trên cùng Level 2 ở 390×844 cho các trạng thái ban đầu, Red Zone và SOLD OUT. Bàn QA 6×6 đối chiếu đủ sáu loại hàng. Play Mode pass raycast, tap/swipe, replay, Undo và Restart, kiểm thêm 320×568 và 768×1024. Expanded Unit Checks pass 4.338 assertions và 10.147 trạng thái BFS.
+
+## Decision Log — Đồng bộ màn hình và mép sprite
+
+- 12/12/2026 — ĐÃ TRIỂN KHAI theo phản hồi chủ dự án. Các màn dùng tiếng Anh, gồm Goals và Turns. Win/Lose căn theo cùng tỷ lệ, đặt hình nhân vật sau ribbon và dùng cùng vùng thông tin, nút chơi tiếp và nút về map. Settings dùng panel sắc nét hơn, giữ hàng công tắc và các thao tác đang có. Các panel dài dùng 9-slice và co đồng đều phần bo góc khi kích thước đổi. [Luồng mobile](MOBILE_FLOW.md)
+- 12/12/2026 — ĐÃ TRIỂN KHAI. Tái tạo và làm sạch alpha cho Player Loading, Player thắng/thua, Rival quay lưng và panel Settings. Ba sao vàng trên Win là phần trang trí cố định. [Manifest asset](ART_ASSET_MANIFEST.md)
+- 12/12/2026 — ĐÃ KIỂM CHỨNG trên Unity 6000.0.80f1 ở 320×568, 390×844, 412×915 và 768×1024. Đã chụp Loading, Map, Settings, HUD, Win và Lose. Play Mode pass Next Level, Retry, cả ba công tắc Settings, Keep Save, Continue và Replay màn cuối. Expanded Unit Checks pass 4.346 assertions, gồm 464 timed rival, và 5 bộ test JavaScript pass. Kiểm tra trên thiết bị thật còn pending.
