@@ -10,7 +10,7 @@ namespace SupermarketRush.Mobile
     {
         internal const float ImpactAt = 16f/60;
         private const float LiftAt = 28f/60, SettleAt = 46f/60;
-        private const float ToolScale = 1.07f;
+        private const float ToolScale = 1.07f, ApproachScale = .58f;
         // Highest opaque texel across the 11 poses, measured from the contact pivot.
         private const float PoseHeadHeight = .616f, TrayClearance = .19f;
         private const float PosePivotY = .29f;
@@ -39,6 +39,15 @@ namespace SupermarketRush.Mobile
         private Vector2 tileCenter;
         private BoardLook look;
         private float phase, cellSide, flightCeiling;
+        private float ToolFoot => poses.Length == 0 ? -.145f : -.035f;
+        private float ToolHead => poses.Length == 0 ? .91f : PoseHeadHeight;
+
+        internal float AvailableApproachDistance => Mathf.Min(ApproachScale * cellSide,
+            TravelLimit(ToolFoot * cellSide * (1 - look.woodCompression)));
+        internal float ApproachDistanceLimit { private get; set; } = float.PositiveInfinity;
+
+        private float TravelLimit(float contactY) =>
+            Mathf.Max(0, flightCeiling - ToolHead * ToolScale * cellSide - contactY);
 
         public static SoldOutStamp Create(RectTransform tile, Image face, BoardTileWarp warp, RectTransform flightLayer,
             BoardLook look, float side, float trayTop)
@@ -188,15 +197,14 @@ namespace SupermarketRush.Mobile
             float shake = Mathf.Sin(impactProgress * Mathf.PI * 3) * hit * hit *
                 cellSide * .029f * look.impactStrength;
             // Atlas origin is the centre of the contact plane, not the bottom of the silhouette.
-            float contactY = (poses.Length == 0 ? -.145f : -.035f) * cellSide * compressed;
+            float contactY = ToolFoot * cellSide * compressed;
             float reveal = t >= LiftAt ? Mathf.Lerp(.85f, 1, Mathf.Clamp01(lift * 2)) : 0;
             float offsetX = cellSide * (.085f * (1 - dropEase) + .135f * liftEase);
             float departure = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.91f, 1, lift));
             // Limit each endpoint before easing the flight to keep the top row clear of the HUD.
             float toolSide = ToolScale * cellSide;
-            float head = poses.Length == 0 ? .91f : PoseHeadHeight;
-            float travelLimit = Mathf.Max(0, flightCeiling - head * toolSide - contactY);
-            float approachHeight = Mathf.Min(.58f * cellSide, travelLimit);
+            float travelLimit = TravelLimit(contactY);
+            float approachHeight = Mathf.Min(ApproachDistanceLimit, Mathf.Min(ApproachScale * cellSide, travelLimit));
             float liftHeight = Mathf.Min(.65f * cellSide, travelLimit);
 
             var woodScale = new Vector3(1 + look.woodCompression * .17f * press, compressed, 1);

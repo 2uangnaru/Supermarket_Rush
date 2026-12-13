@@ -33,6 +33,19 @@ namespace SupermarketRush.Mobile
             float window = Mathf.Clamp(MaxTotalDuration - stampDuration, 0, MaxStaggerWindow);
             spacing = RowCount > 1 ? Mathf.Min(DefaultRowDelay, window / (RowCount - 1)) : 0;
             total = duration + spacing * (RowCount - 1);
+            RefreshApproachDistance();
+        }
+
+        internal void RefreshApproachDistance()
+        {
+            if (RowCount == 0) return;
+            float distance = float.PositiveInfinity;
+            // One drop distance in board units keeps the speed consistent across rows without crossing the tray ceiling.
+            if (RowCount > 1)
+                foreach (SoldOutStamp stamp in stamps)
+                    distance = Mathf.Min(distance, stamp.AvailableApproachDistance);
+            foreach (SoldOutStamp stamp in stamps)
+                stamp.ApproachDistanceLimit = distance;
         }
 
         internal float RemainingDuration(double now) =>
