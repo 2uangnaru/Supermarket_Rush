@@ -100,7 +100,7 @@ Các ZIP không có audio. Bộ WAV mono ngắn dưới đây là âm thanh tổ
 | `SFX_07` | `SFX_07.wav` | Tổng hợp | Audio Resources | Gameplay | SFX | Combo / Fever | Bản tạm |
 | `SFX_08` | `SFX_08.wav` | Tổng hợp | Audio Resources | Gameplay | SFX | Win | Bản tạm |
 | `SFX_09` | `SFX_09.wav` | Tổng hợp | Audio Resources | Gameplay | SFX | Lose | Bản tạm |
-| `SFX_10` | `SFX_10.wav` | Bản SOLD OUT hiện có | Audio Resources | Gameplay | SFX | Impact / Reduced Motion với ô SOLD OUT mới | Giữ nguyên |
+| `SFX_10` | `SFX_10.wav` | Bản SOLD OUT hiện có | Audio Resources | Gameplay | SFX | Một lần mỗi hàng tại impact / một lần mỗi lượt ở Reduced Motion | Giữ nguyên |
 
 ## Slot và asset còn thiếu
 

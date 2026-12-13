@@ -8,7 +8,8 @@ namespace SupermarketRush.Mobile
     // Surface effects stay in the tile mask. The tool travels above the surface on its own layer.
     public sealed class SoldOutStamp : MonoBehaviour
     {
-        private const float ImpactAt = 16f/60, LiftAt = 28f/60, SettleAt = 46f/60;
+        internal const float ImpactAt = 16f/60;
+        private const float LiftAt = 28f/60, SettleAt = 46f/60;
         private const float ToolScale = 1.07f;
         // Highest opaque texel across the 11 poses, measured from the contact pivot.
         private const float PoseHeadHeight = .616f, TrayClearance = .19f;
@@ -34,14 +35,13 @@ namespace SupermarketRush.Mobile
         private Image face, ink, imprint, tool, impact;
         private BoardItemShadow shadow;
         private BoardTileWarp inkWarp, imprintWarp;
+        private RectTransform flightLayer;
+        private Vector2 tileCenter;
         private BoardLook look;
-        private float elapsed, cellSide, flightCeiling;
-        private Action onImpact;
+        private float phase, cellSide, flightCeiling;
 
-        public float RemainingDuration => enabled ? Mathf.Max(0,look.stampDuration-elapsed) : 0;
-
-        public static SoldOutStamp Create(RectTransform tile, Image face, BoardTileWarp warp, BoardLook look,
-            float side, float trayTop)
+        public static SoldOutStamp Create(RectTransform tile, Image face, BoardTileWarp warp, RectTransform flightLayer,
+            BoardLook look, float side, float trayTop)
         {
             var root = new GameObject(VisualIds.SoldOutStamp, typeof(RectTransform), typeof(RectMask2D));
             var rect = root.GetComponent<RectTransform>();
@@ -53,6 +53,7 @@ namespace SupermarketRush.Mobile
             var stamp = root.AddComponent<SoldOutStamp>();
             VisualSlot.Mark(stamp, VisualIds.SoldOutStamp);
             stamp.face = face;
+            stamp.flightLayer = flightLayer;
             stamp.imprint = Layer(rect,VisualIds.SoldOutImprint);
             stamp.ink = Layer(rect,VisualIds.SoldOutTile);
             stamp.inkWarp = stamp.ink.gameObject.AddComponent<BoardTileWarp>();
@@ -67,14 +68,14 @@ namespace SupermarketRush.Mobile
         {
             look = settings;
             cellSide = side;
-            float tileY = ((RectTransform)transform.parent).anchoredPosition.y;
-            flightCeiling = trayTop - tileY + TrayClearance * side;
+            tileCenter = ((RectTransform)transform.parent).anchoredPosition;
+            flightCeiling = trayTop - tileCenter.y + TrayClearance * side;
             var inkSize = Vector2.one * cellSide * look.soldOutScale;
             imprint.rectTransform.sizeDelta = ink.rectTransform.sizeDelta = inkSize;
             warp.CopyTo(inkWarp);
             warp.CopyTo(imprintWarp);
-            if (enabled && tool != null) Draw();
-            else Fade(imprint,look.imprintStrength);
+            if (!enabled) Fade(imprint,look.imprintStrength);
+            else if (phase >= 0 && tool != null) Draw();
         }
 
         private static Image Layer(RectTransform parent, string id, bool loadSprite = true)
@@ -104,48 +105,51 @@ namespace SupermarketRush.Mobile
             gameObject.SetActive(false);
         }
 
-        public void Play(float delay, Action impactSound)
+        internal void Begin()
         {
-            if (tool == null)
-            {
-                var root = (RectTransform)transform;
-                var contact = new GameObject(VisualIds.SoldOutShadow,typeof(RectTransform),
-                    typeof(CanvasRenderer),typeof(BoardItemShadow));
-                shadow = contact.GetComponent<BoardItemShadow>();
-                shadow.raycastTarget = false;
-                shadow.rectTransform.SetParent(root,false);
-                VisualSlot.Mark(shadow,VisualIds.SoldOutShadow);
-                shadow.transform.SetAsFirstSibling();
-
-                // Sibling of the masked surface layer so the whole tool can descend from above.
-                Preload();
-                bool hasPoseAtlas = poses.Length != 0;
-                tool = Layer((RectTransform)root.parent,VisualIds.SoldOutTool, !hasPoseAtlas);
-                tool.rectTransform.pivot = new Vector2(.5f, hasPoseAtlas ? PosePivotY : 24f/512);
-                impact = Layer(root,VisualIds.SoldOutImpact);
-            }
-            elapsed = -delay;
-            onImpact = impactSound;
             enabled = true;
-            Draw();
+            phase = -1;
+            Fade(ink, 0);
+            Fade(imprint, 0);
         }
 
-        private void Update()
+        private void CreateEffects()
         {
-            elapsed += Time.unscaledDeltaTime;
-            if (elapsed >= ImpactAt * look.stampDuration && onImpact != null)
+            var root = (RectTransform)transform;
+            var contact = new GameObject(VisualIds.SoldOutShadow,typeof(RectTransform),
+                typeof(CanvasRenderer),typeof(BoardItemShadow));
+            shadow = contact.GetComponent<BoardItemShadow>();
+            shadow.raycastTarget = false;
+            shadow.rectTransform.SetParent(root,false);
+            VisualSlot.Mark(shadow,VisualIds.SoldOutShadow);
+            shadow.transform.SetAsFirstSibling();
+
+            // The warning mesh stays over the board but underneath the airborne props.
+            Preload();
+            bool hasPoseAtlas = poses.Length != 0;
+            tool = Layer(flightLayer,VisualIds.SoldOutTool, !hasPoseAtlas);
+            tool.rectTransform.pivot = new Vector2(.5f, hasPoseAtlas ? PosePivotY : 24f/512);
+            impact = Layer(root,VisualIds.SoldOutImpact);
+        }
+
+        internal void Sample(float progress)
+        {
+            if (progress >= 1) Finish();
+            else
             {
-                onImpact();
-                onImpact = null;
+                if (phase < 0)
+                {
+                    if (tool == null) CreateEffects();
+                    else tool.transform.SetAsLastSibling();
+                }
+                phase = progress;
+                Draw();
             }
-            if (elapsed >= look.stampDuration) Finish();
-            else Draw();
         }
 
         public void Finish()
         {
             enabled = false;
-            onImpact = null;
             face.rectTransform.localScale = Vector3.one;
             face.rectTransform.anchoredPosition = Vector2.zero;
             imprint.rectTransform.localScale = ink.rectTransform.localScale = Vector3.one;
@@ -160,13 +164,18 @@ namespace SupermarketRush.Mobile
 
         private void OnDisable()
         {
-            // Hiding the board also cancels the flight of the sibling tool.
+            // Hiding the tile also cancels its tool in the shared flight layer.
             if (!gameObject.activeInHierarchy && face != null) Finish();
+        }
+
+        private void OnDestroy()
+        {
+            if (tool != null) Destroy(tool.gameObject);
         }
 
         private void Draw()
         {
-            float t = elapsed / look.stampDuration;
+            float t = phase;
             float drop = Mathf.InverseLerp(0, ImpactAt, t);
             float lift = Mathf.InverseLerp(LiftAt, SettleAt, t);
             float impactProgress = Mathf.InverseLerp(ImpactAt, ImpactAt + .17f, t);
@@ -196,7 +205,7 @@ namespace SupermarketRush.Mobile
             face.rectTransform.anchoredPosition = Vector2.right * shake;
             imprint.rectTransform.anchoredPosition = ink.rectTransform.anchoredPosition = Vector2.right * shake;
             tool.rectTransform.sizeDelta = Vector2.one * toolSide;
-            tool.rectTransform.anchoredPosition = new Vector2(shake + offsetX,
+            tool.rectTransform.anchoredPosition = tileCenter + new Vector2(shake + offsetX,
                 contactY + approachHeight * (1 - dropEase) + liftHeight * liftEase);
             if (poses.Length != 0)
             {

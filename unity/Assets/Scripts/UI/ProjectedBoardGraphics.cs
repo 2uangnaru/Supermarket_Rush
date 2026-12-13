@@ -24,7 +24,6 @@ namespace SupermarketRush.Mobile
         [Range(.40f, .80f)] public float stampDuration = .60f;
         [Range(.0f, .08f)] public float woodCompression = .07f;
         [Range(0, 1)] public float impactStrength = .86f;
-        [Range(0, .08f)] public float staggerDelay = .055f;
     }
 
     public sealed class BoardTrayGraphic : MaskableGraphic

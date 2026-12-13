@@ -21,6 +21,7 @@
 | BOARD_SOLD_OUT_01_Imprint | Vết hằn dưới mực | Viền hằn khớp silhouette dấu V2, phối shadow trong và highlight nhẹ theo ánh sáng của gỗ |
 | BOARD_SOLD_OUT_01_EmptyTile | Nền gỗ SOLD OUT V1 | ID giữ cho asset pack cũ. Renderer V2 dùng BOARD_02 |
 | BOARD_SOLD_OUT_01_StampTool | Con dấu cao su | Giữ ID lớp con dấu; PNG gốc dùng dự phòng |
+| BOARD_SOLD_OUT_FlightLayer | Lớp thân dấu bay | Một lớp runtime phía trên Red Zone. Thân hàng gần vẽ trên hàng xa khi các nhóm đi qua nhau. |
 | BOARD_SOLD_OUT_01_StampPoses | Atlas tư thế con dấu V2 | 11 pose RGBA 512×512 từ cùng một mô hình, đặt tâm ở giữa đế (.50, .29). Approach 0–4, Press 5, Lift 6–10. Nạp một lần cho ANIM_13 |
 | FX_SOLD_OUT_Impact / FX_SOLD_OUT_PressShadow / FX_SOLD_OUT_Dust | Tác động trong ô | Tia kem vàng và bóng tiếp xúc mềm dựng bằng mesh. ID bụi giữ cho asset pack cũ |
 | CELL_R02_C03 | Example row 2 column 3 | Runtime hierarchy name, 1-based from top-left; actual position responsive |
@@ -53,13 +54,13 @@ ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITE
 | ANIM_04 | Square 2x2 | 220 ms, shrink + optional HAND_01 overlay |
 | ANIM_05 | Gravity | 200 ms, move actual item visuals down using column mapping |
 | ANIM_06 | Cascade | Repeat match/gravity waves; no extra input lock; reserved ID for future dedicated VFX |
-| ANIM_07 | Rival grab | Điểm nắm nằm đúng tâm sprite món theo phép chiếu. Nếu lấy nhiều món, tay đi vào từ hai phía. Khi tay bắt đầu mang món rời ô, gravity và pha lao xuống của dấu SOLD OUT bắt đầu cùng nhịp. |
+| ANIM_07 | Rival grab | Điểm nắm nằm đúng tâm sprite món theo phép chiếu. Nếu lấy nhiều món, tay đi vào từ hai phía. Tay mang món rời ô khi gravity bắt đầu. Các ô vừa cạn của lượt này vào chung đợt SOLD OUT khi board ổn định. |
 | ANIM_08 | Rival miss | 300 ms, snapshot and feedback with the existing miss sound and avatar reaction. HAND_02 plays on successful pickup (ANIM_07). |
 | ANIM_09 | Dual reaction | 650 ms, major 900 ms; grouped feedback, no extra input lock, pop-in only if space |
 | ANIM_10 | Win | Terminal priority paired reaction; final celebration pending |
 | ANIM_11 | Lose | Terminal priority paired reaction; final animation pending |
 | ANIM_12 | Collect to list | 250 ms reserved tuning field; actual fly-to-goal tween pending |
-| ANIM_13 | Ô mới SOLD OUT | Mặc định 0–160 ms lao xuống, 160–280 ms giữ tiếp xúc và nén gỗ 7%, 280–460 ms nhấc và lộ mực, 460–600 ms mực ổn định. Tối đa ba nhóm cách nhau 55 ms |
+| ANIM_13 | Ô mới SOLD OUT | Mặc định 0–160 ms lao xuống, 160–280 ms giữ tiếp xúc và nén gỗ 7%, 280–460 ms nhấc và lộ mực, 460–600 ms mực ổn định. Ô mới cùng hàng dùng chung thời điểm. Quét từ trên xuống, bỏ hàng trống. Mặc định lệch 70 ms, khung lệch tối đa 250 ms và tổng mặc định tối đa 850 ms |
 | ANIM_14 | Timer expire pulse | 350 ms vertical pulse of HUD_17 when the active timer reaches zero; skipped with reduced motion. Placeholder tween, final FX pending. (Was ANIM_13 on the unmerged time-rival branch; renumbered at integration because main assigned ANIM_13 to SOLD OUT.) |
 | ANIM_17 | FLASH SALE sweep banner (ĐỀ XUẤT) | 350 ms (`saleSweep`) gold strip with FLASH SALE text sweeping left to right along the top row; fades in and out, no fall, no stamp, no popup. Skipped with reduced motion. Optional sprite ANIM_17. Placeholder tween |
 | ANIM_18 | FLASH SALE restock drop (ĐỀ XUẤT) | 300 ms (`saleDrop`) restocked items fall in from above the board with a small ease-out-back bounce, then the normal cascade. Driven by `FeelPlanner.SaleDrops` (frame kind Sale). Reduced motion: instant |
@@ -77,9 +78,9 @@ See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 an
 
 ## SOLD OUT
 
-SFX_10 phát một lần ở cú chạm đầu tiên trong mỗi lượt, theo tùy chọn Sound. Dấu do Rival lấy hàng bắt đầu từ các vị trí cạn vĩnh viễn tính sau gravity đầu tiên của cú lấy. Các ô cạn thêm do cascade bắt đầu khi board ổn định. Reduced Motion hiện dấu tĩnh ngay. Con dấu xoay từ tư thế lộ mặt dưới sang ép phẳng rồi nghiêng theo hướng ngược lại khi nhấc. Thân dấu ở lớp riêng và dùng chung một atlas. Con dấu giữ opacity 100% từ lúc xuất hiện đến gần cuối pha nhấc, chỉ fade ở đoạn cuối khoảng 16 ms. Hàng trên rút ngắn quỹ đạo dựa trên đỉnh khay đã chiếu, không cắt thân dấu. Mực lộ từ đầu pha nhấc. Bóng, tia, mực và vết hằn được cắt trong ô. Các lớp hiệu ứng bỏ qua raycast.
+ANIM_13 gom các ô mới SOLD OUT từ player, Rival, gravity và cascade khi board đã ổn định. Một đồng hồ unscaled điều khiển cả đợt. SFX_10 phát một lần tại điểm chạm của từng hàng theo tùy chọn Sound. Một AudioSource dành riêng thay đuôi tiếng cũ khi hàng kế tiếp chạm, và các điểm chạm rơi trong cùng một frame chỉ phát một tiếng. Các ô nhận lại hàng hủy hiệu ứng ngay theo snapshot render. Reduced Motion hiện dấu tĩnh ngay và phát một tiếng cho lượt. Con dấu xoay từ tư thế lộ mặt dưới sang ép phẳng rồi nghiêng theo hướng ngược lại khi nhấc. Thân dấu bay phía trên lớp Red Zone, không bị viền cảnh báo cắt ngang, và dùng chung một atlas. Con dấu giữ opacity 100% từ lúc xuất hiện đến gần cuối pha nhấc, chỉ fade ở đoạn cuối khoảng 16 ms. Hàng trên rút ngắn quỹ đạo dựa trên đỉnh khay đã chiếu, không cắt thân dấu. Mực lộ từ đầu pha nhấc. Bóng, tia, mực và vết hằn được cắt trong ô. Các lớp hiệu ứng bỏ qua raycast.
 
-Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, opacity/viền Red Zone, kích thước và độ hằn dấu, thời lượng, nén gỗ, impact và stagger. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
+Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, opacity/viền Red Zone, kích thước và độ hằn dấu, thời lượng, nén gỗ và impact. Nhịp theo hàng được cấu hình trong SoldOutStampWave. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
 
 `Board Look → Wood Palette` chọn Warm Caramel, Honey Wood hoặc Peach Caramel. Shader `BoardWood` dùng alpha và relief gốc của BOARD_02, làm dịu vân gỗ rồi ánh xạ ba dải sáng tối riêng. Cùng palette cấp màu cho viền, lòng khay và cạnh trước BOARD_01/04. Bóng hàng nâu ấm có strength 0,32. Lớp phủ Red Zone 0,31 có viền và pulse cũ. Dấu V2 vẫn dùng một lớp mực và một lớp vết hằn riêng.
 

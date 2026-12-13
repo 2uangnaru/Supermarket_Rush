@@ -62,7 +62,7 @@ namespace SupermarketRush.Mobile
         private readonly Dictionary<string,AudioClip> soundCache=new Dictionary<string,AudioClip>();
         [SerializeField] private bool enableSound=true, enableHaptics=false;
         [SerializeField,Range(0,1)] private float sfxVolume=.7f;
-        private AudioSource soundSource;
+        private AudioSource soundSource, stampSoundSource;
         private int lastMajorTurn=-100, visualEpoch, reactionToken;
         private readonly List<RectTransform> itemVisuals=new List<RectTransform>();
         private readonly List<Image> groceryImages=new List<Image>();
@@ -84,6 +84,8 @@ namespace SupermarketRush.Mobile
         private readonly List<Image> tileImages=new List<Image>();
         private readonly List<Image> tileFaces=new List<Image>();
         private readonly List<SoldOutStamp> soldOutStamps=new List<SoldOutStamp>();
+        private readonly SoldOutStampWave stampWave=new SoldOutStampWave();
+        private readonly List<int> freshStampCells=new List<int>(64);
         private readonly List<Text> tileLabels=new List<Text>();
         private readonly Stack<State> undo=new Stack<State>();
         private readonly Stack<double[]> undoClock=new Stack<double[]>();
@@ -156,6 +158,9 @@ namespace SupermarketRush.Mobile
             trayFrame=BoardLayer<BoardTrayGraphic>(VisualIds.BoardFrame);
             trayBacking=BoardLayer<BoardTrayGraphic>(VisualIds.Board);
             redZone=BoardLayer<BoardZoneGraphic>(VisualIds.RedZone);
+            stampFlightLayer=Panel(board,VisualIds.SoldOutFlightLayer,Color.clear,false);
+            Stretch(stampFlightLayer,0,0,1,1);
+            VisualSlot.Mark(stampFlightLayer,VisualIds.SoldOutFlightLayer);
             VisualSlot.Mark(reaction,VisualIds.Reaction);
             matchFx=SpriteSlot(safe,FeedbackPlanner.MatchPulse,0,0,0,0);
             matchFx.enabled=false;
@@ -396,6 +401,7 @@ namespace SupermarketRush.Mobile
 
         private void ShowAttempt(int i,Level nextLevel,State attempt,string source,bool resume)
         {
+            FinishSoldOutStamps();
             CloseModal();screen="game";
             CloseLevelMap();
             if(board==null)BuildGameplay();
@@ -639,9 +645,10 @@ namespace SupermarketRush.Mobile
             for(int j=0;j<tutorialOutlines.Count;j++)
                 tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&Array.IndexOf(tutorialCue.Cells,j)>=0;
         }
-        private void Render(string b,IReadOnlyDictionary<char,int> remaining) => RenderFrame(b,remaining,null);
+        private void Render(string b,IReadOnlyDictionary<char,int> remaining) => RenderFrame(b,remaining,true);
 
-        private void RenderFrame(string b,IReadOnlyDictionary<char,int> remaining,bool[] grabStamps)
+        private void RenderFrame(string b,IReadOnlyDictionary<char,int> remaining,bool settled=false,
+            List<int> newStampCells=null)
         {
             var warnings=RuleEngine.Warnings(level,state);
             if(debugPlayMode||showVisualIds)
@@ -667,14 +674,18 @@ namespace SupermarketRush.Mobile
             if(!busy&&!showingReaction)SetIdleFaces(warnings);
             for(int j=0;j<b.Length;j++)
             {
-                bool soldOut=state.IsSoldOut(j)||(grabStamps!=null&&grabStamps[j]);
+                // A moving board can clear a mark if merchandise returns. Only the settled state can add one.
+                var stamp=soldOutStamps[j];
+                bool hadMark=stamp!=null&&stamp.gameObject.activeSelf;
+                bool soldOut=b[j]=='.'&&(settled?state.IsSoldOut(j):hadMark);
                 VisualSlot.Skin(tileFaces[j],VisualIds.Tile,Tile);
                 if(j==selected)tileFaces[j].color=new Color32(255,230,139,255);
                 else if(!soldOut&&b[j]=='.')tileFaces[j].color=Empty;
                 if(soldOut&&soldOutStamps[j]==null)
                     soldOutStamps[j]=SoldOutStamp.Create(tileImages[j].rectTransform,tileFaces[j],
-                        tileWarps[j],boardLook,CellSide(j),StampTrayTop);
+                        tileWarps[j],stampFlightLayer,boardLook,CellSide(j),StampTrayTop);
                 soldOutStamps[j]?.Show(soldOut);
+                if(soldOut&&!hadMark)newStampCells?.Add(j);
                 tileImages[j].raycastTarget=!soldOut;
                 string groceryId=VisualIds.Grocery(b[j]);
                 VisualSlot.Optional(groceryImages[j],groceryId);
@@ -777,7 +788,7 @@ namespace SupermarketRush.Mobile
             }
             if(epoch==visualEpoch&&!busy)ResetVisualTransforms();
         }
-        private IEnumerator TweenFrame(Level current,string before,IReadOnlyDictionary<char,int> priorGoals,Frame frame,int matchWave,bool[] grabStamps)
+        private IEnumerator TweenFrame(Level current,string before,IReadOnlyDictionary<char,int> priorGoals,Frame frame,int matchWave)
         {
             string id=FeelPlanner.AnimationId(current,before,frame);activeAnimationId=id;
             float duration=feel.Duration(id);int epoch=visualEpoch;
@@ -806,7 +817,7 @@ namespace SupermarketRush.Mobile
                     for(int k=0;k<flights.Length;k++)MoveFlight(k,flights[k],f);
                     yield return null;
                 }
-                ResetVisualTransforms();RenderFrame(frame.Board,frame.Remaining,grabStamps);
+                ResetVisualTransforms();RenderFrame(frame.Board,frame.Remaining);
             }
             else if(frame.Kind==FrameKind.Sale)
             {
@@ -814,7 +825,7 @@ namespace SupermarketRush.Mobile
                 // above with a slight bounce. Reduced motion: both durations are 0, the board simply updates.
                 yield return SaleSweep(epoch);
                 activeAnimationId=id;
-                RenderFrame(frame.Board,frame.Remaining,grabStamps);
+                RenderFrame(frame.Board,frame.Remaining);
                 var drops=FeelPlanner.SaleDrops(current,frame);
                 // Projected board (BoardProjection): rows are not evenly spaced and columns lean, so each restocked item
                 // starts one row above the top tile of its own column (extrapolated from the top two tiles) and falls
@@ -837,7 +848,7 @@ namespace SupermarketRush.Mobile
             }
             else
             {
-                RenderFrame(frame.Board,frame.Remaining,grabStamps);
+                RenderFrame(frame.Board,frame.Remaining);
                 // A miss uses its own sound and reaction. The pickup hand belongs to TweenGrab.
                 var offsets=MotionOffsets(motions);
                 for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
@@ -870,7 +881,7 @@ namespace SupermarketRush.Mobile
             }
         }
 
-        private IEnumerator TweenGrab(Frame grab,Frame gravity,int[] soldOut,bool[] grabStamps,Action stampImpact)
+        private IEnumerator TweenGrab(Frame grab,Frame gravity)
         {
             activeAnimationId=VisualIds.Grab;
             float duration=feel.Duration(VisualIds.Grab);
@@ -902,13 +913,11 @@ namespace SupermarketRush.Mobile
                 yield return null;
             }
 
-            // Show the item in the hand at contact, when the board starts gravity and stamps the new holes.
+            // The hand carries the item during gravity. Its vacancies join the stamp wave once the board settles.
             foreach(int cell in cells)itemVisuals[cell].localScale=Vector3.one;
-            foreach(int cell in soldOut)grabStamps[cell]=true;
-            RenderFrame(gravity.Board,gravity.Remaining,grabStamps);
+            RenderFrame(gravity.Board,gravity.Remaining);
             result.text="Rival took "+grab.Cells.Length+" "+Item(grab.Target);
             PlaySound(FeedbackPlanner.GrabSound);
-            PlaySoldOutStamps(soldOut,stampImpact);
 
             var motions=FeelPlanner.Motions(level,grab.Board,gravity);
             var offsets=MotionOffsets(motions);
@@ -1022,25 +1031,32 @@ namespace SupermarketRush.Mobile
             r.position=Vector3.Lerp(from,to,ease);
             r.localScale=Vector3.one*Mathf.Lerp(1,.35f,p);
         }
-        private void PlaySound(string id)
+        private void PlaySound(string id,float gain=1)
         {
             if(!enableSound||id==null||soundSource==null)return;
             if(!soundCache.TryGetValue(id,out var clip)){clip=Resources.Load<AudioClip>("Audio/"+id);soundCache[id]=clip;}
-            if(clip!=null)soundSource.PlayOneShot(clip,sfxVolume);
+            if(clip==null)return;
+            if(id!=FeedbackPlanner.SoldOutSound)
+            {
+                soundSource.PlayOneShot(clip,sfxVolume);
+                return;
+            }
+            if(stampSoundSource==null)
+            {
+                stampSoundSource=gameObject.AddComponent<AudioSource>();
+                stampSoundSource.playOnAwake=false;
+            }
+            // Reuse one voice for the whole wave. A new transient replaces the previous tail.
+            stampSoundSource.Stop();
+            stampSoundSource.clip=clip;
+            stampSoundSource.volume=sfxVolume*gain;
+            stampSoundSource.Play();
         }
         private IEnumerator Animate(TurnResult next,long inputAt,bool rivalOnly=false,bool[] expiredAtInput=null)
         {
             visualEpoch++;ResetVisualTransforms();busy=true;reactionToken++;
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
             string before=state.Board;IReadOnlyDictionary<char,int> priorGoals=state.Remaining;int matchWave=0;
-            var grabStamps=new bool[before.Length];
-            bool stampSoundPlayed=false;
-            void StampImpact()
-            {
-                if(stampSoundPlayed)return;
-                stampSoundPlayed=true;
-                PlaySound(FeedbackPlanner.SoldOutSound);
-            }
             for(int i=0;i<next.Frames.Count;i++)
             {
                 var f=next.Frames[i];
@@ -1051,15 +1067,12 @@ namespace SupermarketRush.Mobile
                 if(f.Kind==FrameKind.Grab)
                 {
                     var gravity=next.Frames[++i]; // The engine always follows a successful grab with gravity.
-                    var soldOut=FeedbackPlanner.SoldOutAtGrab(before,next,i);
-                    yield return TweenGrab(f,gravity,soldOut,grabStamps,StampImpact);
+                    yield return TweenGrab(f,gravity);
                     f=gravity;
                 }
-                else yield return TweenFrame(level,before,priorGoals,f,matchWave,grabStamps);
+                else yield return TweenFrame(level,before,priorGoals,f,matchWave);
                 before=f.Board;priorGoals=f.Remaining;
             }
-            // SOLD OUT stamps compare against the board before this turn, including idle timed grabs.
-            State previous=state;
             state=next.State;
             if(rivalOnly)tracker?.CommitRival(next);else tracker?.Commit(next,inputAt,expiredAtInput);
             rivalClock?.Sync(state);timerText="";busy=false;activeAnimationId="";
@@ -1073,34 +1086,33 @@ namespace SupermarketRush.Mobile
 #endif
             if(state.Outcome==Outcome.Win)result.text="WIN - Shopping list complete";
             else if(state.Outcome==Outcome.Lose)result.text=state.Reason=="stock"?"LOSE - Not enough stock":"LOSE - No valid moves";
-            RefreshTutorial();Render(state.Board,state.Remaining);
-            var remainingStamps=Enumerable.Range(0,state.Board.Length)
-                .Where(i=>state.IsSoldOut(i)&&!previous.IsSoldOut(i)&&!grabStamps[i]).ToArray();
-            PlaySoldOutStamps(remainingStamps,StampImpact);
+            RefreshTutorial();
+            freshStampCells.Clear();
+            RenderFrame(state.Board,state.Remaining,true,freshStampCells);
+            PlaySoldOutStamps();
             reactionText.text=plan.Caption;
             if(plan.PopIn&&layout.CanPopIn&&!feel.reducedMotion)
             {VisualSlot.Optional(playerPop,VisualIds.PlayerPop);VisualSlot.Optional(rivalPop,VisualIds.RivalPop);}
             // Presentation ends independently of input. A newer turn or level invalidates this token.
             float reactionDuration=feel.ReactionDuration(plan.Intensity>=3);
             if(state.Outcome!=Outcome.Playing)
-                reactionDuration=Mathf.Max(reactionDuration,soldOutStamps.Max(stamp=>stamp!=null?stamp.RemainingDuration:0));
+                reactionDuration=Mathf.Max(reactionDuration,stampWave.RemainingDuration(Time.unscaledTimeAsDouble));
             StartCoroutine(ClearReaction(reactionToken,reactionDuration));
         }
-        private void PlaySoldOutStamps(int[] cells,Action impactSound)
+        private void PlaySoldOutStamps()
         {
-            if(cells.Length==0)return;
-            if(feel.reducedMotion){impactSound();return;}
-            int Group(int i)=>(i/level.columns+i%level.columns)%3;
-            float delay=0;
-            foreach(var group in cells.GroupBy(Group).OrderBy(group=>group.Key))
-            {
-                foreach(int cell in group)
-                {
-                    soldOutStamps[cell].Play(delay,impactSound);
-                    impactSound=null;
-                }
-                delay+=boardLook.staggerDelay;
-            }
+            if(freshStampCells.Count==0)return;
+            stampWave.Finish();
+            if(feel.reducedMotion){PlaySound(FeedbackPlanner.SoldOutSound);return;}
+            foreach(int cell in freshStampCells)stampWave.Add(cell/level.columns,soldOutStamps[cell]);
+            stampWave.Start(Time.unscaledTimeAsDouble,boardLook.stampDuration);
+        }
+
+        private void LateUpdate()
+        {
+            int rows=stampWave.RowCount;
+            if(stampWave.Tick(Time.unscaledTimeAsDouble))
+                PlaySound(FeedbackPlanner.SoldOutSound,rows>1?.82f:1);
         }
         private IEnumerator ClearReaction(int token,float duration)
         {
@@ -1227,7 +1239,8 @@ namespace SupermarketRush.Mobile
         }
         private void FinishSoldOutStamps()
         {
-            foreach(var stamp in soldOutStamps)if(stamp!=null)stamp.Finish();
+            stampWave.Finish();
+            if(stampSoundSource!=null)stampSoundSource.Stop();
         }
         private void ShowSettings(string origin)
         {
@@ -1240,7 +1253,7 @@ namespace SupermarketRush.Mobile
             bool inGame=origin=="game";
             var p=OpenModal("SET_01",inGame?1.02f:1.13f,.22f);
             ModalText(p,"SET_01_TITLE","Settings",.80f,.98f,Color.white,58);
-            SettingRow(p,"SET_02","Sound","SET_SOUND_ICON",enableSound,inGame?.62f:.56f,()=>{enableSound=!enableSound;if(!enableSound)soundSource.Stop();SaveSettings();ShowSettings(origin);});
+            SettingRow(p,"SET_02","Sound","SET_SOUND_ICON",enableSound,inGame?.62f:.56f,()=>{enableSound=!enableSound;if(!enableSound){soundSource.Stop();if(stampSoundSource!=null)stampSoundSource.Stop();}SaveSettings();ShowSettings(origin);});
             SettingRow(p,"SET_03","Vibration","SET_VIBRATION_ICON",enableHaptics,inGame?.46f:.37f,()=>{enableHaptics=!enableHaptics;SaveSettings();ShowSettings(origin);});
             SettingRow(p,"SET_04","Reduced Motion",null,feel.reducedMotion,inGame?.30f:.18f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ShowSettings(origin);});
             ModalButton(p,"SET_05","Close",.83f,1,BackFromSettings,.83f,.985f,"UI_BUTTON_CLOSE",true);
@@ -1308,6 +1321,7 @@ namespace SupermarketRush.Mobile
         private void Undo()
         {
             if(busy||undo.Count==0)return;
+            FinishSoldOutStamps();
             // The clock returns with the state. An idle timed grab is undone together with the move before it (the
             // previous decision point); restoring its at-zero snapshot would replay the grab at once.
             double[] clockAt=null;bool idle=true;

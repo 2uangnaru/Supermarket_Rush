@@ -14,6 +14,7 @@ namespace SupermarketRush.Mobile
         private BoardProjection boardProjection;
         private BoardTrayGraphic trayFrame, trayBacking;
         private BoardZoneGraphic redZone;
+        private RectTransform stampFlightLayer;
         private Material boardWoodMaterial;
         private readonly List<BoardTileWarp> tileWarps = new List<BoardTileWarp>();
         private readonly List<BoardItemShadow> itemShadows = new List<BoardItemShadow>();
@@ -67,6 +68,7 @@ namespace SupermarketRush.Mobile
                 soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side,stampTrayTop);
             }
             redZone.transform.SetAsLastSibling();
+            stampFlightLayer.SetAsLastSibling();
         }
 
         private void ApplyBoardWood(BoardWoodColors wood)
