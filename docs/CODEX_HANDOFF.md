@@ -16,6 +16,35 @@ Repository: 2uangnaru/Supermarket_Rush, branch main. Before changing anything: g
 
 Standalone CI kiểm tra rules, fixture, progression và geometry, còn MonoBehaviours và EditorWindow được kiểm tra trong Unity Editor.
 
+## Nghiệm thu Unity cho `integration/flash-sale-board-visual` (bàn giao 13/12/2026)
+
+Trạng thái:
+- Chủ dự án ĐÃ DUYỆT (13/12/2026) phần Core Logic, FLASH SALE, Adaptive Zone và Level Generator V2 hiện tại. Không nghiên cứu hay phát triển thêm trong vòng này.
+- Việc còn lại duy nhất trước khi merge main là nghiệm thu Unity. Máy của agent soạn code không có Unity license: batchmode thoát mã 198 ("No valid Unity Editor license found"), nên phần này giao cho Codex hoặc owner.
+- Nhánh: `integration/flash-sale-board-visual`, tip `a939cda` khi bàn giao. Gồm `main` (2bcf373), toàn bộ `codex/board-visual-rework` (49e0cec) và `feature/flash-sale` (ef329f7). CI "Core unit checks" pass trên a939cda.
+- Đã chạy ngoài Unity trên nhánh này: Mono UnitChecks 14.781, JS (flash-sale, timed-rival, core, bot-reference, layout), Roslyn compile Game và Editor với DLL Unity 6. **Chưa chạy trong Unity Editor.**
+
+Các bước (ghi kết quả thật, không ghi PASS khi chưa chạy):
+1. Mở `unity/` bằng Unity 6000.0.80f1. Import và compile không lỗi. Giữ GUID trong `.meta`.
+2. Chạy Supermarket Rush > Run Expanded Unit Checks. Kỳ vọng FlashSale PASS với 14 level pack, timed rival 464 assertion, 200 layout case, kèm các projection check của Board Visual Rework.
+3. Play Mode, chưa bật pack: Loading, Level Map, Win, Continue, Retry, Undo, Settings, lưu khi khởi động lại; Level 2 projection checkpoint như mục Board Visual Rework bên dưới. Các tính năng có sẵn phải chạy như trên `codex/board-visual-rework`.
+4. Play Mode, bật `includeFlashSalePack`: chạy smoke test ở docs/FLASH_SALE.md mục 7. Kiểm thêm:
+   - Vùng đỏ chiếu phối cảnh vẽ vùng thật: ở 309 và 316, vùng chu kỳ 2 hiện ở ô đã dời, không ở vùng gốc.
+   - ANIM_17 quét theo hàng trên của board phối cảnh. Hàng của đợt SALE (ANIM_18) rơi đúng cột, đúng phối cảnh.
+   - Ô SOLD OUT có dấu V2. Ô trống còn được SALE nạp lại không bị đóng dấu.
+   - Timer dừng khi có SALE, cascade hoặc animation (308). Reduced Motion bỏ qua quét và rơi.
+   - Save/Load, Undo, Retry, Continue giữ đúng đợt SALE, carry và vùng đã resolve.
+   - HUD_18 hiện ở 320×568, 390×844, 412×915 và 768×1024, không che board.
+5. Tắt pack và chạy lại bước 3 một lần.
+
+Khi bước 1–5 pass:
+1. `git fetch`. Kiểm HEAD mới nhất của `main` và `codex/board-visual-rework`.
+2. Nếu có commit mới, merge chúng vào nhánh tích hợp (không rebase, không force push), chạy lại test, rồi mới merge.
+3. Merge `integration/flash-sale-board-visual` vào `main` bằng `--no-ff`. Kiểm CI trên đúng HEAD của main.
+4. Ghi kết quả Unity, có số assertion và màn hình đã chạy, vào Decision Log ở MASTER_CONTEXT, vào docs/FLASH_SALE.md mục 7 và vào file này. Đổi nhãn FLASH SALE trong AGENTS.md thành "đã merge main".
+
+Nếu có bước fail, giữ nhánh và ghi lỗi. Lỗi thuộc phần FLASH SALE thì báo lại cho agent soạn code. Không merge từng phần.
+
 ## Board Visual Rework và SOLD OUT V2
 
 - Ở Unity 6000.0.80f1, dùng Level 2 cho ảnh cùng màn trước/sau. Replay nước đầu để có năm dấu và Red Zone, rồi chạy nước thứ hai để kiểm cascade và rival grab. Dùng Undo, Restart và Continue để đối chiếu dấu với board đã ổn định.
