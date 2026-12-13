@@ -105,6 +105,7 @@ namespace SupermarketRush.Checks
             Check(grab.State.Remaining['M']==1&&grab.State.Board.Count(c=>c=='M')>=1,"Milk surplus after steal");
             Check(RuleEngine.Play(l2,grab.State,l2.expectedSolution[2]).State.Outcome==Outcome.Win,"Win after steal");
             CheckSoldOut(l2,Check);
+            CheckSoldOutWaveTiming(Check);
             var migrated=new AttemptReplay{levelId=l2.id,moves=l2.expectedSolution.Take(2).ToList()};
             var legacyBoard=migrated.Restore(l2);
             Check(legacyBoard.Stolen==1&&legacyBoard.Board!=grab.State.Board,"Old attempts rebuild their original board");
@@ -517,6 +518,42 @@ namespace SupermarketRush.Checks
             var bBelow=p.ZoneBounds(columns);
             check(Math.Abs(a.X+a.W-bRight.X)<1e-9&&Math.Abs(bBelow.Y+bBelow.H-a.Y)<1e-9,
                 "Adjacent threat fills meet across the horizontal and vertical gutters");
+        }
+
+        private static void CheckSoldOutWaveTiming(Action<bool,string> check)
+        {
+            const double duration = .6, tolerance = .000001;
+            var single = new SoldOutWaveTiming(1,duration);
+            check(Math.Abs(single.PhaseAt(.09,0) - .15f) < tolerance &&
+                Math.Abs(single.EndAt - duration) < tolerance,"One SOLD OUT row keeps the original motion");
+
+            foreach (int rows in new[] {2,3,4,8})
+            {
+                var batch = new SoldOutWaveTiming(rows,duration);
+                check(batch.EndAt <= .85,"SOLD OUT batch stays within its presentation window");
+                check(Enumerable.Range(1,rows-1).All(row => batch.PhaseAt(.08,row) == batch.PhaseAt(.08,0)),
+                    "All SOLD OUT rows descend together before the first strike");
+                for (int row=0; row<rows; row++)
+                {
+                    double contact = batch.ContactAt(row);
+                    check(!batch.HasContacted(contact-.001,row) && batch.HasContacted(contact,row) &&
+                        Math.Abs(batch.PhaseAt(contact,row) - SoldOutWaveTiming.ImpactPhase) < tolerance,
+                        "Each SOLD OUT row keeps its own contact frame");
+                    float holding = batch.PhaseAt(batch.LiftAt-.001,row);
+                    check(holding >= SoldOutWaveTiming.ImpactPhase && holding < SoldOutWaveTiming.LiftPhase,
+                        "SOLD OUT marks stay grounded until every row has struck");
+                    check(batch.PhaseAt(batch.LiftAt+.02,row) == batch.PhaseAt(batch.LiftAt+.02,0),
+                        "All SOLD OUT rows begin lifting and revealing ink together");
+                }
+                foreach (int fps in new[] {30,60})
+                {
+                    int[] frames = Enumerable.Range(0,rows).Select(row =>
+                        (int)Math.Ceiling((batch.ContactAt(row)-tolerance)*fps)).ToArray();
+                    int gap = rows > 4 ? fps / 30 : fps / 15;
+                    check(frames.Zip(frames.Skip(1),(x,y)=>y-x).All(step=>step==gap),
+                        "SOLD OUT row impacts keep an even frame cadence");
+                }
+            }
         }
 
         private static void CheckSoldOut(Level level,Action<bool,string> check)

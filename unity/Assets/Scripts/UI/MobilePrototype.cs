@@ -1048,6 +1048,8 @@ namespace SupermarketRush.Mobile
         }
         private IEnumerator Animate(TurnResult next,long inputAt,bool rivalOnly=false,bool[] expiredAtInput=null)
         {
+            // A valid new resolution starts from the settled marks, with no tools from the previous turn still moving.
+            FinishSoldOutStamps();
             visualEpoch++;ResetVisualTransforms();busy=true;reactionToken++;
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
             string before=state.Board;IReadOnlyDictionary<char,int> priorGoals=state.Remaining;int matchWave=0;

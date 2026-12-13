@@ -8,8 +8,8 @@ namespace SupermarketRush.Mobile
     // Surface effects stay in the tile mask. The tool travels above the surface on its own layer.
     public sealed class SoldOutStamp : MonoBehaviour
     {
-        internal const float ImpactAt = 16f/60;
-        private const float LiftAt = 28f/60, SettleAt = 46f/60;
+        internal const float ImpactAt = SoldOutWaveTiming.ImpactPhase;
+        private const float LiftAt = SoldOutWaveTiming.LiftPhase, SettleAt = 46f/60;
         private const float ToolScale = 1.07f, ApproachScale = .58f;
         private const float WaveTravelScale = .27f;
         // Highest opaque texel across the 11 poses, measured from the contact pivot.

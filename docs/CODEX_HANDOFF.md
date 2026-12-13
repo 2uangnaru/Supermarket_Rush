@@ -48,6 +48,8 @@ Nếu có bước fail, giữ nhánh và ghi lỗi. Lỗi thuộc phần FLASH S
 
 ## Board Visual Rework và SOLD OUT V2
 
+- Kiểm ba pha chung theo bản quay Level 4 mới. Đổi R01C01 ↔ R02C01, rồi R03C04 ↔ R04C04 để Rival lấy một Cheese. Khi đợt dấu đang nhấc, đổi R04C05 ↔ R05C05. Dấu cũ phải chốt thành mực ngay cùng frame với lượt hợp lệ, trước swap, match và gravity. Đợt sáu dấu mới cùng hạ, chạm theo ba hàng, rồi cùng nhấc.
+
 - Kiểm nhịp SOLD OUT từ bản Rival lấy mọi món trong vùng đỏ ở Level 4. R01C01 ↔ R02C01 rồi R03C03 ↔ R03C04 tạo đợt bốn hàng khi Rival lấy hai món. Sau Retry, R03C04 ↔ R04C04, R03C05 ↔ R04C05, rồi R05C04 ↔ R05C05 tạo ba dấu ở cuối cột phải. Quãng lao và nhấc theo từng đợt giữ đều. Đợt bốn hàng chạm cách đúng 2 khung ở 30 fps và 4 khung ở 60 fps trên timeline lấy mẫu đều.
 
 - Batch polish dùng cùng hai lượt như clip Owner ở Level 4. Đổi R01C01 ↔ R02C01 tạo ba dấu cùng hàng. Đổi R03C03 ↔ R03C04 để Rival lấy một sữa, cascade và tạo thêm bảy dấu trên bốn hàng trước khi thua. Xác nhận dấu chỉ bắt đầu sau resolution, cùng hàng cùng frame, khoảng cách mặc định 70 ms và 20 dấu trên tám hàng có lịch tối đa 850 ms. Thử nạp lại ô đang có hiệu ứng, thao tác liên tiếp, Restart, Undo, Continue và Reduced Motion.
