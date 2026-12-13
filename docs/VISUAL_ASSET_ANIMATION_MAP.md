@@ -17,11 +17,11 @@
 | BOARD_02 | Mặt gỗ của mọi ô | Sprite tách từ một ô của board 6×6 đã duyệt, chỉnh sắc độ và chiếu theo từng hàng |
 | BOARD_03 | Red Zone | Mesh đỏ bán trong suốt, viền nét đứt ở cạnh ngoài cả vùng |
 | BOARD_04 | Khung ngoài | Mesh theo phối cảnh, bevel mỏng và cạnh trước có độ dày |
-| BOARD_SOLD_OUT_01 | Mực in trên ô cạn hàng | PNG V2 gồm vòng tròn, hai sao và băng chữ SOLD OUT. Cùng mặt gỗ BOARD_02 |
+| BOARD_SOLD_OUT_01 | Mực in trên ô cạn hàng | PNG V2 với một vòng dày, hai sao và chữ SOLD OUT đậm, hẹp trên băng đỏ sẫm. Cùng mặt gỗ BOARD_02 |
 | BOARD_SOLD_OUT_01_Imprint | Vết hằn dưới mực | Overlay alpha khớp silhouette dấu V2, highlight và shadow ngược chiều |
 | BOARD_SOLD_OUT_01_EmptyTile | Nền gỗ SOLD OUT V1 | ID giữ cho asset pack cũ. Renderer V2 dùng BOARD_02 |
 | BOARD_SOLD_OUT_01_StampTool | Con dấu cao su | Tái sử dụng thân và tay cầm 3D. Mặt dấu khi nhấc bind họa tiết V2 |
-| FX_SOLD_OUT_Impact / FX_SOLD_OUT_PressShadow / FX_SOLD_OUT_Dust | Tác động trong ô | Tia kem V2, bóng ép và bụi V1 dùng với opacity thấp |
+| FX_SOLD_OUT_Impact / FX_SOLD_OUT_PressShadow / FX_SOLD_OUT_Dust | Tác động trong ô | Tia kem vàng và bóng tiếp xúc mềm dựng bằng mesh. ID bụi giữ cho asset pack cũ |
 | CELL_R02_C03 | Example row 2 column 3 | Runtime hierarchy name, 1-based from top-left; actual position responsive |
 | CHAR_03 | Left player pop-in | Optional sprite, only if safe reaction space exists |
 | CHAR_04 | Right rival pop-in | Optional sprite, same constraint |
@@ -52,13 +52,13 @@ ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITE
 | ANIM_04 | Square 2x2 | 220 ms, shrink + optional HAND_01 overlay |
 | ANIM_05 | Gravity | 200 ms, move actual item visuals down using column mapping |
 | ANIM_06 | Cascade | Repeat match/gravity waves; no extra input lock; reserved ID for future dedicated VFX |
-| ANIM_07 | Rival grab | Tay chạm món rồi rút. Khi món biến mất, gravity bắt đầu và dấu SOLD OUT của cú lấy hàng hiện trên vị trí cạn trong cột |
+| ANIM_07 | Rival grab | Tay chạm món rồi rút. Khi món biến mất, gravity và nhịp lao xuống của dấu trên ô cạn trong cột bắt đầu cùng lúc |
 | ANIM_08 | Rival miss | 300 ms, snapshot/feedback; final hand motion pending |
 | ANIM_09 | Dual reaction | 650 ms, major 900 ms; grouped feedback, no extra input lock, pop-in only if space |
 | ANIM_10 | Win | Terminal priority paired reaction; final celebration pending |
 | ANIM_11 | Lose | Terminal priority paired reaction; final animation pending |
 | ANIM_12 | Collect to list | 250 ms reserved tuning field; actual fly-to-goal tween pending |
-| ANIM_13 | Ô mới SOLD OUT | Khi Rival lấy hàng, dấu, tia và nhịp dập bắt đầu ngay tại điểm chạm. Các dấu do match hoặc cascade dùng nhịp rơi, nén, nhấc và lộ mực sau khi board ổn định. Tối đa ba nhóm cách nhau 35 ms cho các dấu sau cascade. |
+| ANIM_13 | Ô mới SOLD OUT | Mặc định 0–160 ms lao xuống, 160–280 ms giữ tiếp xúc và nén gỗ 7%, 280–460 ms nhấc và lộ mực, 460–600 ms mực ổn định. Tối đa ba nhóm cách nhau 55 ms |
 | ANIM_14 | Timer expire pulse | 350 ms vertical pulse of HUD_17 when the active timer reaches zero; skipped with reduced motion. Placeholder tween, final FX pending. (Was ANIM_13 on the unmerged time-rival branch; renumbered at integration because main assigned ANIM_13 to SOLD OUT.) |
 | ANIM_17 | FLASH SALE sweep banner (ĐỀ XUẤT) | 350 ms (`saleSweep`) gold strip with FLASH SALE text sweeping left to right along the top row; fades in and out, no fall, no stamp, no popup. Skipped with reduced motion. Optional sprite ANIM_17. Placeholder tween |
 | ANIM_18 | FLASH SALE restock drop (ĐỀ XUẤT) | 300 ms (`saleDrop`) restocked items fall in from above the board with a small ease-out-back bounce, then the normal cascade. Driven by `FeelPlanner.SaleDrops` (frame kind Sale). Reduced motion: instant |
@@ -76,7 +76,7 @@ See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 an
 
 ## SOLD OUT
 
-SFX_10 là tiếng dập ngắn 115 ms được tổng hợp cho tính năng này. Game phát một tiếng cho mỗi lượt có ô SOLD OUT mới, theo tùy chọn Sound. Dấu do Rival lấy hàng đặt trên ô cạn vĩnh viễn tính từ gravity đầu tiên sau cú lấy. Các ô cạn thêm do cascade hiện khi board ổn định. Reduced Motion hiện dấu tĩnh theo cùng thời điểm. Hiệu ứng luôn nằm trong ô và không chặn input sau khi board ổn định. Sprite sheet, ảnh bố cục, GIF và frame ghép trong ZIP là tài liệu đối chiếu.
+SFX_10 phát một lần ở cú chạm đầu tiên trong mỗi lượt, theo tùy chọn Sound. Dấu do Rival lấy hàng bắt đầu từ các vị trí cạn vĩnh viễn tính sau gravity đầu tiên của cú lấy. Các ô cạn thêm do cascade bắt đầu khi board ổn định. Reduced Motion hiện dấu tĩnh ngay. Thân dấu bay ở lớp riêng để hiện trọn khi đi qua mép ô. Bóng, tia, mực và vết hằn được cắt trong ô. Các lớp hiệu ứng bỏ qua raycast.
 
 Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, opacity/viền Red Zone, kích thước và độ hằn dấu, thời lượng, nén gỗ, impact và stagger. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
 

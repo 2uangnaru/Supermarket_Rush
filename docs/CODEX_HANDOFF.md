@@ -48,6 +48,8 @@ Nếu có bước fail, giữ nhánh và ghi lỗi. Lỗi thuộc phần FLASH S
 
 ## Board Visual Rework và SOLD OUT V2
 
+- Tinh chỉnh SOLD OUT V2 ngày 13/12 tái hiện bản quay Owner bằng Level 3. Đổi R02C04 ↔ R02C05 rồi R01C03 ↔ R02C03. Sau nước đầu có ba dấu ở cột 4. Sau nước hai, Rival lấy một sữa, tổng bảy dấu và ván thua vì thiếu hàng. Kiểm ở Game View 390×844 và xem cận cảnh chậm 1/3. Dùng swipe nước thứ hai ngay khi board ổn định để kiểm input trong lúc dấu trước còn chạy.
+
 - Ở Unity 6000.0.80f1, dùng Level 2 cho ảnh cùng màn trước/sau. Replay nước đầu để có năm dấu và Red Zone, rồi chạy nước thứ hai để kiểm cascade và rival grab. Dùng Undo, Restart và Continue để đối chiếu dấu với board đã ổn định.
 - Kiểm tap và swipe ở hàng trên, dưới, sát cạnh. Ở 320×568, 390×844 và 768×1024, đối chiếu tâm sprite, đường biên hit test, Safe Area và kích thước hàng hóa. Projection checks bao phủ board 4–8 hàng và cột, kiểm inverse hit test, giới hạn khay và cạnh chung của Red Zone.
 - Bật pack Time Rival và chạy lại case idle True grab ở TIME_BASED_RIVAL.md §10. Kiểm Reduced Motion hiện thẳng dấu, hiệu ứng không nhận raycast, tiếng dập chỉ phát một lần cho nhóm, và dấu vẫn hiện sau restore. Chờ chủ dự án duyệt ảnh và video trước khi merge.

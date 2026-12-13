@@ -893,7 +893,7 @@ namespace SupermarketRush.Mobile
             RenderFrame(gravity.Board,gravity.Remaining,grabStamps);
             result.text="Rival took "+grab.Cells.Length+" "+Item(grab.Target);
             PlaySound(FeedbackPlanner.GrabSound);
-            PlaySoldOutStamps(soldOut,stampImpact,true);
+            PlaySoldOutStamps(soldOut,stampImpact);
 
             var motions=FeelPlanner.Motions(level,grab.Board,gravity);
             var offsets=MotionOffsets(motions);
@@ -1019,24 +1019,20 @@ namespace SupermarketRush.Mobile
                 reactionDuration=Mathf.Max(reactionDuration,soldOutStamps.Max(stamp=>stamp!=null?stamp.RemainingDuration:0));
             StartCoroutine(ClearReaction(reactionToken,reactionDuration));
         }
-        private void PlaySoldOutStamps(int[] cells,Action impactSound,bool atContact=false)
+        private void PlaySoldOutStamps(int[] cells,Action impactSound)
         {
             if(cells.Length==0)return;
             if(feel.reducedMotion){impactSound();return;}
-            if(atContact)
-            {
-                impactSound();
-                foreach(int cell in cells)soldOutStamps[cell].PlayAtContact();
-                return;
-            }
-            float groupDelay=boardLook.staggerDelay;
             int Group(int i)=>(i/level.columns+i%level.columns)%3;
-            int firstGroup=cells.Min(Group);
-            foreach(int cell in cells)
+            float delay=0;
+            foreach(var group in cells.GroupBy(Group).OrderBy(group=>group.Key))
             {
-                int group=Group(cell)-firstGroup;
-                soldOutStamps[cell].Play(groupDelay*group,group==0?impactSound:null);
-                if(group==0)impactSound=null;
+                foreach(int cell in group)
+                {
+                    soldOutStamps[cell].Play(delay,impactSound);
+                    impactSound=null;
+                }
+                delay+=boardLook.staggerDelay;
             }
         }
         private IEnumerator ClearReaction(int token,float duration)
