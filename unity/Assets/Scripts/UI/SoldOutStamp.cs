@@ -10,10 +10,26 @@ namespace SupermarketRush.Mobile
     {
         private const float ImpactAt = 16f/60, LiftAt = 28f/60, SettleAt = 46f/60;
         private const float ToolScale = .96f;
-        // The transparent bottom margin of BOARD_SOLD_OUT_01_StampTool is 24 px of 512.
-        private const float ToolBasePivot = 24f/512;
+        private const float PosePivotY = .29f;
+        private const int FrameSide = 512, AtlasColumns = 4, PressFrame = 5, FrameCount = 11;
+        private static Sprite[] poses;
+
+        // Share one texture across all cells and load it before the first impact.
+        internal static void Preload()
+        {
+            if (poses != null) return;
+            var atlas = Resources.Load<Texture2D>("Visuals/" + VisualIds.SoldOutPoses);
+            poses = atlas == null ? Array.Empty<Sprite>() : new Sprite[FrameCount];
+            for (int i = 0; i < poses.Length; i++)
+            {
+                int x = (i % AtlasColumns) * FrameSide;
+                int y = atlas.height - (i / AtlasColumns + 1) * FrameSide;
+                poses[i] = Sprite.Create(atlas, new Rect(x, y, FrameSide, FrameSide),
+                    new Vector2(.5f, PosePivotY), 100, 0, SpriteMeshType.FullRect);
+            }
+        }
         private static readonly Color ContactShadow = new Color32(72,30,14,255);
-        private Image face, ink, imprint, tool, toolFace, impact;
+        private Image face, ink, imprint, tool, impact;
         private BoardItemShadow shadow;
         private BoardTileWarp inkWarp, imprintWarp;
         private BoardLook look;
@@ -56,7 +72,7 @@ namespace SupermarketRush.Mobile
             else Fade(imprint,look.imprintStrength);
         }
 
-        private static Image Layer(RectTransform parent, string id)
+        private static Image Layer(RectTransform parent, string id, bool loadSprite = true)
         {
             var layer = new GameObject(id, typeof(RectTransform), typeof(Image));
             var image = layer.GetComponent<Image>();
@@ -66,7 +82,8 @@ namespace SupermarketRush.Mobile
             rect.sizeDelta = Vector2.zero;
             rect.anchoredPosition = Vector2.zero;
             VisualSlot.Mark(image, id);
-            VisualSlot.Optional(image, id);
+            if (loadSprite) VisualSlot.Optional(image, id);
+            image.raycastTarget = false;
             return image;
         }
 
@@ -96,13 +113,10 @@ namespace SupermarketRush.Mobile
                 shadow.transform.SetAsFirstSibling();
 
                 // Sibling of the masked surface layer so the whole tool can descend from above.
-                tool = Layer((RectTransform)root.parent,VisualIds.SoldOutTool);
-                tool.rectTransform.pivot = new Vector2(.5f,ToolBasePivot);
-                toolFace = Layer(tool.rectTransform,"StampFace");
-                toolFace.rectTransform.anchorMin = new Vector2(.23f,.035f);
-                toolFace.rectTransform.anchorMax = new Vector2(.77f,.20f);
-                VisualSlot.Optional(toolFace,VisualIds.SoldOutTile);
-                toolFace.preserveAspect = false;
+                Preload();
+                bool hasPoseAtlas = poses.Length != 0;
+                tool = Layer((RectTransform)root.parent,VisualIds.SoldOutTool, !hasPoseAtlas);
+                tool.rectTransform.pivot = new Vector2(.5f, hasPoseAtlas ? PosePivotY : 24f/512);
                 impact = Layer(root,VisualIds.SoldOutImpact);
             }
             elapsed = -delay;
@@ -129,14 +143,20 @@ namespace SupermarketRush.Mobile
             onImpact = null;
             face.rectTransform.localScale = Vector3.one;
             face.rectTransform.anchoredPosition = Vector2.zero;
-            ink.rectTransform.localScale = Vector3.one;
+            imprint.rectTransform.localScale = ink.rectTransform.localScale = Vector3.one;
+            imprint.rectTransform.anchoredPosition = ink.rectTransform.anchoredPosition = Vector2.zero;
             Fade(ink, 1);
             Fade(imprint,look.imprintStrength);
             if (tool == null) return;
             Fade(tool, 0);
-            Fade(toolFace,0);
             Fade(impact, 0);
             shadow.enabled = false;
+        }
+
+        private void OnDisable()
+        {
+            // Hiding the board also cancels the flight of the sibling tool.
+            if (!gameObject.activeInHierarchy && face != null) Finish();
         }
 
         private void Draw()
@@ -144,35 +164,48 @@ namespace SupermarketRush.Mobile
             float t = elapsed / look.stampDuration;
             float drop = Mathf.InverseLerp(0, ImpactAt, t);
             float lift = Mathf.InverseLerp(LiftAt, SettleAt, t);
-            float impactProgress = Mathf.InverseLerp(ImpactAt, ImpactAt + .11f, t);
+            float impactProgress = Mathf.InverseLerp(ImpactAt, ImpactAt + .15f, t);
             float hit = t >= ImpactAt ? 1 - impactProgress : 0;
-            float settle = Mathf.InverseLerp(SettleAt, 1, t);
-            float press = t >= ImpactAt ? 1 - Mathf.SmoothStep(0,1,lift) : 0;
-            float compressed = 1 - look.woodCompression * press;
+            float dropEase = drop * drop;
             float liftEase = lift * (2 - lift);
-            float shake = Mathf.Sin(impactProgress * Mathf.PI * 3) * hit * hit * cellSide * .024f * look.impactStrength;
-            float contactY = -.145f * cellSide * compressed;
-            float reveal = t >= LiftAt ? Mathf.Lerp(.94f,1,settle) : 0;
-            float risingShadow = Mathf.Clamp01(drop * 3) * (1 - liftEase);
+            float pressIn = Mathf.InverseLerp(ImpactAt - .013f, ImpactAt + .025f, t);
+            float press = pressIn * (1 - Mathf.SmoothStep(0, 1, lift));
+            float compressed = 1 - look.woodCompression * press;
+            float shake = Mathf.Sin(impactProgress * Mathf.PI * 3) * hit * hit *
+                cellSide * .024f * look.impactStrength;
+            // Atlas origin is the centre of the contact plane, not the bottom of the silhouette.
+            float contactY = (poses.Length == 0 ? -.145f : -.035f) * cellSide * compressed;
+            float reveal = t >= LiftAt ? Mathf.Lerp(.85f, 1, Mathf.Clamp01(lift * 2)) : 0;
+            float offsetX = cellSide * (.13f * (1 - dropEase) + .18f * liftEase);
+            float departure = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.81f, 1, lift));
 
-            face.rectTransform.localScale = new Vector3(1 + look.woodCompression*.17f*press, compressed, 1);
+            var woodScale = new Vector3(1 + look.woodCompression * .17f * press, compressed, 1);
+            face.rectTransform.localScale = woodScale;
+            imprint.rectTransform.localScale = ink.rectTransform.localScale = woodScale;
             face.rectTransform.anchoredPosition = Vector2.right * shake;
+            imprint.rectTransform.anchoredPosition = ink.rectTransform.anchoredPosition = Vector2.right * shake;
             tool.rectTransform.sizeDelta = Vector2.one * (ToolScale * cellSide);
-            tool.rectTransform.anchoredPosition = new Vector2(shake,contactY + cellSide *
-                (.66f * (1 - drop * drop) + .68f * liftEase));
-            Fade(tool,Mathf.Clamp01(drop*5)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.45f,1,lift))));
-            Fade(toolFace,.42f*Mathf.Sin(lift*Mathf.PI));
+            tool.rectTransform.anchoredPosition = new Vector2(shake + offsetX,
+                contactY + cellSide * (.58f * (1 - dropEase) + .65f * liftEase));
+            if (poses.Length != 0)
+            {
+                int pose = Mathf.RoundToInt((drop + lift) * PressFrame);
+                if (tool.sprite != poses[pose]) tool.sprite = poses[pose];
+            }
+            Fade(tool,Mathf.Clamp01(drop * 8) * (1 - departure));
 
             var shadowColor = ContactShadow;
-            shadowColor.a = (.26f + .51f * drop) * risingShadow;
+            shadowColor.a = Mathf.Clamp01(drop * 4) * (.24f + .58f * dropEase) * (1 - liftEase);
             shadow.enabled = shadowColor.a > 0;
             shadow.color = shadowColor;
-            shadow.rectTransform.sizeDelta = new Vector2(Mathf.Lerp(.29f,.87f,drop),Mathf.Lerp(.14f,.28f,drop))*cellSide;
-            shadow.rectTransform.anchoredPosition = new Vector2(shake,contactY+.02f*cellSide);
+            float proximity = dropEase * (1 - liftEase);
+            shadow.rectTransform.sizeDelta = new Vector2(Mathf.Lerp(.35f, .86f, proximity),
+                Mathf.Lerp(.20f, .37f, proximity)) * cellSide;
+            shadow.rectTransform.anchoredPosition = new Vector2(shake + offsetX * .44f, contactY);
 
-            impact.rectTransform.sizeDelta = Vector2.one * (cellSide * Mathf.Lerp(.82f,1,impactProgress));
-            impact.rectTransform.anchoredPosition = new Vector2(shake,contactY+.12f*cellSide);
-            Fade(impact,look.impactStrength*hit);
+            impact.rectTransform.sizeDelta = Vector2.one * (cellSide * Mathf.Lerp(.99f, 1.08f, impactProgress));
+            impact.rectTransform.anchoredPosition = new Vector2(shake, contactY - .085f * cellSide);
+            Fade(impact,look.impactStrength * hit);
             Fade(ink,reveal);
             Fade(imprint,reveal*look.imprintStrength);
         }

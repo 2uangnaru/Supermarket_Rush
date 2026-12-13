@@ -133,6 +133,7 @@ namespace SupermarketRush.Mobile
         }
         private void BuildGameplay()
         {
+            SoldOutStamp.Preload();
             var root=canvas.GetComponent<RectTransform>();
             var background=Panel(root,VisualIds.Background,new Color32(205,179,219,255));
             background.SetAsFirstSibling();

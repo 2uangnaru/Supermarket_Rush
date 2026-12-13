@@ -17,7 +17,8 @@ Sprite trong `unity/Assets/Resources/Visuals` dùng pivot (.5, .5) và import Sp
 | `BOARD_03` | — | Gameplay Showcase · đỏ trong, dashed perimeter | Mesh uGUI | Gameplay | Vùng nguy hiểm chiếu cùng board | Giữa | Zone đang active | Đã bind |
 | `BOARD_SOLD_OUT_01` | `BOARD_SOLD_OUT_01.png` | Dựng vòng tròn, hai sao và băng chữ từ brief V2 | Sprite Resources | Gameplay | Mực trên BOARD_02 | Giữa | ANIM_13, restore | Đã thay sprite |
 | `BOARD_SOLD_OUT_01_Imprint` | `BOARD_SOLD_OUT_01_Imprint.png` | Cùng hình học dấu V2, viền sáng và bóng trong | Sprite Resources | Gameplay | Vết hằn dưới mực | Giữa | ANIM_13, restore | Mới |
-| `BOARD_SOLD_OUT_01_StampTool` | `BOARD_SOLD_OUT_01_StampTool.png` | Thân 3D V1, mặt dấu ghép V2 trong runtime | Sprite Resources | Gameplay | Đóng dấu trong ô | Giữa | ANIM_13 | Tái sử dụng thân |
+| `BOARD_SOLD_OUT_01_StampTool` | `BOARD_SOLD_OUT_01_StampTool.png` | Thân 3D V1 | Sprite Resources | Gameplay | Đóng dấu trong ô | Giữa | ANIM_13 | Dự phòng khi thiếu atlas |
+| `BOARD_SOLD_OUT_01_StampPoses` | `BOARD_SOLD_OUT_01_StampPoses.png` | Một mô hình đỏ/vàng dựng theo GIF duyệt, nguồn tại `tools/sold-out-stamp/render-pose-atlas.mjs` | Texture Resources RGBA, 11 frame 512×512 | Gameplay | Con dấu nằm ngoài mask của ô | Tâm đế (.50, .29) | ANIM_13 Approach, Press, Lift | Chờ Owner duyệt |
 | `FX_SOLD_OUT_Impact` | `FX_SOLD_OUT_Impact.png` | Tia kem alpha, dựng riêng | Sprite Resources | Gameplay | Va chạm trong ô | Giữa | ANIM_13 | Đã thay sprite |
 | `HUD_03` | `HUD_03.png` | Stage6 UI Assets · `HUD_03.png` | Sprite Resources | Gameplay | Nền mục tiêu, dưới icon và số | Giữa | Render goals | Đã bind |
 | `HUD_04_BG` | `HUD_04_BG.png` | Stage6 UI Assets · `HUD_04.png` | Sprite Resources | Gameplay | Nền cảnh báo dưới HUD_04 và HUD_17 | Giữa | Có warning | Đã bind |
