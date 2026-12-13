@@ -252,7 +252,7 @@ Gộp `origin/main` (`4bec684`) bằng merge commit, kết hợp logic hai bên 
 - `FeelPlanner`/Visual Map: giữ mọi ID SOLD OUT của main. Pulse hết giờ đổi sang **ANIM_14** vì main đã gán ANIM_13 cho SOLD OUT (ID cũ của nhánh chưa từng lên main nên không bị tái dùng). HUD_17 giữ nguyên.
 - `MobilePrototype`:
   - Giữ toàn bộ stamp, `PlaySoldOutStamps(previous)` và AttemptReplay của main.
-  - Animate so board trước/sau cho cả grab khi hết giờ lúc đứng yên, nên SOLD OUT xuất hiện sau khi cascade của rival ổn định, giống lượt thường.
+  - Khi hết giờ lúc đứng yên, dùng cùng nhịp trình diễn như cú lấy trong lượt chơi. Ô cạn do Rival lấy hiện dấu khi tay chạm món và gravity bắt đầu. Các dấu do cascade phát sinh hiện khi board ổn định.
   - Attempt và progress dùng vị trí trong catalog (id pack là 101+) và tách key theo campaign (`.timepack`).
 - `AttemptReplay`: gộp với định dạng của main, thêm cờ hết giờ, grab lúc đứng yên và thời gian đã chạy. Bản lưu cũ vẫn đọc được.
 
@@ -267,7 +267,7 @@ Audit runtime (logic ĐÃ KIỂM CHỨNG bằng unit check; trong Unity: smoke t
 | Pause / Settings / modal / background / mất focus | Đồng hồ dừng. Khi app vào nền hoặc thoát, thời gian đã chạy được lưu. |
 | Restart | Ván mới, xóa attempt, timer chạy từ đầu. |
 | Win trước rival | Rule engine: thắng trước thì không có grab/miss. |
-| Rival Grab / Miss | Frame `rival`, sau đó SOLD OUT stamp theo board ổn định. |
+| Rival Grab / Miss | Frame `rival`. Nếu lấy được hàng, dấu trên ô cạn do cú lấy hiện cùng nhịp tay và gravity. |
 | Triggered | Timer bắt đầu (kèm 1,5 s công bố) khi đơn kích hoạt hoàn thành sau một lượt đã resolve. |
 | Undo (GD) | Khôi phục state cùng snapshot đồng hồ của đúng thời điểm đó. Grab lúc đứng yên được undo cùng nước trước nó, để không lấy lại ngay. |
 | Resume (mở lại app) | Dựng lại state bằng nước + cờ + grab lúc đứng yên, kèm thời gian đã chạy. Đồng hồ đã về 0 thì grab lại đúng như lúc chơi (theo trạng thái, không theo cạnh). |
@@ -276,7 +276,7 @@ Audit runtime (logic ĐÃ KIỂM CHỨNG bằng unit check; trong Unity: smoke t
 Smoke test Unity (chủ dự án chạy và xác nhận pass 11/12/2026; agent không chạy được batchmode vì license, exit 198). Chạy lại khi sửa timer, attempt hoặc SOLD OUT:
 1. Mở project, chờ import và compile, Console không có lỗi.
 2. Play `MobilePrototype` khi pack tắt: chơi L2 tới khi có ô SOLD OUT; thoát app giữa ván rồi mở lại thì Continue khôi phục đúng dấu.
-3. Bật Include Time Rival Pack: chơi 105 (Hybrid), 106 (đứng yên tới khi AI lấy, quan sát grab → cascade → SOLD OUT stamp), 107 (Flash Sale kích hoạt giữa màn). Mở Settings và cho app vào nền: đồng hồ phải dừng.
+3. Bật Include Time Rival Pack. Chơi 105 (Hybrid), 106 (đứng yên tới khi Rival lấy, quan sát dấu trên ô cạn cùng nhịp tay), 107 (Flash Sale kích hoạt giữa màn). Mở Settings và cho app vào nền để kiểm tra đồng hồ dừng.
 4. Debug mode: Undo sau một grab lúc đứng yên thì quay về nước trước với đúng thời gian còn lại.
 5. Level Editor → Generate from Design Intent: một intent theo lượt và một intent hybrid.
 

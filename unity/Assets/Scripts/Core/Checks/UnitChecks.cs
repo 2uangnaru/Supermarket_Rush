@@ -513,6 +513,12 @@ namespace SupermarketRush.Checks
                 rival.Frames.Where(f=>f.Kind==FrameKind.Match||f.Kind==FrameKind.Grab)
                     .All(f=>!f.Cells.Any(first.IsSoldOut)),
                 "Neither matches nor the rival collect stamped coordinates");
+            int pickup=rival.Frames.ToList().FindIndex(f=>f.Kind==FrameKind.Grab);
+            var atPickup=FeedbackPlanner.SoldOutAtGrab(rival.Frames[pickup-1].Board,rival,pickup+1);
+            int taken=rival.Frames[pickup].Cells.Single();
+            int depleted=RuleEngine.Index(level,3,1);
+            check(atPickup.SequenceEqual(new[]{depleted})&&!rival.State.IsSoldOut(taken),
+                "L2 pickup stamps the permanent empty cell while the stolen cell receives falling stock");
             var saved=new AttemptReplay{levelId=level.id,moves=level.expectedSolution.Take(2).ToList()};
             var restored=saved.Restore(level);
             check(restored?.Key==rival.State.Key&&restored.Outcome==rival.State.Outcome&&
