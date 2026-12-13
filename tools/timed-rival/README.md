@@ -42,7 +42,7 @@ mono tools/timed-rival/bin/timed-rival.exe pack levels/prototype_levels.json too
 ```
 `sources/`: các file `*_seedN.json` do lệnh `generate` trong repo sinh ra (lệnh đầy đủ ghi ở `pack.tsv` và TIME_BASED_RIVAL.md §5); chạy lại cho file giống từng byte. Các file cũ (`*_0.json`, `-surplus`) từ RD sandbox phase 1 được giữ để tra cứu; trong số đó chỉ 102 còn trong pack. `tension-flashsale-true_seed2.json` (109) giữ làm dự phòng, không còn trong pack.
 Mirror Unity cũng được tạo bằng `node tools/sync-unity-fixtures.mjs`; CI so sánh hai bản này.
-Vùng đỏ chỉnh lại sau luật "Rival lấy hết hàng trong vùng đỏ" giữ vùng cũ ở `previousZone` (và `legacyZone` nếu vùng của luật capacity cũ khác nữa) để Continue dựng đúng ván đã lưu; sửa file nguồn bằng tay thì giữ hai trường này.
+Vùng đỏ chỉnh lại sau luật "Rival lấy hết hàng trong vùng đỏ" giữ vùng cũ ở `previousZone` (và `legacyZone` nếu vùng của luật capacity cũ khác nữa) để Continue dựng đúng ván đã lưu; sửa file nguồn bằng tay thì giữ hai trường này. Tương tự, đổi `timerSeconds` của level đã phát hành thì ghi timer cũ ở `previousTimerSeconds` để đồng hồ đã hết trong ván lưu vẫn hết khi Continue.
 
 Tạo lại pack FLASH SALE (ĐỀ XUẤT, id 301–304, 307–309, 311–314):
 ```

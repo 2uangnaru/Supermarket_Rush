@@ -126,13 +126,13 @@ namespace SupermarketRush.Core
             foreach(int i in RuleEngine.Zone(l,s,k))if(s.Remaining.TryGetValue(s.Board[i],out int need)&&need>0)n++;
             return n;
         }
-        // True when a rival grab on this transition took a grocery the list still needed at that moment.
-        // Taking surplus or off-list items is not a loss for the time metrics.
-        internal static bool TookNeeded(Level l,State s,State next,Func<List<Frame>,State> replay)
+        // True when event k's grab on this transition took a grocery the list still needed at that moment.
+        // Taking surplus or off-list items, or another event grabbing on the same move, is not event k's loss.
+        internal static bool TookNeeded(Level l,State s,State next,Func<List<Frame>,State> replay,int k)
         {
-            if(next.Stolen<=s.Stolen)return false;
+            if(k<0||next.Stolen<=s.Stolen)return false;
             var frames=new List<Frame>();replay(frames);
-            return frames.Any(f=>f.Source=="rival"&&f.Kind==FrameKind.Grab&&f.Counts!=null&&
+            return frames.Any(f=>f.Source=="rival"&&f.Kind==FrameKind.Grab&&f.Event==k&&f.Counts!=null&&
                 f.Counts.Keys.Any(item=>f.Remaining.TryGetValue(item,out int need)&&need>0));
         }
 
@@ -169,7 +169,7 @@ namespace SupermarketRush.Core
                     if(n.Immediate&&n.FloorNow)
                     {
                         var ex=RuleEngine.ExpireState(l,n.S,k);n.Ex=Add(ex);if(n.Ex<0)return g;
-                        n.ExLoss=TookNeeded(l,n.S,ex,f=>RuleEngine.ExpireState(l,n.S,k,f));
+                        n.ExLoss=TookNeeded(l,n.S,ex,f=>RuleEngine.ExpireState(l,n.S,k,f),k);
                     }
                 }
                 for(int i=0;i<moves.Count;i++)
@@ -179,8 +179,8 @@ namespace SupermarketRush.Core
                     var s1=n.Active>=0?RuleEngine.Advance(l,s,m,null,null):s0;
                     n.C0[i]=Add(s0);n.C1[i]=s1.Key==s0.Key?n.C0[i]:Add(s1);
                     if(n.C0[i]<0||n.C1[i]<0)return g;
-                    n.Loss0[i]=TookNeeded(l,s,s0,f=>RuleEngine.Advance(l,s,m,f,none));
-                    n.Loss1[i]=s1.Key==s0.Key?n.Loss0[i]:TookNeeded(l,s,s1,f=>RuleEngine.Advance(l,s,m,f,null));
+                    n.Loss0[i]=TookNeeded(l,s,s0,f=>RuleEngine.Advance(l,s,m,f,none),n.Active);
+                    n.Loss1[i]=s1.Key==s0.Key?n.Loss0[i]:TookNeeded(l,s,s1,f=>RuleEngine.Advance(l,s,m,f,null),n.Active);
                     n.ZoneAfter[i]=ZoneTargets(l,s0,n.Active);
                     if(n.Zone>0&&(n.ZoneAfter[i]==0||s0.Outcome==Outcome.Win))n.Savers++;
                 }

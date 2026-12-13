@@ -415,7 +415,7 @@ namespace SupermarketRush.Mobile
             if(!resume||state.Outcome==Outcome.Playing)tracker?.Begin(level,state,source);
             // Timed rival: a resumed attempt also gets back the elapsed active time saved with it.
             rivalClock=level.rivalEvents!=null&&level.rivalEvents.Any(RuleEngine.IsTimed)?new RivalClock(level):null;
-            rivalClock?.Restore(state,resume?savedAttempt.ClockSnapshot():null);timerText="";
+            rivalClock?.Restore(state,resume?savedAttempt.ClockSnapshot(level):null);timerText="";
             undoClock.Clear();undoIdleGrab.Clear();
             undo.Clear();selected=-1;CancelGesture();
             foreach(var old in tileImages){old.gameObject.SetActive(false);Destroy(old.gameObject);}

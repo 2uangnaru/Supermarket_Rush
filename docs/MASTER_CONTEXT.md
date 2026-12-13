@@ -243,6 +243,9 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Bước tạo trên 1ed8a63 (`firstZoneRetuneStep` = 0 hoặc lớn hơn bước đó) dùng luật lấy hết trên `previousZone ?? zone`.
   - Nước mới dùng vùng hiện tại. Restore từ chối retune step âm, vượt số bước, hoặc nhỏ hơn `firstZoneGrabStep`.
   - LevelDraft xóa `previousZone` khi resize ra ngoài board hoặc khi đổi sang Adaptive Zone. TimedJson và `sync-unity-fixtures.mjs` mang trường này theo. `regen.sh` ghi chú rằng hai nguồn L313 và L315 đã chỉnh tay.
+- 13/12/2026 — Sửa hai lỗi Codex phát hiện khi review commit `5f3230e`. Cả hai đã tái hiện bằng test.
+  - **Continue L111 sau khi đổi timer.** Ván lưu chỉ giữ số giây đã trôi. Khi đổi 6 → 8 giây, đồng hồ đã hết lúc chờ nước bảo đảm lại hiện còn 2 giây và không ở trạng thái hết giờ nữa. Bản sửa thêm `RivalEvent.previousTimerSeconds` (L111 đợt 2 = 6) và `AttemptReplay.timerLimits` ghi timer lúc lưu. Khi Continue, đồng hồ đã hết theo timer lúc lưu thì vẫn hết (0 giây). Đồng hồ còn chạy thì tiếp tục theo timer mới. Kiểm tra: TimedRivalChecks phần L111.
+  - **Chỉ số thua vì đồng hồ gán nhầm đợt.** Khi hai đợt song song cùng lấy trong một nước, món cần thiết do đợt theo lượt lấy bị tính là thua của đợt có đồng hồ. Mỗi frame Grab/Miss giờ ghi `Event`, và `TookNeeded` chỉ xét lượt lấy của đợt đang được đo. Mọi level nhiều đợt hiện có đều nối tiếp bằng `after`, nên số liệu pack không đổi. Kiểm tra: TimedRivalChecks §14b.
 - 13/12/2026 — Sửa check nhanh "Run Core and Layout Checks" còn sót từ 1ed8a63: replay L2 lấy 4 ô, không phải 1. Bản cũ ném lỗi `L2 grab` trong Unity.
 - 13/12/2026 — Flash Sale và Adaptive Zone. Rival vẫn xử lý trước SALE cùng lượt (FlashSaleChecks). L307 `DEADLOCK_BEFORE_SALE` có từ trước: level không có Rival, số liệu luật cũ và mới trùng nhau (kẹt trước SALE 2%). L309, L311 và L316 có số liệu giống main, và vùng thích ứng chọn đúng ô lúc công bố, giữ nguyên suốt countdown (check của pack pass).
 - Còn cần playtest:
@@ -251,7 +254,7 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - L107: vùng một ô, cần xem người chơi có thấy rõ mối đe dọa không.
   - L113 và L111 có proxy 0,99 liền nhau ở vị trí 22–23 của progression Time, ngoài 10 level đầu.
 - 13/12/2026 — ĐÃ KIỂM CHỨNG trên nhánh review (chưa commit lúc chạy):
-  - Unity 6000.0.80f1 batchmode, hai menu pass. "Run Core and Layout Checks" chạy 7.074 BFS states và 200 ca layout. "Run Expanded Unit Checks" pass 14.921 assertion, gồm 469 timed rival và 10.567 FlashSale (14 level, 168 lượt chơi).
+  - Unity 6000.0.80f1 batchmode, hai menu pass. "Run Core and Layout Checks" chạy 7.074 BFS states và 200 ca layout. "Run Expanded Unit Checks" pass 14.930 assertion (sau bản sửa review Codex; trước đó 14.921), gồm 478 timed rival và 10.567 FlashSale (14 level, 168 lượt chơi).
   - Mono chạy cùng UnitChecks với kết quả trùng.
   - Cả 6 suite JavaScript pass trên Node 12 kèm bản hạ cú pháp tạm (CI dùng Node 22). `sync-unity-fixtures.mjs` chạy lại không đổi byte nào.
   - Cả 38 level giải được và đường mẫu thắng.
@@ -265,6 +268,7 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Reduced Motion hoạt động.
   - True Rival ở L111 lấy hàng lúc đứng yên sau 8 giây.
   - Continue một ván L9 lưu trên main 1ed8a63.
+  - Continue một ván L111 lưu trên main khi đồng hồ đợt 2 đã hết lúc chờ nước bảo đảm: đồng hồ phải hiện 0 giây.
 
 - 13/12/2026 — ĐÃ TRIỂN KHAI bản polish ANIM_13 trên nhánh `codex/sold-out-stamp-polish`. Một mô hình đỏ/vàng cấp 11 tư thế RGBA với tâm đế nhất quán. Mặt dưới mang họa tiết V2, mực đỏ và vết hằn lộ từ lúc nhấc. Giữ tham số 600 ms, nén gỗ 7%, lệch nhóm 55 ms. Chờ Owner duyệt visual trước khi merge.
 - 13/12/2026 — ĐÃ KIỂM CHỨNG trên Unity 6000.0.80f1. Level 3 dùng hai lượt R02C04 ↔ R02C05 và R02C02 ↔ R02C03, khớp bản quay Owner kết thúc thắng. Play Mode pass ở 320×568, 390×844 và 768×1024, gồm nhập lượt kế khi dấu đang chạy, Undo, Restart, Continue, Reduced Motion, cascade sau lượt timed rival và replay FLASH SALE L303/L309/L316. Expanded Checks pass 14.783 assertion, 10.147 BFS states và 200 ca layout. Chưa đo hiệu năng trên thiết bị thật.

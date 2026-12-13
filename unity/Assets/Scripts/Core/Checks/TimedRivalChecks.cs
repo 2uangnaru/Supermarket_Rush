@@ -241,13 +241,31 @@ namespace SupermarketRush.Checks
                 var t=Timed(7,expiry:RivalMode.Immediate);t.rivalEvents[0].countdown=0;
                 t.rivalEvents[0].zone=new[]{new Cell{row=1,column=1}};RuleEngine.Validate(t);var s=RuleEngine.Start(t);
                 var off=RuleEngine.ExpireState(t,s,0);
-                Check(off.Stolen==1&&!TimeAnalysis.TookNeeded(t,s,off,f=>RuleEngine.ExpireState(t,s,0,f)),"grabbing off-list milk is not a lost grocery");
+                Check(off.Stolen==1&&!TimeAnalysis.TookNeeded(t,s,off,f=>RuleEngine.ExpireState(t,s,0,f),0),"grabbing off-list milk is not a lost grocery");
                 var r=TimeAnalysis.Analyze(t,PlayerProfile.Defaults);
                 Check(r.Profiles.All(p=>p.LostToClock==0)&&r.Profiles.Any(p=>p.TimePressure>0),"clock runs out on off-list milk: no loss to the clock");
                 var listed=Timed(7,expiry:RivalMode.Immediate);listed.rivalEvents[0].countdown=0;
                 listed.rivalEvents[0].zone=new[]{new Cell{row=1,column=2}};RuleEngine.Validate(listed);
                 var need=RuleEngine.ExpireState(listed,s,0);
-                Check(need.Stolen==1&&TimeAnalysis.TookNeeded(listed,s,need,f=>RuleEngine.ExpireState(listed,s,0,f)),"grabbing a needed cheese is a lost grocery");
+                Check(need.Stolen==1&&TimeAnalysis.TookNeeded(listed,s,need,f=>RuleEngine.ExpireState(listed,s,0,f),0),"grabbing a needed cheese is a lost grocery");
+                // Two parallel events grab on the same move: a turn event takes the needed cheese at (1,2) while the
+                // late timed event only takes off-list milk at (1,1). The loss belongs to the turn event, not the clock.
+                var both=Timed(7);var clockEvent=both.rivalEvents[0];clockEvent.countdown=1;clockEvent.zone=new[]{new Cell{row=1,column=1}};
+                both.rivalEvents=new[]{new RivalEvent{triggerTurn=0,countdown=1,capacity=1,target="C",zone=new[]{new Cell{row=1,column=2}}},clockEvent};
+                RuleEngine.Validate(both);var bs=RuleEngine.Start(both);var late=new[]{true,true};bool sameMove=false;
+                foreach(var m in RuleEngine.ValidMoves(both,bs.Board))
+                {
+                    var frames=new List<Frame>();var next=RuleEngine.Advance(both,bs,m,frames,late);
+                    var grabs=frames.Where(f=>f.Kind==FrameKind.Grab).ToList();
+                    if(grabs.Count!=2||!grabs.Any(f=>f.Event==0&&f.Counts.ContainsKey('C'))||
+                       grabs.Any(f=>f.Event==1&&f.Counts.Keys.Any(c=>c!='M')))continue;
+                    sameMove=true;
+                    Check(TimeAnalysis.TookNeeded(both,bs,next,f=>RuleEngine.Advance(both,bs,m,f,late),0)&&
+                          !TimeAnalysis.TookNeeded(both,bs,next,f=>RuleEngine.Advance(both,bs,m,f,late),1),
+                        "same-move grabs: the needed cheese is the turn event's loss, not the clock's");
+                    break;
+                }
+                Check(sameMove,"two parallel events grab on the same move");
             }
             // 15. Bounded-cognition bots: Beginner is limited by what it perceives, not just noisier than optimal.
             {
@@ -593,6 +611,24 @@ namespace SupermarketRush.Checks
                 var oldClosing=new AttemptReplay{levelId=113,moves=new List<Move>{
                     new Move(3,3,4,3),new Move(4,5,5,5),new Move(4,4,4,5),new Move(4,3,5,3),new Move(6,1,6,2)}};
                 Check(oldClosing.Restore(closing)?.Outcome==Outcome.Win,"old Closing Time replay keeps the original zone and outcome");
+                // L111 #2 timer retuned 6 -> 8 s. A clock that had run out under 6 s (idle, waiting for its guaranteed
+                // move) stays out on Continue; a clock still running continues on 8 s; new saves record their timer.
+                var after=timePack.levels.Single(l=>l.id==111);const int second=1;
+                Check(after.rivalEvents[second].previousTimerSeconds==6&&after.rivalEvents[second].timerSeconds==8,"L111 keeps its pre-retune timer");
+                var waiting=new AttemptReplay{levelId=111};var ws=RuleEngine.Start(after);
+                foreach(var m in after.expectedSolution){if(ws.Timed[second]>=0)break;ws=RuleEngine.Play(after,ws,m).State;waiting.AddMove(m,null);}
+                Check(ws.Outcome==Outcome.Playing&&ws.Timed[second]>=0&&!RuleEngine.CanExpire(after,ws,second),"L111 second clock waits for its guaranteed move");
+                var resumed=new RivalClock(after);
+                waiting.timerElapsed=new List<float>(new float[after.rivalEvents.Length]);waiting.timerLimits=new List<float>();
+                waiting.timerElapsed[second]=7.6f;resumed.Restore(ws,waiting.ClockSnapshot(after));
+                Check(resumed.Expired(second)&&resumed.Remaining(second)==0,"Continue keeps a clock that ran out on the old 6 s timer");
+                Check(waiting.Restore(after)?.Key==ws.Key,"that save still rebuilds its board");
+                waiting.timerElapsed[second]=5f;resumed.Restore(ws,waiting.ClockSnapshot(after));
+                Check(!resumed.Expired(second)&&Math.Abs(resumed.Remaining(second)-4.5)<1e-4,"a clock still running continues on the new 8 s timer");
+                waiting.SaveClock(resumed);
+                Check(waiting.timerLimits.Count==after.rivalEvents.Length&&waiting.timerLimits[second]==8,"a saved clock records the timer it ran on");
+                waiting.timerElapsed[second]=7.6f;resumed.Restore(ws,waiting.ClockSnapshot(after));
+                Check(!resumed.Expired(second)&&Math.Abs(resumed.Remaining(second)-1.9)<1e-4,"a save made on the 8 s timer keeps its 1.9 s");
                 Check(timePack.progression.Take(10).All(id=>id<=15||timePack.levels.First(x=>x.id==id).rivalEvents.Length<=1),"early levels keep one threat");
             }
             log("PASS timed rival: "+n+" assertions");

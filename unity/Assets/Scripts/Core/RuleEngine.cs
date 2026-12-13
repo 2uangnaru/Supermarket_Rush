@@ -24,6 +24,9 @@ namespace SupermarketRush.Core
         // it when legacyZone is null, because the retune also moved away from the zone those saves were made on.
         public Cell[] previousZone;
         public string mode; public float timerSeconds; public string expiry; public string activateItem; public int activateCount;
+        // Timer of attempts saved before a timer retune (0 = unchanged). A saved clock that had already run out
+        // under it stays out on Continue (AttemptReplay.ClockSnapshot).
+        public float previousTimerSeconds;
         public int after,rest;
         // Adaptive Red Zone (empty = fixed). The zone of a replenish/relocate event is decided once, when the event
         // activates (announced), from the board at that moment, and then stays put for its whole countdown.
@@ -126,9 +129,10 @@ namespace SupermarketRush.Core
         public readonly int[] Cells;
         public readonly char Target;
         public readonly IReadOnlyDictionary<char,int> Remaining, Counts;
-        internal Frame(FrameKind kind, char[] board, Dictionary<char,int> goal, string source, int[] cells=null, char target='.', Dictionary<char,int> counts=null)
+        public readonly int Event; // rival event of a Grab/Miss frame, -1 otherwise
+        internal Frame(FrameKind kind, char[] board, Dictionary<char,int> goal, string source, int[] cells=null, char target='.', Dictionary<char,int> counts=null, int rivalEvent=-1)
         { Kind=kind; Board=new string(board); Remaining=new Dictionary<char,int>(goal); Source=source;
-          Cells=cells??Array.Empty<int>(); Target=target; Counts=counts??new Dictionary<char,int>(); }
+          Cells=cells??Array.Empty<int>(); Target=target; Counts=counts??new Dictionary<char,int>(); Event=rivalEvent; }
     }
     public sealed class TurnResult
     {
@@ -231,6 +235,8 @@ namespace SupermarketRush.Core
                 if(timed&&(e.timerSeconds<RivalMode.MinSeconds||e.timerSeconds>RivalMode.MaxSeconds||
                    !(string.IsNullOrEmpty(e.expiry)||e.expiry==RivalMode.NextMove||e.expiry==RivalMode.Immediate)))
                     throw new ArgumentException("Invalid rival timer");
+                if(e.previousTimerSeconds!=0&&(!timed||e.previousTimerSeconds<RivalMode.MinSeconds||e.previousTimerSeconds>RivalMode.MaxSeconds))
+                    throw new ArgumentException("Invalid previous rival timer");
                 bool triggered=e.mode==RivalMode.Triggered;
                 if(triggered&&(e.activateItem==null||e.activateItem.Length!=1||e.activateCount<1||
                    !l.goals.Any(g=>g.item==e.activateItem&&g.count>=e.activateCount)))throw new ArgumentException("Invalid rival activation");
@@ -265,7 +271,7 @@ namespace SupermarketRush.Core
         }
         // Deep copies used by authoring tools (all rival, zone and sale fields).
         public static RivalEvent CloneEvent(RivalEvent e)=>new RivalEvent{triggerTurn=e.triggerTurn,countdown=e.countdown,capacity=e.capacity,target=e.target,
-            zone=(e.zone??Array.Empty<Cell>()).Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),mode=e.mode,timerSeconds=e.timerSeconds,
+            zone=(e.zone??Array.Empty<Cell>()).Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),mode=e.mode,timerSeconds=e.timerSeconds,previousTimerSeconds=e.previousTimerSeconds,
             expiry=e.expiry,activateItem=e.activateItem,activateCount=e.activateCount,after=e.after,rest=e.rest,zoneMode=e.zoneMode,
             altZone=e.altZone==null?null:e.altZone.Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),
             legacyZone=e.legacyZone?.Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),
@@ -580,7 +586,7 @@ namespace SupermarketRush.Core
             var counts=frames==null||cells.Length==0?null:
                 cells.GroupBy(i=>b[i]).ToDictionary(g=>g.Key,g=>g.Count());
             foreach(int i in cells)b[i]='.';w.Stolen+=cells.Length;
-            frames?.Add(new Frame(cells.Length>0?FrameKind.Grab:FrameKind.Miss,b,w.G,"rival",cells,target,counts));
+            frames?.Add(new Frame(cells.Length>0?FrameKind.Grab:FrameKind.Miss,b,w.G,"rival",cells,target,counts,k));
             if(cells.Length>0){b=Gravity(b,l.rows,l.columns);frames?.Add(new Frame(FrameKind.Gravity,b,w.G,"rival"));w.B=Resolve(l,b,w.G,frames,"rival");}
         }
         // Order of one valid move: player swap + cascade, win check, due rival grabs (+ cascade), due sale wave

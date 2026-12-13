@@ -15,6 +15,8 @@ namespace SupermarketRush.Core
         public List<int> expiredMasks = new List<int>();  // per move: bit k = timer of event k had run out at input
         public List<int> expiries = new List<int>();      // idle grabs: movesBefore * 32 + eventIndex
         public List<float> timerElapsed = new List<float>();
+        // timerSeconds of each event when the clock was saved. Saves made before this field use previousTimerSeconds.
+        public List<float> timerLimits = new List<float>();
         public int firstZoneGrabStep; // 1-based across moves and expiries. Old saves lack this field.
         // First step played on the retuned zones (RivalEvent.previousZone). Saves made before that retune lack this field.
         public int firstZoneRetuneStep;
@@ -50,15 +52,31 @@ namespace SupermarketRush.Core
         {
             if (timerElapsed == null) timerElapsed = new List<float>();
             timerElapsed.Clear();
+            if (timerLimits == null) timerLimits = new List<float>();
+            timerLimits.Clear();
             if (clock == null) return;
             foreach (var s in clock.Snapshot()) timerElapsed.Add((float)s);
+            for (int k = 0; k < timerElapsed.Count; k++) timerLimits.Add(clock.TimerSeconds(k));
         }
 
-        public double[] ClockSnapshot()
+        // Elapsed seconds to resume with. If the level's timer was retuned since the save, a clock that had
+        // already run out on the timer it was saved with stays out; a clock still running continues on the new timer.
+        public double[] ClockSnapshot(Level level = null)
         {
             if (timerElapsed == null || timerElapsed.Count == 0) return null;
             var r = new double[timerElapsed.Count];
             for (int i = 0; i < r.Length; i++) r[i] = timerElapsed[i];
+            var events = level?.rivalEvents;
+            if (events == null) return r;
+            for (int k = 0; k < r.Length && k < events.Length; k++)
+            {
+                var e = events[k];
+                if (!RuleEngine.IsTimed(e)) continue;
+                float saved = timerLimits != null && k < timerLimits.Count ? timerLimits[k]
+                    : e.previousTimerSeconds > 0 ? e.previousTimerSeconds : e.timerSeconds;
+                if (saved != e.timerSeconds && r[k] >= saved + RivalClock.AnnounceSeconds)
+                    r[k] = Math.Max(r[k], e.timerSeconds + RivalClock.AnnounceSeconds);
+            }
             return r;
         }
 

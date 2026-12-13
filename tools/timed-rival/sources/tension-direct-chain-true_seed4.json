@@ -61,6 +61,7 @@
           "target": "E",
           "mode": "time",
           "timerSeconds": 8,
+          "previousTimerSeconds": 6,
           "expiry": "immediate",
           "after": 1,
           "rest": 0,

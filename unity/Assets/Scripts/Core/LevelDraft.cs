@@ -151,7 +151,7 @@ namespace SupermarketRush.Core
             string item=mode==RivalMode.Triggered?activateItem.ToString():null;int count=mode==RivalMode.Triggered?activateCount:0;
             string m=timed?mode:null;float s=timed?seconds:0;string x=timed?expiry:null;
             if(old.mode==m&&old.timerSeconds==s&&old.expiry==x&&old.activateItem==item&&old.activateCount==count)return;
-            Edit(()=>{var e=draft.rivalEvents[index];e.mode=m;e.timerSeconds=s;e.expiry=x;e.activateItem=item;e.activateCount=count;if(!timed&&e.countdown<1)e.countdown=1;});
+            Edit(()=>{var e=draft.rivalEvents[index];e.mode=m;e.timerSeconds=s;e.expiry=x;e.activateItem=item;e.activateCount=count;if(!timed){e.previousTimerSeconds=0;if(e.countdown<1)e.countdown=1;}});
         }
         public void SetRivalTimer(string mode,float seconds,string expiry,char activateItem,int activateCount)
         {

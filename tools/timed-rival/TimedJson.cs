@@ -45,7 +45,8 @@ namespace SupermarketRush.Tools
                     board=L(G(x,"board")).Cast<string>().ToArray(),goals=D(G(x,"goal")).Select(kv=>new Goal{item=kv.Key,count=I(kv.Value)}).ToArray(),
                     rivalEvents=L(G(x,"rivalEvents")).Select(e=>new RivalEvent{triggerTurn=I(G(e,"triggerTurn")),countdown=I(G(e,"countdown")),capacity=I(G(e,"capacity")),
                         target=(string)G(e,"target"),zone=L(G(e,"zone")).Select(p=>new Cell{row=I(L(p)[0]),column=I(L(p)[1])}).ToArray(),
-                        mode=(string)G(e,"mode"),timerSeconds=G(e,"timerSeconds")==null?0:(float)(double)G(e,"timerSeconds"),expiry=(string)G(e,"expiry"),
+                        mode=(string)G(e,"mode"),timerSeconds=G(e,"timerSeconds")==null?0:(float)(double)G(e,"timerSeconds"),
+                        previousTimerSeconds=G(e,"previousTimerSeconds")==null?0:(float)(double)G(e,"previousTimerSeconds"),expiry=(string)G(e,"expiry"),
                         activateItem=(string)G(e,"activateItem"),activateCount=I(G(e,"activateCount")),after=I(G(e,"after")),rest=I(G(e,"rest")),
                         zoneMode=(string)G(e,"zoneMode"),altZone=ReadZone(e,"altZone"),legacyZone=ReadZone(e,"legacyZone"),previousZone=ReadZone(e,"previousZone")}).ToArray(),
                     saleWaves=G(x,"saleWaves")==null?null:L(G(x,"saleWaves")).Select(w=>new SaleWave{turn=I(G(w,"turn")),
@@ -90,6 +91,7 @@ namespace SupermarketRush.Tools
             if(RuleEngine.IsTimed(e))
             {
                 o.Add("mode",e.mode);o.Add("timerSeconds",(double)e.timerSeconds);
+                if(e.previousTimerSeconds!=0)o.Add("previousTimerSeconds",(double)e.previousTimerSeconds);
                 if(!string.IsNullOrEmpty(e.expiry))o.Add("expiry",e.expiry);
                 if(e.mode==RivalMode.Triggered){o.Add("activateItem",e.activateItem);o.Add("activateCount",e.activateCount);}
             }

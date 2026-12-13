@@ -52,6 +52,7 @@ namespace SupermarketRush.Core
 
         public bool Active(int k)=>k>=0&&k<elapsed.Length&&activation[k]>=0;
         public double Limit(int k)=>level.rivalEvents[k].timerSeconds+AnnounceSeconds;
+        public float TimerSeconds(int k)=>k>=0&&k<elapsed.Length?level.rivalEvents[k].timerSeconds:0;
         public bool Expired(int k)=>Active(k)&&elapsed[k]>=Limit(k);
         // Seconds still shown on the timer (the announce period shows the full duration).
         public double Remaining(int k)=>Active(k)?Math.Max(0,Math.Min(level.rivalEvents[k].timerSeconds,Limit(k)-elapsed[k])):0;
