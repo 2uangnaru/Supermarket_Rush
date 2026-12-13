@@ -260,6 +260,7 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Cả 38 level giải được và đường mẫu thắng.
   - Ca L4 R01C01 ↔ R02C01 rồi R03C03 ↔ R03C04: Rival lấy đúng sữa và phô mai trong vùng, chai sữa ở hàng 5 còn lại (UnitChecks và expanded-reference).
   - Continue ba thời kỳ trên L9: ván trước luật mới, ván tạo trên 1ed8a63, nước thêm sau Continue và ván mới.
+- 13/12/2026 — GỘP `feature/rival-take-all-review` vào main theo yêu cầu chủ dự án, sau khi gộp main `e740ec4` (SOLD OUT stamp cycle) vào nhánh. Trên bản gộp, Unity 6000.0.80f1 batchmode pass hai menu: Expanded 14.998 assertion, Core and Layout 7.074 BFS states. Mono cho kết quả trùng. Sáu suite JavaScript và fixture sync pass. L112 vẫn ở trạng thái `review`.
 - CHƯA KIỂM CHỨNG: Play Mode chưa chạy, vì cần Editor UI. Cần chạy smoke test ở 320×568, 390×844 và 768×1024 trên L4, L9, L107, L111, L113, L313 và L315:
   - HUD_04 hiện "Rival takes all red items".
   - Mỗi tay ANIM_07 mang đúng món.
