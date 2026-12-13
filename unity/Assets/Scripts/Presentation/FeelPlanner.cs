@@ -25,6 +25,7 @@ namespace SupermarketRush.Presentation
         public const string Swap="ANIM_01", Invalid="ANIM_02", Match="ANIM_03",
             Square="ANIM_04", Gravity="ANIM_05", Cascade="ANIM_06", Grab="ANIM_07",
             Miss="ANIM_08", Dual="ANIM_09", Win="ANIM_10", Lose="ANIM_11", Collect="ANIM_12";
+        public const string SoldOutPoses="BOARD_SOLD_OUT_01_StampPoses";
         public const string SoldOutStamp="ANIM_13", SoldOutImprint="BOARD_SOLD_OUT_01_Imprint";
         // FLASH SALE (ĐỀ XUẤT 12/12/2026): tracker pill, left-to-right sweep banner, restock drop. Do not reuse.
         public const string SaleTracker="HUD_18", SaleSweep="ANIM_17", SaleDrop="ANIM_18";

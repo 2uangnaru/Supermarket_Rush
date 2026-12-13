@@ -20,11 +20,11 @@ namespace SupermarketRush.Mobile
         [Range(.2f, .55f)] public float redZoneOpacity = .31f;
         [Range(.012f, .045f)] public float redZoneBorderThickness = .022f;
         [Range(.65f, .94f)] public float soldOutScale = .89f;
-        [Range(0, 1)] public float imprintStrength = .54f;
-        [Range(.35f, .60f)] public float stampDuration = .45f;
-        [Range(.0f, .08f)] public float woodCompression = .04f;
+        [Range(0, 1)] public float imprintStrength = .72f;
+        [Range(.40f, .80f)] public float stampDuration = .60f;
+        [Range(.0f, .08f)] public float woodCompression = .07f;
         [Range(0, 1)] public float impactStrength = .86f;
-        [Range(0, .06f)] public float staggerDelay = .035f;
+        [Range(0, .08f)] public float staggerDelay = .055f;
     }
 
     public sealed class BoardTrayGraphic : MaskableGraphic
