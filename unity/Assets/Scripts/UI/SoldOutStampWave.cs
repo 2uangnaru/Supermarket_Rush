@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SupermarketRush.Presentation;
 using UnityEngine;
 
 namespace SupermarketRush.Mobile
@@ -6,12 +7,12 @@ namespace SupermarketRush.Mobile
     // Cells are added in board order. Only populated rows consume a slot on the timeline.
     internal sealed class SoldOutStampWave
     {
-        private const float DefaultRowDelay = .07f, MaxStaggerWindow = .25f, MaxTotalDuration = .85f;
         private readonly List<SoldOutStamp> stamps = new List<SoldOutStamp>(64);
         private readonly List<int> rowStarts = new List<int>(8);
-        private int lastRow = -1, nextImpact;
+        private int lastRow = -1, nextImpact, readyFrame;
+        private bool started;
         private double startedAt;
-        private float duration, spacing, total;
+        private SoldOutWaveTiming timing;
 
         internal int RowCount => rowStarts.Count;
 
@@ -26,24 +27,38 @@ namespace SupermarketRush.Mobile
             stamp.Begin();
         }
 
-        internal void Start(double now, float stampDuration)
+        internal void Start(float stampDuration)
         {
-            startedAt = now;
-            duration = stampDuration;
-            float window = Mathf.Clamp(MaxTotalDuration - stampDuration, 0, MaxStaggerWindow);
-            spacing = RowCount > 1 ? Mathf.Min(DefaultRowDelay, window / (RowCount - 1)) : 0;
-            total = duration + spacing * (RowCount - 1);
+            // Let Unity finish the setup frame before starting the clock for a multi-row wave.
+            readyFrame = Time.frameCount + (RowCount > 1 ? 1 : 0);
+            started = false;
+            timing = new SoldOutWaveTiming(RowCount, stampDuration);
+            RefreshTravelDistance();
         }
 
-        internal float RemainingDuration(double now) =>
-            RowCount == 0 ? 0 : Mathf.Max(0, total - (float)(now - startedAt));
+        internal void RefreshTravelDistance()
+        {
+            if (RowCount == 0) return;
+            float distance = float.PositiveInfinity;
+            // Both directions share a short flight so a lower row stays clear of the previous row's center.
+            if (RowCount > 1)
+                foreach (SoldOutStamp stamp in stamps)
+                    distance = Mathf.Min(distance, stamp.AvailableWaveTravel);
+            foreach (SoldOutStamp stamp in stamps)
+                stamp.WaveTravelLimit = distance;
+        }
 
         // Returns one audible beat for this frame, even if a hitch crosses several row contacts.
         internal bool Tick(double now)
         {
-            if (RowCount == 0) return false;
-            float elapsed = (float)(now - startedAt);
-            if (elapsed >= total)
+            if (RowCount == 0 || Time.frameCount < readyFrame) return false;
+            if (!started)
+            {
+                startedAt = now;
+                started = true;
+            }
+            double elapsed = now - startedAt;
+            if (timing.HasEnded(elapsed))
             {
                 Finish();
                 return false;
@@ -52,9 +67,8 @@ namespace SupermarketRush.Mobile
             bool impact = false;
             for (int row = 0; row < RowCount; row++)
             {
-                float phase = (elapsed - row * spacing) / duration;
-                if (phase < 0) break;
-                bool contact = row == nextImpact && phase >= SoldOutStamp.ImpactAt;
+                float phase = timing.PhaseAt(elapsed, row);
+                bool contact = row == nextImpact && timing.HasContacted(elapsed, row);
                 if (contact) nextImpact++;
                 int end = row + 1 < RowCount ? rowStarts[row + 1] : stamps.Count;
                 for (int i = rowStarts[row]; i < end; i++)
