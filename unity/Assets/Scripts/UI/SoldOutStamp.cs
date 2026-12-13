@@ -11,6 +11,7 @@ namespace SupermarketRush.Mobile
         internal const float ImpactAt = 16f/60;
         private const float LiftAt = 28f/60, SettleAt = 46f/60;
         private const float ToolScale = 1.07f, ApproachScale = .58f;
+        private const float WaveTravelScale = .27f;
         // Highest opaque texel across the 11 poses, measured from the contact pivot.
         private const float PoseHeadHeight = .616f, TrayClearance = .19f;
         private const float PosePivotY = .29f;
@@ -42,9 +43,9 @@ namespace SupermarketRush.Mobile
         private float ToolFoot => poses.Length == 0 ? -.145f : -.035f;
         private float ToolHead => poses.Length == 0 ? .91f : PoseHeadHeight;
 
-        internal float AvailableApproachDistance => Mathf.Min(ApproachScale * cellSide,
+        internal float AvailableWaveTravel => Mathf.Min(WaveTravelScale * cellSide,
             TravelLimit(ToolFoot * cellSide * (1 - look.woodCompression)));
-        internal float ApproachDistanceLimit { private get; set; } = float.PositiveInfinity;
+        internal float WaveTravelLimit { private get; set; } = float.PositiveInfinity;
 
         private float TravelLimit(float contactY) =>
             Mathf.Max(0, flightCeiling - ToolHead * ToolScale * cellSide - contactY);
@@ -116,10 +117,14 @@ namespace SupermarketRush.Mobile
 
         internal void Begin()
         {
+            if (tool == null) CreateEffects();
             enabled = true;
             phase = -1;
             Fade(ink, 0);
             Fade(imprint, 0);
+            Fade(tool, 0);
+            Fade(impact, 0);
+            shadow.enabled = false;
         }
 
         private void CreateEffects()
@@ -146,11 +151,7 @@ namespace SupermarketRush.Mobile
             if (progress >= 1) Finish();
             else
             {
-                if (phase < 0)
-                {
-                    if (tool == null) CreateEffects();
-                    else tool.transform.SetAsLastSibling();
-                }
+                if (phase < 0) tool.transform.SetAsLastSibling();
                 phase = progress;
                 Draw();
             }
@@ -199,12 +200,13 @@ namespace SupermarketRush.Mobile
             // Atlas origin is the centre of the contact plane, not the bottom of the silhouette.
             float contactY = ToolFoot * cellSide * compressed;
             float reveal = t >= LiftAt ? Mathf.Lerp(.85f, 1, Mathf.Clamp01(lift * 2)) : 0;
-            float offsetX = cellSide * (.085f * (1 - dropEase) + .135f * liftEase);
+            float travelScale = Mathf.Min(cellSide, WaveTravelLimit / WaveTravelScale);
+            float offsetX = travelScale * (.085f * (1 - dropEase) + .135f * liftEase);
             float departure = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.91f, 1, lift));
             // Limit each endpoint before easing the flight to keep the top row clear of the HUD.
             float toolSide = ToolScale * cellSide;
-            float travelLimit = TravelLimit(contactY);
-            float approachHeight = Mathf.Min(ApproachDistanceLimit, Mathf.Min(ApproachScale * cellSide, travelLimit));
+            float travelLimit = Mathf.Min(WaveTravelLimit, TravelLimit(contactY));
+            float approachHeight = Mathf.Min(ApproachScale * cellSide, travelLimit);
             float liftHeight = Mathf.Min(.65f * cellSide, travelLimit);
 
             var woodScale = new Vector3(1 + look.woodCompression * .17f * press, compressed, 1);

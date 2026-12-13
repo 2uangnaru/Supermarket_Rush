@@ -48,6 +48,8 @@ Nếu có bước fail, giữ nhánh và ghi lỗi. Lỗi thuộc phần FLASH S
 
 ## Board Visual Rework và SOLD OUT V2
 
+- Kiểm nhịp SOLD OUT từ bản Rival lấy mọi món trong vùng đỏ ở Level 4. R01C01 ↔ R02C01 rồi R03C03 ↔ R03C04 tạo đợt bốn hàng khi Rival lấy hai món. Sau Retry, R03C04 ↔ R04C04, R03C05 ↔ R04C05, rồi R05C04 ↔ R05C05 tạo ba dấu ở cuối cột phải. Quãng lao và nhấc theo từng đợt giữ đều. Đợt bốn hàng chạm cách đúng 2 khung ở 30 fps và 4 khung ở 60 fps trên timeline lấy mẫu đều.
+
 - Batch polish dùng cùng hai lượt như clip Owner ở Level 4. Đổi R01C01 ↔ R02C01 tạo ba dấu cùng hàng. Đổi R03C03 ↔ R03C04 để Rival lấy một sữa, cascade và tạo thêm bảy dấu trên bốn hàng trước khi thua. Xác nhận dấu chỉ bắt đầu sau resolution, cùng hàng cùng frame, khoảng cách mặc định 70 ms và 20 dấu trên tám hàng có lịch tối đa 850 ms. Thử nạp lại ô đang có hiệu ứng, thao tác liên tiếp, Restart, Undo, Continue và Reduced Motion.
 
 - Tinh chỉnh SOLD OUT V2 ngày 13/12 tái hiện bản quay Owner bằng Level 3. Đổi R02C04 ↔ R02C05 rồi R01C03 ↔ R02C03. Sau nước đầu có ba dấu ở cột 4. Sau nước hai, Rival lấy một sữa, tổng bảy dấu và ván thua vì thiếu hàng. Kiểm ở Game View 390×844 và xem cận cảnh chậm 1/3. Dùng swipe nước thứ hai ngay khi board ổn định để kiểm input trong lúc dấu trước còn chạy.

@@ -67,7 +67,7 @@ namespace SupermarketRush.Mobile
                 itemShadows[i].color = new Color(.40f,.21f,.13f,boardLook.itemShadowStrength);
                 soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side,stampTrayTop);
             }
-            stampWave.RefreshApproachDistance();
+            stampWave.RefreshTravelDistance();
             redZone.transform.SetAsLastSibling();
             stampFlightLayer.SetAsLastSibling();
         }

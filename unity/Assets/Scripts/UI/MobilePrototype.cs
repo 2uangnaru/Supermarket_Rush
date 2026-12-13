@@ -125,6 +125,8 @@ namespace SupermarketRush.Mobile
             }
             if(FindFirstObjectByType<AudioListener>()==null)gameObject.AddComponent<AudioListener>();
             soundSource=gameObject.AddComponent<AudioSource>();soundSource.playOnAwake=false;soundSource.spatialBlend=0;
+            stampSoundSource=gameObject.AddComponent<AudioSource>();stampSoundSource.playOnAwake=false;
+            soundCache[FeedbackPlanner.SoldOutSound]=Resources.Load<AudioClip>("Audio/"+FeedbackPlanner.SoldOutSound);
         }
         private void BuildCanvas()
         {
@@ -1038,11 +1040,6 @@ namespace SupermarketRush.Mobile
                 soundSource.PlayOneShot(clip,sfxVolume);
                 return;
             }
-            if(stampSoundSource==null)
-            {
-                stampSoundSource=gameObject.AddComponent<AudioSource>();
-                stampSoundSource.playOnAwake=false;
-            }
             // Reuse one voice for the whole wave. A new transient replaces the previous tail.
             stampSoundSource.Stop();
             stampSoundSource.clip=clip;
@@ -1092,8 +1089,6 @@ namespace SupermarketRush.Mobile
             {VisualSlot.Optional(playerPop,VisualIds.PlayerPop);VisualSlot.Optional(rivalPop,VisualIds.RivalPop);}
             // Presentation ends independently of input. A newer turn or level invalidates this token.
             float reactionDuration=feel.ReactionDuration(plan.Intensity>=3);
-            if(state.Outcome!=Outcome.Playing)
-                reactionDuration=Mathf.Max(reactionDuration,stampWave.RemainingDuration(Time.unscaledTimeAsDouble));
             StartCoroutine(ClearReaction(reactionToken,reactionDuration));
         }
         private void PlaySoldOutStamps()
@@ -1102,7 +1097,7 @@ namespace SupermarketRush.Mobile
             stampWave.Finish();
             if(feel.reducedMotion){PlaySound(FeedbackPlanner.SoldOutSound);return;}
             foreach(int cell in freshStampCells)stampWave.Add(cell/level.columns,soldOutStamps[cell]);
-            stampWave.Start(Time.unscaledTimeAsDouble,boardLook.stampDuration);
+            stampWave.Start(boardLook.stampDuration);
         }
 
         private void LateUpdate()
@@ -1115,6 +1110,8 @@ namespace SupermarketRush.Mobile
         {
             if(duration>0)yield return new WaitForSecondsRealtime(duration);
             else yield return null;
+            while(token==reactionToken&&screen=="game"&&state.Outcome!=Outcome.Playing&&stampWave.RowCount>0)
+                yield return null;
             if(token!=reactionToken)yield break;
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
             if(state.Outcome==Outcome.Playing)
