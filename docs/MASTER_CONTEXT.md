@@ -195,3 +195,15 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 12/12/2026 (review #2) — BLOCKER: Unity batchmode thoát mã 198 "No valid Unity Editor license found". CHƯA kiểm chứng Unity Editor import, Expanded Checks trong Editor, Play Mode, Save/Load, Undo/Retry/Continue, timer pause, Reduced Motion, HUD nhiều màn hình, pack bật/tắt. Vì vậy **không merge main**.
 - 13/12/2026 — ĐÃ DUYỆT bởi chủ dự án: Core Logic, FLASH SALE, Adaptive Zone và Level Generator V2 ở trạng thái hiện tại. Không nghiên cứu hay phát triển thêm trong vòng này. Các mục CHƯA CHỐT về thiết kế và playtest ở docs/FLASH_SALE.md mục 8 vẫn mở.
 - 13/12/2026 — BÀN GIAO nghiệm thu Unity của nhánh `integration/flash-sale-board-visual` (a939cda) cho Codex hoặc owner. Blocker duy nhất là Unity license trên máy agent soạn code. Merge main chỉ sau khi Unity compile và Play Mode smoke test PASS thật. Quy trình ở docs/CODEX_HANDOFF.md, mục "Nghiệm thu Unity".
+- 13/12/2026 — ĐÃ KIỂM CHỨNG và MERGE MAIN bản tích hợp Flash Sale cùng sửa SOLD OUT. Unity 6000.0.80f1 pass 14.783 assertion và các ca Play Mode trong FLASH_SALE.md mục 7. Level 303 xác nhận tay Rival và SOLD OUT cùng khung hình, dấu giữ nguyên khi hàng SALE rơi tiếp trong lượt đó. Mặc định chơi 15 level gốc, hai pack thử nghiệm bật riêng.
+
+## Decision Log — Đồng bộ màn hình và mép sprite
+
+- 12/12/2026 — ĐÃ TRIỂN KHAI theo phản hồi chủ dự án. Các màn dùng tiếng Anh, gồm Goals và Turns. Win/Lose căn theo cùng tỷ lệ, đặt hình nhân vật sau ribbon và dùng cùng vùng thông tin, nút chơi tiếp và nút về map. Settings dùng panel sắc nét hơn, giữ hàng công tắc và các thao tác đang có. Các panel dài dùng 9-slice và co đồng đều phần bo góc khi kích thước đổi. [Luồng mobile](MOBILE_FLOW.md)
+- 12/12/2026 — ĐÃ TRIỂN KHAI. Tái tạo và làm sạch alpha cho Player Loading, Player thắng/thua, Rival quay lưng và panel Settings. Ba sao vàng trên Win là phần trang trí cố định. [Manifest asset](ART_ASSET_MANIFEST.md)
+- 12/12/2026 — ĐÃ KIỂM CHỨNG trên Unity 6000.0.80f1 ở 320×568, 390×844, 412×915 và 768×1024. Đã chụp Loading, Map, Settings, HUD, Win và Lose. Play Mode pass Next Level, Retry, cả ba công tắc Settings, Keep Save, Continue và Replay màn cuối. Expanded Unit Checks pass 4.346 assertions, gồm 464 timed rival, và 5 bộ test JavaScript pass. Kiểm tra trên thiết bị thật còn pending.
+
+## Decision Log — Nhịp lấy hàng và dấu SOLD OUT
+
+- 13/12/2026 — ĐÃ TRIỂN KHAI theo phản hồi chủ dự án. Tay Rival, món bị lấy, gravity và dấu trên ô cạn phát cùng nhịp. Dùng trace để nhận diện vị trí cạn vĩnh viễn sau khi cột dồn. Các dấu phát sinh do cascade tiếp tục xuất hiện khi board ổn định. Vùng đỏ vẫn là phạm vi tìm hàng. Level 2 tìm Milk trong 4 ô và lấy tối đa 1 món. [ID và timing](VISUAL_ASSET_ANIMATION_MAP.md)
+- 13/12/2026 — ĐÃ KIỂM CHỨNG trong Unity 6000.0.80f1. Play Mode thấy tay và mực cùng hiện trong một frame ở Level 2 và ca timed Rival lấy hàng lúc đứng yên. Continue, Reduced Motion, rival cascade và Undo pass. Expanded Unit Checks pass 4.348 kiểm tra, gồm 465 timed rival. Cả 5 bộ test JavaScript pass.

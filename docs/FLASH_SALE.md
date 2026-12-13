@@ -1,6 +1,6 @@
 # FLASH SALE, Adaptive Red Zone và Level Experience Generator V2
 
-Nhánh `feature/flash-sale`, 12/12/2026. Trạng thái chung: **ĐỀ XUẤT, chờ chủ dự án review và smoke test Unity**. Turn-Based vẫn là mặc định. 15 level đã duyệt, pack Time-Based Rival và mọi Asset/Animation ID cũ giữ nguyên. Cả FLASH SALE lẫn Adaptive Zone đều bật theo từng level. Không có dữ liệu sale thì engine chạy y hệt main: cùng State.Key, cùng solver, cùng 3.112 assertions cũ.
+Nhánh `feature/flash-sale`, 12/12/2026. Trạng thái chung: **ĐÃ DUYỆT, đã kiểm chứng Unity và merge main ngày 13/12/2026**. Turn-Based vẫn là mặc định. 15 level đã duyệt, pack Time-Based Rival và mọi Asset/Animation ID cũ giữ nguyên. Cả FLASH SALE lẫn Adaptive Zone đều bật theo từng level. Không có dữ liệu sale thì engine chạy y hệt main: cùng State.Key, cùng solver, cùng 3.112 assertions cũ.
 
 Mục tiêu là game hay hơn, không phải thêm mechanic. Generator phải giải thích vì sao level dùng SALE, timer hay Adaptive Zone. Nếu không chứng minh được lợi ích, nó giữ bản đơn giản hơn.
 
@@ -90,7 +90,7 @@ Luật công bằng:
 | Closing Time (L113 #3) | Giữ Fixed: không chế độ nào cải thiện |
 | Aftershock (L111 #2) | Giữ Fixed: Relocate làm Lookahead 100% → 0% |
 
-## 3. Trình diễn và Unity hook (ĐÃ TRIỂN KHAI trong code, CHƯA kiểm chứng Play Mode)
+## 3. Trình diễn và Unity hook (ĐÃ KIỂM CHỨNG trong Unity Play Mode)
 
 ID mới (không đổi ID cũ):
 - `HUD_18`: tracker SALE.
@@ -311,15 +311,23 @@ Chạy ngày 12/12/2026 trên máy local, vòng review #2 (commit level `b288b87
 - **Fixture sync**: chạy lại `tools/sync-unity-fixtures.mjs` không đổi nội dung mirror nào.
 - **Tái lập nguồn**: `regen.sh` sinh lại các nguồn v2, gồm `multi-rival-intro.json` và `adaptive-teach.json` mới (kết quả ghi ở Decision Log).
 - **Biên dịch**: `Assets/Scripts` và `Assets/Editor` biên dịch được bằng Roslyn của Mono với DLL Unity 6 và UnityEngine.UI, trên cả `feature/flash-sale` và nhánh tích hợp. **Đây không phải Unity Editor compile.**
-- **Tích hợp với nhánh Codex** (`integration/flash-sale-board-visual`, local, chưa push): merge `feature/flash-sale` vào `codex/board-visual-rework` tại 49e0cec. 3 file xung đột, giải bằng cách giữ cả hai phía:
+- **Tích hợp với nhánh Codex** (`integration/flash-sale-board-visual`, bản tích hợp trước nghiệm thu): merge `feature/flash-sale` vào `codex/board-visual-rework` tại 49e0cec. 3 file xung đột, giải bằng cách giữ cả hai phía:
   - FeelPlanner: ID `BOARD_SOLD_OUT_01_Imprint` của Codex và HUD_18/ANIM_17/ANIM_18 của SALE.
   - MobilePrototype.Render: `RenderRedZone` chiếu phối cảnh của Codex, cộng `RenderSaleTracker`.
   - MASTER_CONTEXT: giữ cả hai Decision Log.
   - Sửa thêm cho board chiếu phối cảnh: `RenderRedZone` vẽ vùng thật `RuleEngine.Zone` (để vùng Adaptive dời đúng), không vẽ vùng gốc; ANIM_18 cho hàng rơi từ một hàng phía trên ô đỉnh của từng cột theo phép chiếu, thay vì theo khoảng cách hàng đều.
   - Trên nhánh tích hợp: Mono UnitChecks PASS 14.781 (gồm check phép chiếu của Codex), JS flash-sale/timed-rival/core/bot-reference/layout PASS, Roslyn compile PASS.
-- **BLOCKER: Unity Editor.** Chạy batchmode (`-executeMethod SupermarketRush.EditorTools.ExpandedChecks.Run`) trên project tích hợp thì Unity thoát mã 198: "No valid Unity Editor license found". Vì vậy **CHƯA kiểm chứng**: Unity Editor import/compile, Expanded Unit Checks trong Editor, Play Mode smoke test, Save/Load, Undo, Retry, Continue, timer pause, Reduced Motion, HUD nhiều màn hình, pack bật/tắt. dotnet local cũng chưa chạy (máy không có SDK; CI chạy).
+- Lần chạy trên máy soạn code dừng ở bước cấp phép Unity. Nghiệm thu dưới đây dùng Unity Editor 6000.0.80f1 trên máy đã kích hoạt.
 
-Smoke test đề nghị cho chủ dự án (Unity):
+Nghiệm thu trong Unity ngày 13/12/2026 trên bản gộp với sửa đồng bộ SOLD OUT
+
+- Unity import và biên dịch thành công. Expanded Unit Checks pass 14.783 assertion, gồm 465 timed rival, 10.435 Flash Sale, 10.147 trạng thái BFS và 200 ca layout. Cả 6 suite JavaScript và đối chiếu fixture mirror pass.
+- Play Mode thắng qua đường mẫu của các level 302, 312, 304, 313, 315, 314, 308, 317, 311, 316, 309 và 303. Level 303 xác nhận dấu SOLD OUT xuất hiện cùng tay Rival và giữ nguyên trong suốt quét và rơi hàng SALE của cùng lượt. Các ô còn nạp được hiển thị đúng trạng thái qua từng lượt.
+- HUD_18 nằm ngoài board tại 320×568, 390×844, 412×915 và 768×1024 trong Game View. Vùng đỏ vẽ đúng vùng đã dời ở 309 và 316. Kiểm chứng timer dừng khi resolve ở 308, hai đợt ở 317, hướng quét và vị trí rơi phối cảnh, Reduced Motion, Undo trong chế độ debug và Continue sau khi khởi tạo runtime lại.
+- Gọi các thao tác draft Apply SALE với Early, Analyze SALE và Compare zone modes trong Level Editor. Thử tô altZone quá cỡ và nhận lỗi xác thực.
+- Khi pack tắt, catalog có 15 level. Loading, Level Map, Win, Next, Settings, Lose, Retry và Continue đã chạy trong Play Mode. Hai pack thử nghiệm vẫn mặc định tắt.
+
+Checklist smoke test Unity để kiểm tra hồi quy
 1. Bật `includeFlashSalePack` rồi chơi lần lượt 302, 312, 304, 313, 315, 314, 308, 317, 311, 316, 309. Chạy trên nhánh tích hợp để thấy board chiếu phối cảnh của Codex.
 2. Tracker HUD_18 hiện đúng trên phone hẹp, phone dài và tablet; ẩn sau đợt cuối; không che board; màu vàng không lẫn với countdown đỏ của rival.
 3. Banner ANIM_17 quét ngang trái → phải khoảng 0,35 s, rồi hàng rơi (ANIM_18) và cascade. Với Reduced Motion, board cập nhật ngay.

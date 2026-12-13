@@ -15,6 +15,9 @@ namespace SupermarketRush.Mobile
         private Vector2 restingInkSize;
         private float elapsed, cellSide;
         private Action onImpact;
+        private bool revealOnImpact;
+
+        public float RemainingDuration => enabled ? Mathf.Max(0,look.stampDuration-elapsed) : 0;
 
         public static SoldOutStamp Create(RectTransform tile, Image face, BoardTileWarp warp, BoardLook look, float side)
         {
@@ -81,7 +84,11 @@ namespace SupermarketRush.Mobile
             gameObject.SetActive(false);
         }
 
-        public void Play(float delay, Action impactSound)
+        public void Play(float delay, Action impactSound) => Begin(-delay,impactSound,false);
+
+        public void PlayAtContact() => Begin(ImpactAt*look.stampDuration,null,true);
+
+        private void Begin(float start,Action impactSound,bool showInkOnImpact)
         {
             if (tool == null)
             {
@@ -96,7 +103,8 @@ namespace SupermarketRush.Mobile
                 impact = Layer(VisualIds.SoldOutImpact, .08f);
                 dust = Layer(VisualIds.SoldOutDust, .12f);
             }
-            elapsed = -delay;
+            elapsed = start;
+            revealOnImpact = showInkOnImpact;
             onImpact = impactSound;
             enabled = true;
             Draw();
@@ -134,6 +142,7 @@ namespace SupermarketRush.Mobile
         private void Draw()
         {
             float t = elapsed / look.stampDuration;
+            if (revealOnImpact) t = Mathf.Max(ImpactAt,t);
             float drop = Mathf.InverseLerp(0, ImpactAt, t);
             float lift = Mathf.InverseLerp(LiftAt, SettleAt, t);
             float impactProgress = Mathf.InverseLerp(ImpactAt, LiftAt, t);
@@ -143,7 +152,7 @@ namespace SupermarketRush.Mobile
             float liftEase = 1 - (1 - lift) * (1 - lift);
             float shake = Mathf.Sin(impactProgress * Mathf.PI * 4) * hit * cellSide * .012f * look.impactStrength;
             float shadowAlpha = t < 0 ? 0 : .66f * drop * drop * (1 - liftEase);
-            float inkAlpha = t >= LiftAt ? Mathf.Lerp(.91f,1,settle) : 0;
+            float inkAlpha = t >= (revealOnImpact ? ImpactAt : LiftAt) ? Mathf.Lerp(.91f,1,settle) : 0;
 
             face.rectTransform.localScale = new Vector3(1 + look.woodCompression*.2f*press, 1 - look.woodCompression*press, 1);
             face.rectTransform.anchoredPosition = Vector2.right * shake;

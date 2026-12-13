@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SupermarketRush.Core;
 using SupermarketRush.Analytics;
+using SupermarketRush.Presentation;
 
 namespace SupermarketRush.Checks
 {
@@ -301,8 +302,7 @@ namespace SupermarketRush.Checks
                 var tr=RuleEngine.Play(L(7),RuleEngine.Start(L(7)),L(7).expectedSolution[0]);
                 Check(SupermarketRush.Core.Generation.IdentityTracker.Track(L(7),RuleEngine.Start(L(7)).Board,tr,g7.ZoneSet()).Consistent,"identity tracking consistent");
             }
-            // 19. Time-Based Rival x SOLD OUT: idle timed grab -> gravity -> rival cascade -> gravity; stamps come only from
-            // the settled board (the runtime compares the state before and after the turn), never from a mid-cascade hole.
+            // 19. A timed pickup can stamp its permanent vacancy while its later cascade settles more cells.
             {
                 var l=new Level{id=990,rows=4,columns=4,name="Timed SOLD OUT",designIntent="regression",
                     board=new[]{"ESLC","LCSE","STEL","TMTL"},goals=new[]{new Goal{item="E",count=2}},
@@ -322,6 +322,8 @@ namespace SupermarketRush.Checks
                 var settled=x.State;
                 var fresh=Enumerable.Range(0,16).Where(i=>settled.IsSoldOut(i)&&!s0.IsSoldOut(i)).ToArray();
                 Check(fresh.SequenceEqual(new[]{0,1,2,5}),"SOLD OUT exactly on cells no item can refill");
+                Check(FeedbackPlanner.SoldOutAtGrab(s0.Board,x,1).SequenceEqual(new[]{1}),
+                    "Idle pickup immediately stamps its settled vacancy only");
                 var holes=x.Frames.Where(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Match).SelectMany(f=>f.Cells).ToArray();
                 Check(holes.Length==fresh.Length&&holes.All(i=>!settled.IsSoldOut(i)),"temporary grab/match holes are refilled, never stamped");
                 Check(fresh.Any(i=>x.Frames[1].Board[i]!='.'),"stamp set is only known after the cascade settles");

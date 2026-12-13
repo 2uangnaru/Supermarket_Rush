@@ -52,13 +52,13 @@ ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITE
 | ANIM_04 | Square 2x2 | 220 ms, shrink + optional HAND_01 overlay |
 | ANIM_05 | Gravity | 200 ms, move actual item visuals down using column mapping |
 | ANIM_06 | Cascade | Repeat match/gravity waves; no extra input lock; reserved ID for future dedicated VFX |
-| ANIM_07 | Rival grab | 380 ms, remove target + optional HAND_02 overlay |
+| ANIM_07 | Rival grab | Tay chạm món rồi rút. Khi món biến mất, gravity bắt đầu và dấu SOLD OUT của cú lấy hàng hiện trên vị trí cạn trong cột |
 | ANIM_08 | Rival miss | 300 ms, snapshot/feedback; final hand motion pending |
 | ANIM_09 | Dual reaction | 650 ms, major 900 ms; grouped feedback, no extra input lock, pop-in only if space |
 | ANIM_10 | Win | Terminal priority paired reaction; final celebration pending |
 | ANIM_11 | Lose | Terminal priority paired reaction; final animation pending |
 | ANIM_12 | Collect to list | 250 ms reserved tuning field; actual fly-to-goal tween pending |
-| ANIM_13 | Ô mới SOLD OUT sau khi board ổn định | 0–120 ms rơi nhanh và bóng áp sát. 120–200 ms nén 4%, rung vi mô, tia và tiếng CỘP. 200–350 ms nhấc và lộ mực. 350–450 ms trở về mặt gỗ tĩnh với imprint. Tối đa ba nhóm cách nhau 35 ms mặc định. |
+| ANIM_13 | Ô mới SOLD OUT | Khi Rival lấy hàng, dấu, tia và nhịp dập bắt đầu ngay tại điểm chạm. Các dấu do match hoặc cascade dùng nhịp rơi, nén, nhấc và lộ mực sau khi board ổn định. Tối đa ba nhóm cách nhau 35 ms cho các dấu sau cascade. |
 | ANIM_14 | Timer expire pulse | 350 ms vertical pulse of HUD_17 when the active timer reaches zero; skipped with reduced motion. Placeholder tween, final FX pending. (Was ANIM_13 on the unmerged time-rival branch; renumbered at integration because main assigned ANIM_13 to SOLD OUT.) |
 | ANIM_17 | FLASH SALE sweep banner (ĐỀ XUẤT) | 350 ms (`saleSweep`) gold strip with FLASH SALE text sweeping left to right along the top row; fades in and out, no fall, no stamp, no popup. Skipped with reduced motion. Optional sprite ANIM_17. Placeholder tween |
 | ANIM_18 | FLASH SALE restock drop (ĐỀ XUẤT) | 300 ms (`saleDrop`) restocked items fall in from above the board with a small ease-out-back bounce, then the normal cascade. Driven by `FeelPlanner.SaleDrops` (frame kind Sale). Reduced motion: instant |
@@ -76,7 +76,7 @@ See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 an
 
 ## SOLD OUT
 
-SFX_10 là tiếng dập ngắn 115 ms được tổng hợp cho tính năng này. Game phát một tiếng cho mỗi lượt có ô SOLD OUT mới, theo tùy chọn Sound. Reduced motion hiện dấu tĩnh ngay. Hiệu ứng luôn nằm trong ô và không chặn input sau khi board ổn định. Sprite sheet, ảnh bố cục, GIF và frame ghép trong ZIP là tài liệu đối chiếu.
+SFX_10 là tiếng dập ngắn 115 ms được tổng hợp cho tính năng này. Game phát một tiếng cho mỗi lượt có ô SOLD OUT mới, theo tùy chọn Sound. Dấu do Rival lấy hàng đặt trên ô cạn vĩnh viễn tính từ gravity đầu tiên sau cú lấy. Các ô cạn thêm do cascade hiện khi board ổn định. Reduced Motion hiện dấu tĩnh theo cùng thời điểm. Hiệu ứng luôn nằm trong ô và không chặn input sau khi board ổn định. Sprite sheet, ảnh bố cục, GIF và frame ghép trong ZIP là tài liệu đối chiếu.
 
 Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, opacity/viền Red Zone, kích thước và độ hằn dấu, thời lượng, nén gỗ, impact và stagger. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
 
@@ -95,6 +95,10 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `MAP_LEVEL_{NN}` | Live catalog position. Completed is gold, Current is light gray, and Locked is gray with a lock. Shows up to five locked previews after Current |
 | `MAP_HEADER` / `MAP_SETTINGS` / `MAP_CONTINUE` | Fixed header, Settings access and saved-attempt action |
 | `ANIM_15` | Completion pulse, scroll and reveal after the most recent unlock. Drag or open Settings to interrupt |
+| `HUD_05_BG` | Cream panel behind tutorial copy, drawn using `HOME_STATUS_CARD` with 9-sliced edges |
+| `WIN_STARS` | Fixed decorative stars at the top of the Win card |
+| `WIN_SUMMARY_CARD` / `LOSE_SUMMARY_CARD` | Shared cream panel using `HOME_STATUS_CARD`, with live summary text from the level result |
+| `LOSE_PLAYER_STEAM` | Player angry steam puffs on Lose Popup | Left and mirrored right (`LOSE_PLAYER_STEAM_R`) sprites beside `LOSE_PLAYER_ANGRY` ears |
 | `ANIM_16` | Gentle glow on Current. Static with Reduced Motion |
 
 ## FLASH SALE (ĐỀ XUẤT 12/12/2026)

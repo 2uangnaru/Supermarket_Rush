@@ -19,6 +19,7 @@ namespace SupermarketRush.Presentation
             SquareSound="SFX_04", GrabSound="SFX_05", MissSound="SFX_06", ComboSound="SFX_07",
             WinSound="SFX_08", LoseSound="SFX_09";
         public const string SoldOutSound="SFX_10";
+        public const float HandRetreatAt=.65f;
         public static string GoalSlot(char item)=>"GOAL_"+VisualIds.Grocery(item);
         public static CollectionFlight[] Flights(string before,IReadOnlyDictionary<char,int> remaining,Frame frame)
         {
@@ -33,6 +34,14 @@ namespace SupermarketRush.Presentation
             }
             if(credits.Values.Any(v=>v!=0))throw new InvalidOperationException("Collection trace does not reconcile.");
             return flights.ToArray();
+        }
+        public static int[] SoldOutAtGrab(string before,TurnResult result,int gravityFrame)
+        {
+            var gravity=result.Frames[gravityFrame].Board;
+            return Enumerable.Range(0,before.Length)
+                .Where(cell=>before[cell]!='.'&&gravity[cell]=='.'&&result.State.IsSoldOut(cell)&&
+                    result.Frames.Skip(gravityFrame+1).All(frame=>frame.Board[cell]=='.'))
+                .ToArray();
         }
         public static string FrameSound(string animation)
         {
@@ -64,8 +73,8 @@ namespace SupermarketRush.Presentation
         {
             float p=Math.Max(0,Math.Min(1,progress));
             if(p<.35f)return 1-p/.35f;
-            if(p<.65f)return 0;
-            return (p-.65f)/.35f;
+            if(p<HandRetreatAt)return 0;
+            return (p-HandRetreatAt)/(1-HandRetreatAt);
         }
     }
 }
