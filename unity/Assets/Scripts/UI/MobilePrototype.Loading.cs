@@ -17,7 +17,8 @@ namespace SupermarketRush.Mobile
         private void ReadStartupCatalog()
         {
             catalog=LevelLoader.Load();
-            if(includeTimeRivalPack) catalog=LevelLoader.WithTimeRivalPack(catalog);
+            if(includeFlashSalePack) catalog=LevelLoader.WithFlashSalePack(catalog);
+            else if(includeTimeRivalPack) catalog=LevelLoader.WithTimeRivalPack(catalog);
         }
 
         private void ReadStartupPreferences()
@@ -144,7 +145,8 @@ namespace SupermarketRush.Mobile
             var track=Panel(loadingView,"LOADING_BAR_TRACK",Cream);
             Stretch(track,.085f,.145f,.915f,.202f);
             VisualSlot.Mark(track,"LOADING_BAR_TRACK");
-            VisualSlot.Skin(track.GetComponent<Image>(),VisualIds.PlayerProgress,Cream);
+            var trackImage=track.GetComponent<Image>();
+            SkinPanel(trackImage,VisualIds.PlayerProgress,Cream);
             var fill=Panel(track,"LOADING_BAR_FILL",Blue);
             Stretch(fill,.065f,.22f,.935f,.78f);
             loadingFill=fill.GetComponent<Image>();
@@ -157,11 +159,11 @@ namespace SupermarketRush.Mobile
             var tip=Panel(loadingView,"LOADING_TIP_PANEL",Pink);
             Stretch(tip,.085f,.07f,.915f,.128f);
             VisualSlot.Mark(tip,"LOADING_TIP_PANEL");
-            VisualSlot.Skin(tip.GetComponent<Image>(),VisualSlot.Find("LOADING_TIP_PANEL")!=null?"LOADING_TIP_PANEL":VisualIds.Turn,Pink);
-            var icon=SpriteSlot(tip,"LOADING_TIP_ICON",.025f,-.10f,.18f,1.15f);
+            SkinPanel(tip.GetComponent<Image>(),VisualSlot.Find("LOADING_TIP_PANEL")!=null?"LOADING_TIP_PANEL":VisualIds.Turn,Pink);
+            var icon=SpriteSlot(tip,"LOADING_TIP_ICON",.035f,.04f,.18f,.96f);
             loadingTip=Label(tip,"LOADING_TIP_TEXT",Color.white,52);
             loadingTip.text="Get ready to beat your rival!";
-            Stretch(loadingTip.rectTransform,icon.enabled?.18f:.04f,.08f,.96f,.92f);
+            Stretch(loadingTip.rectTransform,icon.enabled?.19f:.06f,.10f,.94f,.90f);
             OutlineType(loadingTip);
             loadingTip.fontStyle=FontStyle.BoldAndItalic;
         }

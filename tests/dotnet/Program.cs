@@ -10,4 +10,6 @@ var catalog=JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(file),opti
     ?? throw new InvalidDataException("Missing fixture catalog");
 var packFile=Path.Combine(AppContext.BaseDirectory,"TimeRivalLevels.json");
 var pack=File.Exists(packFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(packFile),options):null;
-UnitChecks.Run(catalog,pack,Console.WriteLine);
+var saleFile=Path.Combine(AppContext.BaseDirectory,"FlashSaleLevels.json");
+var salePack=File.Exists(saleFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(saleFile),options):null;
+UnitChecks.Run(catalog,pack,salePack,Console.WriteLine);

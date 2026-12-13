@@ -10,10 +10,48 @@ Repository: 2uangnaru/Supermarket_Rush, branch main. Before changing anything: g
 5. Keep stable asset and animation IDs. Use atomic commits, all regression tests. Do not add mechanics/shop/meta without approved design.
 6. Time-Based Rival branch: also run node tests/timed-rival.test.mjs; Expanded Unit Checks now include TimedRivalChecks and the TimeRivalLevels pack. The .meta files for RivalClock.cs, TimeAnalysis.cs, TimedRivalDesigner.cs, LevelPacks.cs, Checks/TimedRivalChecks.cs, PlaythroughAnalysis.cs, Core/Generation/*.cs and Resources/TimeRivalLevels.json are committed; do not regenerate them. Try Level Editor → Generate from Design Intent (Cancel must work). Play with Include Time Rival Pack on: timer pauses during cascade, Settings, app background; HUD_17 never covers the board. After the SOLD OUT merge also run the smoke test in TIME_BASED_RIVAL.md §10 (idle true grab → cascade → SOLD OUT stamp, Continue after app restart restores stamps and remaining time, debug Undo after an idle grab, expiry pulse is ANIM_14). The owner reported this Unity import + Play Mode smoke test as passed on 11/12/2026, and the branch is merged to main; rerun it after any change to timer, attempt or SOLD OUT code.
 7. Multi-Rival Event branch (feature/multi-rival-events): new scripts RivalSequenceAnalysis.cs and Generation/RivalChainGenerator.cs have committed .meta files; do not regenerate them. Expanded Unit Checks include TimedRivalChecks sections 23–28 (chains, multi-event replay/undo/resume, SOLD OUT sweep, generator, pack). Run the smoke test in TIME_BASED_RIVAL.md §11.7: play 110, 112 and 111 with Include Time Rival Pack on (second red zone only after the first resolved plus rest, one timer bar, Continue and debug Undo across the event boundary, SOLD OUT after the second grab), then Level Editor with several events (add/remove, Starts after, Rest, zone painting per event, Generate with Rival events = 2). Agent verified Mono checks and a standalone compile against Unity DLLs only; The owner reported this multi-event Unity import + Play Mode smoke test as passed on 11/12/2026, and the branch is merged to main; rerun it after any change to event chains, timer, attempt or SOLD OUT code.
+8. Với FLASH SALE và Adaptive Zone, chạy thêm node tests/flash-sale.test.mjs và FlashSaleChecks trong Expanded Unit Checks. Giữ GUID của các script và fixture đã commit. Chỉ tái tạo pack bằng tools/timed-rival/sources/sale/regen.sh và salepack, giữ verification block được sinh tự động. Duy trì luật SALE sớm theo từng level và giới hạn kích thước altZone. Giữ RenderRedZone theo vùng thật của RuleEngine.Zone, ANIM_17 quét theo hàng trên và ANIM_18 rơi theo cột chiếu phối cảnh. Xem kết quả Unity cùng checklist hồi quy ở FLASH_SALE.md mục 7.
 
-8. Với Loading và Map, mở mới thấy Level 1 xám có thể chơi và Level 2 xám có ổ khóa. Thắng 1–2 thì từng node đã thắng chuyển vàng và hiện thêm một node khóa kế tiếp. Kiểm tra replay, node khóa không chạy, đường nối và scroll dừng ở node cuối đang hiển thị. Kiểm tra auto-scroll trên map dài, vuốt để ngắt và giới hạn cuối catalog 15/24. Continue khôi phục timer/SOLD OUT. Hộp xác nhận bảo vệ attempt khi chọn màn khác. Dùng portrait phone ngắn/dài, tablet và Device Simulator có notch. Xem [luồng và ID](MOBILE_FLOW.md).
+8. Với Loading và Map, mở mới thấy đủ Level 1–6 trong khung. Level 1 xám sáng có thể chơi và Level 2–6 xám có ổ khóa. Thắng 1–2 thì từng node đã thắng chuyển vàng và map lần lượt hiện thêm Level 7–8 ở trạng thái khóa. Kiểm tra replay, node khóa không chạy, đường nối và scroll dừng ở node cuối đang hiển thị. Kiểm tra auto-scroll trên map dài, vuốt để ngắt và giới hạn cuối catalog 15/24. Continue khôi phục timer/SOLD OUT. Hộp xác nhận bảo vệ attempt khi chọn màn khác. Dùng portrait phone ngắn/dài, tablet và Device Simulator có notch. Xem [luồng và ID](MOBILE_FLOW.md).
 
 Standalone CI kiểm tra rules, fixture, progression và geometry, còn MonoBehaviours và EditorWindow được kiểm tra trong Unity Editor.
+
+## Nghiệm thu Unity bản tích hợp Flash Sale ngày 13/12/2026
+
+Trạng thái:
+- Chủ dự án ĐÃ DUYỆT (13/12/2026) phần Core Logic, FLASH SALE, Adaptive Zone và Level Generator V2 hiện tại. Không nghiên cứu hay phát triển thêm trong vòng này.
+- ĐÃ KIỂM CHỨNG Unity 6000.0.80f1 trên bản gộp và đã merge main. Expanded Unit Checks pass 14.783 assertion, gồm 465 timed rival và 10.435 Flash Sale. Cả 6 suite JavaScript và fixture mirror pass.
+- Play Mode kiểm tra các màn mặc định, hai luồng Rival lấy hàng, đồng bộ dấu SOLD OUT với tay Rival và với SALE ở L303, 12 level pack, Continue qua khởi tạo runtime lại, Undo, timer, Reduced Motion và HUD_18 tại bốn kích thước Game View. Các thao tác draft của Level Editor đã chạy trong Editor. Xem chi tiết ở FLASH_SALE.md mục 7.
+- Nhánh: `integration/flash-sale-board-visual`, tip `a939cda` khi bàn giao. Gồm `main` (2bcf373), toàn bộ `codex/board-visual-rework` (49e0cec) và `feature/flash-sale` (ef329f7). CI "Core unit checks" pass trên a939cda.
+- Đã chạy ngoài Unity trên nhánh này: Mono UnitChecks 14.781, JS (flash-sale, timed-rival, core, bot-reference, layout), Roslyn compile Game và Editor với DLL Unity 6. **Chưa chạy trong Unity Editor.**
+
+Checklist để kiểm tra hồi quy trên các bản tích hợp sau
+1. Mở `unity/` bằng Unity 6000.0.80f1. Import và compile không lỗi. Giữ GUID trong `.meta`.
+2. Chạy Supermarket Rush > Run Expanded Unit Checks. Kỳ vọng FlashSale PASS với 14 level pack, timed rival 464 assertion, 200 layout case, kèm các projection check của Board Visual Rework.
+3. Play Mode, chưa bật pack: Loading, Level Map, Win, Continue, Retry, Undo, Settings, lưu khi khởi động lại; Level 2 projection checkpoint như mục Board Visual Rework bên dưới. Các tính năng có sẵn phải chạy như trên `codex/board-visual-rework`.
+4. Play Mode, bật `includeFlashSalePack`: chạy smoke test ở docs/FLASH_SALE.md mục 7. Kiểm thêm:
+   - Vùng đỏ chiếu phối cảnh vẽ vùng thật: ở 309 và 316, vùng chu kỳ 2 hiện ở ô đã dời, không ở vùng gốc.
+   - ANIM_17 quét theo hàng trên của board phối cảnh. Hàng của đợt SALE (ANIM_18) rơi đúng cột, đúng phối cảnh.
+   - Ô SOLD OUT có dấu V2. Ô trống còn được SALE nạp lại không bị đóng dấu.
+   - Timer dừng khi có SALE, cascade hoặc animation (308). Reduced Motion bỏ qua quét và rơi.
+   - Save/Load, Undo, Retry, Continue giữ đúng đợt SALE, carry và vùng đã resolve.
+   - HUD_18 hiện ở 320×568, 390×844, 412×915 và 768×1024, không che board.
+5. Tắt pack và chạy lại bước 3 một lần.
+
+Khi bước 1–5 pass:
+1. `git fetch`. Kiểm HEAD mới nhất của `main` và `codex/board-visual-rework`.
+2. Nếu có commit mới, merge chúng vào nhánh tích hợp (không rebase, không force push), chạy lại test, rồi mới merge.
+3. Merge `integration/flash-sale-board-visual` vào `main` bằng `--no-ff`. Kiểm CI trên đúng HEAD của main.
+4. Ghi kết quả Unity, có số assertion và màn hình đã chạy, vào Decision Log ở MASTER_CONTEXT, vào docs/FLASH_SALE.md mục 7 và vào file này. Đổi nhãn FLASH SALE trong AGENTS.md thành "đã merge main".
+
+Nếu có bước fail, giữ nhánh và ghi lỗi. Lỗi thuộc phần FLASH SALE thì báo lại cho agent soạn code. Không merge từng phần.
+
+## Board Visual Rework và SOLD OUT V2
+
+- Ở Unity 6000.0.80f1, dùng Level 2 cho ảnh cùng màn trước/sau. Replay nước đầu để có năm dấu và Red Zone, rồi chạy nước thứ hai để kiểm cascade và rival grab. Dùng Undo, Restart và Continue để đối chiếu dấu với board đã ổn định.
+- Kiểm tap và swipe ở hàng trên, dưới, sát cạnh. Ở 320×568, 390×844 và 768×1024, đối chiếu tâm sprite, đường biên hit test, Safe Area và kích thước hàng hóa. Projection checks bao phủ board 4–8 hàng và cột, kiểm inverse hit test, giới hạn khay và cạnh chung của Red Zone.
+- Bật pack Time Rival và chạy lại case idle True grab ở TIME_BASED_RIVAL.md §10. Kiểm Reduced Motion hiện thẳng dấu, hiệu ứng không nhận raycast, tiếng dập chỉ phát một lần cho nhóm, và dấu vẫn hiện sau restore. Chờ chủ dự án duyệt ảnh và video trước khi merge.
+- Kết quả 12/12/2026 trên Editor 6000.0.80f1. Expanded Unit Checks pass 4.338 assertions, 10.147 BFS states, 200 layout cases, gồm 464 assertion timed rival. Play Mode pass các checkpoint Level 2, 320×568, 390×844 và 768×1024. Raycast đã kiểm đủ 25 tổ hợp board từ 4×4 đến 8×8 trong Game View, cùng import sprite và audio clip. Ca timed 4×4 từ C# regression được dựng trong Play Mode và đưa đồng hồ tới mốc hết giờ để kiểm tra grab lúc đứng yên, cascade, dấu tĩnh và Reduced Motion.
 
 ## Kết quả kiểm tra ngày 09/12/2026
 

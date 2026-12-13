@@ -24,6 +24,9 @@ namespace SupermarketRush.Mobile
         [SerializeField] private bool debugPlayMode;
         // Experimental: insert Resources/TimeRivalLevels.json into the run (separate save slot). Off by default.
         [SerializeField] private bool includeTimeRivalPack;
+        // Experimental: Resources/FlashSaleLevels.json on top of the time pack (own progression and save slot). Off by default.
+        [SerializeField] private bool includeFlashSalePack;
+        private Text saleTracker;private Image saleTrackerPill;private RectTransform saleBanner;
         private RivalClock rivalClock;
         private bool appPaused, appFocused=true;
         private RectTransform timerTrack, timerFill;
@@ -33,10 +36,10 @@ namespace SupermarketRush.Mobile
         private RectTransform modal;
         private string screen="loading", settingsReturn="map";
         private const string SaveKey="rush.progress.v1";
-        private string ProgressKey=>includeTimeRivalPack?SaveKey+".timepack":SaveKey;
+        private string ProgressKey=>includeFlashSalePack?SaveKey+".salepack":includeTimeRivalPack?SaveKey+".timepack":SaveKey;
         // Saved attempt per campaign: the time rival pack has its own progression, so its attempt is kept apart.
         private const string AttemptKeyBase="rush.attempt.v1";
-        private string AttemptKey=>includeTimeRivalPack?AttemptKeyBase+".timepack":AttemptKeyBase;
+        private string AttemptKey=>includeFlashSalePack?AttemptKeyBase+".salepack":includeTimeRivalPack?AttemptKeyBase+".timepack":AttemptKeyBase;
         private const string SoundKey="rush.sound.v1", HapticKey="rush.haptic.v1", MotionKey="rush.motion.v1";
         [SerializeField] private bool enableLocalTracking;
         private PlaytestTracker tracker;
@@ -79,7 +82,6 @@ namespace SupermarketRush.Mobile
         private readonly Stack<double[]> undoClock=new Stack<double[]>();
         private readonly Stack<bool> undoIdleGrab=new Stack<bool>();
         private readonly List<Button> controls=new List<Button>();
-        private static readonly Color Wood=new Color32(126,81,53,255);
         private static readonly Color Tile=new Color32(209,167,120,255);
         private static readonly Color Danger=new Color32(225,113,112,255);
         private static readonly Color Empty=new Color32(156,116,83,255);
@@ -140,17 +142,16 @@ namespace SupermarketRush.Mobile
             VisualSlot.Skin(backgroundImage,VisualIds.Background,backgroundImage.color);
             Cover(backgroundImage);
             header=Panel(safe,"Header",Cream);
-            var boardFrame=Panel(safe,VisualIds.BoardFrame,Tile);
-            VisualSlot.Mark(boardFrame,VisualIds.BoardFrame);
-            VisualSlot.Skin(boardFrame.GetComponent<Image>(),VisualIds.BoardFrame,Tile);
-            board=Panel(safe,"Board",Wood);
+            board=Panel(safe,"Board",Color.clear,false);
             footer=Panel(safe,"Footer",Cream);reaction=Panel(safe,"Reaction",Color.clear,false);
-            VisualSlot.Mark(header,VisualIds.Header);VisualSlot.Mark(board,VisualIds.Board);VisualSlot.Mark(footer,VisualIds.Footer);
+            VisualSlot.Mark(header,VisualIds.Header);VisualSlot.Mark(footer,VisualIds.Footer);
+            trayFrame=BoardLayer<BoardTrayGraphic>(VisualIds.BoardFrame);
+            trayBacking=BoardLayer<BoardTrayGraphic>(VisualIds.Board);
+            redZone=BoardLayer<BoardZoneGraphic>(VisualIds.RedZone);
             VisualSlot.Mark(reaction,VisualIds.Reaction);
             matchFx=SpriteSlot(safe,FeedbackPlanner.MatchPulse,0,0,0,0);
             matchFx.enabled=false;
             VisualSlot.Skin(header.GetComponent<Image>(),VisualIds.Header,Color.clear);
-            VisualSlot.Skin(board.GetComponent<Image>(),VisualIds.Board,VisualSlot.Find(VisualIds.BoardFrame)==null?Wood:Color.clear);
             VisualSlot.Skin(footer.GetComponent<Image>(),VisualIds.Footer,new Color32(229,166,191,255));
             BuildGameplayHud();
             if(debugPlayMode)
@@ -170,15 +171,10 @@ namespace SupermarketRush.Mobile
             reactionText=Label(reaction,"ReactionText",Purple,36);Stretch(reactionText.rectTransform,.24f,0,.76f,1);
             playerPop=SpriteSlot(reaction,VisualIds.PlayerPop,0,0,.24f,1);rivalPop=SpriteSlot(reaction,VisualIds.RivalPop,.76f,0,1,1);
             playerPop.enabled=false;rivalPop.enabled=false;
-            var grid=board.gameObject.AddComponent<GridLayoutGroup>();
-            layout.Configure(safe,header,board,footer,reaction,grid);
+            layout.Configure(safe,header,board,footer,reaction,null);
             layout.LayoutChanged+=()=>
             {
-                boardFrame.anchorMin=board.anchorMin;
-                boardFrame.anchorMax=board.anchorMax;
-                var edge=Vector2.one*(layout.CellSize*.13f);
-                boardFrame.offsetMin=-edge;
-                boardFrame.offsetMax=edge;
+                ProjectBoard();
                 CancelGesture();visualEpoch++;ResetVisualTransforms();
                 if(mapView!=null)reaction.gameObject.SetActive(false);
             };
@@ -189,7 +185,7 @@ namespace SupermarketRush.Mobile
             playerHand.enabled=false;rivalHand.enabled=false;secondHand.enabled=false;
             flightLayer=Panel(safe,FeedbackPlanner.FlightLayer,Color.clear,false);Stretch(flightLayer,0,0,1,1);
             VisualSlot.Mark(flightLayer,FeedbackPlanner.FlightLayer);
-            gameplayLayers=new[]{background,header,boardFrame,board,footer,reaction,
+            gameplayLayers=new[]{background,header,board,footer,reaction,
                 matchFx.rectTransform,playerHand.rectTransform,rivalHand.rectTransform,secondHand.rectTransform,flightLayer};
         }
         private void BuildGameplayHud()
@@ -209,20 +205,34 @@ namespace SupermarketRush.Mobile
             var goalImage=goals.GetComponent<Image>();
             VisualSlot.Skin(goalImage,VisualIds.Goals,Cream);
             var goalHeading=Label(goals,"GoalHeading",goalImage.sprite!=null?Color.white:Purple,31);
-            goalHeading.text="Mục tiêu";
+            goalHeading.text="Goals";
             goalHeading.fontStyle=FontStyle.Bold;
             Stretch(goalHeading.rectTransform,.23f,.68f,.77f,.94f);
 
             var turn=Panel(header,VisualIds.Turn,Pink);
             Stretch(turn,.79f,.44f,.98f,.65f);
             VisualSlot.Mark(turn,VisualIds.Turn);
-            VisualSlot.Skin(turn.GetComponent<Image>(),VisualIds.Turn,Pink);
+            SkinPanel(turn.GetComponent<Image>(),VisualIds.Turn,Pink);
             var turnHeading=Label(turn,"TurnHeading",Color.white,27);
-            turnHeading.text="Lượt";
-            Stretch(turnHeading.rectTransform,.04f,.52f,.96f,.98f);
+            turnHeading.text="Turns";
+            turnHeading.fontStyle=FontStyle.Bold;
+            Stretch(turnHeading.rectTransform,.10f,.49f,.90f,.88f);
             turnCount=Label(turn,"TurnCount",Color.white,45);
             turnCount.fontStyle=FontStyle.Bold;
-            Stretch(turnCount.rectTransform,.04f,.02f,.96f,.55f);
+            Stretch(turnCount.rectTransform,.10f,.07f,.90f,.54f);
+
+            // HUD_18 (ĐỀ XUẤT): FLASH SALE tracker pill in the free strip under the logo, above the player avatar.
+            // Gold, not red: it must never read as the rival countdown. Hidden on levels without a sale and after the
+            // last wave. Placeholder placement; final art/position belongs to the art pipeline.
+            var pill=Panel(header,VisualIds.SaleTracker,new Color32(255,219,90,235));
+            Stretch(pill,.02f,.445f,.28f,.555f);
+            VisualSlot.Mark(pill,VisualIds.SaleTracker);
+            saleTrackerPill=pill.GetComponent<Image>();
+            VisualSlot.Skin(saleTrackerPill,VisualIds.SaleTracker,new Color32(255,219,90,235));
+            saleTracker=Label(pill,"SaleTrackerText",Purple,24);
+            saleTracker.fontStyle=FontStyle.Bold;
+            Stretch(saleTracker.rectTransform,.04f,.04f,.96f,.96f);
+            pill.gameObject.SetActive(false);
 
             if(!debugPlayMode)
             {
@@ -260,8 +270,12 @@ namespace SupermarketRush.Mobile
             reactionFx.enabled=false;
 
             warningBackdrop=SpriteSlot(header,"HUD_04_BG",.02f,0,.98f,.18f);
-            warningBackdrop.preserveAspect=false;
+            SkinPanel(warningBackdrop,"HUD_04_BG",Cream);
             warningBackdrop.enabled=false;
+            tutorialBackdrop=Panel(header,"HUD_05_BG",Cream).GetComponent<Image>();
+            VisualSlot.Mark(tutorialBackdrop,"HUD_05_BG");
+            SkinPanel(tutorialBackdrop,"HOME_STATUS_CARD",new Color32(255,244,230,220));
+            tutorialBackdrop.enabled=false;
             warning=Label(header,VisualIds.Warning,new Color32(116,26,41,255),30);
             tutorialText=Label(header,VisualIds.Tutorial,Ink,30);
             VisualSlot.Mark(warning,VisualIds.Warning);
@@ -295,7 +309,7 @@ namespace SupermarketRush.Mobile
             Stretch(track,left,.50f,right,.87f);
             VisualSlot.Mark(track,id);
             var image=track.GetComponent<Image>();
-            VisualSlot.Skin(image,id,Purple);
+            SkinPanel(image,id,Purple);
             var interior=Panel(track,"TrackInterior",Color.clear,false);
             if(image.sprite!=null)Stretch(interior,.066f,.26f,.934f,.76f);
             else Stretch(interior,0,0,1,1);
@@ -331,6 +345,7 @@ namespace SupermarketRush.Mobile
             foreach(var r in itemVisuals){if(r!=null){r.anchoredPosition=Vector2.zero;r.localScale=Vector3.one;}}
             if(playerHand!=null)playerHand.enabled=false;if(rivalHand!=null)rivalHand.enabled=false;if(secondHand!=null)secondHand.enabled=false;
             if(matchFx!=null)matchFx.enabled=false;
+            if(saleBanner!=null)saleBanner.gameObject.SetActive(false);
             foreach(var f in flightPool)if(f!=null)f.gameObject.SetActive(false);
         }
         private Text Label(RectTransform parent,string name,Color color,int maxSize)
@@ -388,15 +403,24 @@ namespace SupermarketRush.Mobile
             rivalClock?.Restore(state,resume?savedAttempt.ClockSnapshot():null);timerText="";
             undoClock.Clear();undoIdleGrab.Clear();
             undo.Clear();selected=-1;CancelGesture();
-            for(int j=board.childCount-1;j>=0;j--){var old=board.GetChild(j);old.gameObject.SetActive(false);Destroy(old.gameObject);}
+            foreach(var old in tileImages){old.gameObject.SetActive(false);Destroy(old.gameObject);}
+            tileWarps.Clear();itemShadows.Clear();
             tileImages.Clear();tileFaces.Clear();soldOutStamps.Clear();tileLabels.Clear();tutorialOutlines.Clear();itemVisuals.Clear();groceryImages.Clear();invalidAttempts=0;lastMajorTurn=-100;reactionToken++;visualEpoch++;
             for(int j=0;j<level.rows*level.columns;j++)
             {
                 var tile=Panel(board,"Cell_"+j,Color.clear);var image=tile.GetComponent<Image>();image.raycastTarget=true;
                 image.canvasRenderer.cullTransparentMesh=false;
                 VisualSlot.Mark(tile,VisualIds.Cell(j/level.columns+1,j%level.columns+1));
-                var face=Panel(tile,"TileFace",Tile);Stretch(face,0,0,1,1);
-                var item=Panel(tile,"ItemVisual",Color.clear,false);Stretch(item,.04f,.04f,.96f,.96f);
+                var face=Panel(tile,VisualIds.Tile,Tile);Stretch(face,0,0,1,1);
+                VisualSlot.Mark(face,VisualIds.Tile);
+                tileWarps.Add(face.gameObject.AddComponent<BoardTileWarp>());
+                var item=Panel(tile,"ItemVisual",Color.clear,false);
+                item.anchorMin=item.anchorMax=new Vector2(.5f,.5f);
+                item.anchoredPosition=Vector2.zero;
+                var contact=Panel(item,"BoardItemContact",Color.clear,false).gameObject;
+                contact.AddComponent<CanvasRenderer>();
+                var shadow=contact.AddComponent<BoardItemShadow>();
+                shadow.raycastTarget=false;itemShadows.Add(shadow);
                 var graphic=Panel(item,"GrocerySprite",Color.clear);Stretch(graphic,0,0,1,1);
                 var grocery=graphic.GetComponent<Image>();grocery.preserveAspect=true;grocery.raycastTarget=false;
                 var label=Label(item,"ItemFallback",Ink,54);Stretch(label.rectTransform,0,0,1,1);
@@ -434,6 +458,7 @@ namespace SupermarketRush.Mobile
                 goalSlots.Add(item,(slot,label,icon.enabled));
             }
             layout.SetBoardSize(level.rows,level.columns);
+            ProjectBoard();
             SetFaces("Ready","Watching");result.text="Tap adjacent items or swipe";
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
             RefreshTutorial();Render(state.Board,state.Remaining);
@@ -442,14 +467,62 @@ namespace SupermarketRush.Mobile
         // Announces item, quantity, zone (red tiles) and the remaining time or guaranteed moves. Never hidden.
         private string WarningText(RivalEvent[] warnings)=>string.Join(" / ",warnings.Select(e=>
         {
-            string head="Rival: "+Item(e.target[0])+" x"+e.capacity;
-            if(!RuleEngine.IsTimed(e))return head+" in "+RuleEngine.FloorMovesLeft(level,state,e)+" moves";
-            int k=Array.IndexOf(level.rivalEvents,e),floor=RuleEngine.FloorMovesLeft(level,state,e);
+            string item=e.target[0] switch
+            {
+                'T'=>"Tomato",'M'=>"Milk",'C'=>"Cheese",'E'=>"Egg",'L'=>"Lettuce",'S'=>"Meat",_=>e.target
+            };
+            string head="Rival: "+item+" ×"+e.capacity;
+            if(!RuleEngine.IsTimed(e))
+            {
+                int moves=RuleEngine.FloorMovesLeft(level,state,e);
+                return head+" in "+moves+(moves==1?" move":" moves");
+            }
+            int k=RuleEngine.EventIndex(level,e),floor=RuleEngine.FloorMovesLeft(level,state,e);
             if(rivalClock==null||!rivalClock.Expired(k))
                 return head+" in "+Mathf.CeilToInt((float)(rivalClock?.Remaining(k)??e.timerSeconds))+"s"+(floor>1?" (min "+floor+" moves)":"");
             if(floor>1)return head+" after "+floor+" more moves";
             return head+(RuleEngine.IsImmediate(e)&&floor==0?" now!":" after your next move!");
         }));
+        private void RenderSaleTracker()
+        {
+            if(saleTracker==null)return;
+            string text=state==null?"":FeelPlanner.SaleTracker(level,state,Item);
+            saleTrackerPill.gameObject.SetActive(text.Length>0);
+            saleTracker.text=text;
+        }
+        private IEnumerator SaleSweep(int epoch)
+        {
+            float duration=feel.Duration(VisualIds.SaleSweep);
+            if(duration<=0||tileImages.Count==0)yield break;
+            activeAnimationId=VisualIds.SaleSweep;
+            if(saleBanner==null)
+            {
+                var fill=new Color32(255,219,90,220);
+                saleBanner=Panel(flightLayer,VisualIds.SaleSweep,fill);
+                saleBanner.anchorMin=saleBanner.anchorMax=saleBanner.pivot=new Vector2(.5f,.5f);
+                VisualSlot.Mark(saleBanner,VisualIds.SaleSweep);
+                VisualSlot.Skin(saleBanner.GetComponent<Image>(),VisualIds.SaleSweep,fill);
+                var caption=Label(saleBanner,"SaleSweepText",Pink,48);
+                caption.text="FLASH SALE";caption.fontStyle=FontStyle.Bold;
+                Stretch(caption.rectTransform,0,0,1,1);
+            }
+            var image=saleBanner.GetComponent<Image>();var label=saleBanner.GetComponentInChildren<Text>();
+            saleBanner.sizeDelta=new Vector2(layout.CellSize*Mathf.Min(level.columns,3.2f),layout.CellSize*.62f);
+            // Along the top row: enters left of the board, leaves right of it.
+            Vector3 a=tileImages[0].rectTransform.position,b=tileImages[level.columns-1].rectTransform.position;
+            Vector3 span=level.columns>1?(b-a):Vector3.right*layout.CellSize*canvas.scaleFactor;
+            Vector3 from=a-span*.6f,to=b+span*.6f;
+            saleBanner.gameObject.SetActive(true);saleBanner.SetAsLastSibling();
+            for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+            {
+                float p=Mathf.Clamp01(elapsed/duration),alpha=Mathf.Clamp01(Mathf.Min(p,1-p)*5);
+                saleBanner.position=Vector3.Lerp(from,to,p*p*(3-2*p));
+                var c=image.color;c.a=alpha*.86f;image.color=c;
+                var t=label.color;t.a=alpha;label.color=t;
+                yield return null;
+            }
+            saleBanner.gameObject.SetActive(false);
+        }
         private void RenderTimerBar()
         {
             int k=-1;
@@ -485,8 +558,9 @@ namespace SupermarketRush.Mobile
                         if(debugPlayMode)PushUndo(true);else SaveExpire(k,grab.State);
                         CancelTutorialSearch();busy=true;StartCoroutine(Animate(grab,0,true));return;
                     }
-            var text=WarningText(RuleEngine.Warnings(level,state));
-            if(text!=timerText){timerText=text;warning.text=text;RenderTutorial();}
+            var warnings=RuleEngine.Warnings(level,state);
+            var text=WarningText(warnings);
+            if(text!=timerText){timerText=text;warning.text=text;RenderTutorial();RenderRedZone(warnings);}
             RenderTimerBar();
         }
         private IEnumerator PulseTimer()
@@ -541,21 +615,26 @@ namespace SupermarketRush.Mobile
         private void RenderTutorial()
         {
             tutorialText.text=busy?"":tutorialCue?.Text??"";
-            bool split=warning.text.Length>0&&tutorialText.text.Length>0;
+            bool hasTutorial=tutorialText.text.Length>0;
+            bool split=warning.text.Length>0&&hasTutorial;
             Stretch(warningBackdrop.rectTransform,.02f,0,split ? .49f : .98f,.18f);
             warningBackdrop.enabled=warningBackdrop.sprite!=null&&warning.text.Length>0;
             if(warningBackdrop.enabled)
                 Stretch(warning.rectTransform,.055f,0,split?.452f:.945f,.105f);
             else
                 Stretch(warning.rectTransform,.02f,0,split?.49f:.98f,.18f);
-            Stretch(tutorialText.rectTransform,split ? .51f : .02f,0,.98f,.18f);
+            float tutLeft=split?.51f:.02f;
+            tutorialBackdrop.enabled=hasTutorial;
+            Stretch(tutorialBackdrop.rectTransform,tutLeft,.01f,.98f,.17f);
+            Stretch(tutorialText.rectTransform,tutLeft+.015f,.015f,.965f,.165f);
             for(int j=0;j<tutorialOutlines.Count;j++)
                 tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&Array.IndexOf(tutorialCue.Cells,j)>=0;
         }
-        private void Render(string b,IReadOnlyDictionary<char,int> remaining)
+        private void Render(string b,IReadOnlyDictionary<char,int> remaining) => RenderFrame(b,remaining,null);
+
+        private void RenderFrame(string b,IReadOnlyDictionary<char,int> remaining,bool[] grabStamps)
         {
             var warnings=RuleEngine.Warnings(level,state);
-            var zone=new HashSet<int>(warnings.SelectMany(e=>e.zone.Select(p=>RuleEngine.Index(level,p.row,p.column))));
             if(debugPlayMode||showVisualIds)
             {
                 title.enabled=true;
@@ -574,23 +653,23 @@ namespace SupermarketRush.Mobile
             }
             Stretch(playerFill,0,0,Mathf.Clamp01((float)collected/goalTotal),1);
             Stretch(rivalFill,1-(rivalCapacity==0?0:Mathf.Clamp01((float)state.Stolen/rivalCapacity)),0,1,1);
-            warning.text=WarningText(warnings);RenderTimerBar();
+            warning.text=WarningText(warnings);RenderTimerBar();RenderSaleTracker();
+            RenderRedZone(warnings);
             if(!busy&&!showingReaction)SetIdleFaces(warnings);
             for(int j=0;j<b.Length;j++)
             {
-                bool soldOut=state.IsSoldOut(j);
-                bool threatened=!soldOut&&zone.Contains(j);
-                var bgId=threatened?VisualIds.RedZone:VisualIds.Tile;
-                Color tileColor=j==selected?new Color32(239,225,100,255):threatened?Danger:b[j]=='.'?Empty:Tile;
-                if(soldOut&&VisualSlot.Find(VisualIds.Tile)==null)bgId=VisualIds.SoldOutWood;
-                VisualSlot.Skin(tileFaces[j],bgId,tileColor);
-                if(!soldOut&&(j==selected||b[j]=='.'))tileFaces[j].color=tileColor;
+                bool soldOut=state.IsSoldOut(j)||(grabStamps!=null&&grabStamps[j]);
+                VisualSlot.Skin(tileFaces[j],VisualIds.Tile,Tile);
+                if(j==selected)tileFaces[j].color=new Color32(255,230,139,255);
+                else if(!soldOut&&b[j]=='.')tileFaces[j].color=Empty;
                 if(soldOut&&soldOutStamps[j]==null)
-                    soldOutStamps[j]=SoldOutStamp.Create(tileImages[j].rectTransform,tileFaces[j]);
+                    soldOutStamps[j]=SoldOutStamp.Create(tileImages[j].rectTransform,tileFaces[j],
+                        tileWarps[j],boardLook,CellSide(j));
                 soldOutStamps[j]?.Show(soldOut);
                 tileImages[j].raycastTarget=!soldOut;
                 string groceryId=VisualIds.Grocery(b[j]);
                 VisualSlot.Optional(groceryImages[j],groceryId);
+                StyleGrocery(j,b[j]);
                 VisualSlot.Mark(groceryImages[j],groceryId??"ITEM_EMPTY");
                 tileLabels[j].text=showVisualIds?(groceryId??"EMPTY")+"\n"+(j/level.columns+1)+","+(j%level.columns+1):Item(b[j]);tileLabels[j].enabled=!soldOut&&(showVisualIds||!groceryImages[j].enabled);
             }
@@ -620,7 +699,7 @@ namespace SupermarketRush.Mobile
             if(!validRelease||busy||screen!="game"||from<0||state==null||
                 state.Outcome!=Outcome.Playing)return;
             Vector2 delta=end-pointerStart;
-            if(delta.magnitude>=layout.CellSize*.25f)
+            if(delta.magnitude>=boardProjection.Cell*.25f)
             {
                 int row=from/level.columns+1,col=from%level.columns+1,r=row,c=col;
                 if(Mathf.Abs(delta.x)>Mathf.Abs(delta.y))c+=(delta.x>0?1:-1);else r+=(delta.y>0?-1:1);
@@ -640,12 +719,20 @@ namespace SupermarketRush.Mobile
         }
         private bool TryBoardPosition(PointerEventData e,out Vector2 position)
         {
-            return RectTransformUtility.ScreenPointToLocalPointInRectangle(board,e.position,
-                e.pressEventCamera,out position)&&board.rect.Contains(position);
+            position=Vector2.zero;
+            if(boardProjection.Width<=0||!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                board,e.position,e.pressEventCamera,out var point))return false;
+            var logical=boardProjection.Unproject(point.x,point.y);
+            position=new Vector2((float)logical.X,(float)logical.Y);
+            return boardProjection.InsideGrid(logical.X,logical.Y);
         }
         private void CancelGesture(){activePointer=int.MinValue;pointerCell=-1;}
         private void OnApplicationPause(bool paused){appPaused=paused;if(paused){CancelGesture();tracker?.Pause();PersistClock();}else tracker?.Resume();}
-        private void OnDestroy(){tracker?.Quit("scene_exit");}
+        private void OnDestroy()
+        {
+            tracker?.Quit("scene_exit");
+            if(boardWoodMaterial!=null)Destroy(boardWoodMaterial);
+        }
         private void OnApplicationFocus(bool focus){appFocused=focus;if(!focus)CancelGesture();}
         private void TryMove(Move move)
         {
@@ -674,29 +761,27 @@ namespace SupermarketRush.Mobile
             while(elapsed<duration&&!busy&&epoch==visualEpoch)
             {
                 elapsed+=Time.unscaledDeltaTime;
-                float x=Mathf.Sin(Mathf.Clamp01(elapsed/duration)*Mathf.PI*2)*layout.CellSize*.065f;
-                itemVisuals[i].anchoredPosition=new Vector2(x,0);itemVisuals[j].anchoredPosition=new Vector2(-x,0);
+                float wave=Mathf.Sin(Mathf.Clamp01(elapsed/duration)*Mathf.PI*2)*.065f;
+                itemVisuals[i].anchoredPosition=new Vector2(wave*CellSide(i),0);
+                itemVisuals[j].anchoredPosition=new Vector2(-wave*CellSide(j),0);
                 yield return null;
             }
             if(epoch==visualEpoch&&!busy)ResetVisualTransforms();
         }
-        private IEnumerator TweenFrame(Level current,string before,IReadOnlyDictionary<char,int> priorGoals,Frame frame,int matchWave)
+        private IEnumerator TweenFrame(Level current,string before,IReadOnlyDictionary<char,int> priorGoals,Frame frame,int matchWave,bool[] grabStamps)
         {
             string id=FeelPlanner.AnimationId(current,before,frame);activeAnimationId=id;
             float duration=feel.Duration(id);int epoch=visualEpoch;
             PlaySound(FeedbackPlanner.FrameSound(id));
-            bool remove=frame.Kind==FrameKind.Match||frame.Kind==FrameKind.Grab;
             var motions=FeelPlanner.Motions(current,before,frame);
-            Vector2[] offsets=new Vector2[motions.Length];
-            if(remove)
+            if(frame.Kind==FrameKind.Match)
             {
-                var hand=frame.Kind==FrameKind.Grab?rivalHand:playerHand;
-                bool showHand=frame.Kind==FrameKind.Grab||id==VisualIds.Square&&matchWave==1;
-                bool twoHands=id==VisualIds.Square&&showHand&&frame.Cells.Length>=4;
+                bool showHand=id==VisualIds.Square&&matchWave==1;
+                bool twoHands=showHand&&frame.Cells.Length>=4;
                 int first=frame.Cells[0],last=frame.Cells[frame.Cells.Length-1];
-                if(showHand&&!feel.reducedMotion)PlaceHand(hand,first);
+                if(showHand&&!feel.reducedMotion)PlaceHand(playerHand,first);
                 if(twoHands&&!feel.reducedMotion)PlaceHand(secondHand,last);
-                if(frame.Kind==FrameKind.Match&&duration>0)PlaceMatchFx(frame,id==VisualIds.Square);
+                if(duration>0)PlaceMatchFx(frame,id==VisualIds.Square);
                 var flights=FeedbackPlanner.Flights(before,priorGoals,frame);
                 float flyDuration=flights.Length==0?0:feel.Duration(VisualIds.Collect);
                 float total=Mathf.Max(duration,flyDuration);
@@ -706,30 +791,121 @@ namespace SupermarketRush.Mobile
                     float p=duration>0?Mathf.Clamp01(elapsed/duration):1;
                     foreach(int i in frame.Cells)itemVisuals[i].localScale=Vector3.one*Mathf.Lerp(1,.10f,p*p);
                     if(matchFx.enabled)matchFx.color=new Color(1,1,1,1-p);
-                    if(showHand)MoveHand(hand,first,p,frame.Kind==FrameKind.Grab?1:-1);
+                    if(showHand)MoveHand(playerHand,first,p,-1);
                     if(twoHands)MoveHand(secondHand,last,p,1);
                     float f=flyDuration>0?Mathf.Clamp01(elapsed/flyDuration):1;
                     for(int k=0;k<flights.Length;k++)MoveFlight(k,flights[k],f);
                     yield return null;
                 }
-                ResetVisualTransforms();Render(frame.Board,frame.Remaining);
+                ResetVisualTransforms();RenderFrame(frame.Board,frame.Remaining,grabStamps);
+            }
+            else if(frame.Kind==FrameKind.Sale)
+            {
+                // ANIM_17 sweep (300-400 ms, left to right, no popup), then ANIM_18: restocked items fall in from
+                // above with a slight bounce. Reduced motion: both durations are 0, the board simply updates.
+                yield return SaleSweep(epoch);
+                activeAnimationId=id;
+                RenderFrame(frame.Board,frame.Remaining,grabStamps);
+                var drops=FeelPlanner.SaleDrops(current,frame);
+                // Projected board (BoardProjection): rows are not evenly spaced and columns lean, so each restocked item
+                // starts one row above the top tile of its own column (extrapolated from the top two tiles) and falls
+                // along that column's slant to its tile, as gravity moves use tile-to-tile offsets.
+                var starts=new Vector2[drops.Length];
+                for(int k=0;k<drops.Length;k++)
+                {
+                    int col=drops[k].To%current.columns;
+                    Vector2 top=tileImages[col].rectTransform.anchoredPosition;
+                    Vector2 rise=current.rows>1?top-tileImages[col+current.columns].rectTransform.anchoredPosition:new Vector2(0,layout.CellSize);
+                    starts[k]=top+rise-tileImages[drops[k].To].rectTransform.anchoredPosition;
+                }
+                for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+                {
+                    float q=Mathf.Clamp01(elapsed/duration)-1,back=1+1.8f*q*q*q+.8f*q*q; // easeOutBack, small overshoot
+                    for(int k=0;k<drops.Length;k++)itemVisuals[drops[k].To].anchoredPosition=starts[k]*(1-back);
+                    yield return null;
+                }
+                ResetVisualTransforms();
             }
             else
             {
-                Render(frame.Board,frame.Remaining);
+                RenderFrame(frame.Board,frame.Remaining,grabStamps);
                 int missCell=-1;
-                if(frame.Kind==FrameKind.Miss&&!feel.reducedMotion){var w=RuleEngine.Warnings(level,state).FirstOrDefault(e=>e.target[0]==frame.Target);if(w!=null){missCell=RuleEngine.Index(level,w.zone[0].row,w.zone[0].column);PlaceHand(rivalHand,missCell);}}
-                for(int k=0;k<motions.Length;k++)
-                    offsets[k]=tileImages[motions[k].From].rectTransform.anchoredPosition-tileImages[motions[k].To].rectTransform.anchoredPosition;
+                if(frame.Kind==FrameKind.Miss&&!feel.reducedMotion)
+                {
+                    var warning=RuleEngine.Warnings(level,state).FirstOrDefault(e=>e.target[0]==frame.Target);
+                    if(warning!=null)
+                    {
+                        var zone=RuleEngine.Zone(level,state,warning);
+                        missCell=zone.Length>0?zone[0]:RuleEngine.Index(level,warning.zone[0].row,warning.zone[0].column);
+                        PlaceHand(rivalHand,missCell);
+                    }
+                }
+                var offsets=MotionOffsets(motions);
                 for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
                 {
-                    float p=Mathf.Clamp01(elapsed/duration),ease=1-(1-p)*(1-p);
-                    for(int k=0;k<motions.Length;k++)itemVisuals[motions[k].To].anchoredPosition=offsets[k]*(1-ease);
+                    float p=Mathf.Clamp01(elapsed/duration);
+                    MoveItems(motions,offsets,p);
                     if(missCell>=0)MoveHand(rivalHand,missCell,p,1);
                     yield return null;
                 }
                 ResetVisualTransforms();
             }
+        }
+
+        private Vector2[] MotionOffsets(ItemMotion[] motions)
+        {
+            var offsets=new Vector2[motions.Length];
+            for(int k=0;k<motions.Length;k++)
+                offsets[k]=tileImages[motions[k].From].rectTransform.anchoredPosition-tileImages[motions[k].To].rectTransform.anchoredPosition;
+            return offsets;
+        }
+
+        private void MoveItems(ItemMotion[] motions,Vector2[] offsets,float progress)
+        {
+            float ease=1-(1-progress)*(1-progress);
+            for(int k=0;k<motions.Length;k++)
+            {
+                var motion=motions[k];
+                var item=itemVisuals[motion.To];
+                item.anchoredPosition=offsets[k]*(1-ease);
+                item.localScale=Vector3.one*Mathf.Lerp(CellSide(motion.From)/CellSide(motion.To),1,ease);
+            }
+        }
+
+        private IEnumerator TweenGrab(Frame grab,Frame gravity,int[] soldOut,bool[] grabStamps,Action stampImpact)
+        {
+            activeAnimationId=VisualIds.Grab;
+            float duration=feel.Duration(VisualIds.Grab);
+            float contact=duration*FeedbackPlanner.HandRetreatAt;
+            int epoch=visualEpoch,first=grab.Cells[0];
+            if(duration>0)PlaceHand(rivalHand,first);
+            for(float elapsed=0;elapsed<contact&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+            {
+                float progress=elapsed/contact;
+                foreach(int cell in grab.Cells)itemVisuals[cell].localScale=Vector3.one*Mathf.Lerp(1,.10f,progress*progress);
+                MoveHand(rivalHand,first,elapsed/duration,1);
+                yield return null;
+            }
+
+            // Use the compacted column at pickup. Gravity animates from the original positions as the hand retreats.
+            foreach(int cell in grab.Cells)itemVisuals[cell].localScale=Vector3.one;
+            foreach(int cell in soldOut)grabStamps[cell]=true;
+            RenderFrame(gravity.Board,gravity.Remaining,grabStamps);
+            result.text="Rival took "+grab.Cells.Length+" "+Item(grab.Target);
+            PlaySound(FeedbackPlanner.GrabSound);
+            PlaySoldOutStamps(soldOut,stampImpact,true);
+
+            var motions=FeelPlanner.Motions(level,grab.Board,gravity);
+            var offsets=MotionOffsets(motions);
+            float gravityDuration=motions.Length==0?0:feel.Duration(VisualIds.Gravity);
+            float total=Mathf.Max(duration-contact,gravityDuration);
+            for(float elapsed=0;elapsed<total&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+            {
+                MoveItems(motions,offsets,gravityDuration>0?Mathf.Clamp01(elapsed/gravityDuration):1);
+                if(duration>0)MoveHand(rivalHand,first,Mathf.Clamp01((contact+elapsed)/duration),1);
+                yield return null;
+            }
+            ResetVisualTransforms();
         }
         private void PlaceHand(Image hand,int cell)
         {
@@ -741,18 +917,18 @@ namespace SupermarketRush.Mobile
             var rect=hand.rectTransform;
             rect.anchorMin=rect.anchorMax=new Vector2(.5f,.5f);
             rect.pivot=new Vector2(.5f,.5f);
-            rect.sizeDelta=Vector2.one*layout.CellSize*.95f;
+            rect.sizeDelta=Vector2.one*CellSide(cell)*.95f;
             rect.position=tileImages[cell].rectTransform.position;
             // During frame resolution only. Actual hand approach/grip/exit clip is an art task.
         }
         private void MoveHand(Image hand,int cell,float p,int side)
         {
             if(!hand.enabled)return;
-            float d=layout.CellSize*canvas.scaleFactor*1.25f;
+            float d=CellSide(cell)*canvas.scaleFactor*1.25f;
             var pos=tileImages[cell].rectTransform.position;
             pos.x+=side*d*FeedbackPlanner.HandOffset(p);
             safe.GetWorldCorners(safeCorners);
-            float half=layout.CellSize*canvas.scaleFactor*.475f;
+            float half=CellSide(cell)*canvas.scaleFactor*.475f;
             pos.x=Mathf.Clamp(pos.x,safeCorners[0].x+half,safeCorners[2].x-half);
             hand.rectTransform.position=pos;
         }
@@ -766,7 +942,7 @@ namespace SupermarketRush.Mobile
                 var label=Label(root,"Fallback",Ink,38);Stretch(label.rectTransform,0,0,1,1);
                 flightPool.Add(root);
             }
-            var r=flightPool[index];r.gameObject.SetActive(true);r.sizeDelta=Vector2.one*layout.CellSize*.75f;
+            var r=flightPool[index];r.gameObject.SetActive(true);r.sizeDelta=Vector2.one*CellSide(f.Cell)*.88f;
             var img=r.GetChild(0).GetComponent<Image>();VisualSlot.Optional(img,VisualIds.Grocery(f.Item));
             var text=r.GetChild(1).GetComponent<Text>();text.enabled=!img.enabled;text.text=Item(f.Item);
             MoveFlight(index,f,0);
@@ -774,7 +950,7 @@ namespace SupermarketRush.Mobile
         private void MoveFlight(int index,CollectionFlight f,float p)
         {
             var r=flightPool[index];
-            Vector3 from=tileImages[f.Cell].rectTransform.position,to=goalSlots[f.Item].Slot.position;
+            Vector3 from=groceryImages[f.Cell].rectTransform.position,to=goalSlots[f.Item].Slot.position;
             float ease=p*p*(3-2*p);
             r.position=Vector3.Lerp(from,to,ease);
             r.localScale=Vector3.one*Mathf.Lerp(1,.35f,p);
@@ -790,13 +966,30 @@ namespace SupermarketRush.Mobile
             visualEpoch++;ResetVisualTransforms();busy=true;reactionToken++;
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
             string before=state.Board;IReadOnlyDictionary<char,int> priorGoals=state.Remaining;int matchWave=0;
-            foreach(var f in next.Frames)
+            var grabStamps=new bool[before.Length];
+            bool stampSoundPlayed=false;
+            void StampImpact()
             {
+                if(stampSoundPlayed)return;
+                stampSoundPlayed=true;
+                PlaySound(FeedbackPlanner.SoldOutSound);
+            }
+            for(int i=0;i<next.Frames.Count;i++)
+            {
+                var f=next.Frames[i];
                 if(f.Kind==FrameKind.Match)result.text="Match!";
-                if(f.Kind==FrameKind.Grab)result.text="Rival took "+f.Cells.Length+" "+Item(f.Target);
                 if(f.Kind==FrameKind.Miss)result.text="Nice Save!";
+                if(f.Kind==FrameKind.Sale)result.text=(f.Source==SaleRule.Early?"No moves left - FLASH SALE early! +":"FLASH SALE! +")+f.Cells.Length+" items";
                 if(f.Kind==FrameKind.Match&&f.Source=="player")matchWave++;
-                yield return TweenFrame(level,before,priorGoals,f,matchWave);before=f.Board;priorGoals=f.Remaining;
+                if(f.Kind==FrameKind.Grab)
+                {
+                    var gravity=next.Frames[++i]; // The engine always follows a successful grab with gravity.
+                    var soldOut=FeedbackPlanner.SoldOutAtGrab(before,next,i);
+                    yield return TweenGrab(f,gravity,soldOut,grabStamps,StampImpact);
+                    f=gravity;
+                }
+                else yield return TweenFrame(level,before,priorGoals,f,matchWave,grabStamps);
+                before=f.Board;priorGoals=f.Remaining;
             }
             // SOLD OUT stamps compare against the board before this turn, including idle timed grabs.
             State previous=state;
@@ -814,29 +1007,37 @@ namespace SupermarketRush.Mobile
             if(state.Outcome==Outcome.Win)result.text="WIN - Shopping list complete";
             else if(state.Outcome==Outcome.Lose)result.text=state.Reason=="stock"?"LOSE - Not enough stock":"LOSE - No valid moves";
             RefreshTutorial();Render(state.Board,state.Remaining);
-            float stampDuration=PlaySoldOutStamps(previous);
+            var remainingStamps=Enumerable.Range(0,state.Board.Length)
+                .Where(i=>state.IsSoldOut(i)&&!previous.IsSoldOut(i)&&!grabStamps[i]).ToArray();
+            PlaySoldOutStamps(remainingStamps,StampImpact);
             reactionText.text=plan.Caption;
             if(plan.PopIn&&layout.CanPopIn&&!feel.reducedMotion)
             {VisualSlot.Optional(playerPop,VisualIds.PlayerPop);VisualSlot.Optional(rivalPop,VisualIds.RivalPop);}
             // Presentation ends independently of input. A newer turn or level invalidates this token.
             float reactionDuration=feel.ReactionDuration(plan.Intensity>=3);
-            if(state.Outcome!=Outcome.Playing)reactionDuration=Mathf.Max(reactionDuration,stampDuration);
+            if(state.Outcome!=Outcome.Playing)
+                reactionDuration=Mathf.Max(reactionDuration,soldOutStamps.Max(stamp=>stamp!=null?stamp.RemainingDuration:0));
             StartCoroutine(ClearReaction(reactionToken,reactionDuration));
         }
-        private float PlaySoldOutStamps(State previous)
+        private void PlaySoldOutStamps(int[] cells,Action impactSound,bool atContact=false)
         {
-            const float groupDelay=.04f;
+            if(cells.Length==0)return;
+            if(feel.reducedMotion){impactSound();return;}
+            if(atContact)
+            {
+                impactSound();
+                foreach(int cell in cells)soldOutStamps[cell].PlayAtContact();
+                return;
+            }
+            float groupDelay=boardLook.staggerDelay;
             int Group(int i)=>(i/level.columns+i%level.columns)%3;
-            var cells=Enumerable.Range(0,state.Board.Length)
-                .Where(i=>state.IsSoldOut(i)&&!previous.IsSoldOut(i)).OrderBy(Group).ToArray();
-            if(cells.Length==0)return 0;
-            if(feel.reducedMotion){PlaySound(FeedbackPlanner.SoldOutSound);return 0;}
-
-            void ImpactSound()=>PlaySound(FeedbackPlanner.SoldOutSound);
-            int firstGroup=Group(cells[0]);
-            for(int i=0;i<cells.Length;i++)
-                soldOutStamps[cells[i]].Play(groupDelay*(Group(cells[i])-firstGroup),i==0?(Action)ImpactSound:null);
-            return SoldOutStamp.Duration+groupDelay*(Group(cells[cells.Length-1])-firstGroup);
+            int firstGroup=cells.Min(Group);
+            foreach(int cell in cells)
+            {
+                int group=Group(cell)-firstGroup;
+                soldOutStamps[cell].Play(groupDelay*group,group==0?impactSound:null);
+                if(group==0)impactSound=null;
+            }
         }
         private IEnumerator ClearReaction(int token,float duration)
         {
@@ -856,13 +1057,19 @@ namespace SupermarketRush.Mobile
             if(modal!=null){modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;}
             CancelGesture();
         }
-        private RectTransform OpenModal(string id)
+        private RectTransform OpenModal(string id,float aspect,float verticalMargin)
         {
             CloseModal();
             modal=Panel(safe,id,new Color32(65,42,64,225));Stretch(modal,0,0,1,1);
             modal.GetComponent<Image>().raycastTarget=true;VisualSlot.Mark(modal,id);
-            var panel=Panel(modal,id+"_PANEL",Cream);Stretch(panel,.10f,.18f,.90f,.82f);
-            VisualSlot.Mark(panel,id+"_PANEL");VisualSlot.Skin(panel.GetComponent<Image>(),id+"_PANEL",Cream);
+            var bounds=Panel(modal,"CardBounds",Color.clear,false);
+            Stretch(bounds,.06f,verticalMargin,.94f,1-verticalMargin);
+            var panel=Panel(bounds,id+"_PANEL",Cream);
+            Stretch(panel,0,0,1,1);
+            var fit=panel.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio=aspect;
+            VisualSlot.Mark(panel,id+"_PANEL");SkinPanel(panel.GetComponent<Image>(),id+"_PANEL",Cream);
             return panel;
         }
         private void ModalText(RectTransform parent,string id,string text,float bottom,float top,Color? color=null,int size=35)
@@ -875,10 +1082,12 @@ namespace SupermarketRush.Mobile
         {
             var rect=Panel(parent,id,Purple);Stretch(rect,left,bottom,right,top);
             var image=rect.GetComponent<Image>();image.raycastTarget=true;VisualSlot.Mark(image,id);
-            VisualSlot.Skin(image,VisualSlot.Find(id)!=null?id:skin,Purple,iconOnly);
+            var style=VisualSlot.Find(id)!=null?id:skin;
+            if(iconOnly)VisualSlot.Skin(image,style,Purple,true);
+            else SkinPanel(image,style,Purple);
             var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(()=>{if(!busy)click();});
             if(iconOnly&&image.sprite!=null)return;
-            var label=Label(rect,"Label",Color.white,52);label.text=text;Stretch(label.rectTransform,.09f,.13f,.91f,.95f);
+            var label=Label(rect,"Label",Color.white,56);label.text=text;Stretch(label.rectTransform,.10f,.15f,.90f,.91f);
             OutlineType(label);
         }
         private void ShowHome()
@@ -965,17 +1174,17 @@ namespace SupermarketRush.Mobile
                 mapScroll.enabled=false;
             }
             settingsReturn=origin;screen="settings";
-            var p=OpenModal("SET_01");
-            Stretch(p,.095f,.22f,.905f,.78f);
-            ModalText(p,"SET_01_TITLE","Settings",.81f,.97f,Color.white,55);
-            SettingRow(p,"SET_02","Sound","SET_SOUND_ICON",enableSound,.63f,()=>{enableSound=!enableSound;if(!enableSound)soundSource.Stop();SaveSettings();ShowSettings(origin);});
-            SettingRow(p,"SET_03","Vibration","SET_VIBRATION_ICON",enableHaptics,.47f,()=>{enableHaptics=!enableHaptics;SaveSettings();ShowSettings(origin);});
-            SettingRow(p,"SET_04","Reduced Motion",null,feel.reducedMotion,.31f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ShowSettings(origin);});
-            ModalButton(p,"SET_05","Back",.84f,1,BackFromSettings,.85f,.99f,"UI_BUTTON_CLOSE",true);
-            if(origin=="game")
+            bool inGame=origin=="game";
+            var p=OpenModal("SET_01",inGame?1.02f:1.13f,.22f);
+            ModalText(p,"SET_01_TITLE","Settings",.80f,.98f,Color.white,58);
+            SettingRow(p,"SET_02","Sound","SET_SOUND_ICON",enableSound,inGame?.62f:.56f,()=>{enableSound=!enableSound;if(!enableSound)soundSource.Stop();SaveSettings();ShowSettings(origin);});
+            SettingRow(p,"SET_03","Vibration","SET_VIBRATION_ICON",enableHaptics,inGame?.46f:.37f,()=>{enableHaptics=!enableHaptics;SaveSettings();ShowSettings(origin);});
+            SettingRow(p,"SET_04","Reduced Motion",null,feel.reducedMotion,inGame?.30f:.18f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ShowSettings(origin);});
+            ModalButton(p,"SET_05","Close",.83f,1,BackFromSettings,.83f,.985f,"UI_BUTTON_CLOSE",true);
+            if(inGame)
             {
-                ModalButton(p,"SET_06","Restart",.10f,.27f,()=>Load(levelIndex,"restart"),.10f,.53f);
-                ModalButton(p,"SET_07","Home",.10f,.27f,ShowHome,.58f,.89f,"UI_BUTTON_HOME",true);
+                ModalButton(p,"SET_06","Restart",.10f,.255f,()=>Load(levelIndex,"restart"),.12f,.67f);
+                ModalButton(p,"SET_07","Map",.10f,.255f,ShowHome,.72f,.88f,"UI_BUTTON_HOME",true);
             }
         }
         private void BackFromSettings()
@@ -987,22 +1196,34 @@ namespace SupermarketRush.Mobile
         private void ShowResult()
         {
             screen="result";
+            result.text="";
             bool won=state.Outcome==Outcome.Win;
-            var p=OpenModal(won?"WIN_01":"LOSE_01");
-            Stretch(p,.045f,.065f,.955f,.935f);
+            var p=OpenModal(won?"WIN_01":"LOSE_01",.75f,.07f);
+            string summary=won?"Level "+(levelIndex+1)+" complete":state.Reason=="stock"?"Not enough items left":"No swaps left";
+            var summaryCard=Panel(p,won?"WIN_SUMMARY_CARD":"LOSE_SUMMARY_CARD",Cream);
+            Stretch(summaryCard,.105f,.195f,.895f,.355f);
+            VisualSlot.Skin(summaryCard.GetComponent<Image>(),"HOME_STATUS_CARD",Cream,true);
+            VisualSlot.Mark(summaryCard,summaryCard.name);
+            ModalText(summaryCard,won?"WIN_02":"LOSE_02",summary,.18f,.82f,Ink,51);
             BuildResultArt(p,won);
-            string summary=won?"Level "+(levelIndex+1)+" complete":state.Reason=="stock"?"Not enough items left":"No more valid swaps";
-            ModalText(p,won?"WIN_02":"LOSE_02",summary,.215f,.325f,Color.white,43);
             bool finalWin=won&&levelIndex+1==progress.Total;
-            if(won&&!finalWin)ModalButton(p,"WIN_03","Continue",.062f,.206f,()=>Load(levelIndex+1),.10f,.72f);
-            else if(finalWin)ModalButton(p,"WIN_04","Home",.062f,.206f,ShowHome,.10f,.50f);
-            else ModalButton(p,"LOSE_03","Retry",.062f,.206f,()=>Load(levelIndex,"restart"),.10f,.72f);
-            ModalButton(p,won?"WIN_05":"LOSE_04",finalWin?"Replay":"Home",.062f,.206f,
+            if(won&&!finalWin)ModalButton(p,"WIN_03","Next Level",.075f,.193f,()=>Load(levelIndex+1),.10f,.70f);
+            else if(finalWin)ModalButton(p,"WIN_04","Map",.075f,.193f,ShowHome,.10f,.50f);
+            else ModalButton(p,"LOSE_03","Retry",.075f,.193f,()=>Load(levelIndex,"restart"),.10f,.70f);
+            ModalButton(p,won?"WIN_05":"LOSE_04",finalWin?"Replay":"Map",.075f,.193f,
                 ()=>{if(finalWin)Load(levelIndex,"restart");else ShowHome();},
                 finalWin?.52f:.74f,.90f,finalWin?"UI_BUTTON_PRIMARY":"UI_BUTTON_HOME",!finalWin);
         }
         private void Update()
         {
+            if(boardLookDirty&&level!=null&&!busy)
+            {
+                ProjectBoard();
+                Render(state.Board,state.Remaining);
+                CancelGesture();
+                visualEpoch++;
+                ResetVisualTransforms();
+            }
             if(activePointer!=int.MinValue&&Input.touchCount>1)CancelGesture();
             TickRivalClock();
             TickLevelMap();
@@ -1048,10 +1269,12 @@ namespace SupermarketRush.Mobile
         }
     }
 
-    public sealed class PrototypeTileInput : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
+    public sealed class PrototypeTileInput : MonoBehaviour, ICanvasRaycastFilter, IPointerDownHandler, IPointerUpHandler,
         IInitializePotentialDragHandler, IDragHandler
     {
         public MobilePrototype Owner;public int Index;
+        public bool IsRaycastLocationValid(Vector2 screenPoint,Camera eventCamera) =>
+            Owner!=null&&Owner.ContainsTile(Index,screenPoint,eventCamera);
         public void OnPointerDown(PointerEventData e){Owner.PointerDown(Index,e);}
         public void OnInitializePotentialDrag(PointerEventData e){e.useDragThreshold=false;}
         public void OnDrag(PointerEventData e)

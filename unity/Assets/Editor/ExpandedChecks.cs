@@ -14,7 +14,9 @@ namespace SupermarketRush.EditorTools
             // The experimental timed-rival pack is checked when present; it never changes the 15 approved levels.
             var file=Resources.Load<TextAsset>("TimeRivalLevels");
             var pack=file==null?null:JsonUtility.FromJson<LevelCatalog>(file.text);
-            UnitChecks.Run(LevelLoader.Load(),pack,message=>Debug.Log(message));
+            var sale=Resources.Load<TextAsset>("FlashSaleLevels");
+            var salePack=sale==null?null:JsonUtility.FromJson<LevelCatalog>(sale.text);
+            UnitChecks.Run(LevelLoader.Load(),pack,salePack,message=>Debug.Log(message));
         }
     }
 }

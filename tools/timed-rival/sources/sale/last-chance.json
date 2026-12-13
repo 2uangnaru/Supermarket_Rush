@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 2,
+  "levels": [
+    {
+      "id": 970,
+      "name": "LastChanceSale draft",
+      "designIntent": "GENERATED-DRAFT LastChanceSale: LastChanceSale: 2 wave(s) at move 3/5; without the sale the list cannot be finished: the shelf is short; min 4 moves, winning openings 100%; restock cascades 15%, winnable when wave 1 lands 40%; behind-on-stock states 16%, still winnable 34%; greedy reaches the sale 100%; Objective bot win 0% -> 0% with the sale",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "METCT",
+        "MTEET",
+        "ECMTE",
+        "CTTCC",
+        "TECMC"
+      ],
+      "goal": {
+        "E": 6,
+        "T": 11
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          2,
+          5,
+          3,
+          5
+        ],
+        [
+          4,
+          1,
+          5,
+          1
+        ],
+        [
+          4,
+          2,
+          4,
+          3
+        ],
+        [
+          3,
+          1,
+          4,
+          1
+        ]
+      ],
+      "verification": {
+        "states": 7652,
+        "winningTerminalStates": 401,
+        "minMoves": 4,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 3,
+              "items": "MCC"
+            },
+            {
+              "column": 4,
+              "items": "CTEM"
+            }
+          ]
+        },
+        {
+          "turn": 5,
+          "drops": [
+            {
+              "column": 3,
+              "items": "TETT"
+            }
+          ]
+        }
+      ],
+      "notes": "Base 800. LastChanceSale: 2 wave(s) at move 3/5; without the sale the list cannot be finished: the shelf is short; min 4 moves, winning openings 100%; restock cascades 15%, winnable when wave 1 lands 40%; behind-on-stock states 16%, still winnable 34%; greedy reaches the sale 100%; Objective bot win 0% -> 0% with the sale"
+    },
+    {
+      "id": 971,
+      "name": "LastChanceSale draft",
+      "designIntent": "GENERATED-DRAFT LastChanceSale: LastChanceSale: 3 wave(s) at move 2/3/4; without the sale the list cannot be finished: the shelf is short; min 4 moves, winning openings 82%; restock cascades 36%, winnable when wave 1 lands 63%; behind-on-stock states 20%, still winnable 46%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MCECT",
+        "CTCCM",
+        "MTTMM",
+        "EECMT",
+        "ETETM"
+      ],
+      "goal": {
+        "T": 7,
+        "M": 9
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          4,
+          2,
+          5,
+          2
+        ],
+        [
+          4,
+          5,
+          5,
+          5
+        ],
+        [
+          4,
+          3,
+          4,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 976,
+        "winningTerminalStates": 140,
+        "minMoves": 4,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 5,
+              "items": "EM"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 2,
+              "items": "TMT"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 2,
+              "items": "TECC"
+            },
+            {
+              "column": 5,
+              "items": "MMMM"
+            }
+          ]
+        }
+      ],
+      "notes": "Base 801. LastChanceSale: 3 wave(s) at move 2/3/4; without the sale the list cannot be finished: the shelf is short; min 4 moves, winning openings 82%; restock cascades 36%, winnable when wave 1 lands 63%; behind-on-stock states 20%, still winnable 46%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale"
+    }
+  ]
+}

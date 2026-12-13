@@ -13,14 +13,15 @@
 | CHAR_02 | Right rival avatar | Purple composite and R01–R07 expressions |
 | HUD_04 | AI warning / target / countdown | Live text over optional HUD_04_BG sprite |
 | HUD_05 | Tutorial hint | Text node |
-| BOARD_01 | Central board backing | Sprite background |
-| BOARD_02 | Normal tile | Sprite resource key, shared by each cell |
-| BOARD_03 | Red zone tile | Sprite resource key, shared by threatened cells |
-| BOARD_04 | Outer board frame | Optional sprite behind BOARD_01; responsive padding outside the grid |
-| BOARD_SOLD_OUT_01 | Ô trống vĩnh viễn | Lớp mực tĩnh từ `BOARD_SOLD_OUT_01_InkMark.png` trong pack, bind bằng tên ID trong Resources |
-| BOARD_SOLD_OUT_01_EmptyTile | Nền gỗ của ô SOLD OUT | Sprite trong pack, dùng khi chưa có sprite BOARD_02 |
-| BOARD_SOLD_OUT_01_StampTool | Con dấu cao su | Sprite di chuyển trong vùng cắt của ô |
-| FX_SOLD_OUT_Impact / FX_SOLD_OUT_PressShadow / FX_SOLD_OUT_Dust | Tác động trong ô | Tia, bóng ép và bụi ngắn từ pack |
+| BOARD_01 | Lòng khay | Mesh bo góc và bóng trong theo BoardProjection |
+| BOARD_02 | Mặt gỗ của mọi ô | Sprite tách từ một ô của board 6×6 đã duyệt, chỉnh sắc độ và chiếu theo từng hàng |
+| BOARD_03 | Red Zone | Mesh đỏ bán trong suốt, viền nét đứt ở cạnh ngoài cả vùng |
+| BOARD_04 | Khung ngoài | Mesh theo phối cảnh, bevel mỏng và cạnh trước có độ dày |
+| BOARD_SOLD_OUT_01 | Mực in trên ô cạn hàng | PNG V2 gồm vòng tròn, hai sao và băng chữ SOLD OUT. Cùng mặt gỗ BOARD_02 |
+| BOARD_SOLD_OUT_01_Imprint | Vết hằn dưới mực | Overlay alpha khớp silhouette dấu V2, highlight và shadow ngược chiều |
+| BOARD_SOLD_OUT_01_EmptyTile | Nền gỗ SOLD OUT V1 | ID giữ cho asset pack cũ. Renderer V2 dùng BOARD_02 |
+| BOARD_SOLD_OUT_01_StampTool | Con dấu cao su | Tái sử dụng thân và tay cầm 3D. Mặt dấu khi nhấc bind họa tiết V2 |
+| FX_SOLD_OUT_Impact / FX_SOLD_OUT_PressShadow / FX_SOLD_OUT_Dust | Tác động trong ô | Tia kem V2, bóng ép và bụi V1 dùng với opacity thấp |
 | CELL_R02_C03 | Example row 2 column 3 | Runtime hierarchy name, 1-based from top-left; actual position responsive |
 | CHAR_03 | Left player pop-in | Optional sprite, only if safe reaction space exists |
 | CHAR_04 | Right rival pop-in | Optional sprite, same constraint |
@@ -35,6 +36,7 @@
 | HUD_13 | Rival progress track | Items stolen divided by the sum of scripted steal caps, with an empty bar when capacity is zero |
 | HUD_14–16 | Booster strip, left to right | Optional sprites for three inactive placeholders |
 | HUD_17 | Timed rival countdown bar | Thin strip at the bottom of the warning text, above the board. Visible only while a timed threat is active; fill = remaining active seconds, Danger colour in the last 3 s. Optional sprite HUD_17 (track); fill uses the HUD_17_FILL child |
+| HUD_18 | FLASH SALE tracker pill (ĐỀ XUẤT 12/12/2026) | Small gold pill in the free strip under HUD_08, above CHAR_01. Text `SALE IN 3 \| 2 WAVES LEFT`, last wave `LAST SALE IN n`, item types when `saleVisibility=items`, suffix ` \| SOONER IF STUCK` when the level opts into `saleRescue`. Only on sale levels; hidden after the last wave. Never red (distinct from HUD_04/HUD_17), never over the board. Optional sprite HUD_18; placement is a placeholder for the art pipeline |
 | HAND_01 | Player hand over match target | Optional temporary single-cell overlay for square match, not final hand animation |
 | HAND_02 | Rival hand over stolen target | Optional temporary single-cell overlay during grab; not final approach/grip/exit |
 
@@ -50,14 +52,16 @@ ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITE
 | ANIM_04 | Square 2x2 | 220 ms, shrink + optional HAND_01 overlay |
 | ANIM_05 | Gravity | 200 ms, move actual item visuals down using column mapping |
 | ANIM_06 | Cascade | Repeat match/gravity waves; no extra input lock; reserved ID for future dedicated VFX |
-| ANIM_07 | Rival grab | 380 ms, remove target + optional HAND_02 overlay |
+| ANIM_07 | Rival grab | Tay chạm món rồi rút. Khi món biến mất, gravity bắt đầu và dấu SOLD OUT của cú lấy hàng hiện trên vị trí cạn trong cột |
 | ANIM_08 | Rival miss | 300 ms, snapshot/feedback; final hand motion pending |
 | ANIM_09 | Dual reaction | 650 ms, major 900 ms; grouped feedback, no extra input lock, pop-in only if space |
 | ANIM_10 | Win | Terminal priority paired reaction; final celebration pending |
 | ANIM_11 | Lose | Terminal priority paired reaction; final animation pending |
 | ANIM_12 | Collect to list | 250 ms reserved tuning field; actual fly-to-goal tween pending |
-| ANIM_13 | Ô mới SOLD OUT sau khi board ổn định | Rơi 0–120 ms, chạm và nén 120–200 ms, nhấc 200–350 ms, mực ổn định 350–450 ms. Tối đa ba nhóm cách nhau 40 ms. |
+| ANIM_13 | Ô mới SOLD OUT | Khi Rival lấy hàng, dấu, tia và nhịp dập bắt đầu ngay tại điểm chạm. Các dấu do match hoặc cascade dùng nhịp rơi, nén, nhấc và lộ mực sau khi board ổn định. Tối đa ba nhóm cách nhau 35 ms cho các dấu sau cascade. |
 | ANIM_14 | Timer expire pulse | 350 ms vertical pulse of HUD_17 when the active timer reaches zero; skipped with reduced motion. Placeholder tween, final FX pending. (Was ANIM_13 on the unmerged time-rival branch; renumbered at integration because main assigned ANIM_13 to SOLD OUT.) |
+| ANIM_17 | FLASH SALE sweep banner (ĐỀ XUẤT) | 350 ms (`saleSweep`) gold strip with FLASH SALE text sweeping left to right along the top row; fades in and out, no fall, no stamp, no popup. Skipped with reduced motion. Optional sprite ANIM_17. Placeholder tween |
+| ANIM_18 | FLASH SALE restock drop (ĐỀ XUẤT) | 300 ms (`saleDrop`) restocked items fall in from above the board with a small ease-out-back bounce, then the normal cascade. Driven by `FeelPlanner.SaleDrops` (frame kind Sale). Reduced motion: instant |
 
 FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2. Reduced motion bypasses tweens. Combo counts player match waves per turn, not item count. Major nonterminal reaction cooldown 3 valid turns, terminal win/lose overrides. Resolve board first; reaction does not lock input. These are prototype timings, not final acceptance. Actual UI/animation clips, mobile frame pacing, touch QA need Unity.
 
@@ -72,7 +76,11 @@ See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 an
 
 ## SOLD OUT
 
-SFX_10 là tiếng dập ngắn 115 ms được tổng hợp cho tính năng này. Game phát một tiếng cho mỗi lượt có ô SOLD OUT mới, theo tùy chọn Sound. Reduced motion hiện dấu tĩnh ngay. Hiệu ứng luôn nằm trong ô và không chặn input sau khi board ổn định. Sprite sheet, ảnh bố cục, GIF và frame ghép trong ZIP là tài liệu đối chiếu.
+SFX_10 là tiếng dập ngắn 115 ms được tổng hợp cho tính năng này. Game phát một tiếng cho mỗi lượt có ô SOLD OUT mới, theo tùy chọn Sound. Dấu do Rival lấy hàng đặt trên ô cạn vĩnh viễn tính từ gravity đầu tiên sau cú lấy. Các ô cạn thêm do cascade hiện khi board ổn định. Reduced Motion hiện dấu tĩnh theo cùng thời điểm. Hiệu ứng luôn nằm trong ô và không chặn input sau khi board ổn định. Sprite sheet, ảnh bố cục, GIF và frame ghép trong ZIP là tài liệu đối chiếu.
+
+Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, opacity/viền Red Zone, kích thước và độ hằn dấu, thời lượng, nén gỗ, impact và stagger. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
+
+`Board Look → Wood Palette` chọn Warm Caramel, Honey Wood hoặc Peach Caramel. Shader `BoardWood` dùng alpha và relief gốc của BOARD_02, làm dịu vân gỗ rồi ánh xạ ba dải sáng tối riêng. Cùng palette cấp màu cho viền, lòng khay và cạnh trước BOARD_01/04. Bóng hàng nâu ấm có strength 0,32. Lớp phủ Red Zone 0,31 có viền và pulse cũ. Dấu V2 vẫn dùng một lớp mực và một lớp vết hằn riêng.
 
 ## Mobile flow IDs
 See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOME_*` remain reserved for historical art review after Level Map replaces Home.
@@ -84,7 +92,14 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `LOADING_BAR_TRACK` / `LOADING_BAR_FILL` / `LOADING_TEXT` | Reuses HUD_12 and HUD_12_FILL. The bar and percentage report completed work at startup and when opening a level from the map |
 | `MAP_BACKDROP` | Solid backdrop covers viewport outside the map Safe Area |
 | `MAP_BG_01` / `MAP_PATH_01` | Tileable scenery and a runtime path through node positions |
-| `MAP_LEVEL_{NN}` | Live catalog position. Completed is gold, Current is light gray, and Locked is gray with a lock. Shows at most one locked preview beyond Current |
+| `MAP_LEVEL_{NN}` | Live catalog position. Completed is gold, Current is light gray, and Locked is gray with a lock. Shows up to five locked previews after Current |
 | `MAP_HEADER` / `MAP_SETTINGS` / `MAP_CONTINUE` | Fixed header, Settings access and saved-attempt action |
 | `ANIM_15` | Completion pulse, scroll and reveal after the most recent unlock. Drag or open Settings to interrupt |
+| `HUD_05_BG` | Cream panel behind tutorial copy, drawn using `HOME_STATUS_CARD` with 9-sliced edges |
+| `WIN_STARS` | Fixed decorative stars at the top of the Win card |
+| `WIN_SUMMARY_CARD` / `LOSE_SUMMARY_CARD` | Shared cream panel using `HOME_STATUS_CARD`, with live summary text from the level result |
+| `LOSE_PLAYER_STEAM` | Player angry steam puffs on Lose Popup | Left and mirrored right (`LOSE_PLAYER_STEAM_R`) sprites beside `LOSE_PLAYER_ANGRY` ears |
 | `ANIM_16` | Gentle glow on Current. Static with Reduced Motion |
+
+## FLASH SALE (ĐỀ XUẤT 12/12/2026)
+HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nào trước đó (ANIM_13 SOLD OUT, ANIM_14 timer, ANIM_15/16 map, HUD_17 timer, SFX_10 SOLD OUT). SFX_11 được giữ chỗ cho âm thanh FLASH SALE, chưa có file và chưa phát. Luật và smoke test: [FLASH_SALE.md](FLASH_SALE.md).

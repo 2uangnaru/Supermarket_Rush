@@ -12,7 +12,8 @@ namespace SupermarketRush.Checks
     public static class UnitChecks
     {
         public static void Run(LevelCatalog catalog, Action<string> log) => Run(catalog,null,log);
-        public static void Run(LevelCatalog catalog, LevelCatalog timePack, Action<string> log)
+        public static void Run(LevelCatalog catalog, LevelCatalog timePack, Action<string> log) => Run(catalog,timePack,null,log);
+        public static void Run(LevelCatalog catalog, LevelCatalog timePack, LevelCatalog salePack, Action<string> log)
         {
             int assertions=0;
             void Check(bool ok,string message){assertions++;if(!ok)throw new InvalidOperationException(message);}
@@ -370,16 +371,17 @@ namespace SupermarketRush.Checks
             Check(flow.Complete&&!flow.RecordResult(16,Outcome.Win),"Campaign complete");
             Check(new ProgressFlow(15,99).Cleared==15&&new ProgressFlow(15,7).ContinueLevel==8,"Saved progress sanitization");
             var mapProgress=new ProgressFlow(catalog.levels.Length,0);
-            Check(LevelMapLayout.VisibleCount(mapProgress)==2&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
-                LevelMapLayout.State(mapProgress,1)==MapNodeState.Locked,"Fresh map exposes the playable first level and one locked preview");
+            Check(LevelMapLayout.VisibleCount(mapProgress)==6&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
+                Enumerable.Range(1,5).All(i=>LevelMapLayout.State(mapProgress,i)==MapNodeState.Locked),
+                "Fresh map exposes the playable first level and five locked previews");
             mapProgress.RecordResult(1,Outcome.Win);
-            Check(!mapProgress.RecordResult(1,Outcome.Win)&&LevelMapLayout.VisibleCount(mapProgress)==3&&
+            Check(!mapProgress.RecordResult(1,Outcome.Win)&&LevelMapLayout.VisibleCount(mapProgress)==7&&
                 LevelMapLayout.State(mapProgress,0)==MapNodeState.Completed&&
                 LevelMapLayout.State(mapProgress,1)==MapNodeState.Current&&
-                LevelMapLayout.State(mapProgress,2)==MapNodeState.Locked,"Map projects sequential completion and ignores duplicate wins");
+                LevelMapLayout.State(mapProgress,6)==MapNodeState.Locked,"Map projects sequential completion and ignores duplicate wins");
             mapProgress.RecordResult(2,Outcome.Win);
-            Check(LevelMapLayout.VisibleCount(mapProgress)==4&&LevelMapLayout.State(mapProgress,2)==MapNodeState.Current&&
-                LevelMapLayout.State(mapProgress,3)==MapNodeState.Locked,"Map advances to level three");
+            Check(LevelMapLayout.VisibleCount(mapProgress)==8&&LevelMapLayout.State(mapProgress,2)==MapNodeState.Current&&
+                LevelMapLayout.State(mapProgress,7)==MapNodeState.Locked,"Map advances to level three and reveals preview level eight");
             var finalMap=new ProgressFlow(catalog.levels.Length,catalog.levels.Length-1);
             Check(LevelMapLayout.VisibleCount(finalMap)==finalMap.Total&&
                 LevelMapLayout.State(finalMap,finalMap.Total-1)==MapNodeState.Current,"Map has no preview past the last playable level");
@@ -387,13 +389,14 @@ namespace SupermarketRush.Checks
             Check(LevelMapLayout.VisibleCount(completeMap)==completeMap.Total&&
                 LevelMapLayout.State(completeMap,completeMap.ContinueLevel-1)==MapNodeState.Completed&&
                 LevelMapLayout.State(completeMap,completeMap.Total)==MapNodeState.Locked,"Completed map ends on a replayable node with no extra level");
-            Check(LevelMapLayout.VisibleCount(new ProgressFlow(1,0))==1,"Single-level catalog has no locked preview");
+            Check(LevelMapLayout.VisibleCount(new ProgressFlow(1,0))==1&&LevelMapLayout.VisibleCount(new ProgressFlow(4,0))==4,
+                "Preview window fits catalogs with fewer than six levels");
             if(timePack!=null)
             {
                 var composed=LevelPacks.Compose(catalog,timePack);
                 int firstExtra=Array.FindIndex(composed.levels,l=>l.id==timePack.levels[0].id);
                 var packProgress=new ProgressFlow(composed.levels.Length,firstExtra);
-                Check(firstExtra>=0&&composed.levels[firstExtra].id!=firstExtra+1&&LevelMapLayout.VisibleCount(packProgress)==firstExtra+2&&
+                Check(firstExtra>=0&&composed.levels[firstExtra].id!=firstExtra+1&&LevelMapLayout.VisibleCount(packProgress)==firstExtra+6&&
                     LevelMapLayout.State(packProgress,firstExtra)==MapNodeState.Current,"Packed map uses catalog position, not internal level ID");
             }
             const double mapWidth=390,mapViewport=720;
@@ -406,8 +409,7 @@ namespace SupermarketRush.Checks
                     extendedRoute.NodeY(35))<1e-6&&
                 LevelMapLayout.ScrollTarget(double.MaxValue,extendedRoute.Height,mapViewport)==extendedRoute.Height-mapViewport,
                 "Map scroll anchors current node and clamps both ends");
-            const int firstVisibleCount=2;
-            var shortRoute=LevelMapLayout.Fit(firstVisibleCount,mapWidth,mapViewport);
+            var shortRoute=LevelMapLayout.Fit(2,mapWidth,mapViewport);
             Check(shortRoute.Height==mapViewport&&LevelMapLayout.ScrollTarget(shortRoute.NodeY(1),shortRoute.Height,mapViewport)==0&&
                 shortRoute.NodeY(1)-shortRoute.NodeY(0)>initialRoute.NodeY(1)-initialRoute.NodeY(0)&&
                 Math.Abs(extendedRoute.NodeY(1)-initialRoute.NodeY(1))<1e-6,
@@ -415,11 +417,15 @@ namespace SupermarketRush.Checks
             foreach(double aspect in new[]{1.16,1.60,2.04,2.30})
             {
                 double viewHeight=mapWidth*aspect;
-                foreach(int count in new[]{1,2,3,10,15,24})
+                var openingRoute=LevelMapLayout.Fit(6,mapWidth,viewHeight);
+                var nextRoute=LevelMapLayout.Fit(7,mapWidth,viewHeight);
+                Check(Math.Abs(openingRoute.Height-viewHeight)<1e-6&&openingRoute.Unit==nextRoute.Unit,
+                    "All six starting nodes and the shop fit in view without resizing tokens when level seven appears");
+                foreach(int count in new[]{1,2,3,6,10,15,24})
                 {
                     var route=LevelMapLayout.Fit(count,mapWidth,viewHeight);
-                    double shopBottom=route.Height-route.ShopTopInset-.45*mapWidth;
-                    Check(route.Height>=viewHeight-1e-6&&route.ShopTopInset>0&&shopBottom-route.NodeY(count-1)>.16*mapWidth,
+                    double shopBottom=route.Height-route.ShopTopInset-.45*route.Unit;
+                    Check(route.Height>=viewHeight-1e-6&&route.ShopTopInset>0&&shopBottom-route.NodeY(count-1)>.16*route.Unit,
                         "Level Map reserves room for the whole shop above the last node");
                 }
             }
@@ -433,10 +439,56 @@ namespace SupermarketRush.Checks
                     Math.Abs(g.Header.Y-g.Board.Y-g.Board.H-safeHeight*.02)<1e-6&&
                     g.Reaction.Y+g.Reaction.H<=g.Board.Y+1e-6,"Board fits below the HUD and above the reaction area");
                 Check(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cell");
+                CheckBoardProjection(g.Board,r,c,Check);
                 cases++;
             }
             assertions+=TimedRivalChecks.Run(catalog,timePack,log);
+            assertions+=FlashSaleChecks.Run(catalog,timePack,salePack,log);
             log("PASS: "+assertions+" assertions, "+total+" BFS states, "+cases+" layout cases");
+        }
+
+        private static void CheckBoardProjection(LayoutRect viewport,int rows,int columns,Action<bool,string> check)
+        {
+            var p=new BoardProjection(viewport.W,viewport.H,rows,columns,.93,1,.026,.004,.025);
+            var left=p.Project(0,p.Height);
+            var right=p.Project(p.Width,p.Height);
+            check(Math.Abs((right.X-left.X)/p.Width-.93)<1e-9&&Math.Abs(right.Y-left.Y)<1e-9&&
+                Math.Abs(left.X+right.X)<1e-9,"Projection keeps the top edge horizontal and centered at 93% width");
+            var lower=p.Project(0,0);
+            var upperRowBottom=p.Project(0,p.Bounds(0).Y);
+            check(p.Project(0,p.Cell).Y-lower.Y>left.Y-upperRowBottom.Y,
+                "Near cells are taller than far cells");
+            var outerBottom=p.Project(-p.Rim-p.Padding,-p.Rim-p.Padding);
+            var outerTop=p.Project(p.Width+p.Rim+p.Padding,p.Height+p.Rim+p.Padding);
+            check(outerBottom.X>=-viewport.W*.5-1e-8&&outerBottom.Y-p.Depth>=-viewport.H*.5-1e-8&&
+                outerTop.X<=viewport.W*.5+1e-8&&outerTop.Y<=viewport.H*.5+1e-8,
+                "Projected tray and front lip fit the mobile board area");
+            bool centers=true,horizontal=true,vertical=true;
+            for(int i=0;i<rows*columns;i++)
+            {
+                var b=p.Bounds(i);
+                var center=p.Project(b.X+b.W*.5,b.Y+b.H*.5);
+                centers&=p.Contains(i,center.X,center.Y);
+                if(i%columns<columns-1)
+                {
+                    var gutter=p.Project(b.X+b.W+p.Gap*.5,b.Y+b.H*.5);
+                    horizontal&=!p.Contains(i,gutter.X,gutter.Y)&&!p.Contains(i+1,gutter.X,gutter.Y);
+                }
+                if(i>=columns)
+                {
+                    var gutter=p.Project(b.X+b.W*.5,b.Y+b.H+p.Gap*.5);
+                    vertical&=!p.Contains(i,gutter.X,gutter.Y)&&!p.Contains(i-columns,gutter.X,gutter.Y);
+                }
+            }
+            check(centers&&horizontal&&vertical,"Projected cells hit their own centers and leave gutters unclaimed");
+            var connected=new HashSet<int>{0,1,columns};
+            check(p.ZoneEdges(0,connected)==3&&p.ZoneEdges(1,connected)==14&&p.ZoneEdges(columns,connected)==13,
+                "Only the perimeter of an L-shaped threat receives dashes");
+            var a=p.ZoneBounds(0);
+            var bRight=p.ZoneBounds(1);
+            var bBelow=p.ZoneBounds(columns);
+            check(Math.Abs(a.X+a.W-bRight.X)<1e-9&&Math.Abs(bBelow.Y+bBelow.H-a.Y)<1e-9,
+                "Adjacent threat fills meet across the horizontal and vertical gutters");
         }
 
         private static void CheckSoldOut(Level level,Action<bool,string> check)
@@ -463,6 +515,12 @@ namespace SupermarketRush.Checks
                 rival.Frames.Where(f=>f.Kind==FrameKind.Match||f.Kind==FrameKind.Grab)
                     .All(f=>!f.Cells.Any(first.IsSoldOut)),
                 "Neither matches nor the rival collect stamped coordinates");
+            int pickup=rival.Frames.ToList().FindIndex(f=>f.Kind==FrameKind.Grab);
+            var atPickup=FeedbackPlanner.SoldOutAtGrab(rival.Frames[pickup-1].Board,rival,pickup+1);
+            int taken=rival.Frames[pickup].Cells.Single();
+            int depleted=RuleEngine.Index(level,3,1);
+            check(atPickup.SequenceEqual(new[]{depleted})&&!rival.State.IsSoldOut(taken),
+                "L2 pickup stamps the permanent empty cell while the stolen cell receives falling stock");
             var saved=new AttemptReplay{levelId=level.id,moves=level.expectedSolution.Take(2).ToList()};
             var restored=saved.Restore(level);
             check(restored?.Key==rival.State.Key&&restored.Outcome==rival.State.Outcome&&

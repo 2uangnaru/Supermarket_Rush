@@ -28,5 +28,17 @@ namespace SupermarketRush.Mobile
             foreach(var l in pack.levels)RuleEngine.Validate(l);
             return LevelPacks.Compose(baseCatalog,pack);
         }
+        // Experimental FLASH SALE pack (Resources/FlashSaleLevels.json), composed on top of the time pack because its
+        // progression also places timed levels. Neither the approved catalog nor the time pack is modified.
+        public static LevelCatalog WithFlashSalePack(LevelCatalog baseCatalog)
+        {
+            TextAsset file=Resources.Load<TextAsset>("FlashSaleLevels");
+            if(file==null)throw new InvalidOperationException("Missing Resources/FlashSaleLevels.json");
+            var pack=JsonUtility.FromJson<LevelCatalog>(file.text);
+            if(pack==null||pack.schemaVersion!=LevelPacks.TimeRivalSchema||pack.levels==null)
+                throw new InvalidOperationException("Invalid flash sale level pack");
+            foreach(var l in pack.levels)RuleEngine.Validate(l);
+            return LevelPacks.Compose(WithTimeRivalPack(baseCatalog),pack);
+        }
     }
 }

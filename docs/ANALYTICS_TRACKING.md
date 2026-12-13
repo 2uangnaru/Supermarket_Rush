@@ -12,6 +12,7 @@ Opt-in local tracking: enable **Enable Local Tracking** on MobilePrototype inspe
 | rival_timer_start | timed threat announced: quantity = move floor, reason = expiry rule, timerMs = announced active seconds (schema 2) |
 | rival_timer_expire | active-time clock reached zero: quantity = floor moves still guaranteed, reason = expiry rule (schema 2) |
 | rival_grab / rival_miss | exact taken count / missed attempt; source move (after a player move) or timer (immediate expiry, no turn consumed) |
+| sale_wave | FLASH SALE wave landed (ĐỀ XUẤT): quantity = items restocked, source = `sale` (scheduled) or `sale-early` (dead board before the wave) |
 | swap_valid reason after_timer | the move was accepted after a timer had expired (simultaneity rule: accepted before zero counts as in time) |
 | app_pause / app_resume | active-time correction, not a quit |
 | debug_hint / debug_undo | exclude assisted attempts |

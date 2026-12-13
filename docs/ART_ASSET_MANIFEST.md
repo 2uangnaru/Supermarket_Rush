@@ -6,14 +6,19 @@ Sprite trong `unity/Assets/Resources/Visuals` dùng pivot (.5, .5) và import Sp
 - **Stage6 UI Assets** là `Supermarket_Rush_Stage6_UI_Assets.zip`.
 - **SR UI VFX (2)** là `SR_UI_VFX_Assets (2).zip`.
 - **Avatar sheet** là `Supermarket Rush Avatar Asset Sheet.png`. Tách nền nối tiếp quanh silhouette và dùng một composite cho mỗi biểu cảm. Gói `Supermarket_Rush_Avatar_Assets_V3.zip` có portrait/frame mẫu ở trạng thái mặc định, độ phân giải gốc thấp. Bộ biểu cảm ưu tiên sheet để giữ nhất quán cả 14 trạng thái.
-- Các gói đầu vào và asset SOLD OUT đã duyệt được giữ nguyên. `22.zip` đóng góp background dọc. `Unconfirmed 206658.crdownload` chưa mở được dưới dạng ZIP.
+- Các gói đầu vào được giữ làm nguồn. `22.zip` đóng góp background dọc. `Unconfirmed 206658.crdownload` chưa mở được dưới dạng ZIP.
 
 | ID | Filename | Nguồn | Binding | Màn hình | Lớp | Pivot | Event | Trạng thái |
 |---|---|---|---|---|---|---|---|---|
 | `BG_01` | `BG_01.png` | 22.zip · `BG_01_9x16_v002.png` | Sprite Resources | Gameplay / Home | Cảnh nền phủ viewport | Giữa | Mở màn | Đã bind |
-| `BOARD_04` | `BOARD_04.png` | Master Assets · `BOARD_01.png`, bỏ lề trong suốt | Sprite Resources | Gameplay | Khung ngoài sau BOARD_01 | Giữa | Load board / đổi viewport | Đã bind |
-| `BOARD_02` | `BOARD_02.png` | Stage6 UI Assets · `BOARD_02.png`, cắt phần nền thừa | Sprite Resources | Gameplay | Nền ô thường | Giữa | Render ô | Đã bind |
-| `BOARD_03` | `BOARD_03.png` | Stage6 UI Assets · `BOARD_03.png`, cắt phần nền thừa | Sprite Resources | Gameplay | Nền ô cảnh báo | Giữa | Zone đang active | Đã bind |
+| `BOARD_04` | — | Khung bo gỗ theo ảnh board 6×6 duyệt | Mesh uGUI | Gameplay | Khung ngoài phía trước và sau lòng khay | Giữa | Load board / đổi viewport | Đã bind |
+| `BOARD_01` | — | Lòng khay tối với bóng tiếp xúc theo ảnh board 6×6 duyệt | Mesh uGUI | Gameplay | Lòng khay dưới ô | Giữa | Load board / đổi viewport | Đã bind |
+| `BOARD_02` | `BOARD_02.png` | Một mặt ô từ Warm Wooden 6×6 Puzzle Board, chỉnh sắc độ | Sprite Resources | Gameplay | Mặt gỗ dùng cả khi cạn hàng | Giữa | Render ô | Đã thay sprite |
+| `BOARD_03` | — | Gameplay Showcase · đỏ trong, dashed perimeter | Mesh uGUI | Gameplay | Vùng nguy hiểm chiếu cùng board | Giữa | Zone đang active | Đã bind |
+| `BOARD_SOLD_OUT_01` | `BOARD_SOLD_OUT_01.png` | Dựng vòng tròn, hai sao và băng chữ từ brief V2 | Sprite Resources | Gameplay | Mực trên BOARD_02 | Giữa | ANIM_13, restore | Đã thay sprite |
+| `BOARD_SOLD_OUT_01_Imprint` | `BOARD_SOLD_OUT_01_Imprint.png` | Cùng hình học dấu V2, viền sáng và bóng trong | Sprite Resources | Gameplay | Vết hằn dưới mực | Giữa | ANIM_13, restore | Mới |
+| `BOARD_SOLD_OUT_01_StampTool` | `BOARD_SOLD_OUT_01_StampTool.png` | Thân 3D V1, mặt dấu ghép V2 trong runtime | Sprite Resources | Gameplay | Đóng dấu trong ô | Giữa | ANIM_13 | Tái sử dụng thân |
+| `FX_SOLD_OUT_Impact` | `FX_SOLD_OUT_Impact.png` | Tia kem alpha, dựng riêng | Sprite Resources | Gameplay | Va chạm trong ô | Giữa | ANIM_13 | Đã thay sprite |
 | `HUD_03` | `HUD_03.png` | Stage6 UI Assets · `HUD_03.png` | Sprite Resources | Gameplay | Nền mục tiêu, dưới icon và số | Giữa | Render goals | Đã bind |
 | `HUD_04_BG` | `HUD_04_BG.png` | Stage6 UI Assets · `HUD_04.png` | Sprite Resources | Gameplay | Nền cảnh báo dưới HUD_04 và HUD_17 | Giữa | Có warning | Đã bind |
 | `HUD_06` | `HUD_06.png` | Stage6 UI Assets · `HUD_06.png` | Sprite Resources | Gameplay | Nền footer | Giữa | Mở màn | Đã bind |
@@ -52,7 +57,7 @@ Sprite trong `unity/Assets/Resources/Visuals` dùng pivot (.5, .5) và import Sp
 | `HAND_02` | `HAND_02.png` | Master Assets · `HAND_02.png` | Sprite Resources | Gameplay | Overlay không nhận input | Giữa | ANIM_07 / ANIM_08 | Đã bind |
 | `HAND_03` | `HAND_03.png` | Master Assets · `HAND_03.png` | Sprite Resources | Gameplay | Overlay không nhận input | Giữa | ANIM_04, tay thứ hai | Đã bind |
 | `HOME_PLAYER_CART` | `HOME_PLAYER_CART.png` | SR UI VFX (2) · `HOME_PLAYER_CART.png` | Sprite Resources | Home | Minh họa tách nền phía sau nút | Giữa | Mở Home | Bản draft |
-| `SET_01_PANEL` | `SET_01_PANEL.png` | SR UI VFX (2) · `SET_01_PANEL.png` | Sprite Resources | Settings | Panel dưới các hàng chức năng | Giữa | Mở Settings | Đã bind |
+| `SET_01_PANEL` | `SET_01_PANEL.png` | Tái tạo từ panel SR UI VFX (2), 768 px, alpha sạch | Sprite Resources | Settings / Xác nhận | Panel hồng kem dưới các hàng chức năng | Giữa | Mở Settings và xác nhận | Đã bind |
 | `SET_SOUND_ICON` | `SET_SOUND_ICON.png` | SR UI VFX (2) · `UI_SOUND_ICON.png` | Sprite Resources | Settings | Hình cạnh nhãn Sound | Giữa | Mở Settings | Đã bind |
 | `SET_VIBRATION_ICON` | `SET_VIBRATION_ICON.png` | SR UI VFX (2) · `UI_VIBRATION_ICON.png` | Sprite Resources | Settings | Hình cạnh nhãn Vibration | Giữa | Mở Settings | Đã bind |
 | `SET_TOGGLE_ON` | `SET_TOGGLE_ON.png` | SR UI VFX (2) · `UI_TOGGLE_ON.png` | Sprite Resources | Settings | Hình switch trên hàng đang bật | Giữa | Toggle hoặc đọc setting | Đã bind |
@@ -60,11 +65,13 @@ Sprite trong `unity/Assets/Resources/Visuals` dùng pivot (.5, .5) và import Sp
 | `UI_BUTTON_PRIMARY` | `UI_BUTTON_PRIMARY.png` | SR UI VFX (2) · `UI_BTN_PRIMARY_GREEN.png` | Sprite Resources | Home / Settings / Result | Nền nút, chữ và action của từng ID | Giữa | Play / Continue / Restart / Next / Retry | Đã bind |
 | `UI_BUTTON_HOME` | `UI_BUTTON_HOME.png` | SR UI VFX (2) · `UI_HOME.png` | Sprite Resources | Settings / Result | Icon nút trong SET_07, WIN_05, LOSE_04 | Giữa | Home | Đã bind |
 | `UI_BUTTON_CLOSE` | `UI_BUTTON_CLOSE.png` | SR UI VFX (2) · `UI_CLOSE.png` | Sprite Resources | Settings | Icon đóng trong SET_05 | Giữa | Back | Đã bind |
-| `WIN_PLAYER_CHEER` | `WIN_PLAYER_CHEER.png` | SR UI VFX (2) · `WIN_PLAYER_CHEER.png` | Sprite Resources | Win | Player trước nền, sau ribbon | Giữa | Terminal Win | Đã bind |
+| `WIN_PLAYER_CHEER` | `WIN_PLAYER_CHEER.png` | Tái tạo từ sprite SR UI VFX (2), 1024 px, alpha sạch | Sprite Resources | Win | Player trước nền, sau ribbon | Giữa | Terminal Win | Đã bind |
+| `WIN_STARS` | `WIN_STARS.png` | Art tạo mới theo ba sao vàng trong reference Win, 768 px | Sprite Resources | Win | Trang trí cố định ở mép trên | Giữa | Terminal Win | Đã bind |
 | `WIN_01_PANEL` | `WIN_01_PANEL.png` | SR UI VFX (2) · `WIN_BG_RAYS.png` | Sprite Resources | Win | Nền tia vàng | Giữa | Terminal Win | Đã bind |
 | `WIN_RIBBON` | `WIN_RIBBON.png` | SR UI VFX (2) · `WIN_RIBBON.png` | Sprite Resources | Win | Trang trí sau chữ You Win! | Giữa | Terminal Win | Đã bind |
-| `LOSE_PLAYER_ANGRY` | `LOSE_PLAYER_ANGRY.png` | SR UI VFX (2) · `LOSE_PLAYER_ANGRY.png` | Sprite Resources | Lose | Player tức giận ở giữa | Giữa | Terminal Lose | Đã bind |
-| `LOSE_RIVAL_CART_AWAY` | `LOSE_RIVAL_CART_AWAY.png` | SR UI VFX (2) · `LOSE_RIVAL_CART_AWAY.png` | Sprite Resources | Lose | Rival quay lưng ở góc trên phải | Giữa | Terminal Lose | Đã bind |
+| `LOSE_PLAYER_ANGRY` | `LOSE_PLAYER_ANGRY.png` | Tái tạo từ sprite SR UI VFX (2), 1024 px, alpha sạch | Sprite Resources | Lose | Player tức giận ở giữa | Giữa | Terminal Lose | Đã bind |
+| `LOSE_RIVAL_CART_AWAY` | `LOSE_RIVAL_CART_AWAY.png` | Tái tạo từ sprite SR UI VFX (2), 512 px, góc nhìn từ sau | Sprite Resources | Lose | Rival quay lưng ở góc trên phải | Giữa | Terminal Lose | Đã bind |
+| `WIN_SUMMARY_CARD` / `LOSE_SUMMARY_CARD` | `HOME_STATUS_CARD.png` | Master Assets · nền kem tái sử dụng | Sprite Resources | Win / Lose | Tấm nền cho kết quả động | Giữa | Terminal Win/Lose | Đã bind |
 | `LOSE_01_PANEL` | `LOSE_01_PANEL.png` | SR UI VFX (2) · `LOSE_BG_RAYS.png` | Sprite Resources | Lose | Nền tia tím | Giữa | Terminal Lose | Đã bind |
 | `LOSE_RIBBON` | `LOSE_RIBBON.png` | SR UI VFX (2) · `LOSE_RIBBON.png` | Sprite Resources | Lose | Trang trí sau chữ You Lose! | Giữa | Terminal Lose | Đã bind |
 | `FX_02` | `FX_02.png` | SR UI VFX (2) · `FX_02.png` | Sprite Resources | Gameplay | Overlay một nhịp trên match | Giữa | ANIM_03 | Đã bind |
@@ -75,6 +82,7 @@ Sprite trong `unity/Assets/Resources/Visuals` dùng pivot (.5, .5) và import Sp
 | `FX_REACT_ATTENTION` | `FX_REACT_ATTENTION.png` | SR UI VFX (2) · `FX_REACT_ATTENTION.png` | Sprite Resources | Gameplay | Overlay cạnh avatar | Giữa | Rival grab, gồm grab khi đứng yên | Đã bind |
 | `FX_REACT_SPARKLE` | `FX_REACT_SPARKLE.png` | SR UI VFX (2) · `FX_REACT_SPARKLE.png` | Sprite Resources | Gameplay | Overlay cạnh avatar | Giữa | Rival miss / cứu hàng | Đã bind |
 | `HOME_STATUS_CARD` | `HOME_STATUS_CARD.png` | Master Assets · `SET_02.png` | Sprite Resources | Home | Nền trạng thái và progression | Giữa | Mở Home / đọc attempt | Đã bind |
+| `LOSE_PLAYER_STEAM` | `LOSE_PLAYER_STEAM.png` | SR UI VFX (2) · `VFX/LOSE_PLAYER_STEAM.png` | Sprite Resources | Lose | Hai luồng khói tức giận bên tai Player (trái / phải lật X) | Giữa | Terminal Lose | Đã bind |
 
 ## Âm thanh
 
@@ -108,12 +116,12 @@ Loading reference và Map reference là hai ảnh được duyệt ngày 11/12/2
 |---|---|---|---|---|---|---|---|---|
 | `LOADING_BG_01` | LOADING_BG_01.png | Art Integration · BG_01, chuyển sắc tím theo Loading reference | Resources/Visuals | Loading | Cover / nền | Giữa | — | Biến thể |
 | `LOADING_LOGO` | HUD_08.png | Art Integration · logo | Resources/Visuals | Loading | Image / logo | Giữa | — | Tái sử dụng |
-| `LOADING_CHAR_01` | LOADING_CHAR_01.png | Loading reference · cắt silhouette người và xe | Resources/Visuals | Loading | Image / nhân vật | Giữa | — | Mới |
+| `LOADING_CHAR_01` | LOADING_CHAR_01.png | Tái tạo từ Loading reference, 1024 px, alpha sạch quanh tóc, tay, gầm và bánh xe | Resources/Visuals | Loading | Image / nhân vật | Giữa | — | Đã bind |
 | `LOADING_CART_SHADOW` | LOADING_CART_SHADOW.png | Loading reference · bóng dưới xe | Resources/Visuals | Loading | Image / sau nhân vật | Giữa | — | Mới |
 | `LOADING_BAR_TRACK` | HUD_12.png | Art Integration · track cream | Resources/Visuals | Loading | Image / nền thanh | Giữa | — | Tái sử dụng |
 | `LOADING_BAR_FILL` | HUD_12_FILL.png | Art Integration · fill xanh có highlight | Resources/Visuals | Loading | Image Filled / tiến trình | Giữa | Theo bước khởi tạo | Tái sử dụng |
 | `LOADING_TIP_PANEL` | LOADING_TIP_PANEL.png | Loading reference · màu và hình panel | Resources/Visuals | Loading | Image / nền tip | Giữa | — | Mới |
-| `LOADING_TIP_ICON` | LOADING_TIP_ICON.png | Loading reference · crop icon | Resources/Visuals | Loading | Image / mép tip | Giữa | — | Mới |
+| `LOADING_TIP_ICON` | LOADING_TIP_ICON.png | Bản loa 3D làm sạch alpha, 256×231 px | Resources/Visuals | Loading | Image / mép tip | Giữa | — | Đã bind |
 | `MAP_BACKDROP` | — | Màu tím viền từ Map reference | Scripts/UI/MobilePrototype.LevelMap.cs | Level Map | Nền phủ màn hình ngoài Safe Area | — | Cố định | Runtime |
 | `MAP_BG_01` | MAP_BG_01.png | Map reference · lát gạch vùng trống, mirror hai chiều | Resources/Visuals | Level Map | ScrollRect + Image Tiled / nền | Giữa | Cuộn cùng content | Mới |
 | `MAP_PATH_01` | — | Map reference · màu và hướng zigzag | Scripts/UI/LevelMapPath.cs | Level Map | LevelMapPath mesh / sau node | — | Cuộn cùng content | Runtime |

@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 2,
+  "levels": [
+    {
+      "id": 960,
+      "name": "ComboSale draft",
+      "designIntent": "GENERATED-DRAFT ComboSale: ComboSale: 2 wave(s) at move 2/4; without the sale the list cannot be finished: the shelf is short; min 2 moves, winning openings 100%; restock cascades 66%, winnable when wave 1 lands 95%; behind-on-stock states 27%, still winnable 80%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MEECM",
+        "TMCCM",
+        "TMMTT",
+        "ETTMM",
+        "TCETT"
+      ],
+      "goal": {
+        "C": 5
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          1,
+          4,
+          1
+        ],
+        [
+          4,
+          2,
+          5,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 859,
+        "winningTerminalStates": 213,
+        "minMoves": 2,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 1,
+              "items": "EMCCC"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 2,
+              "items": "TCCCM"
+            }
+          ]
+        }
+      ],
+      "notes": "Base 800. ComboSale: 2 wave(s) at move 2/4; without the sale the list cannot be finished: the shelf is short; min 2 moves, winning openings 100%; restock cascades 66%, winnable when wave 1 lands 95%; behind-on-stock states 27%, still winnable 80%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale"
+    },
+    {
+      "id": 961,
+      "name": "ComboSale draft",
+      "designIntent": "GENERATED-DRAFT ComboSale: ComboSale: 1 wave(s) at move 2; without the sale the list cannot be finished: the shelf is short; min 2 moves, winning openings 100%; restock cascades 73%, winnable when wave 1 lands 61%; behind-on-stock states 6%, still winnable 100%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "EECTE",
+        "MCTTE",
+        "ECCET",
+        "ETECT",
+        "TEMEM"
+      ],
+      "goal": {
+        "T": 8
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          5,
+          3,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 463,
+        "winningTerminalStates": 85,
+        "minMoves": 2,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "TTTT"
+            },
+            {
+              "column": 3,
+              "items": "TTT"
+            }
+          ]
+        }
+      ],
+      "notes": "Base 801. ComboSale: 1 wave(s) at move 2; without the sale the list cannot be finished: the shelf is short; min 2 moves, winning openings 100%; restock cascades 73%, winnable when wave 1 lands 61%; behind-on-stock states 6%, still winnable 100%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale"
+    }
+  ]
+}

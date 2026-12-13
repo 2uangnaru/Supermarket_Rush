@@ -21,10 +21,11 @@ jobs:
           node tests/bot-reference.test.mjs
           node tests/mobile-layout-reference.mjs
           node tests/timed-rival.test.mjs
+          node tests/flash-sale.test.mjs
       - name: Check Unity fixture sync
         run: |
           node tools/sync-unity-fixtures.mjs
-          git diff --exit-code -- unity/Assets/Resources/PrototypeLevels.json unity/Assets/Resources/TimeRivalLevels.json
+          git diff --exit-code -- unity/Assets/Resources/PrototypeLevels.json unity/Assets/Resources/TimeRivalLevels.json unity/Assets/Resources/FlashSaleLevels.json
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'

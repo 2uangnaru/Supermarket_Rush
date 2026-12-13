@@ -120,7 +120,7 @@ namespace SupermarketRush.Core
         private static int ZoneTargets(Level l,State s,int k)
         {
             if(k<0)return 0;var e=l.rivalEvents[k];char t=e.target[0];int n=0;
-            foreach(var p in e.zone)if(s.Board[RuleEngine.Index(l,p.row,p.column)]==t)n++;
+            foreach(int i in RuleEngine.Zone(l,s,k))if(s.Board[i]==t)n++;
             return Math.Min(n,e.capacity);
         }
 
@@ -201,7 +201,7 @@ namespace SupermarketRush.Core
                 if(aware)foreach(var w in warnings)
                 {
                     char t=w.target[0];int before=0,after=0;
-                    foreach(var p in w.zone){int ix=RuleEngine.Index(l,p.row,p.column);if(s.Board[ix]==t)before++;if(board[ix]==t)after++;}
+                    foreach(int ix in RuleEngine.Zone(l,s,w)){if(s.Board[ix]==t)before++;if(board[ix]==t)after++;}
                     before=Math.Min(before,w.capacity);after=Math.Min(after,w.capacity);
                     int need=rem.TryGetValue(t,out int q)?q:0,stock=board.Count(c=>c==t);
                     score+=RescueWeight*Math.Max(0,before-after)-RiskWeight*Math.Max(0,need-(stock-after));

@@ -83,6 +83,8 @@ namespace SupermarketRush.Analytics
                         Emit("match",state.Turn,item:count.Key.ToString(),quantity:count.Value,source:f.Source);
                 else if(f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss)
                     Emit(f.Kind==FrameKind.Grab?"rival_grab":"rival_miss",state.Turn,item:f.Target.ToString(),quantity:f.Cells.Length,source:"timer");
+                else if(f.Kind==FrameKind.Sale)
+                    Emit("sale_wave",state.Turn,quantity:f.Cells.Length,source:f.Source);
             }
             Warn(state,previous);readyAt=Now;EndIfTerminal();
         }
@@ -114,6 +116,8 @@ namespace SupermarketRush.Analytics
                         Emit("match",state.Turn,item:count.Key.ToString(),quantity:count.Value,source:f.Source);
                 else if(f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss)
                     Emit(f.Kind==FrameKind.Grab?"rival_grab":"rival_miss",state.Turn,item:f.Target.ToString(),quantity:f.Cells.Length,source:"move");
+                else if(f.Kind==FrameKind.Sale)
+                    Emit("sale_wave",state.Turn,quantity:f.Cells.Length,source:f.Source);
             }
             if(waveCount>=2)Emit("combo",state.Turn,waves:waveCount);
             Warn(state,previous);readyAt=Now;EndIfTerminal();

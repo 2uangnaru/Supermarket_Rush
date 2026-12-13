@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 2,
+  "levels": [
+    {
+      "id": 970,
+      "name": "SalePreparation draft",
+      "designIntent": "GENERATED-DRAFT SalePreparation: SalePreparation: 1 wave(s) at move 3, overflow discarded; without the sale the list cannot be finished: the shelf is short; min 3 moves, winning openings 82%; restock cascades 39%, winnable when wave 1 lands 31%; behind-on-stock states 13%, still winnable 60%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MCECT",
+        "CTCCM",
+        "MTTMM",
+        "EECMT",
+        "ETETM"
+      ],
+      "goal": {
+        "T": 9,
+        "M": 4
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          4,
+          2,
+          5,
+          2
+        ],
+        [
+          4,
+          4,
+          5,
+          4
+        ],
+        [
+          2,
+          2,
+          3,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 908,
+        "winningTerminalStates": 150,
+        "minMoves": 3,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 1,
+              "items": "TET"
+            },
+            {
+              "column": 2,
+              "items": "TTCTT"
+            }
+          ]
+        }
+      ],
+      "saleOverflow": "discard",
+      "notes": "Base 801. SalePreparation: 1 wave(s) at move 3, overflow discarded; without the sale the list cannot be finished: the shelf is short; min 3 moves, winning openings 82%; restock cascades 39%, winnable when wave 1 lands 31%; behind-on-stock states 13%, still winnable 60%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale"
+    },
+    {
+      "id": 971,
+      "name": "SalePreparation draft",
+      "designIntent": "GENERATED-DRAFT SalePreparation: SalePreparation: 1 wave(s) at move 4, overflow discarded; without the sale the list cannot be finished: the shelf is short; min 4 moves, winning openings 100%; restock cascades 70%, winnable when wave 1 lands 31%; behind-on-stock states 22%, still winnable 59%; greedy reaches the sale 100%; Objective bot win 0% -> 0% with the sale",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "TTCTE",
+        "MTEET",
+        "TCECC",
+        "CEMTE",
+        "EMTET"
+      ],
+      "goal": {
+        "M": 3,
+        "T": 11
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          2,
+          1,
+          2,
+          2
+        ],
+        [
+          3,
+          2,
+          3,
+          3
+        ],
+        [
+          4,
+          2,
+          4,
+          3
+        ],
+        [
+          5,
+          4,
+          5,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 974,
+        "winningTerminalStates": 102,
+        "minMoves": 4,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 4,
+          "drops": [
+            {
+              "column": 3,
+              "items": "TTT"
+            },
+            {
+              "column": 5,
+              "items": "TMT"
+            }
+          ]
+        }
+      ],
+      "saleOverflow": "discard",
+      "notes": "Base 802. SalePreparation: 1 wave(s) at move 4, overflow discarded; without the sale the list cannot be finished: the shelf is short; min 4 moves, winning openings 100%; restock cascades 70%, winnable when wave 1 lands 31%; behind-on-stock states 22%, still winnable 59%; greedy reaches the sale 100%; Objective bot win 0% -> 0% with the sale"
+    }
+  ]
+}

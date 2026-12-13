@@ -109,7 +109,7 @@ namespace SupermarketRush.Core
                     if(before!=null&&RuleEngine.Activation(l,before,k)>=0)continue;
                     if(RuleEngine.Activation(l,after,k)<0||after.Outcome!=Outcome.Playing)continue;
                     var e=events[k];r.ActivatesOnSolution=true;r.ActivationTurn=after.Turn;
-                    int inZone=e.zone.Count(p=>after.Board[RuleEngine.Index(l,p.row,p.column)]==e.target[0]);
+                    int inZone=RuleEngine.Zone(l,after,k).Count(i=>after.Board[i]==e.target[0]);
                     r.ExposureAtActivation=Math.Min(e.capacity,inZone);
                     int need=after.Remaining.TryGetValue(e.target[0],out int q)?q:0,stock=after.Board.Count(c=>c==e.target[0]);
                     r.ThreatAtActivation=Math.Max(0,need-(stock-r.ExposureAtActivation));
@@ -127,7 +127,7 @@ namespace SupermarketRush.Core
                 else next=tr.State;
                 if(tr!=null)foreach(int k in active)
                 {
-                    var e=events[k];var zone=new HashSet<int>(e.zone.Select(p=>RuleEngine.Index(l,p.row,p.column)));
+                    var e=events[k];var zone=new HashSet<int>(RuleEngine.Zone(l,cur,k));
                     var t=IdentityTracker.Track(l,cur.Board,tr,zone);
                     foreach(var it in t.Items)
                     {
