@@ -38,7 +38,7 @@
 | HUD_17 | Timed rival countdown bar | Thin strip at the bottom of the warning text, above the board. Visible only while a timed threat is active; fill = remaining active seconds, Danger colour in the last 3 s. Optional sprite HUD_17 (track); fill uses the HUD_17_FILL child |
 | HUD_18 | FLASH SALE tracker pill (ĐỀ XUẤT 12/12/2026) | Small gold pill in the free strip under HUD_08, above CHAR_01. Text `SALE IN 3 \| 2 WAVES LEFT`, last wave `LAST SALE IN n`, item types when `saleVisibility=items`, suffix ` \| SOONER IF STUCK` when the level opts into `saleRescue`. Only on sale levels; hidden after the last wave. Never red (distinct from HUD_04/HUD_17), never over the board. Optional sprite HUD_18; placement is a placeholder for the art pipeline |
 | HAND_01 | Player hand over match target | Optional temporary single-cell overlay for square match, not final hand animation |
-| HAND_02 | Rival hand over stolen target | Optional temporary single-cell overlay during grab; not final approach/grip/exit |
+| HAND_02 | Rival hand over stolen target | Một tay cho mỗi món thực sự bị lấy. Sprite gốc được lật ngang cho tay đi từ trái. |
 
 ## Grocery IDs (all occurrences use same sprite)
 ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITEM_06 steak. Current 15 levels use first four. Use sprite artwork with transparent background. ITEM_EMPTY is a debug node, not an asset request.
@@ -52,8 +52,8 @@ ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITE
 | ANIM_04 | Square 2x2 | 220 ms, shrink + optional HAND_01 overlay |
 | ANIM_05 | Gravity | 200 ms, move actual item visuals down using column mapping |
 | ANIM_06 | Cascade | Repeat match/gravity waves; no extra input lock; reserved ID for future dedicated VFX |
-| ANIM_07 | Rival grab | Tay chạm món rồi rút. Khi món biến mất, gravity bắt đầu và dấu SOLD OUT của cú lấy hàng hiện trên vị trí cạn trong cột |
-| ANIM_08 | Rival miss | 300 ms, snapshot/feedback; final hand motion pending |
+| ANIM_07 | Rival grab | Điểm nắm nằm đúng tâm sprite món theo phép chiếu. Nếu lấy nhiều món, tay đi vào từ hai phía. Khi tay mang món rời ô, gravity và dấu SOLD OUT bắt đầu cùng nhịp. |
+| ANIM_08 | Rival miss | 300 ms, snapshot and feedback with the existing miss sound and avatar reaction. HAND_02 plays on successful pickup (ANIM_07). |
 | ANIM_09 | Dual reaction | 650 ms, major 900 ms; grouped feedback, no extra input lock, pop-in only if space |
 | ANIM_10 | Win | Terminal priority paired reaction; final celebration pending |
 | ANIM_11 | Lose | Terminal priority paired reaction; final animation pending |

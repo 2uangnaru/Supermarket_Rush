@@ -47,8 +47,15 @@ namespace SupermarketRush.Mobile
         [SerializeField] private FeelSettings feel=new FeelSettings();
         [SerializeField] private bool showVisualIds;
         private string activeAnimationId="";
-        private Image playerHand,rivalHand,secondHand;
-        private RectTransform flightLayer;
+        private Image playerHand,secondHand;
+        private RectTransform flightLayer,rivalPickupLayer;
+        private sealed class RivalPickup
+        {
+            public RectTransform Root;
+            public Image Hand, Cargo;
+            public Vector3 Contact, Retreat;
+        }
+        private readonly List<RivalPickup> rivalPickups=new List<RivalPickup>();
         private readonly Dictionary<char,(RectTransform Slot,Text Count,bool HasIcon)> goalSlots=
             new Dictionary<char,(RectTransform,Text,bool)>();
         private readonly List<RectTransform> flightPool=new List<RectTransform>();
@@ -180,13 +187,13 @@ namespace SupermarketRush.Mobile
             };
             // These are optional sprite overlays, never input targets. Follow cell positions at runtime.
             playerHand=SpriteSlot(safe,VisualIds.PlayerHand,0,0,0,0);
-            rivalHand=SpriteSlot(safe,VisualIds.RivalHand,0,0,0,0);
             secondHand=SpriteSlot(safe,FeedbackPlanner.HandSecond,0,0,0,0);
-            playerHand.enabled=false;rivalHand.enabled=false;secondHand.enabled=false;
+            playerHand.enabled=false;secondHand.enabled=false;
+            rivalPickupLayer=Panel(safe,"RivalPickups",Color.clear,false);Stretch(rivalPickupLayer,0,0,1,1);
             flightLayer=Panel(safe,FeedbackPlanner.FlightLayer,Color.clear,false);Stretch(flightLayer,0,0,1,1);
             VisualSlot.Mark(flightLayer,FeedbackPlanner.FlightLayer);
             gameplayLayers=new[]{background,header,board,footer,reaction,
-                matchFx.rectTransform,playerHand.rectTransform,rivalHand.rectTransform,secondHand.rectTransform,flightLayer};
+                matchFx.rectTransform,playerHand.rectTransform,rivalPickupLayer,secondHand.rectTransform,flightLayer};
         }
         private void BuildGameplayHud()
         {
@@ -343,7 +350,8 @@ namespace SupermarketRush.Mobile
         private void ResetVisualTransforms()
         {
             foreach(var r in itemVisuals){if(r!=null){r.anchoredPosition=Vector2.zero;r.localScale=Vector3.one;}}
-            if(playerHand!=null)playerHand.enabled=false;if(rivalHand!=null)rivalHand.enabled=false;if(secondHand!=null)secondHand.enabled=false;
+            if(playerHand!=null)playerHand.enabled=false;if(secondHand!=null)secondHand.enabled=false;
+            foreach(var pickup in rivalPickups)pickup.Root.gameObject.SetActive(false);
             if(matchFx!=null)matchFx.enabled=false;
             if(saleBanner!=null)saleBanner.gameObject.SetActive(false);
             foreach(var f in flightPool)if(f!=null)f.gameObject.SetActive(false);
@@ -829,23 +837,12 @@ namespace SupermarketRush.Mobile
             else
             {
                 RenderFrame(frame.Board,frame.Remaining,grabStamps);
-                int missCell=-1;
-                if(frame.Kind==FrameKind.Miss&&!feel.reducedMotion)
-                {
-                    var warning=RuleEngine.Warnings(level,state).FirstOrDefault(e=>e.target[0]==frame.Target);
-                    if(warning!=null)
-                    {
-                        var zone=RuleEngine.Zone(level,state,warning);
-                        missCell=zone.Length>0?zone[0]:RuleEngine.Index(level,warning.zone[0].row,warning.zone[0].column);
-                        PlaceHand(rivalHand,missCell);
-                    }
-                }
+                // A miss uses its own sound and reaction. The pickup hand belongs to TweenGrab.
                 var offsets=MotionOffsets(motions);
                 for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
                 {
                     float p=Mathf.Clamp01(elapsed/duration);
                     MoveItems(motions,offsets,p);
-                    if(missCell>=0)MoveHand(rivalHand,missCell,p,1);
                     yield return null;
                 }
                 ResetVisualTransforms();
@@ -877,18 +874,35 @@ namespace SupermarketRush.Mobile
             activeAnimationId=VisualIds.Grab;
             float duration=feel.Duration(VisualIds.Grab);
             float contact=duration*FeedbackPlanner.HandRetreatAt;
-            int epoch=visualEpoch,first=grab.Cells[0];
-            if(duration>0)PlaceHand(rivalHand,first);
+            int epoch=visualEpoch;
+            var cells=grab.Cells;
+            if(duration>0)
+            {
+                // Split targets by column so that hands from opposite sides don't cross each other to pick up.
+                if(cells.Length>1)cells=cells.OrderBy(cell=>cell%level.columns).ToArray();
+                safe.GetWorldCorners(safeCorners);
+                for(int k=0;k<cells.Length;k++)
+                {
+                    bool fromLeft=cells.Length==1?cells[k]%level.columns==level.columns-1:k<cells.Length/2;
+                    PrepareRivalPickup(k,cells[k],fromLeft?-1:1);
+                }
+            }
             for(float elapsed=0;elapsed<contact&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
             {
-                float progress=elapsed/contact;
-                foreach(int cell in grab.Cells)itemVisuals[cell].localScale=Vector3.one*Mathf.Lerp(1,.10f,progress*progress);
-                MoveHand(rivalHand,first,elapsed/duration,1);
+                for(int k=0;k<cells.Length;k++)
+                {
+                    if(rivalPickups[k].Hand.enabled)MoveRivalPickup(rivalPickups[k],elapsed/duration,false);
+                    else
+                    {
+                        float progress=elapsed/contact;
+                        itemVisuals[cells[k]].localScale=Vector3.one*Mathf.Lerp(1,.10f,progress*progress);
+                    }
+                }
                 yield return null;
             }
 
-            // Use the compacted column at pickup. Gravity animates from the original positions as the hand retreats.
-            foreach(int cell in grab.Cells)itemVisuals[cell].localScale=Vector3.one;
+            // Show the item in the hand at contact, when the board starts gravity and stamps the new holes.
+            foreach(int cell in cells)itemVisuals[cell].localScale=Vector3.one;
             foreach(int cell in soldOut)grabStamps[cell]=true;
             RenderFrame(gravity.Board,gravity.Remaining,grabStamps);
             result.text="Rival took "+grab.Cells.Length+" "+Item(grab.Target);
@@ -902,15 +916,67 @@ namespace SupermarketRush.Mobile
             for(float elapsed=0;elapsed<total&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
             {
                 MoveItems(motions,offsets,gravityDuration>0?Mathf.Clamp01(elapsed/gravityDuration):1);
-                if(duration>0)MoveHand(rivalHand,first,Mathf.Clamp01((contact+elapsed)/duration),1);
+                if(duration>0)
+                    for(int k=0;k<cells.Length;k++)
+                        MoveRivalPickup(rivalPickups[k],(contact+elapsed)/duration,true);
                 yield return null;
             }
             ResetVisualTransforms();
         }
+
+        private void PrepareRivalPickup(int index,int cell,int side)
+        {
+            if(index==rivalPickups.Count)
+            {
+                var root=Panel(rivalPickupLayer,"RivalPickup",Color.clear,false);Stretch(root,.5f,.5f,.5f,.5f);
+                var cargo=Panel(root,"ItemInHand",Color.white).GetComponent<Image>();
+                cargo.preserveAspect=true;
+                var hand=SpriteSlot(root,VisualIds.RivalHand,.5f,.5f,.5f,.5f);
+                hand.preserveAspect=true;
+                // Pivot on the grip of HAND_02, with the sleeve trailing to the right.
+                hand.rectTransform.pivot=new Vector2(.27f,.41f);
+                rivalPickups.Add(new RivalPickup{Root=root,Hand=hand,Cargo=cargo});
+            }
+            var pickup=rivalPickups[index];
+            var grocery=groceryImages[cell];
+            float cellSide=CellSide(cell);
+            pickup.Cargo.sprite=grocery.enabled?grocery.sprite:null;
+            pickup.Cargo.rectTransform.sizeDelta=grocery.rectTransform.rect.size;
+            pickup.Cargo.rectTransform.localScale=Vector3.one;
+            pickup.Cargo.enabled=false;
+            pickup.Hand.rectTransform.sizeDelta=Vector2.one*cellSide*.95f;
+            pickup.Hand.rectTransform.localScale=new Vector3(side,1,1);
+            pickup.Contact=grocery.enabled?grocery.rectTransform.position:tileImages[cell].rectTransform.position;
+            float scale=cellSide*canvas.scaleFactor;
+            float edge=side<0?safeCorners[0].x+scale*.66f:safeCorners[2].x-scale*.66f;
+            float travel=Mathf.Clamp((edge-pickup.Contact.x)*side,0,scale*1.25f);
+            pickup.Retreat=new Vector3(side*travel,scale*.14f);
+            pickup.Root.gameObject.SetActive(pickup.Hand.enabled);
+            MoveRivalPickup(pickup,0,false);
+        }
+
+        private static void MoveRivalPickup(RivalPickup pickup,float progress,bool carrying)
+        {
+            if(!pickup.Root.gameObject.activeSelf)return;
+            if(progress>=1)
+            {
+                pickup.Root.gameObject.SetActive(false);
+                return;
+            }
+            float offset=FeedbackPlanner.HandOffset(progress);
+            pickup.Root.position=pickup.Contact+pickup.Retreat*offset;
+            float alpha=carrying?Mathf.Clamp01((1-offset)*4):1;
+            var color=new Color(1,1,1,alpha);
+            pickup.Hand.color=color;
+            pickup.Cargo.enabled=carrying&&pickup.Cargo.sprite!=null;
+            pickup.Cargo.color=color;
+            pickup.Cargo.rectTransform.localScale=Vector3.one*(1-.27f*offset);
+        }
+
         private void PlaceHand(Image hand,int cell)
         {
             if(hand==null||cell<0||cell>=tileImages.Count)return;
-            string id=hand==rivalHand?VisualIds.RivalHand:hand==secondHand?FeedbackPlanner.HandSecond:VisualIds.PlayerHand;
+            string id=hand==secondHand?FeedbackPlanner.HandSecond:VisualIds.PlayerHand;
             VisualSlot.Optional(hand,id);
             if(hand==secondHand&&!hand.enabled)VisualSlot.Optional(hand,VisualIds.PlayerHand);
             if(!hand.enabled)return;
