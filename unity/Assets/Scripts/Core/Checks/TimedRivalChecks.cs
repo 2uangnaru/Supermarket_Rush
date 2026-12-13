@@ -546,7 +546,8 @@ namespace SupermarketRush.Checks
             }
             // 27. Multi-event generator: same request => same drafts; each event chained, faced, costly, rescuable, distinct.
             {
-                var q=new SupermarketRush.Core.Generation.GenerateRequest{Intent=SupermarketRush.Core.Generation.RescueIntent.Direct,Seed=1,Attempts=300,Want=1,Events=2,FollowUpTimings=new[]{RivalTiming.Turn}};
+                var q=new SupermarketRush.Core.Generation.GenerateRequest{Intent=SupermarketRush.Core.Generation.RescueIntent.Direct,Seed=1,Attempts=800,Want=1,Events=2,
+                    TimedIntent=TimedIntent.Tension,FollowUpTimings=new[]{RivalTiming.Turn}};
                 var a=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q);var b=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q);
                 Check(a.Count==1&&a.Select(x=>SupermarketRush.Core.Generation.LevelGenerator.CanonicalFingerprint(x.Level))
                     .SequenceEqual(b.Select(x=>SupermarketRush.Core.Generation.LevelGenerator.CanonicalFingerprint(x.Level))),"multi-event generator deterministic");
@@ -574,6 +575,10 @@ namespace SupermarketRush.Checks
                     int pos=Array.IndexOf(timePack.progression,l.id);
                     Check(pos>=10,"pack multi L"+l.id+" comes after the first ten levels");
                 }
+                var closing=timePack.levels.Single(l=>l.id==113);
+                var oldClosing=new AttemptReplay{levelId=113,moves=new List<Move>{
+                    new Move(3,3,4,3),new Move(4,5,5,5),new Move(4,4,4,5),new Move(4,3,5,3),new Move(6,1,6,2)}};
+                Check(oldClosing.Restore(closing)?.Outcome==Outcome.Win,"old Closing Time replay keeps the original zone and outcome");
                 Check(timePack.progression.Take(10).All(id=>id<=15||timePack.levels.First(x=>x.id==id).rivalEvents.Length<=1),"early levels keep one threat");
             }
             log("PASS timed rival: "+n+" assertions");

@@ -37,7 +37,24 @@ function work(s){return {b:s.board.slice(),g:{...s.remaining},turn:s.turn,stolen
 function won(w){return Object.values(w.g).every(v=>v===0)}
 function activate(l,w){let {timed,resolved,turn,g}=w;l.rivalEvents.forEach((e,k)=>{if(timed[k]!==-1||turn<e.triggerTurn)return;if(isChained(e)&&(resolved[e.after-1]<0||turn<resolved[e.after-1]+(e.rest??0)))return;if(e.mode==="triggered"&&l.goal[e.activateItem]-g[e.activateItem]<e.activateCount)return;timed[k]=turn;if(isAdaptive(e))w.zones[k]=resolveZone(l,e,w.b,limits(l,w.b,w.sale))})}
 function activation(l,s,k){let e=l.rivalEvents[k];if(!isTracked(e))return s.turn<e.triggerTurn?-1:s.turn<e.triggerTurn+e.countdown?e.triggerTurn:-2;return s.timed[k]}
-function grab(l,k,w,trace){let e=l.rivalEvents[k],b=w.b,cells=((w.zones&&w.zones[k])||zoneIdx(l,e.zone)).filter(i=>b[i]===e.target).slice(0,e.capacity);for(let i of cells)b[i]=".";w.stolen+=cells.length;trace.push({type:cells.length?"grab":"miss",target:e.target,cells,board:b.slice(),remaining:{...w.g}});if(cells.length){b=gravity(b,l.rows,l.columns);trace.push({type:"gravity",source:"rival",board:b.slice(),remaining:{...w.g}});w.b=resolve(l,b,w.g,"rival",trace)}}
+function grab(l,k,w,trace){
+  const event=l.rivalEvents[k], board=w.b;
+  const zone=w.zones?.[k]??zoneIdx(l,event.zone);
+  const cells=zone.filter(i=>board[i]!==".");
+  const counts={};
+  for(const i of cells){
+    const item=board[i];
+    counts[item]=(counts[item]??0)+1;
+    board[i]=".";
+  }
+  w.stolen+=cells.length;
+  trace.push({type:cells.length?"grab":"miss",target:event.target,cells,counts,board:board.slice(),remaining:{...w.g}});
+  if(cells.length){
+    const settled=gravity(board,l.rows,l.columns);
+    trace.push({type:"gravity",source:"rival",board:settled.slice(),remaining:{...w.g}});
+    w.b=resolve(l,settled,w.g,"rival",trace);
+  }
+}
 function fireWave(l,w,trace,source){let wave=l.saleWaves[w.sale.cursor++],keep=l.saleOverflow!=="discard"&&w.sale.cursor<l.saleWaves.length,q=w.sale.carry.slice(),landed=[],counts={};for(let d of wave.drops)q[d.column-1]+=d.items;for(let c=0;c<l.columns;c++){let e=0;while(e<l.rows&&w.b[e*l.columns+c]===".")e++;let n=Math.min(e,q[c].length);for(let k=0;k<n;k++){let i=(e-1-k)*l.columns+c;w.b[i]=q[c][k];landed.push(i);counts[q[c][k]]=(counts[q[c][k]]||0)+1}w.sale.carry[c]=keep?q[c].slice(n):""}landed.sort((a,b)=>a-b);trace.push({type:"sale",source,cells:landed,counts,board:w.b.slice(),remaining:{...w.g}});w.b=resolve(l,w.b,w.g,"sale",trace)}
 function finish(l,w,trace){while(!won(w)){if(w.timed)activate(l,w);if(!w.sale||l.saleRescue!=="early"||w.sale.cursor>=l.saleWaves.length||validMoves(l,w.b).length)break;fireWave(l,w,trace,"sale-early")}let [status,reason]=verdict(l,w.b,w.g,saleSupply(l,w.sale)),state={board:w.b,remaining:w.g,turn:w.turn,stolen:w.stolen};if(w.timed)state.timed=w.timed;if(w.resolved)state.resolved=w.resolved;if(w.sale)state.sale=w.sale;if(w.zones)state.zones=w.zones;return {...state,status,reason}}
 

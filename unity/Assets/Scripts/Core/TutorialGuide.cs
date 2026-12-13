@@ -86,7 +86,7 @@ namespace SupermarketRush.Core
             bool reveal=explicitHint||invalidAttempts>=2;
             if(level.id==1&&state.Turn==0){lesson=Lesson.Swap;text="Swipe two items to match 3.";reveal=true;}
             else if(level.id==2&&state.Turn==0){lesson=Lesson.Square;text="Make a square of 4 items.";reveal=true;}
-            else if(level.id==2&&warning!=null){lesson=Lesson.RivalWarning;text="The rival will take items in red.";}
+            else if(level.id==2&&warning!=null){lesson=Lesson.RivalWarning;text="The rival takes all items in red.";}
             else if(level.id==3&&warning!=null){lesson=Lesson.DirectRescue;text="Match the threatened items first.";reveal|=state.Turn==0;}
             else if(level.id==4&&warning!=null){lesson=Lesson.GravityRescue;text="Match below to drop items out of red.";reveal|=state.Turn==0;}
             else if(level.id==5&&warning!=null){lesson=Lesson.CriticalRescue;text="Plan your rescue before the rival grabs.";}

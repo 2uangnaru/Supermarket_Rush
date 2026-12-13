@@ -95,7 +95,7 @@ namespace SupermarketRush.Core.Generation
             if(Ev==null)return 0;char t=Ev.target[0];
             int need=s.Remaining.TryGetValue(t,out int n)?n:0;
             int stock=s.Board.Count(c=>c==t);
-            int exp=s.Turn<Due?Math.Min(Ev.capacity,InZone(s.Board)):0;
+            int exp=s.Turn<Due?InZone(s.Board):0;
             return Math.Max(0,need-(stock-exp));
         }
 

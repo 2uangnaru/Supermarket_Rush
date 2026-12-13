@@ -116,7 +116,7 @@ namespace SupermarketRush.Core.Generation
             if(spec.Event)
             {
                 char t=g.Ev.target[0];int need=root.S.Remaining.TryGetValue(t,out int q)?q:0;int stock=root.S.Board.Count(c=>c==t);int exp=g.InZone(root.S.Board);
-                M["exposure"]=exp;M["surplus"]=stock-need;M["threat"]=Math.Min(g.Ev.capacity,exp)-(stock-need);
+                M["exposure"]=exp;M["surplus"]=stock-need;M["threat"]=exp-(stock-need);
                 var combos=g.WinningFlagCombos();double total=combos.Values.Sum();
                 double Share(Func<int,int,bool> f)=>total==0?0:combos.Where(kv=>f(kv.Key.mask,kv.Key.stolen)).Sum(kv=>kv.Value)/total;
                 M["shareGC"]=Share((m,s)=>(m&12)!=0);M["shareS"]=Share((m,s)=>(m&2)!=0&&(m&1)==0);M["shareC"]=Share((m,s)=>(m&8)!=0);M["shareD"]=Share((m,s)=>(m&1)!=0);

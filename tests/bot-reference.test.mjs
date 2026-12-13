@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import * as e from '../prototype/core.mjs';
 function evaluate(e,l,profile,budget=50000){
  const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
- const candidates=s=>e.validMoves(l,s.board).map(m=>{const v=e.play(l,s,m),next=v.state;let risk=0;for(const w of e.warnings(l,s)){let target=w.target,need=next.remaining[target]||0,stock=next.board.filter(c=>c===target).length,exposure=next.turn<w.triggerTurn+w.countdown?Math.min(w.capacity,w.zone.filter(([r,c])=>next.board[(r-1)*l.columns+c-1]===target).length):0;risk+=Math.max(0,need-stock+exposure)}return {next,collected:v.trace.filter(x=>x.type==="match"&&x.source==="player").reduce((n,x)=>n+x.cells.length,0),gain:sum(s.remaining)-sum(next.remaining),risk,stolen:next.stolen-s.stolen}});
+ const candidates=s=>e.validMoves(l,s.board).map(m=>{const v=e.play(l,s,m),next=v.state;const warnings=e.warnings(l,s), pending=new Set(warnings.filter(w=>next.turn<w.triggerTurn+w.countdown).flatMap(w=>w.indices));const risk=warnings.length?Object.entries(next.remaining).reduce((n,[item,need])=>n+Math.max(0,need-next.board.filter((c,i)=>c===item&&!pending.has(i)).length),0):0;return {next,collected:v.trace.filter(x=>x.type==="match"&&x.source==="player").reduce((n,x)=>n+x.cells.length,0),gain:sum(s.remaining)-sum(next.remaining),risk,stolen:next.stolen-s.stolen}});
  const objective=c=>100*c.gain+c.collected;
  const rescue=c=>c.next.status==="win"?1e9:c.next.status==="lose"?-1e9:-100000*c.risk-10000*c.stolen+objective(c);
  const score=c=>profile==="Random"?0:profile==="Greedy"?c.collected:profile==="Objective"?objective(c):profile==="Rescue"?rescue(c):c.next.status==="win"?2e9:c.next.status==="lose"?-2e9:rescue(c)+Math.max(-1e9,...candidates(c.next).map(rescue));

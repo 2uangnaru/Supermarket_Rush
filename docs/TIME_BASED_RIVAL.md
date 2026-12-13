@@ -30,7 +30,7 @@ Nhánh `feature/time-based-rival` (từ main `e953015`, đã gộp main `4bec684
 
 `RuleEngine.Timing(e)` trả về `turn`/`hybrid`/`true`; `RuleEngine.IsTriggered(e)` cho biết có điều kiện kích hoạt. Validate: turn vẫn cần `countdown ≥ 1`; timed cho phép 0.
 
-**Luật chung giữ nguyên từ phase 1:** timer chỉ đếm thời gian hoạt động (dừng khi resolve, modal, pause, nền), 1,5 s công bố, nước nhận trước 0 s là kịp giờ, nước đi luôn resolve hết rồi AI mới hành động và chỉ khi chưa thắng, công bố đủ loại hàng/số lượng/vùng đỏ/thời gian. Mọi level timed phải thắng được với mọi thời điểm hết giờ (`RobustAnyTiming`), không booster.
+Timer chỉ đếm thời gian hoạt động (dừng khi resolve, modal, pause, nền), có 1,5 s công bố. Nước nhận trước 0 s là kịp giờ và resolve hết trước khi Rival hành động. Từ 13/12/2026, Rival lấy tất cả món còn trong vùng đỏ khi đến hạn. HUD báo vùng đỏ và thời gian còn lại. Win của người chơi được xét trước Rival. Mọi level timed phải thắng được với mọi thời điểm hết giờ (`RobustAnyTiming`), không cần booster.
 
 **Không bỏ floor trên board critical:** Designer chỉ thử True khi board có hàng dư (`TrueSurplusMin`), vùng đỏ ≤ 4 ô, capacity ≤ 2. Không level gốc nào đạt điều kiện này (hầu hết tồn kho vừa khít), nên quét 15 level không đề xuất True cho level nào (§6.3).
 

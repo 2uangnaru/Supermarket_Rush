@@ -38,17 +38,10 @@ namespace SupermarketRush.Core
         private static int Risk(Level level,RivalEvent[] warnings,State next)
         {
             // Only use threats already advertised at the time of the choice.
-            int risk=0;
-            foreach(var e in warnings)
-            {
-                char target=e.target[0];
-                int demand=next.Remaining.TryGetValue(target,out int n)?n:0;
-                int stock=next.Board.Count(c=>c==target);
-                int exposure=RuleEngine.ThreatPending(level,next,e)?
-                    Math.Min(e.capacity,RuleEngine.Zone(level,next,e).Count(i=>next.Board[i]==target)):0;
-                risk+=Math.Max(0,demand-stock+exposure);
-            }
-            return risk;
+            if(warnings.Length==0)return 0;
+            var threatened=warnings.Where(e=>RuleEngine.ThreatPending(level,next,e))
+                .SelectMany(e=>RuleEngine.Zone(level,next,e)).ToHashSet();
+            return next.Remaining.Sum(g=>Math.Max(0,g.Value-next.Board.Where((_,i)=>!threatened.Contains(i)).Count(c=>c==g.Key)));
         }
         private static List<Choice> Candidates(Level level,State state)
         {

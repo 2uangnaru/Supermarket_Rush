@@ -64,14 +64,14 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 80,
-        "win": 0.36328125,
+        "states": 51,
+        "win": 0.42465277777777777,
         "stockLoss": 0,
-        "deadBoardLoss": 0.6367187499999999,
+        "deadBoardLoss": 0.5753472222222221,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 2.7841145833333334,
-        "stolen": 0.58125
+        "turns": 2.709375,
+        "stolen": 3.729166666666667
       },
       {
         "profile": "Greedy",
@@ -82,7 +82,7 @@
         "otherLoss": 0,
         "unknown": 0,
         "turns": 3.333333333333333,
-        "stolen": 1
+        "stolen": 2.9999999999999996
       },
       {
         "profile": "Objective",
@@ -93,29 +93,29 @@
         "otherLoss": 0,
         "unknown": 0,
         "turns": 3.333333333333333,
-        "stolen": 1
+        "stolen": 2.9999999999999996
       },
       {
         "profile": "Rescue",
-        "states": 13,
-        "win": 0.6666666666666666,
-        "stockLoss": 0,
-        "deadBoardLoss": 0.3333333333333333,
-        "otherLoss": 0,
-        "unknown": 0,
-        "turns": 3.333333333333333,
-        "stolen": 0.3333333333333333
-      },
-      {
-        "profile": "Lookahead",
         "states": 11,
         "win": 1,
         "stockLoss": 0,
         "deadBoardLoss": 0,
         "otherLoss": 0,
         "unknown": 0,
+        "turns": 3.333333333333333,
+        "stolen": 2.9999999999999996
+      },
+      {
+        "profile": "Lookahead",
+        "states": 4,
+        "win": 1,
+        "stockLoss": 0,
+        "deadBoardLoss": 0,
+        "otherLoss": 0,
+        "unknown": 0,
         "turns": 3,
-        "stolen": 0.25
+        "stolen": 2
       }
     ]
   },
@@ -124,14 +124,14 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 98,
+        "states": 76,
         "win": 0.2738095238095238,
         "stockLoss": 0.6329931972789116,
         "deadBoardLoss": 0.09319727891156462,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 2.1273378684807254,
-        "stolen": 0.6329931972789116
+        "turns": 2.066113378684807,
+        "stolen": 1.7047619047619045
       },
       {
         "profile": "Greedy",
@@ -184,36 +184,36 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 145,
+        "states": 155,
         "win": 0.036736111111111115,
         "stockLoss": 0.5166666666666666,
-        "deadBoardLoss": 0.4465972222222223,
+        "deadBoardLoss": 0.4465972222222222,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3.0015918577307463,
-        "stolen": 0.6833333333333333
+        "turns": 2.9583518518518517,
+        "stolen": 1.833333333333333
       },
       {
         "profile": "Greedy",
-        "states": 32,
+        "states": 34,
         "win": 0.06666666666666667,
         "stockLoss": 0.5166666666666666,
         "deadBoardLoss": 0.4166666666666667,
         "otherLoss": 0,
         "unknown": 0,
         "turns": 2.8499999999999996,
-        "stolen": 0.6833333333333333
+        "stolen": 1.6999999999999997
       },
       {
         "profile": "Objective",
-        "states": 32,
+        "states": 34,
         "win": 0.06666666666666667,
         "stockLoss": 0.5166666666666666,
         "deadBoardLoss": 0.4166666666666667,
         "otherLoss": 0,
         "unknown": 0,
         "turns": 2.8499999999999996,
-        "stolen": 0.6833333333333333
+        "stolen": 1.6999999999999997
       },
       {
         "profile": "Rescue",
@@ -244,47 +244,47 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 3068,
-        "win": 0.029159018590704685,
+        "states": 1889,
+        "win": 0.025175643736407623,
         "stockLoss": 0.7478049728049728,
-        "deadBoardLoss": 0.2230360086043225,
+        "deadBoardLoss": 0.22701938345861955,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3.0111052201066006,
-        "stolen": 0.9042316657701273
+        "turns": 2.94980275294499,
+        "stolen": 2.318145956607495
       },
       {
         "profile": "Greedy",
-        "states": 62,
-        "win": 0.05666666666666667,
+        "states": 52,
+        "win": 0,
         "stockLoss": 0,
-        "deadBoardLoss": 0.9433333333333334,
+        "deadBoardLoss": 1,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 6.062777777777778,
-        "stolen": 0
+        "turns": 5.677222222222222,
+        "stolen": 1
       },
       {
         "profile": "Objective",
-        "states": 52,
-        "win": 0.21666666666666667,
+        "states": 40,
+        "win": 0,
         "stockLoss": 0,
-        "deadBoardLoss": 0.7833333333333332,
+        "deadBoardLoss": 1,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 6.425,
-        "stolen": 0
+        "turns": 5.574999999999999,
+        "stolen": 1
       },
       {
         "profile": "Rescue",
-        "states": 55,
+        "states": 40,
         "win": 0.35000000000000003,
         "stockLoss": 0,
         "deadBoardLoss": 0.6499999999999999,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 6.825,
-        "stolen": 0
+        "turns": 6.375,
+        "stolen": 1
       },
       {
         "profile": "Lookahead",
@@ -367,11 +367,11 @@
         "states": 340,
         "win": 0.35759572768501346,
         "stockLoss": 0.45670093795093797,
-        "deadBoardLoss": 0.18570333436404868,
+        "deadBoardLoss": 0.18570333436404865,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 2.8861225670823885,
-        "stolen": 0.45670093795093797
+        "turns": 2.8810862565117588,
+        "stolen": 1.634235209235209
       },
       {
         "profile": "Greedy",
@@ -424,36 +424,36 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 89,
+        "states": 98,
         "win": 0.062263257575757576,
         "stockLoss": 0.375,
         "deadBoardLoss": 0.5627367424242424,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3.1313446969696965,
-        "stolen": 0.375
+        "turns": 3.1337932900432897,
+        "stolen": 1.2613636363636362
       },
       {
         "profile": "Greedy",
-        "states": 20,
+        "states": 22,
         "win": 0.125,
         "stockLoss": 0.375,
         "deadBoardLoss": 0.5,
         "otherLoss": 0,
         "unknown": 0,
         "turns": 3,
-        "stolen": 0.375
+        "stolen": 1.125
       },
       {
         "profile": "Objective",
-        "states": 20,
+        "states": 22,
         "win": 0.125,
         "stockLoss": 0.375,
         "deadBoardLoss": 0.5,
         "otherLoss": 0,
         "unknown": 0,
         "turns": 3,
-        "stolen": 0.375
+        "stolen": 1.125
       },
       {
         "profile": "Rescue",
@@ -484,58 +484,58 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 172,
-        "win": 0.869890873015873,
+        "states": 90,
+        "win": 0.175,
         "stockLoss": 0,
-        "deadBoardLoss": 0.13010912698412697,
+        "deadBoardLoss": 0.825,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3.645486111111111,
-        "stolen": 0.6425595238095237
+        "turns": 2.814260912698413,
+        "stolen": 3.4413690476190473
       },
       {
         "profile": "Greedy",
-        "states": 4,
-        "win": 1,
+        "states": 3,
+        "win": 0,
         "stockLoss": 0,
-        "deadBoardLoss": 0,
+        "deadBoardLoss": 1,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3,
-        "stolen": 0
+        "turns": 2,
+        "stolen": 2
       },
       {
         "profile": "Objective",
-        "states": 4,
-        "win": 1,
+        "states": 3,
+        "win": 0,
         "stockLoss": 0,
-        "deadBoardLoss": 0,
+        "deadBoardLoss": 1,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3,
-        "stolen": 0
+        "turns": 2,
+        "stolen": 2
       },
       {
         "profile": "Rescue",
-        "states": 5,
-        "win": 1,
+        "states": 4,
+        "win": 0,
         "stockLoss": 0,
-        "deadBoardLoss": 0,
+        "deadBoardLoss": 1,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3,
-        "stolen": 0
+        "turns": 2,
+        "stolen": 2
       },
       {
         "profile": "Lookahead",
-        "states": 8,
-        "win": 1,
+        "states": 11,
+        "win": 0.6666666666666666,
         "stockLoss": 0,
-        "deadBoardLoss": 0,
+        "deadBoardLoss": 0.3333333333333333,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3,
-        "stolen": 0
+        "turns": 3.333333333333333,
+        "stolen": 2.6666666666666665
       }
     ]
   },
@@ -544,14 +544,14 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 1482,
-        "win": 0.6904532434056243,
+        "states": 891,
+        "win": 0.6909325639087542,
         "stockLoss": 0,
-        "deadBoardLoss": 0.3095467565943756,
+        "deadBoardLoss": 0.3090674360912456,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 4.328168963840354,
-        "stolen": 0.6805628718723957
+        "turns": 4.074941705895189,
+        "stolen": 3.060294316207014
       },
       {
         "profile": "Greedy",
@@ -664,14 +664,14 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 390,
-        "win": 0.08494212962962963,
+        "states": 404,
+        "win": 0.09729938271604939,
         "stockLoss": 0.11666666666666667,
-        "deadBoardLoss": 0.7983912037037036,
+        "deadBoardLoss": 0.786033950617284,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3.208575837742504,
-        "stolen": 0.11666666666666667
+        "turns": 3.2222332451499116,
+        "stolen": 2.119642857142857
       },
       {
         "profile": "Greedy",
@@ -682,7 +682,7 @@
         "otherLoss": 0,
         "unknown": 0,
         "turns": 2.75,
-        "stolen": 0
+        "stolen": 0.5
       },
       {
         "profile": "Objective",
@@ -724,14 +724,14 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 310,
-        "win": 0.19051991475602587,
+        "states": 320,
+        "win": 0.19040417401528514,
         "stockLoss": 0,
-        "deadBoardLoss": 0.8094800852439741,
+        "deadBoardLoss": 0.8095958259847148,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3.6489531893004115,
-        "stolen": 0
+        "turns": 3.622615740740741,
+        "stolen": 1.550925925925926
       },
       {
         "profile": "Greedy",
@@ -742,7 +742,7 @@
         "otherLoss": 0,
         "unknown": 0,
         "turns": 3,
-        "stolen": 0
+        "stolen": 1.5
       },
       {
         "profile": "Objective",
@@ -784,14 +784,14 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 193,
+        "states": 186,
         "win": 0.8900006298815824,
         "stockLoss": 0,
         "deadBoardLoss": 0.10999937011841773,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 2.780608570588729,
-        "stolen": 0.1508545393466028
+        "turns": 2.776474972705131,
+        "stolen": 0.2821103132611069
       },
       {
         "profile": "Greedy",
@@ -844,25 +844,25 @@
     "bots": [
       {
         "profile": "Random",
-        "states": 3509,
-        "win": 0.03660707307629713,
+        "states": 2235,
+        "win": 0.028817181602405366,
         "stockLoss": 0.7436840936840937,
-        "deadBoardLoss": 0.21970883323960919,
+        "deadBoardLoss": 0.22749872471350094,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 3.0503513449472592,
-        "stolen": 0.900110786649248
+        "turns": 3.00515396269563,
+        "stolen": 2.3217173851789235
       },
       {
         "profile": "Greedy",
-        "states": 46,
-        "win": 0.22916666666666663,
+        "states": 41,
+        "win": 0,
         "stockLoss": 0,
-        "deadBoardLoss": 0.7708333333333333,
+        "deadBoardLoss": 1,
         "otherLoss": 0,
         "unknown": 0,
-        "turns": 6.098958333333333,
-        "stolen": 0
+        "turns": 5.65625,
+        "stolen": 1
       },
       {
         "profile": "Objective",

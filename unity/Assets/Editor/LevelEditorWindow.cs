@@ -127,7 +127,7 @@ namespace SupermarketRush.EditorTools
                     int value=EditorGUILayout.IntSlider(item.ToString(),count,0,64);
                     if(value!=count)Edit(()=>draft.SetGoal(item,value));
                 }
-                // Rival events: any number, each with its own mode, activation, countdown, timer, capacity, target and zone.
+                // Rival events: any number, each with its own mode, activation, countdown, timer and zone.
                 EditorGUILayout.LabelField("Rival events",EditorStyles.boldLabel);
                 eventIndex=Mathf.Clamp(eventIndex,0,Math.Max(0,l.rivalEvents.Length-1));
                 EditorGUILayout.BeginHorizontal();
@@ -144,9 +144,9 @@ namespace SupermarketRush.EditorTools
                     int trigger=EditorGUILayout.IntSlider("Trigger turn (minimum)",e.triggerTurn,0,64);
                     bool timedEvent=RuleEngine.IsTimed(e);
                     int countdown=EditorGUILayout.IntSlider(timedEvent?"Move floor (0 = true timer)":"Countdown",e.countdown,timedEvent?0:1,64);
-                    int capacity=EditorGUILayout.IntSlider("Grab capacity",e.capacity,1,64);
-                    int target=EditorGUILayout.Popup("Target",Math.Max(0,RuleEngine.Items.IndexOf(e.target[0])),RuleEngine.Items.Select(c=>c.ToString()).ToArray());
-                    if(EditorGUI.EndChangeCheck())Edit(()=>draft.SetRival(k,trigger,countdown,RuleEngine.Items[target],capacity));
+                    int target=EditorGUILayout.Popup("Design focus",Math.Max(0,RuleEngine.Items.IndexOf(e.target[0])),RuleEngine.Items.Select(c=>c.ToString()).ToArray());
+                    if(EditorGUI.EndChangeCheck())Edit(()=>draft.SetRival(k,trigger,countdown,RuleEngine.Items[target],e.capacity));
+                    EditorGUILayout.LabelField("Rival takes every occupied red cell.");
                     if(k>0)
                     {
                         // Activation chain: wait for an earlier event to resolve, then rest moves (keeps timers sequential).

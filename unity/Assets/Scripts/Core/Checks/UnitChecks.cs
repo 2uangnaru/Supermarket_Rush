@@ -45,7 +45,7 @@ namespace SupermarketRush.Checks
                 "Line and square overlap returns sorted unique cell indices");
             Check(RuleEngine.Matches("....".ToCharArray(),2,2).Length==0,"Empty never matches");
             Check(new string(RuleEngine.Gravity("T.C..M..".ToCharArray(),4,2))=="....T.CM","Gravity order");
-            int[] winning={4,6,5,3,9,7,11,3,8,13,10,7,3,9,9};int[] losing={0,2,2,2,4,0,1,1,0,2,0,3,3,0,4};
+            int[] winning={4,6,5,3,8,7,11,3,4,13,10,7,3,9,8};int[] losing={0,2,2,2,5,0,1,1,4,2,0,3,3,0,5};
             Check(catalog.levels.Length==15&&catalog.levels.Select(l=>l.id).SequenceEqual(Enumerable.Range(1,15)),"15 consecutive levels");
             Check(catalog.levels.Select(l=>string.Concat(l.board)).Distinct().Count()==15,"Distinct authored boards");
             int total=0;
@@ -98,12 +98,25 @@ namespace SupermarketRush.Checks
             Check(RuleEngine.Warnings(l2,rejected.State).Single()==w&&rejected.State.Turn==1,"Invalid doesn't tick");
             var grab=RuleEngine.Play(l2,before,l2.expectedSolution[1]);
             Check(RuleEngine.Warnings(l2,grab.State).Length==0,"Warning resolved");
-            Check(grab.State.Stolen==1&&grab.Frames.Count(f=>f.Kind==FrameKind.Grab)==1,"L2 one grab at due turn");
+            Check(grab.State.Stolen==4&&grab.Frames.Count(f=>f.Kind==FrameKind.Grab)==1,"L2 clears four occupied cells in one grab");
             var stolen=grab.Frames.Single(f=>f.Kind==FrameKind.Grab);
-            Check(stolen.Target=='M'&&stolen.Cells.Length==1&&w.zone.Any(p=>RuleEngine.Index(l2,p.row,p.column)==stolen.Cells[0]),"Target and fixed zone");
+            Check(stolen.Cells.SequenceEqual(RuleEngine.Zone(l2,before,w))&&stolen.Counts.Count==3&&stolen.Counts['M']==1,
+                "The grab reports each grocery type across the full fixed zone");
             Check(grab.State.Remaining['M']==1&&grab.State.Board.Count(c=>c=='M')>=1,"Milk surplus after steal");
             Check(RuleEngine.Play(l2,grab.State,l2.expectedSolution[2]).State.Outcome==Outcome.Win,"Win after steal");
             CheckSoldOut(l2,Check);
+            var migrated=new AttemptReplay{levelId=l2.id,moves=l2.expectedSolution.Take(2).ToList()};
+            var legacyBoard=migrated.Restore(l2);
+            Check(legacyBoard.Stolen==1&&legacyBoard.Board!=grab.State.Board,"Old attempts rebuild their original board");
+            migrated.AddMove(l2.expectedSolution[2],null);
+            Check(migrated.firstZoneGrabStep==3&&migrated.Restore(l2).Key==RuleEngine.Play(l2,legacyBoard,l2.expectedSolution[2]).State.Key,
+                "Continuing an old attempt keeps its history and uses the new rule for new moves");
+            var clip=L(4);
+            var clipFirst=RuleEngine.Play(clip,RuleEngine.Start(clip),new Move(1,1,2,1)).State;
+            var clipTurn=RuleEngine.Play(clip,clipFirst,new Move(3,3,3,4));
+            var clipGrab=clipTurn.Frames.Single(f=>f.Kind==FrameKind.Grab);
+            Check(clipGrab.Cells.SequenceEqual(new[]{3,8})&&clipGrab.Counts['C']==1&&clipGrab.Counts['M']==1&&clipGrab.Board[22]=='M',
+                "Level 4 clip: AI takes cheese and milk, and the saved milk stays outside the red zone");
             var l3=L(3);l3.rivalEvents[0].countdown=1;
             var early=RuleEngine.Play(l3,RuleEngine.Start(l3),l3.expectedSolution[0]);
             Check(early.State.Outcome==Outcome.Win&&!early.Frames.Any(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss),"Win before rival");
@@ -159,21 +172,36 @@ namespace SupermarketRush.Checks
             Check(editor.Solve().MinMoves==3,"Draft solver");
             double[,] expectedWins={
                 {1,1,1,1,1},
-                {0.36328125,1,1,0.6666666666666666,1},
+                {0.42465277777777777,1,1,1,1},
                 {0.2738095238095238,1,1,1,1},
                 {0.036736111111111115,0.06666666666666667,0.06666666666666667,0,1},
-                {0.029159018590704685,0.05666666666666667,0.21666666666666667,0.35000000000000003,1},
+                {0.025175643736407623,0,0,0.35000000000000003,1},
                 {0.7948979591836733,1,1,1,1},
                 {0.35759572768501346,1,1,1,1},
                 {0.062263257575757576,0.125,0.125,0,1},
-                {0.869890873015873,1,1,1,1},
-                {0.6904532434056243,1,1,1,1},
+                {0.175,0,0,0,0.6666666666666666},
+                {0.6909325639087542,1,1,1,1},
                 {0.8181746031746031,1,1,1,1},
-                {0.08494212962962963,0,1,1,1},
-                {0.19051991475602587,0.5,1,1,1},
+                {0.09729938271604939,0,1,1,1},
+                {0.19040417401528514,0.5,1,1,1},
                 {0.8900006298815824,1,1,1,1},
-                {0.03660707307629713,0.22916666666666663,1,1,1}};
-            int[,] expectedStates={{18,18,3,3,3},{80,11,11,13,11},{98,4,2,2,2},{145,32,32,9,4},{3068,62,52,55,8},{81,3,3,3,3},{340,3,3,4,4},{89,20,20,9,4},{172,4,4,5,8},{1482,7,7,7,7},{172,4,4,4,4},{390,7,3,3,3},{310,7,3,3,3},{193,5,3,5,5},{3509,46,8,8,8}};
+                {0.028817181602405366,0,1,1,1}};
+            int[,] expectedStates={
+                {18,18,3,3,3},
+                {51,11,11,11,4},
+                {76,4,2,2,2},
+                {155,34,34,9,4},
+                {1889,52,40,40,8},
+                {81,3,3,3,3},
+                {340,3,3,4,4},
+                {98,22,22,9,4},
+                {90,3,3,4,11},
+                {891,7,7,7,7},
+                {172,4,4,4,4},
+                {404,7,3,3,3},
+                {320,7,3,3,3},
+                {186,5,3,5,5},
+                {2235,41,8,8,8}};
             foreach(var l in catalog.levels)
             {
                 var d=DifficultyControl.Evaluate(l,100000);
@@ -187,7 +215,7 @@ namespace SupermarketRush.Checks
                     Check(bot.ExpectedTurns>=1&&bot.ExpectedStolen>=0,"Bot metric range");
                 }
                 if(l.id==2)Check(!d.Flags.Contains("TEACHING_LEVEL_TOO_NARROW")&&d.WinningFirstMoveRatio>=.7&&d.Bots.Single(b=>b.Profile==BotProfile.Objective).Win>=.9,"Forgiving teaching level");
-                if(l.id==5)Check(d.Flags.Contains("NO_RESCUE_BUFFER")&&d.WinningFirstMoveRatio>=.65&&d.Bots.Single(b=>b.Profile==BotProfile.Lookahead).Win>=.9,"Critical rescue remains tight but recoverable");
+                if(l.id==5)Check(d.Flags.Contains("NO_RESCUE_BUFFER")&&d.WinningFirstMoveRatio>.5&&d.Bots.Single(b=>b.Profile==BotProfile.Lookahead).Win>=.9,"Critical rescue remains tight and most openings can win");
                 var limited=BotSimulation.Evaluate(l,BotProfile.Random,1);
                 Check(!limited.Complete&&Math.Abs(limited.Unknown-1)<1e-9,"Bot budget unknown");
                 log("Bot L"+l.id+": "+string.Join(", ",d.Bots.Select(b=>b.Profile+" "+b.Win.ToString("P1"))));
@@ -517,11 +545,11 @@ namespace SupermarketRush.Checks
                 "Neither matches nor the rival collect stamped coordinates");
             int pickup=rival.Frames.ToList().FindIndex(f=>f.Kind==FrameKind.Grab);
             var atPickup=FeedbackPlanner.SoldOutAtGrab(rival.Frames[pickup-1].Board,rival,pickup+1);
-            int taken=rival.Frames[pickup].Cells.Single();
-            int depleted=RuleEngine.Index(level,3,1);
-            check(atPickup.SequenceEqual(new[]{depleted})&&!rival.State.IsSoldOut(taken),
-                "L2 pickup stamps the permanent empty cell while the stolen cell receives falling stock");
-            var saved=new AttemptReplay{levelId=level.id,moves=level.expectedSolution.Take(2).ToList()};
+            var beforePickup=rival.Frames[pickup-1].Board;
+            check(atPickup.Length==4&&atPickup.All(i=>beforePickup[i]!='.'&&rival.State.IsSoldOut(i)),
+                "L2 stamps all four permanent vacancies from the rival grab");
+            var saved=new AttemptReplay{levelId=level.id};
+            foreach(var move in level.expectedSolution.Take(2))saved.AddMove(move,null);
             var restored=saved.Restore(level);
             check(restored?.Key==rival.State.Key&&restored.Outcome==rival.State.Outcome&&
                 soldOut.All(restored.IsSoldOut),"Replay restore retains board, rival and stamp state");

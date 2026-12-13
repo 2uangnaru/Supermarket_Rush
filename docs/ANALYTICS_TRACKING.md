@@ -8,10 +8,10 @@ Opt-in local tracking: enable **Enable Local Tracking** on MobilePrototype inspe
 | swap_valid / swap_invalid | valid move count, invalid attempts, time-to-input and resolution |
 | match | item, quantity, source player/rival (one record per item type per wave) |
 | combo | number of player match waves (2+) |
-| rival_warning | target, capacity, guaranteed moves left (floor) in reason; mode turn/time/triggered (schema 2) |
+| rival_warning | Số ô trong vùng đỏ đã công bố, số lượt bảo đảm còn lại trong reason, mode turn/time/triggered (schema 2) |
 | rival_timer_start | timed threat announced: quantity = move floor, reason = expiry rule, timerMs = announced active seconds (schema 2) |
 | rival_timer_expire | active-time clock reached zero: quantity = floor moves still guaranteed, reason = expiry rule (schema 2) |
-| rival_grab / rival_miss | exact taken count / missed attempt; source move (after a player move) or timer (immediate expiry, no turn consumed) |
+| rival_grab / rival_miss | Số món lấy được, item chỉ có giá trị khi cùng một loại hàng. Source là move hoặc timer. Hết giờ lúc đứng yên giữ nguyên Turn. |
 | sale_wave | FLASH SALE wave landed (ĐỀ XUẤT): quantity = items restocked, source = `sale` (scheduled) or `sale-early` (dead board before the wave) |
 | swap_valid reason after_timer | the move was accepted after a timer had expired (simultaneity rule: accepted before zero counts as in time) |
 | app_pause / app_resume | active-time correction, not a quit |

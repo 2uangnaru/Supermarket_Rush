@@ -14,7 +14,7 @@ namespace SupermarketRush.Core.Generation
         public double LostShare;            // mean share of the authored zone already SOLD OUT at announcement
         public double DeadShare;            // announcements whose authored zone is entirely SOLD OUT (a sure miss)
         public double AdaptedShare;         // announcements where the zone actually differs from the authored one
-        public double ExposureMean;         // mean min(capacity, targets inside the zone used) at announcement
+        public double ExposureMean;         // mean occupied cells inside the zone used at announcement
         public double EmptyThreatShare;     // announcements with no target in the zone used (a sure miss)
         public bool WinBeforeRival;         // some win ends before event k has acted (the threat can be skipped entirely)
         public double ObjectiveWin, LookaheadWin, GreedyWin;
@@ -61,8 +61,8 @@ namespace SupermarketRush.Core.Generation
                 lost+=so/(double)authored.Length;if(so==authored.Length)dead++;
                 var used=RuleEngine.Zone(l,n.S,k);
                 if(!used.SequenceEqual(authored))adapted++;
-                int targets=used.Count(i=>n.S.Board[i]==e.target[0]);
-                exposure+=Math.Min(e.capacity,targets);if(targets==0)empty++;
+                int occupied=used.Count(i=>n.S.Board[i]!='.');
+                exposure+=occupied;if(occupied==0)empty++;
             }
             if(rep.Activations>0)
             {

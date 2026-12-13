@@ -50,13 +50,14 @@
       ],
       "designIntent": "Level 2 rebalanced: Square Match + AI lấy sữa dư. Lời giải mẫu: lượt 1 match vuông cà chua, AI cảnh báo; lượt 2 cascade sữa, AI lấy 1 sữa nhưng vẫn còn đủ hàng; lượt 3 match sữa, thắng. Có đường tránh AI; không ép mọi lời giải phải bị lấy hàng.",
       "verification": {
-        "states": 80,
-        "winningTerminalStates": 16,
+        "states": 51,
+        "winningTerminalStates": 9,
         "minMoves": 3,
         "validFirstMoves": 8,
         "winningStealCounts": [
-          0,
-          1
+          2,
+          3,
+          4
         ]
       },
       "rows": 5,
@@ -130,7 +131,7 @@
       ],
       "designIntent": "Direct Rescue. Match 4 sữa trước AI; kết thúc ngay khi đủ mục tiêu.",
       "verification": {
-        "states": 98,
+        "states": 76,
         "winningTerminalStates": 5,
         "minMoves": 1,
         "validFirstMoves": 7,
@@ -193,13 +194,14 @@
       ],
       "designIntent": "Gravity Rescue: không có nước đầu thu sữa; match phô mai bên dưới giúp sữa thoát vùng đỏ; AI hụt ở lượt 2.",
       "verification": {
-        "states": 145,
+        "states": 155,
         "winningTerminalStates": 7,
         "minMoves": 3,
         "validFirstMoves": 5,
         "firstMovesCollectingMilk": 0,
         "winningStealCounts": [
-          0
+          0,
+          1
         ]
       },
       "rows": 5,
@@ -270,14 +272,16 @@
       ],
       "designIntent": "Critical Rescue: giữ đúng 6 sữa, AI đe dọa 2 sữa trong zone và phải dùng hai nước để giải cứu hết hàng. Sau AI hụt, ba nước mẫu để hoàn tất mục tiêu. Board cân bằng lại, tăng đường thắng và giảm bẫy dead-board; không lượt dự phòng trước AI.",
       "verification": {
-        "states": 3068,
-        "winningTerminalStates": 105,
+        "states": 1889,
+        "winningTerminalStates": 56,
         "minMoves": 5,
         "validFirstMoves": 13,
         "firstMovesCollectingMilk": 0,
         "minMilkInZoneAfterFirstMove": 1,
         "winningStealCounts": [
-          0
+          0,
+          1,
+          2
         ]
       },
       "rows": 6,
@@ -416,11 +420,13 @@
       "designIntent": "Thu phô mai bị đe dọa bằng match/cascade, kết hợp mục tiêu cà chua.",
       "verification": {
         "states": 340,
-        "winningTerminalStates": 56,
+        "winningTerminalStates": 63,
         "minMoves": 2,
         "validFirstMoves": 12,
         "winningStealCounts": [
-          0
+          0,
+          1,
+          2
         ]
       },
       "rows": 5,
@@ -488,12 +494,13 @@
       ],
       "designIntent": "Biến thể luyện tập L4, đổi bố cục đối xứng và loại hàng: thả hàng xuống khỏi vùng đỏ, không cần ăn hàng mục tiêu ở lượt đầu.",
       "verification": {
-        "states": 89,
+        "states": 98,
         "winningTerminalStates": 4,
         "minMoves": 3,
         "validFirstMoves": 4,
         "winningStealCounts": [
-          0
+          0,
+          1
         ]
       },
       "rows": 5,
@@ -563,13 +570,14 @@
       ],
       "designIntent": "Có hàng trứng dư; lời giải mẫu cho phép AI lấy một món rồi vẫn thắng. Không bắt buộc chịu mất hàng.",
       "verification": {
-        "states": 172,
-        "winningTerminalStates": 65,
+        "states": 90,
+        "winningTerminalStates": 8,
         "minMoves": 3,
         "validFirstMoves": 8,
         "winningStealCounts": [
-          0,
-          1
+          2,
+          3,
+          4
         ]
       },
       "rows": 5,
@@ -613,21 +621,21 @@
       "expectedSolution": [
         {
           "r1": 2,
-          "c1": 1,
-          "r2": 2,
-          "c2": 2
+          "c1": 4,
+          "r2": 3,
+          "c2": 4
         },
         {
-          "r1": 3,
+          "r1": 2,
           "c1": 5,
-          "r2": 4,
+          "r2": 3,
           "c2": 5
         },
         {
-          "r1": 4,
+          "r1": 5,
           "c1": 4,
           "r2": 5,
-          "c2": 4
+          "c2": 5
         }
       ]
     },
@@ -644,13 +652,15 @@
       ],
       "designIntent": "Board chữ nhật 6 hàng × 5 cột, hai mục tiêu và cảnh báo sau lượt 1; replay có tương tác AI trước khi thắng.",
       "verification": {
-        "states": 1482,
-        "winningTerminalStates": 521,
+        "states": 891,
+        "winningTerminalStates": 268,
         "minMoves": 3,
         "validFirstMoves": 15,
         "winningStealCounts": [
           0,
-          1
+          2,
+          3,
+          4
         ]
       },
       "rows": 6,
@@ -778,12 +788,15 @@
       ],
       "designIntent": "Swap trực tiếp sữa ra ngoài vùng đỏ đồng thời tạo match; lời giải mẫu tiếp tục hoàn thành mục tiêu.",
       "verification": {
-        "states": 390,
-        "winningTerminalStates": 21,
+        "states": 404,
+        "winningTerminalStates": 22,
         "minMoves": 2,
         "validFirstMoves": 10,
         "winningStealCounts": [
-          0
+          0,
+          1,
+          2,
+          3
         ]
       },
       "rows": 5,
@@ -865,12 +878,15 @@
       ],
       "designIntent": "Lượt đầu cascade nhiều wave đưa phô mai khỏi vùng đỏ; các đường thắng khác vẫn hợp lệ.",
       "verification": {
-        "states": 310,
+        "states": 320,
         "winningTerminalStates": 42,
         "minMoves": 2,
         "validFirstMoves": 6,
         "winningStealCounts": [
-          0
+          0,
+          1,
+          2,
+          3
         ]
       },
       "rows": 5,
@@ -940,13 +956,14 @@
       ],
       "designIntent": "Củng cố hai mục tiêu và AI; nhiều đường thắng, làm nhẹ nhịp trước finale.",
       "verification": {
-        "states": 193,
-        "winningTerminalStates": 107,
+        "states": 186,
+        "winningTerminalStates": 104,
         "minMoves": 2,
         "validFirstMoves": 9,
         "winningStealCounts": [
           0,
-          1
+          1,
+          2
         ]
       },
       "rows": 5,
@@ -1027,12 +1044,14 @@
       ],
       "designIntent": "Biến thể L5 đối xứng, thêm mục tiêu phô mai; giữ critical rescue hai lượt và 6 sữa exact stock. Finale thử nghiệm.",
       "verification": {
-        "states": 3509,
-        "winningTerminalStates": 156,
+        "states": 2235,
+        "winningTerminalStates": 94,
         "minMoves": 5,
         "validFirstMoves": 13,
         "winningStealCounts": [
-          0
+          0,
+          1,
+          2
         ]
       },
       "rows": 6,

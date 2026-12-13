@@ -179,13 +179,16 @@
         ]
       ],
       "verification": {
-        "states": 463,
-        "winningTerminalStates": 85,
+        "states": 421,
+        "winningTerminalStates": 74,
         "minMoves": 2,
         "validFirstMoves": 12,
         "winningStealCounts": [
           0,
-          1
+          1,
+          2,
+          3,
+          4
         ]
       },
       "saleWaves": [
@@ -424,13 +427,16 @@
         ]
       ],
       "verification": {
-        "states": 581,
-        "winningTerminalStates": 77,
+        "states": 478,
+        "winningTerminalStates": 70,
         "minMoves": 3,
         "validFirstMoves": 10,
         "winningStealCounts": [
           0,
-          1
+          1,
+          2,
+          3,
+          4
         ]
       },
       "saleWaves": [
@@ -555,12 +561,15 @@
         ]
       ],
       "verification": {
-        "states": 288,
-        "winningTerminalStates": 15,
+        "states": 283,
+        "winningTerminalStates": 16,
         "minMoves": 6,
         "validFirstMoves": 7,
         "winningStealCounts": [
-          0
+          0,
+          1,
+          2,
+          4
         ]
       }
     },
@@ -759,20 +768,23 @@
           3
         ],
         [
-          2,
-          1,
+          5,
           3,
-          1
+          5,
+          4
         ]
       ],
       "verification": {
-        "states": 795,
-        "winningTerminalStates": 172,
+        "states": 654,
+        "winningTerminalStates": 162,
         "minMoves": 3,
         "validFirstMoves": 11,
         "winningStealCounts": [
           0,
-          1
+          1,
+          2,
+          3,
+          4
         ]
       },
       "saleWaves": [
@@ -947,16 +959,16 @@
           1
         ],
         [
-          4,
-          4,
-          5,
-          4
-        ],
-        [
           5,
           1,
           5,
           2
+        ],
+        [
+          4,
+          4,
+          5,
+          4
         ],
         [
           5,
@@ -966,13 +978,13 @@
         ]
       ],
       "verification": {
-        "states": 1303,
-        "winningTerminalStates": 36,
+        "states": 426,
+        "winningTerminalStates": 6,
         "minMoves": 4,
         "validFirstMoves": 13,
         "winningStealCounts": [
-          0,
-          1
+          2,
+          4
         ]
       }
     },
@@ -1075,12 +1087,14 @@
         ]
       ],
       "verification": {
-        "states": 451,
-        "winningTerminalStates": 62,
+        "states": 348,
+        "winningTerminalStates": 33,
         "minMoves": 4,
         "validFirstMoves": 7,
         "winningStealCounts": [
-          0
+          0,
+          1,
+          2
         ]
       }
     },
@@ -1154,13 +1168,16 @@
         ]
       ],
       "verification": {
-        "states": 3523,
-        "winningTerminalStates": 1322,
+        "states": 2780,
+        "winningTerminalStates": 1060,
         "minMoves": 4,
         "validFirstMoves": 12,
         "winningStealCounts": [
           0,
-          1
+          1,
+          2,
+          3,
+          4
         ]
       },
       "saleWaves": [

@@ -56,8 +56,12 @@ namespace SupermarketRush.Core
                 var board=Enumerable.Range(0,rows).Select(r=>new string(Enumerable.Range(0,cols)
                     .Select(c=>r<draft.rows&&c<draft.columns?draft.board[r][c]:'.').ToArray())).ToArray();
                 draft.rows=rows;draft.columns=cols;draft.board=board;
-                foreach(var e in draft.rivalEvents){e.zone=e.zone.Where(p=>p.row<=rows&&p.column<=cols).ToArray();
-                    if(e.altZone!=null)e.altZone=e.altZone.Where(p=>p.row<=rows&&p.column<=cols).ToArray();}
+                foreach(var e in draft.rivalEvents)
+                {
+                    e.zone=e.zone.Where(p=>p.row<=rows&&p.column<=cols).ToArray();
+                    if(e.altZone!=null)e.altZone=e.altZone.Where(p=>p.row<=rows&&p.column<=cols).ToArray();
+                    if(e.legacyZone?.Any(p=>p.row>rows||p.column>cols)==true)e.legacyZone=null;
+                }
                 if(draft.saleWaves!=null)foreach(var w in draft.saleWaves)w.drops=w.drops.Where(d=>d.column<=cols).ToArray();
             });
         }
@@ -197,6 +201,7 @@ namespace SupermarketRush.Core
             string m=mode==ZoneMode.Fixed?null:mode;
             if(old.zoneMode==m)return;
             Edit(()=>{var e=draft.rivalEvents[index];e.zoneMode=m;
+                if(m!=null)e.legacyZone=null;
                 e.altZone=m==ZoneMode.Relocate?(e.altZone!=null&&e.altZone.Length>0?e.altZone:Generation.ZoneDesigner.DefaultAltZone(draft,e)):null;});
         }
         public void ToggleAltZone(int index,int row,int col)

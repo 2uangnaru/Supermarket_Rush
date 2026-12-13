@@ -56,9 +56,9 @@ namespace SupermarketRush.Analytics
             {
                 if(old.Contains(w))continue;
                 bool timed=RuleEngine.IsTimed(w);string mode=timed?w.mode:RivalMode.Turn;
-                Emit("rival_warning",next.Turn,item:w.target,quantity:w.capacity,reason:RuleEngine.FloorMovesLeft(level,next,w).ToString(),mode:mode);
+                Emit("rival_warning",next.Turn,quantity:RuleEngine.Zone(level,next,w).Length,reason:RuleEngine.FloorMovesLeft(level,next,w).ToString(),mode:mode);
                 // reason: expiry rule; quantity: guaranteed moves (floor); timerMs: announced duration.
-                if(timed)Emit("rival_timer_start",next.Turn,item:w.target,quantity:w.countdown,
+                if(timed)Emit("rival_timer_start",next.Turn,quantity:w.countdown,
                     reason:string.IsNullOrEmpty(w.expiry)?RivalMode.NextMove:w.expiry,mode:mode,timerMs:(long)(w.timerSeconds*1000));
             }
         }
@@ -67,7 +67,7 @@ namespace SupermarketRush.Analytics
         {
             if(!started||ended||l!=level)return;
             var w=level.rivalEvents[eventIndex];
-            Emit("rival_timer_expire",state.Turn,item:w.target,quantity:RuleEngine.FloorMovesLeft(level,state,w),
+            Emit("rival_timer_expire",state.Turn,quantity:RuleEngine.FloorMovesLeft(level,state,w),
                 reason:string.IsNullOrEmpty(w.expiry)?RivalMode.NextMove:w.expiry,mode:w.mode,timerMs:(long)(w.timerSeconds*1000));
         }
         // An immediate-expiry grab: rival acts without a player move, so the turn does not advance.
@@ -82,7 +82,7 @@ namespace SupermarketRush.Analytics
                     foreach(var count in f.Counts.OrderBy(p=>p.Key))
                         Emit("match",state.Turn,item:count.Key.ToString(),quantity:count.Value,source:f.Source);
                 else if(f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss)
-                    Emit(f.Kind==FrameKind.Grab?"rival_grab":"rival_miss",state.Turn,item:f.Target.ToString(),quantity:f.Cells.Length,source:"timer");
+                    EmitRivalAction(f,"timer");
                 else if(f.Kind==FrameKind.Sale)
                     Emit("sale_wave",state.Turn,quantity:f.Cells.Length,source:f.Source);
             }
@@ -115,12 +115,17 @@ namespace SupermarketRush.Analytics
                     foreach(var count in f.Counts.OrderBy(p=>p.Key))
                         Emit("match",state.Turn,item:count.Key.ToString(),quantity:count.Value,source:f.Source);
                 else if(f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss)
-                    Emit(f.Kind==FrameKind.Grab?"rival_grab":"rival_miss",state.Turn,item:f.Target.ToString(),quantity:f.Cells.Length,source:"move");
+                    EmitRivalAction(f,"move");
                 else if(f.Kind==FrameKind.Sale)
                     Emit("sale_wave",state.Turn,quantity:f.Cells.Length,source:f.Source);
             }
             if(waveCount>=2)Emit("combo",state.Turn,waves:waveCount);
             Warn(state,previous);readyAt=Now;EndIfTerminal();
+        }
+        private void EmitRivalAction(Frame frame,string source)
+        {
+            string item=frame.Counts.Count==1?frame.Counts.Keys.First().ToString():null;
+            Emit(frame.Kind==FrameKind.Grab?"rival_grab":"rival_miss",state.Turn,item:item,quantity:frame.Cells.Length,source:source);
         }
         private void EndIfTerminal()
         {

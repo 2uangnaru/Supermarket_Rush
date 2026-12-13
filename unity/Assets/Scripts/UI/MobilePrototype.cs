@@ -452,7 +452,7 @@ namespace SupermarketRush.Mobile
             }
             goalSlots.Clear();
             goalTotal=level.goals.Sum(g=>(long)g.count);
-            rivalCapacity=(level.rivalEvents??Array.Empty<RivalEvent>()).Sum(e=>(long)e.capacity);
+            rivalCapacity=(level.rivalEvents??Array.Empty<RivalEvent>()).Sum(e=>(long)e.zone.Length);
             int goalColumns=Math.Min(3,level.goals.Length);
             int goalRows=(level.goals.Length+goalColumns-1)/goalColumns;
             float goalWidth=Mathf.Min(.90f/goalColumns,.42f);
@@ -479,14 +479,10 @@ namespace SupermarketRush.Mobile
             RefreshTutorial();Render(state.Board,state.Remaining);
             if(resume&&state.Outcome!=Outcome.Playing)ShowResult();
         }
-        // Announces item, quantity, zone (red tiles) and the remaining time or guaranteed moves. Never hidden.
+        // The red cells show the full threat. The HUD announces when the zone will be taken.
         private string WarningText(RivalEvent[] warnings)=>string.Join(" / ",warnings.Select(e=>
         {
-            string item=e.target[0] switch
-            {
-                'T'=>"Tomato",'M'=>"Milk",'C'=>"Cheese",'E'=>"Egg",'L'=>"Lettuce",'S'=>"Meat",_=>e.target
-            };
-            string head="Rival: "+item+" ×"+e.capacity;
+            const string head="Rival takes all red items";
             if(!RuleEngine.IsTimed(e))
             {
                 int moves=RuleEngine.FloorMovesLeft(level,state,e);
@@ -916,7 +912,8 @@ namespace SupermarketRush.Mobile
             // The hand carries the item during gravity. Its vacancies join the stamp wave once the board settles.
             foreach(int cell in cells)itemVisuals[cell].localScale=Vector3.one;
             RenderFrame(gravity.Board,gravity.Remaining);
-            result.text="Rival took "+grab.Cells.Length+" "+Item(grab.Target);
+            result.text="Rival took "+grab.Cells.Length+" "+(grab.Counts.Count==1?
+                Item(grab.Counts.Keys.First()):"items");
             PlaySound(FeedbackPlanner.GrabSound);
 
             var motions=FeelPlanner.Motions(level,grab.Board,gravity);

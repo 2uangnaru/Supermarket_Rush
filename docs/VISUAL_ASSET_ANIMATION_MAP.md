@@ -11,7 +11,7 @@
 | HUD_03 | Top-center Shopping List | Container for goal counters and optional grocery sprites; flights use the existing GOAL_ITEM_ IDs |
 | CHAR_01 | Left player avatar | Pink composite and P01–P07 expressions |
 | CHAR_02 | Right rival avatar | Purple composite and R01–R07 expressions |
-| HUD_04 | AI warning / target / countdown | Live text over optional HUD_04_BG sprite |
+| HUD_04 | Cảnh báo vùng đỏ và thời điểm Rival lấy hàng | Báo Rival lấy hết hàng trong vùng đỏ khi đến hạn. Text trên sprite HUD_04_BG tùy chọn. |
 | HUD_05 | Tutorial hint | Text node |
 | BOARD_01 | Lòng khay | Mesh bo góc và bóng trong theo BoardProjection |
 | BOARD_02 | Mặt gỗ của mọi ô | Sprite tách từ một ô của board 6×6 đã duyệt, chỉnh sắc độ và chiếu theo từng hàng |
@@ -35,7 +35,7 @@
 | HUD_10 | Turn counter below Settings | Panel with label and total valid turns played |
 | HUD_11 | VS strip above the board | Container for avatars, reaction labels, HUD_11_BADGE and two meters |
 | HUD_12 | Player progress track | Collected goal items divided by total goal items |
-| HUD_13 | Rival progress track | Items stolen divided by the sum of scripted steal caps, with an empty bar when capacity is zero |
+| HUD_13 | Rival progress track | Món Rival đã lấy chia cho tổng số ô đỏ tối đa của các đợt. Thanh trống khi level không có Rival Event. |
 | HUD_14–16 | Booster strip, left to right | Optional sprites for three inactive placeholders |
 | HUD_17 | Timed rival countdown bar | Thin strip at the bottom of the warning text, above the board. Visible only while a timed threat is active; fill = remaining active seconds, Danger colour in the last 3 s. Optional sprite HUD_17 (track); fill uses the HUD_17_FILL child |
 | HUD_18 | FLASH SALE tracker pill (ĐỀ XUẤT 12/12/2026) | Small gold pill in the free strip under HUD_08, above CHAR_01. Text `SALE IN 3 \| 2 WAVES LEFT`, last wave `LAST SALE IN n`, item types when `saleVisibility=items`, suffix ` \| SOONER IF STUCK` when the level opts into `saleRescue`. Only on sale levels; hidden after the last wave. Never red (distinct from HUD_04/HUD_17), never over the board. Optional sprite HUD_18; placement is a placeholder for the art pipeline |

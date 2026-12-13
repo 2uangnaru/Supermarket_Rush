@@ -18,6 +18,8 @@ namespace SupermarketRush.Core
     [Serializable] public class RivalEvent
     {
         public int triggerTurn,countdown,capacity; public string target; public Cell[] zone;
+        // Old saves replay the original target/capacity, and original fixed zone where a level was retuned.
+        public Cell[] legacyZone;
         public string mode; public float timerSeconds; public string expiry; public string activateItem; public int activateCount;
         public int after,rest;
         // Adaptive Red Zone (empty = fixed). The zone of a replenish/relocate event is decided once, when the event
@@ -211,6 +213,10 @@ namespace SupermarketRush.Core
                 if(e==null||e.triggerTurn<0||e.countdown<(IsTimed(e)?0:1)||e.capacity<1||e.target==null||e.target.Length!=1||!Items.Contains(e.target[0])||
                    e.zone==null||e.zone.Length==0||e.zone.Any(p=>p==null||Index(l,p.row,p.column)<0)||
                    e.zone.Select(p=>Index(l,p.row,p.column)).Distinct().Count()!=e.zone.Length)throw new ArgumentException("Invalid rival event");
+                if(e.legacyZone!=null&&(IsAdaptive(e)||e.legacyZone.Length==0||
+                   e.legacyZone.Any(p=>p==null||Index(l,p.row,p.column)<0)||
+                   e.legacyZone.Select(p=>Index(l,p.row,p.column)).Distinct().Count()!=e.legacyZone.Length))
+                    throw new ArgumentException("Invalid legacy rival zone");
                 bool timed=IsTimed(e);
                 if(!timed&&!(string.IsNullOrEmpty(e.mode)||e.mode==RivalMode.Turn))throw new ArgumentException("Invalid rival mode");
                 if(!timed&&(e.timerSeconds!=0||!string.IsNullOrEmpty(e.expiry)||!string.IsNullOrEmpty(e.activateItem)||e.activateCount!=0))
@@ -254,7 +260,8 @@ namespace SupermarketRush.Core
         public static RivalEvent CloneEvent(RivalEvent e)=>new RivalEvent{triggerTurn=e.triggerTurn,countdown=e.countdown,capacity=e.capacity,target=e.target,
             zone=(e.zone??Array.Empty<Cell>()).Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),mode=e.mode,timerSeconds=e.timerSeconds,
             expiry=e.expiry,activateItem=e.activateItem,activateCount=e.activateCount,after=e.after,rest=e.rest,zoneMode=e.zoneMode,
-            altZone=e.altZone==null?null:e.altZone.Select(p=>new Cell{row=p.row,column=p.column}).ToArray()};
+            altZone=e.altZone==null?null:e.altZone.Select(p=>new Cell{row=p.row,column=p.column}).ToArray(),
+            legacyZone=e.legacyZone?.Select(p=>new Cell{row=p.row,column=p.column}).ToArray()};
         public static SaleWave[] CloneWaves(SaleWave[] waves)=>waves?.Select(w=>new SaleWave{turn=w.turn,
             drops=(w.drops??Array.Empty<SaleDrop>()).Select(d=>new SaleDrop{column=d.column,items=d.items}).ToArray()}).ToArray();
         public static bool HasSale(Level l)=>l?.saleWaves!=null&&l.saleWaves.Length>0;
@@ -547,25 +554,29 @@ namespace SupermarketRush.Core
             var next=ExpireState(l,s,eventIndex,frames);
             return new TurnResult(next!=null,next??s,frames);
         }
-        internal static State ExpireState(Level l,State s,int eventIndex,List<Frame> frames=null)
+        internal static State ExpireState(Level l,State s,int eventIndex,List<Frame> frames=null,bool legacyRival=false)
         {
             if(eventIndex<0||l.rivalEvents==null||eventIndex>=l.rivalEvents.Length||!CanExpire(l,s,eventIndex))return null;
             var w=new Work(s);
             w.Timed[eventIndex]=RivalStatus.Done;if(w.Resolved!=null)w.Resolved[eventIndex]=s.Turn;
-            Grab(l,eventIndex,w,frames);
+            Grab(l,eventIndex,w,frames,legacyRival);
             return Finish(l,w,frames);
         }
-        private static void Grab(Level l,int k,Work w,List<Frame> frames)
+        private static void Grab(Level l,int k,Work w,List<Frame> frames,bool legacyRival)
         {
             var e=l.rivalEvents[k];char target=e.target[0];var b=w.B;
-            int[] cells=(w.Zones?[k]??BaseZone(l,e)).Where(i=>b[i]==target).Take(e.capacity).ToArray();
+            var zone=w.Zones?[k]??BaseZone(l,e,legacyRival?e.legacyZone:null);
+            var cells=legacyRival?zone.Where(i=>b[i]==target).Take(e.capacity).ToArray():
+                zone.Where(i=>b[i]!='.').ToArray();
+            var counts=frames==null||cells.Length==0?null:
+                cells.GroupBy(i=>b[i]).ToDictionary(g=>g.Key,g=>g.Count());
             foreach(int i in cells)b[i]='.';w.Stolen+=cells.Length;
-            frames?.Add(new Frame(cells.Length>0?FrameKind.Grab:FrameKind.Miss,b,w.G,"rival",cells,target));
+            frames?.Add(new Frame(cells.Length>0?FrameKind.Grab:FrameKind.Miss,b,w.G,"rival",cells,target,counts));
             if(cells.Length>0){b=Gravity(b,l.rows,l.columns);frames?.Add(new Frame(FrameKind.Gravity,b,w.G,"rival"));w.B=Resolve(l,b,w.G,frames,"rival");}
         }
         // Order of one valid move: player swap + cascade, win check, due rival grabs (+ cascade), due sale wave
         // (+ cascade), then Finish: activations on the settled board (next zones), deadlock sale, verdict.
-        internal static State Advance(Level l,State s,Move m,List<Frame> frames=null,IReadOnlyList<bool> timerExpired=null)
+        internal static State Advance(Level l,State s,Move m,List<Frame> frames=null,IReadOnlyList<bool> timerExpired=null,bool legacyRival=false)
         {
             if(s.Outcome!=Outcome.Playing||m==null)return null;
             int i=Index(l,m.r1,m.c1),j=Index(l,m.r2,m.c2);
@@ -594,7 +605,7 @@ namespace SupermarketRush.Core
                     timed[k]=RivalStatus.Done;
                 }
                 if(w.Resolved!=null)w.Resolved[k]=turn;
-                Grab(l,k,w,frames);
+                Grab(l,k,w,frames,legacyRival);
                 if(Won(w.G))break;
             }
             while(w.Carry!=null&&!Won(w.G)&&w.Cursor<l.saleWaves.Length&&l.saleWaves[w.Cursor].turn<=turn)

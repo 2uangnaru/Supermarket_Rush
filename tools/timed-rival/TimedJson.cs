@@ -47,7 +47,7 @@ namespace SupermarketRush.Tools
                         target=(string)G(e,"target"),zone=L(G(e,"zone")).Select(p=>new Cell{row=I(L(p)[0]),column=I(L(p)[1])}).ToArray(),
                         mode=(string)G(e,"mode"),timerSeconds=G(e,"timerSeconds")==null?0:(float)(double)G(e,"timerSeconds"),expiry=(string)G(e,"expiry"),
                         activateItem=(string)G(e,"activateItem"),activateCount=I(G(e,"activateCount")),after=I(G(e,"after")),rest=I(G(e,"rest")),
-                        zoneMode=(string)G(e,"zoneMode"),altZone=G(e,"altZone")==null?null:L(G(e,"altZone")).Select(p=>new Cell{row=I(L(p)[0]),column=I(L(p)[1])}).ToArray()}).ToArray(),
+                        zoneMode=(string)G(e,"zoneMode"),altZone=ReadZone(e,"altZone"),legacyZone=ReadZone(e,"legacyZone")}).ToArray(),
                     saleWaves=G(x,"saleWaves")==null?null:L(G(x,"saleWaves")).Select(w=>new SaleWave{turn=I(G(w,"turn")),
                         drops=L(G(w,"drops")).Select(d=>new SaleDrop{column=I(G(d,"column")),items=(string)G(d,"items")}).ToArray()}).ToArray(),
                     saleOverflow=(string)G(x,"saleOverflow"),saleVisibility=(string)G(x,"saleVisibility"),saleRescue=(string)G(x,"saleRescue"),
@@ -58,6 +58,8 @@ namespace SupermarketRush.Tools
                 return l;
             }).ToArray();
         }
+        static Cell[] ReadZone(object e,string key)=>G(e,key)==null?null:
+            L(G(e,key)).Select(p=>new Cell{row=I(L(p)[0]),column=I(L(p)[1])}).ToArray();
 
         public sealed class Obj:List<KeyValuePair<string,object>>{public void Add(string k,object v){Add(new KeyValuePair<string,object>(k,v));}}
         // Canonical level object; key order matches levels/prototype_levels.json, timer keys only on timed events.
@@ -96,6 +98,7 @@ namespace SupermarketRush.Tools
             o.Add("zone",e.zone.Select(p=>canonical?(object)new List<object>{p.row,p.column}:new Obj{{"row",p.row},{"column",p.column}}).ToList());
             if(!string.IsNullOrEmpty(e.zoneMode)&&e.zoneMode!=ZoneMode.Fixed)o.Add("zoneMode",e.zoneMode);
             if(e.altZone!=null&&e.altZone.Length>0)o.Add("altZone",e.altZone.Select(p=>canonical?(object)new List<object>{p.row,p.column}:new Obj{{"row",p.row},{"column",p.column}}).ToList());
+            if(e.legacyZone!=null)o.Add("legacyZone",e.legacyZone.Select(p=>canonical?(object)new List<object>{p.row,p.column}:new Obj{{"row",p.row},{"column",p.column}}).ToList());
             return o;
         }
 
@@ -107,9 +110,10 @@ namespace SupermarketRush.Tools
             o.Add("goals",D(G(canonical,"goal")).Select(kv=>(object)new Obj{{"item",kv.Key},{"count",kv.Value}}).ToList());
             o.Add("rivalEvents",L(G(canonical,"rivalEvents")).Select(e=>
             {
-                var x=new Obj();foreach(var kv in D(e))if(kv.Key!="zone"&&kv.Key!="altZone")x.Add(kv.Key,kv.Value);
-                x.Add("zone",L(G(e,"zone")).Select(p=>(object)new Obj{{"row",L(p)[0]},{"column",L(p)[1]}}).ToList());
-                if(G(e,"altZone")!=null)x.Add("altZone",L(G(e,"altZone")).Select(p=>(object)new Obj{{"row",L(p)[0]},{"column",L(p)[1]}}).ToList());
+                var keys=new[]{"zone","altZone","legacyZone"};
+                var x=new Obj();foreach(var kv in D(e))if(!keys.Contains(kv.Key))x.Add(kv.Key,kv.Value);
+                foreach(var key in keys)if(G(e,key)!=null)
+                    x.Add(key,L(G(e,key)).Select(p=>(object)new Obj{{"row",L(p)[0]},{"column",L(p)[1]}}).ToList());
                 return (object)x;
             }).ToList());
             o.Add("expectedSolution",L(G(canonical,"expectedSolution")).Select(m=>{var z=L(m);return (object)new Obj{{"r1",z[0]},{"c1",z[1]},{"r2",z[2]},{"c2",z[3]}};}).ToList());

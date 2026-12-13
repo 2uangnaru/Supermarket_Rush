@@ -41,9 +41,9 @@ namespace SupermarketRush.Core
                 char target=warning.target[0];
                 int demand=initial.Remaining.TryGetValue(target,out int n)?n:0;
                 report.ZoneTargetCount=TargetInZone(initial,warning);
-                report.ExpectedSteal=Math.Min(warning.capacity,report.ZoneTargetCount.Value);
+                report.ExpectedSteal=RuleEngine.Zone(level,initial,warning).Count(i=>initial.Board[i]!='.');
                 report.StockSurplus=initial.Board.Count(c=>c==target)-demand;
-                report.Threat=report.ExpectedSteal-report.StockSurplus;
+                report.Threat=report.ZoneTargetCount-report.StockSurplus;
             }
             if(initial.Outcome!=Outcome.Playing)
             {
@@ -100,7 +100,7 @@ namespace SupermarketRush.Core
                     char t=warning.target[0];
                     int need=s.Remaining.TryGetValue(t,out int n)?n:0;
                     int count=s.Board.Count(c=>c==t);
-                    int exposure=s.Turn<due?Math.Min(warning.capacity,TargetInZone(s,warning)):0;
+                    int exposure=s.Turn<due?TargetInZone(s,warning):0;
                     if(count-exposure>=need){min=s.Turn-initial.Turn;break;}
                     if(s.Turn>=due)continue;
                     foreach(var m in RuleEngine.ValidMoves(level,s.Board))

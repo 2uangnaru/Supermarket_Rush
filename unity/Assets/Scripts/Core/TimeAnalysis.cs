@@ -121,7 +121,7 @@ namespace SupermarketRush.Core
         {
             if(k<0)return 0;var e=l.rivalEvents[k];char t=e.target[0];int n=0;
             foreach(int i in RuleEngine.Zone(l,s,k))if(s.Board[i]==t)n++;
-            return Math.Min(n,e.capacity);
+            return n;
         }
 
         private static Graph Build(Level l,int budget)
@@ -202,7 +202,6 @@ namespace SupermarketRush.Core
                 {
                     char t=w.target[0];int before=0,after=0;
                     foreach(int ix in RuleEngine.Zone(l,s,w)){if(s.Board[ix]==t)before++;if(board[ix]==t)after++;}
-                    before=Math.Min(before,w.capacity);after=Math.Min(after,w.capacity);
                     int need=rem.TryGetValue(t,out int q)?q:0,stock=board.Count(c=>c==t);
                     score+=RescueWeight*Math.Max(0,before-after)-RiskWeight*Math.Max(0,need-(stock-after));
                 }
