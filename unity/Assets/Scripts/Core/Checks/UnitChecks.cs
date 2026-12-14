@@ -469,8 +469,8 @@ namespace SupermarketRush.Checks
                 }
             }
             var mapFocus=LevelMapLayout.Placement(0);
-            Check(Math.Abs(mapFocus.X-544.0/941)<1e-6&&Math.Abs(mapFocus.Y-(1-1048.0/1672))<1e-6,
-                "Map current remains on the second-lowest measured Pot-Free position");
+            Check(Math.Abs(mapFocus.X-544.0/941)<1e-6&&Math.Abs(mapFocus.Y-(1-1170.0/1672))<1e-6,
+                "Map current remains on the second-lowest tuned Pot-Free position");
             for(int slot=-1;slot<=3;slot++)
             {
                 var p0=LevelMapLayout.Placement(slot-1);

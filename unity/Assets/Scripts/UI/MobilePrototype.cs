@@ -415,7 +415,6 @@ namespace SupermarketRush.Mobile
             if(!debugPlayMode&&!resume)ClearAttempt();
             state=attempt;
             mapResultRecorded=state.Outcome!=Outcome.Playing;
-            pendingMapPose=MapPose.Idle;
             pendingUnlock=-1;
             if(!resume||state.Outcome==Outcome.Playing)tracker?.Begin(level,state,source);
             // Timed rival: a resumed attempt also gets back the elapsed active time saved with it.

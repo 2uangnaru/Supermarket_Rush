@@ -10,7 +10,7 @@ namespace SupermarketRush.Mobile
         // Pot-Free Playfield design pixels. Slots are offsets from the current catalog position.
         internal const int ReferenceWidth = 941, ReferenceHeight = 1672;
         internal const int FirstSlot = -1, LastSlot = 3;
-        private static readonly double[] SlotY = { 1534, 1258, 1048, 831, 637, 463, 438 };
+        private static readonly double[] SlotY = { 1390, 1365, 1170, 945, 733, 541, 510 };
         private static readonly double[] SlotWidth = { 208, 196, 207, 190, 180, 169, 154 };
 
         private readonly struct RoutePoint
@@ -19,35 +19,29 @@ namespace SupermarketRush.Mobile
             internal RoutePoint(double y, double x, double width) { Y = y; X = x; Width = width; }
         }
 
-        // Also sampled when rendering MAP_FIXED_PATH_01. X/Y describe the center of its walking surface.
+        // Both path sprites are baked from this curve. Coordinates follow the center of the walking surface.
         private static readonly RoutePoint[] Curve =
         {
-            new RoutePoint(438, 554, 37),
-            new RoutePoint(463, 557, 47),
-            new RoutePoint(507, 632, 51),
-            new RoutePoint(547, 645, 53),
-            new RoutePoint(583, 609, 54),
-            new RoutePoint(637, 548, 57),
-            new RoutePoint(697, 507, 58),
-            new RoutePoint(735, 499, 60),
-            new RoutePoint(781, 526, 62),
-            new RoutePoint(831, 543, 63),
-            new RoutePoint(888, 590, 65),
-            new RoutePoint(938, 618, 67),
-            new RoutePoint(984, 608, 69),
-            new RoutePoint(1048, 544, 72),
-            new RoutePoint(1122, 568, 74),
-            new RoutePoint(1171, 588, 76),
-            new RoutePoint(1209, 565, 78),
-            new RoutePoint(1258, 525, 80),
-            new RoutePoint(1303, 485, 80),
-            new RoutePoint(1364, 407, 87),
-            new RoutePoint(1414, 377, 90),
-            new RoutePoint(1468, 394, 93),
-            new RoutePoint(1508, 430, 94),
-            new RoutePoint(1534, 452, 94),
-            new RoutePoint(1578, 475, 95),
-            new RoutePoint(1610, 479, 95)
+            new RoutePoint(510, 554, 37),
+            new RoutePoint(541, 557, 47),
+            new RoutePoint(591, 631, 51),
+            new RoutePoint(631, 644, 53),
+            new RoutePoint(675, 608, 54),
+            new RoutePoint(733, 548, 57),
+            new RoutePoint(797, 507, 58),
+            new RoutePoint(838, 499, 60),
+            new RoutePoint(889, 526, 62),
+            new RoutePoint(945, 543, 63),
+            new RoutePoint(1004, 590, 65),
+            new RoutePoint(1056, 618, 67),
+            new RoutePoint(1102, 608, 69),
+            new RoutePoint(1170, 544, 72),
+            new RoutePoint(1188, 547, 72),
+            new RoutePoint(1239, 567, 74),
+            new RoutePoint(1285, 588, 76),
+            new RoutePoint(1320, 565, 78),
+            new RoutePoint(1365, 525, 80),
+            new RoutePoint(1390, 510, 74)
         };
 
         internal readonly struct MapPlacement

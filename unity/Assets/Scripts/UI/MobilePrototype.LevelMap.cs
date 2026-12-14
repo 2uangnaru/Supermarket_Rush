@@ -11,9 +11,10 @@ namespace SupermarketRush.Mobile
     {
         private const string MapUnlockAnimation = "ANIM_15", MapCurrentAnimation = "ANIM_16";
         private const string MainBg = "MAIN_BG_01", MainPath = "MAP_PATH_01";
+        private const string MainFirstPath = "MAP_PATH_FIRST_01";
         private const string MainLogo = "MAIN_LOGO_01", MainPlay = "MAIN_PLAY_01";
         private const string MainSettings = "MAIN_SETTINGS_01", MainNav = "MAIN_NAV_01";
-        private const float MapUnlockDuration = .78f;
+        private const float MapUnlockDuration = .78f, CurrentGlowOpacity = .74f;
         private static readonly Color MapPurple = new Color32(110, 53, 126, 255);
         private static readonly Color MapGreen = new Color32(99, 170, 85, 255);
         private static readonly Color MapGold = new Color32(255, 201, 36, 255);
@@ -27,14 +28,15 @@ namespace SupermarketRush.Mobile
         };
         private static readonly string[] MapArt =
         {
-            MainBg, MainPath, MainLogo, MainPlay, MainSettings, MainNav, "MAP_NODE_COMPLETED", "MAP_NODE_CURRENT",
+            MainBg, MainPath, MainFirstPath, MainLogo, MainPlay, MainSettings, MainNav, "MAP_NODE_COMPLETED", "MAP_NODE_CURRENT",
             "MAP_NODE_LOCKED", "MAP_COMPLETED_ICON", "MAP_LOCK_ICON", "MAP_CURRENT_GLOW",
-            "MAP_CURRENT_HIGHLIGHT", "MAP_NODE_SHADOW"
+            "MAP_NODE_SHADOW"
         };
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField] private bool mainVisualPreview;
 #endif
-        private enum MapPose { Idle, Win, Lose, WinStreak }
+        private enum MapPose { Idle = 0, Win = 1, Lose = 2, WinStreak = 3 }
+        private string MainCharacterStateKey => ProgressKey + ".character-state";
 
         private readonly List<MapNode> mapNodes = new List<MapNode>();
         private RectTransform mapBackdrop, mapView, mapFrame, mapViewport, mapChrome, mapNavBleed;
@@ -42,10 +44,9 @@ namespace SupermarketRush.Mobile
         private Image mapCharacter;
         private Rect mapSafeRect;
         private Vector2 mapCanvasSize, mapSafeOrigin;
-        private float mapWidth, mapUnlockElapsed, mapPoseUntil;
+        private float mapWidth, mapUnlockElapsed;
         private bool mapUnlockAnimating, mapResultRecorded;
         private int pendingUnlock = -1;
-        private MapPose pendingMapPose, mapPose;
         private Coroutine mapMotion;
 
         private sealed class MapNode
@@ -54,7 +55,7 @@ namespace SupermarketRush.Mobile
             public RectTransform Rect;
             public CanvasGroup Group;
             public Button Button;
-            public Image Face, Glow, Highlight, Badge;
+            public Image Face, Glow, Badge;
             public Text Number;
             public MapNodeState? State;
             public string Animation;
@@ -96,7 +97,7 @@ namespace SupermarketRush.Mobile
             Stretch(mapView, 0, 0, 1, 1);
             VisualSlot.Mark(mapView, "MAP_01");
             mapFrame = Panel(mapView, "MAP_FRAME", Color.clear, false);
-            var path = SpriteSlot(mapFrame, MainPath, 0, 0, 1, 1);
+            var path = SpriteSlot(mapFrame, progress.Cleared == 0 ? MainFirstPath : MainPath, 0, 0, 1, 1);
             VisualSlot.Mark(path, "MAP_PATH_01");
             mapViewport = Panel(mapFrame, "MAP_VIEWPORT", Color.clear, false);
             Stretch(mapViewport, 0, 0, 1, 1);
@@ -113,13 +114,9 @@ namespace SupermarketRush.Mobile
 
             mapCharacter = SpriteSlot(mapFrame, MapCharacterArt[0], 0, 0, 0, 0);
             VisualSlot.Mark(mapCharacter, "MAP_FIXED_CHARACTER");
-            mapPose = MapPose.Idle;
-            if (pendingMapPose != MapPose.Idle)
-            {
-                SetMapPose(pendingMapPose);
-                mapPoseUntil = Time.unscaledTime + (mapPose == MapPose.Win ? 1.5f : 2f);
-                pendingMapPose = MapPose.Idle;
-            }
+            int savedPose = PlayerPrefs.GetInt(MainCharacterStateKey, (int)MapPose.Idle);
+            SetMapPose(savedPose >= (int)MapPose.Idle && savedPose <= (int)MapPose.WinStreak
+                ? (MapPose)savedPose : MapPose.Idle);
 
             mapChrome = Panel(mapView, "MAP_CHROME", Color.clear, false);
             BuildFixedMapChrome(saved, current);
@@ -176,7 +173,6 @@ namespace SupermarketRush.Mobile
 
         private void SetMapPose(MapPose pose)
         {
-            mapPose = pose;
             mapCharacter.sprite = VisualSlot.Find(MapCharacterArt[(int)pose]);
             if (mapCharacter.sprite == null) mapCharacter.sprite = VisualSlot.Find(MapCharacterArt[0]);
             mapCharacter.enabled = mapCharacter.sprite != null;
@@ -193,8 +189,9 @@ namespace SupermarketRush.Mobile
                 pendingUnlock = progress.ContinueLevel - 1;
             }
             PlayerPrefs.SetInt(ProgressKey + ".streak", progress.ConsecutiveWins);
-            pendingMapPose = outcome != Outcome.Win ? MapPose.Lose :
+            var pose = outcome == Outcome.Lose ? MapPose.Lose :
                 progress.ConsecutiveWins >= 3 ? MapPose.WinStreak : MapPose.Win;
+            PlayerPrefs.SetInt(MainCharacterStateKey, (int)pose);
         }
 
         private void AddMapNode(int index, int saved)
@@ -211,9 +208,8 @@ namespace SupermarketRush.Mobile
                 Group = rect.gameObject.AddComponent<CanvasGroup>(),
                 Button = rect.gameObject.AddComponent<Button>()
             };
-            SpriteSlot(rect, "MAP_NODE_SHADOW", -.10f, -.165f, 1.10f, .375f);
-            node.Glow = SpriteSlot(rect, "MAP_CURRENT_GLOW", -.22f, -.24f, 1.22f, 1.08f);
-            node.Highlight = SpriteSlot(rect, "MAP_CURRENT_HIGHLIGHT", -.205f, .77f, .425f, 1.37f);
+            SpriteSlot(rect, "MAP_NODE_SHADOW", -.085f, -.075f, 1.13f, .23f);
+            node.Glow = SpriteSlot(rect, "MAP_CURRENT_GLOW", -.155f, -.125f, 1.155f, 1.145f);
             node.Face = SpriteSlot(rect, "MAP_NODE_FACE", 0, 0, 1, 1);
             node.Number = Label(rect, "MAP_LEVEL_NUMBER", Color.white, 128);
             node.Number.text = (index + 1).ToString();
@@ -248,7 +244,6 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(node.Face, art);
             node.Face.enabled = true;
             node.Glow.enabled = current && node.Glow.sprite != null;
-            node.Highlight.enabled = current && node.Highlight.sprite != null;
             node.Glow.rectTransform.localScale = Vector3.one;
             node.Badge.sprite = current ? null : VisualSlot.Find(completed ? "MAP_COMPLETED_ICON" : "MAP_LOCK_ICON");
             node.Badge.enabled = node.Badge.sprite != null;
@@ -366,8 +361,8 @@ namespace SupermarketRush.Mobile
                 }
                 else node.Badge.rectTransform.localScale = Vector3.one;
 
-                float highlightAlpha = sliding && node.Index == current ? Ease(.57f, .75f, elapsed) : 1;
-                node.Glow.color = node.Highlight.color = new Color(1, 1, 1, highlightAlpha);
+                float glowReveal = sliding && node.Index == current ? Ease(.57f, .75f, elapsed) : 1;
+                node.Glow.color = new Color(1, 1, 1, CurrentGlowOpacity * glowReveal);
             }
         }
 
@@ -406,7 +401,6 @@ namespace SupermarketRush.Mobile
             if (screen != "map" || appPaused || loadingView != null) return;
 
             float now = Time.unscaledTime;
-            if (mapPose != MapPose.Idle && now >= mapPoseUntil) SetMapPose(MapPose.Idle);
             if (mapUnlockAnimating || progress.Complete) return;
 
             foreach (var node in mapNodes)
