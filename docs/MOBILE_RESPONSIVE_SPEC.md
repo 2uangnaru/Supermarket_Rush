@@ -24,8 +24,8 @@ Board Visual Rework giữ hình vuông trong lưới logical. `BoardProjection` 
 ## Loading và Level Map
 
 - Loading dùng ảnh nền phủ viewport. Logo, nhân vật, tiến trình và tip nằm trong Safe Area. Sprite nhân vật giữ tỷ lệ gốc.
-- Nền phố chợ Pot-Free phủ viewport giữ nguyên tỷ lệ. Character và cart, Header, Settings, LiveOps và bottom navigation đứng yên trong bố cục Safe Area. Trên tablet, khung nội dung giới hạn chiều rộng theo chiều cao Safe Area.
-- Đường và node dùng cùng một tọa độ cuộn, với mask riêng để đường chạm thanh dưới còn node nằm trong vùng chạm. Current có vị trí focus cố định theo tỷ lệ của viewport. Điểm cuộn lưu theo tọa độ level, nên đổi kích thước hoặc Safe Area giữ level đang xem. Người chơi có thể hủy auto-return bằng chạm hoặc kéo.
+- Nền Pot-Free, đường, nhân vật và LiveOps dùng chung khung tham chiếu 941×1672 đặt vừa trong Safe Area. Header và bottom navigation bám hai đầu Safe Area. Vùng dư được phủ từ mép tranh nền. Cả chiều rộng của tranh gốc và các chậu ở mép đều nằm trong khung.
+- Đường đứng yên trong khung tham chiếu. Node dùng năm vị trí và thay đổi scale theo phối cảnh trên cùng đường cong. Current luôn ở vị trí thứ hai từ dưới lên. Đổi thiết bị hoặc Safe Area giữ các vị trí tương đối.
 
 ## Device QA matrix (logical layout examples, not device measurements)
 320x568 no insets; 360x640 top/bottom 24; 360x800 top/bottom 24; 390x844 top47/bottom34; 412x915 top30/bottom24; 768x1024 top24/bottom20; 834x1194 top24/bottom20; 360x800 left12/right6/top32/bottom24. 4–8 rows x 4–8 cols = 200 reference geometry checks. Verified in independent JS reference: all fit, square cells, no board/header/footer overlap. Not C# compilation or Unity scene QA. Example 320x568: cell5=58.1, cell6=48, cell8=35.4 logical units. Small cells are a usability risk; do not equate arbitrary pixels to dp/pt. Aim for controls ~44–48 logical touch units, verify platform scaling and user testing; avoid shipping 8x8 on compact phones before touch QA. Grid fit alone does not certify readability.

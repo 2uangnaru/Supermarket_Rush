@@ -82,3 +82,7 @@ Nếu có bước fail, giữ nhánh và ghi lỗi. Lỗi thuộc phần FLASH S
 ## Nghiệm thu Main Screen Pot-Free
 
 Checkout nhánh codex/main-screen-master để mở Unity 6000.0.80f1. Dùng scene MobilePrototype ở chế độ normal. Bật Main Visual Preview trong Inspector để đối chiếu đủ slot với Pot-Free. Tắt cờ cho ảnh Production. Kiểm tra ảnh cùng 9:16, thêm 19.5:9, 20:9, notch và tablet. Kiểm tra các phiên tách biệt cho Fresh, lưu/restore cùng timer và SOLD OUT, Win, Lose, replay, debug và cả hai pack. Dùng một bộ save QA tách riêng nếu cần seed progression. Chạy Expanded Unit Checks và sáu bộ JS. Owner duyệt asset, bố cục và video trước khi merge.
+
+## Kiểm lại Fixed Progression Map
+
+Dùng Level 1, 2, 3, 10 và cuối catalog. Khi quay về sau Win, đối chiếu vị trí nền, đường, nhân vật và Play trước/sau. Node mới phải đi đúng spline, tăng kích thước theo phối cảnh, đổi từ xám sang vàng và bỏ khóa ở slot Current. Vuốt và kéo trên map giữ nguyên bố cục. Thử Play trong unlock, Reduced Motion, replay, thua, Win Streak và Continue. Capture thêm preview 941×1672, 19.5:9, 20:9 và notch. Art phải giữ hai chậu cần thấy ở mép trái/phải. Dùng nhánh Main Screen riêng cho đến khi chủ dự án duyệt.

@@ -11,7 +11,17 @@ ProgressFlow lưu số level đã thắng theo thứ tự. Khi một kết quả
 | MAIN_CHAR_LOSE | Quay về sau Lose | 1,7 giây |
 | MAIN_CHAR_WIN_STREAK | Quay về sau Win với streak từ 3 | 2 giây |
 
-Bốn pose giữ đồng nhất canvas, pivot, scale và điểm đặt bánh xe. Cart nằm trong ảnh composite. Contact shadow được chuẩn hóa chung dưới bánh xe. Pose Win giữ tia gốc, Lose giữ cloud, Win Streak bỏ hai sao. Reduced Motion giữ pose tĩnh. Mỗi kết quả mới giữ một reaction chờ. Mở Settings, kéo map hoặc mở app với ván đã lưu không phát lại reaction. Play nhận input trong lúc pose hoặc đường đang chuyển động.
+Bốn pose giữ đồng nhất canvas, pivot, scale và điểm đặt bánh xe. Cart nằm trong ảnh composite. Contact shadow được chuẩn hóa chung dưới bánh xe. Pose Win giữ tia gốc, Lose giữ cloud, Win Streak bỏ hai sao. Reduced Motion giữ pose tĩnh. Mỗi kết quả mới giữ một reaction chờ. Mở Settings hoặc mở app với ván đã lưu không phát lại reaction. Play nhận input trong lúc pose hoặc node đang chuyển động.
+
+## Fixed Progression Map
+
+Map giữ năm vị trí đo từ Pot-Free. Current đứng ở vị trí thứ hai từ dưới lên, với tối đa một Completed dưới và ba Locked trên. Các vị trí ngoài catalog để trống. Vuốt hoặc kéo không dịch chuyển map.
+
+LevelMapLayout giữ tọa độ đầu mối và tim đường. Sprite MAP_FIXED_PATH_01 dùng cùng đường cong. Khi thắng một level mới, chỉ node đi theo spline và đổi cỡ theo phối cảnh. Node cũ rời ở đoạn dưới, node mới xuất hiện ở đầu trên. Reduced Motion hiển thị kết quả ngay. Sau khi thắng màn cuối, node cuối chuyển xanh và nút chính chuyển sang Replay.
+
+Ảnh nền giữ toàn bộ chiều rộng của khung tham chiếu, kể cả trên điện thoại dài. Giá trị fit cũ dùng Cover, làm hai mép bị xén khi tỷ lệ màn hẹp hơn ảnh nguồn. Hai chậu được báo thiếu vẫn có trong MAIN_BG_01. Khung mới giữ nguyên tranh gốc. MainBackdropBleed tiếp nối màu trời và làm mềm lề ngoài khung, nơi không có thêm cảnh vật. Các sprite nhân vật giữ chung kích thước, pivot và vị trí bánh xe.
+
+Render lại đường và node bằng node tools/render-fixed-map.mjs unity/Assets/Scripts/UI/LevelMapLayout.cs unity/Assets/Resources/Visuals khi thay đổi tọa độ art. Giữ .meta hiện có.
 
 ## Review art
 

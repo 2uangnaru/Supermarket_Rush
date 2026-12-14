@@ -150,10 +150,10 @@ Các dòng của Level Map ngày 11–12/12 ghi lại art cũ. Bảng dưới á
 
 | Asset ID | File | Nguồn | Unity Path | Component | Layer | Pivot | State | Status |
 |---|---|---|---|---|---|---|---|---|
-| MAIN_BG_01 | MAIN_BG_01.png | Pot-Free Playfield, built-in ImageGen phục hồi vùng bị UI/nhân vật che | Resources/Visuals | Image | Nền tĩnh | Giữa | Tất cả | Tấm nền phục hồi, chờ QA art |
+| MAIN_BG_01 | MAIN_BG_01.png | Pot-Free Playfield, built-in ImageGen phục hồi vùng bị UI/nhân vật che | Resources/Visuals | Image | Nền tĩnh | Giữa | Tất cả | Giữ nguyên tấm nền. Căn theo khung tham chiếu để nhìn trọn hai mép |
 | MAIN_CHAR_IDLE / MAIN_CHAR_WIN / MAIN_CHAR_LOSE / MAIN_CHAR_WIN_STREAK | MAIN_CHAR_*.png | Character Expression Sheet hàng 1, mask alpha, giữ pixel nhân vật | Resources/Visuals | Image | Nhân vật cố định | Giữa | Idle / Win / Lose / Win Streak | Đã tách, có xe và shadow |
-| MAP_PATH_01 | — | Cream route theo Pot-Free | Scripts/UI/LevelMapPath.cs | Mesh uGUI | Viewport | — | Tất cả | Runtime |
-| MAP_NODE_COMPLETED / MAP_NODE_CURRENT / MAP_NODE_LOCKED / MAP_CURRENT_GLOW | MAP_NODE_*.png / MAP_CURRENT_GLOW.png | Art hiện có chỉnh palette cho Main | Resources/Visuals | Image | Viewport | Giữa | Xanh / vàng / xám / glow vàng | GUID giữ nguyên |
+| MAP_FIXED_PATH_01 / MAP_PATH_01 | MAP_FIXED_PATH_01.png | Đo spline từ Pot-Free rồi render thành sprite alpha 941×1672, có bevel, độ dày và bóng tiếp xúc | Resources/Visuals | Image | Nền đường cố định | Giữa | Tất cả | Sprite tách riêng. Node dùng cùng tim đường từ LevelMapLayout |
+| MAP_NODE_COMPLETED / MAP_NODE_CURRENT / MAP_NODE_LOCKED / MAP_CURRENT_GLOW | MAP_NODE_*.png / MAP_CURRENT_GLOW.png | Render mặt oval nổi khối và glow theo Pot-Free, giữ palette trạng thái | Resources/Visuals | Image | Viewport | Giữa | Xanh / vàng / xám / glow vàng | GUID giữ nguyên |
 | MAP_LOCK_ICON / MAP_COMPLETED_ICON | MAP_LOCK_ICON.png / MAP_COMPLETED_ICON.png | Asset đang có | Resources/Visuals | Image | Viewport | Giữa | Locked / Completed | Tái sử dụng |
 | MAIN_LOGO_01 / MAIN_SETTINGS_01 | MAIN_LOGO_01.png / MAIN_SETTINGS_01.png | Pot-Free UI | Resources/Visuals | Image / Button | Header | Giữa | Tất cả | Đã tách |
 | MAIN_NAV_01 / MAIN_PLAY_01 | MAIN_NAV_01.png / MAIN_PLAY_01.png | Pot-Free UI | Resources/Visuals | Image / Button | Nav | Giữa | Tất cả | Play tách alpha và nền nav lấy dải màu/bevel từ ảnh |
