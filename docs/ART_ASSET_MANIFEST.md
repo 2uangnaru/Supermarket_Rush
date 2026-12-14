@@ -161,3 +161,15 @@ Các dòng của Level Map ngày 11–12/12 ghi lại art cũ. Bảng dưới á
 | MAIN_LIVES_01 / MAIN_COIN_01 | MAIN_LIVES_01.png / MAIN_COIN_01.png | Pot-Free UI | Resources/Visuals | Image | Header | Giữa | Preview | Ảnh minh họa cố định |
 | MAIN_DAILY_REWARD / MAIN_EVENTS / MAIN_SPECIAL_OFFER / MAIN_SEASON_PASS / MAIN_STARTER_PACK / MAIN_DAILY_CHALLENGE | MAIN_*.png theo ID | Pot-Free UI | Resources/Visuals | Image | LiveOps | Giữa | Preview | Đã tách icon và label |
 | MAIN_NOTIFICATION_BADGE / MAIN_COUNTDOWN_PANEL | — | Góc badge chồng nhau trong Pot-Free | Resources/Visuals | Tương lai | LiveOps | Giữa | Tương lai | Cần file PNG alpha từ Artist: badge đỏ ~52×52 và dải countdown vàng ~140×45 ở tỷ lệ ảnh master. Chữ và giá trị để runtime |
+
+## Asset sheet Level Path và Level Nodes
+
+| Asset ID | File | Nguồn | Unity Path | Component | Layer | Pivot | State | Status |
+|---|---|---|---|---|---|---|---|---|
+| MAP_PATH_01 | MAP_PATH_01.png | Asset Pack Preview, city-street cream surface lấy từ panel A và căn lại theo tim đường đã đo | Resources/Visuals | Image | Đường tĩnh | Giữa | Tất cả | 941×1672 alpha, không gộp node |
+| MAP_NODE_COMPLETED / MAP_NODE_CURRENT / MAP_NODE_LOCKED | MAP_NODE_*.png | Hai sheet hình khối, ImageGen khôi phục màu và bề mặt che bởi số, icon | Resources/Visuals | Image | Node | Giữa | Xanh / vàng / xám | 448×324 alpha, số và huy hiệu nằm ở các lớp runtime |
+| MAP_COMPLETED_ICON / MAP_LOCK_ICON | MAP_COMPLETED_ICON.png / MAP_LOCK_ICON.png | Asset Guide, hai icon rời | Resources/Visuals | Image | Huy hiệu trên node | Giữa | Completed / Locked | Đã tách alpha |
+| MAP_CURRENT_GLOW / MAP_CURRENT_HIGHLIGHT | MAP_CURRENT_GLOW.png / MAP_CURRENT_HIGHLIGHT.png | Asset Guide, halo và tia sáng rời | Resources/Visuals | Image | FX node | Giữa | Current | Đã tách alpha, reveal theo node Current |
+| MAP_NODE_SHADOW | MAP_NODE_SHADOW.png | Asset Pack Preview, bóng riêng trong panel D | Resources/Visuals | Image | Dưới node | Giữa | Tất cả | Đã tách alpha, scale theo node |
+
+Bộ nhân vật trong hai sheet là hình tham khảo. Các sprite MAIN_CHAR vẫn dùng bốn pose đã duyệt. Bậc năm giữ trống ở Level 1 và đường cream đi dưới nút Play. MAP_FIXED_PATH_01 là sprite lịch sử của vòng trước.

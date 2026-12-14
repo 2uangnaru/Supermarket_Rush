@@ -93,10 +93,10 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `LOADING_CHAR_01` / `LOADING_TIP_ICON` | Transparent art cut from the approved Loading reference |
 | `LOADING_BAR_TRACK` / `LOADING_BAR_FILL` / `LOADING_TEXT` | Reuses HUD_12 and HUD_12_FILL. The bar and percentage report completed work at startup and when opening a level from the map |
 | `MAP_BACKDROP` | Solid backdrop covers viewport outside the map Safe Area |
-| `MAP_BG_01` / `MAP_PATH_01` | Legacy floor sprite and the fixed cream route sampled from MAP_FIXED_PATH_01 |
+| `MAP_BG_01` / `MAP_PATH_01` | Legacy floor sprite and the fixed cream route sprite MAP_PATH_01 |
 | `MAP_LEVEL_{NN}` | Live catalog position. Completed is green, Current is gold, and Locked is gray with a lock. The fixed window has up to three locked nodes above Current and one completed below |
 | `MAP_HEADER` / `MAP_SETTINGS` / `MAP_CONTINUE` | Fixed header, Settings access and saved-attempt action |
-| `ANIM_15` | Completion pulse, scroll and reveal after the most recent unlock. Drag or open Settings to interrupt |
+| `ANIM_15` | Completion, movement along the fixed path, and reveal after the latest unlock. Settings can finish the transition immediately |
 | `HUD_05_BG` | Cream panel behind tutorial copy, drawn using `HOME_STATUS_CARD` with 9-sliced edges |
 | `WIN_STARS` | Fixed decorative stars at the top of the Win card |
 | `WIN_SUMMARY_CARD` / `LOSE_SUMMARY_CARD` | Shared cream panel using `HOME_STATUS_CARD`, with live summary text from the level result |
@@ -119,4 +119,7 @@ HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nà
 | MAIN_DAILY_REWARD / MAIN_EVENTS / MAIN_SPECIAL_OFFER / MAIN_SEASON_PASS / MAIN_STARTER_PACK / MAIN_DAILY_CHALLENGE | Slot LiveOps cố định trong preview |
 | MAP_PLAY | Nút chính trỏ tới Current hoặc replay màn cuối. Đổi nhãn Continue khi Current có save. |
 | ANIM_15 / ANIM_16 | Hoàn thành và chuyển node dọc đường cố định / pulse nhẹ của glow Current |
-| MAP_FIXED_PATH_01 | Sprite alpha đường cream ở phối cảnh Pot-Free, gắn ID runtime MAP_PATH_01. |
+| MAP_PATH_01 | Sprite alpha đường cream từ Asset Pack Preview, căn theo phối cảnh Pot-Free và gắn ID runtime MAP_PATH_01. |
+| MAP_FIXED_PATH_01 | Sprite render của vòng trước, giữ làm bản đối chiếu. |
+| MAP_CURRENT_GLOW / MAP_CURRENT_HIGHLIGHT | Halo và tia vàng tách từ Asset Guide, gắn vào node Current và xuất hiện cùng lúc bỏ khóa. |
+| MAP_NODE_SHADOW | Bóng riêng từ Asset Pack Preview, tỷ lệ theo từng node. |
