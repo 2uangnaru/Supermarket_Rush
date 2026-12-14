@@ -10,7 +10,7 @@ namespace SupermarketRush.Mobile
     public sealed partial class MobilePrototype
     {
         private const string MapUnlockAnimation = "ANIM_15", MapCurrentAnimation = "ANIM_16";
-        private const string MainBg = "MAIN_BG_01", MainPath = "MAP_FIXED_PATH_01";
+        private const string MainBg = "MAIN_BG_01", MainPath = "MAP_PATH_01";
         private const string MainLogo = "MAIN_LOGO_01", MainPlay = "MAIN_PLAY_01";
         private const string MainSettings = "MAIN_SETTINGS_01", MainNav = "MAIN_NAV_01";
         private const float MapUnlockDuration = .78f;
@@ -28,7 +28,8 @@ namespace SupermarketRush.Mobile
         private static readonly string[] MapArt =
         {
             MainBg, MainPath, MainLogo, MainPlay, MainSettings, MainNav, "MAP_NODE_COMPLETED", "MAP_NODE_CURRENT",
-            "MAP_NODE_LOCKED", "MAP_COMPLETED_ICON", "MAP_LOCK_ICON", "MAP_CURRENT_GLOW"
+            "MAP_NODE_LOCKED", "MAP_COMPLETED_ICON", "MAP_LOCK_ICON", "MAP_CURRENT_GLOW",
+            "MAP_CURRENT_HIGHLIGHT", "MAP_NODE_SHADOW"
         };
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField] private bool mainVisualPreview;
@@ -53,7 +54,7 @@ namespace SupermarketRush.Mobile
             public RectTransform Rect;
             public CanvasGroup Group;
             public Button Button;
-            public Image Face, Glow, Badge;
+            public Image Face, Glow, Highlight, Badge;
             public Text Number;
             public MapNodeState? State;
             public string Animation;
@@ -210,7 +211,9 @@ namespace SupermarketRush.Mobile
                 Group = rect.gameObject.AddComponent<CanvasGroup>(),
                 Button = rect.gameObject.AddComponent<Button>()
             };
-            node.Glow = SpriteSlot(rect, "MAP_CURRENT_GLOW", -.195f, -.24f, 1.195f, 1.24f);
+            SpriteSlot(rect, "MAP_NODE_SHADOW", -.10f, -.165f, 1.10f, .375f);
+            node.Glow = SpriteSlot(rect, "MAP_CURRENT_GLOW", -.22f, -.24f, 1.22f, 1.08f);
+            node.Highlight = SpriteSlot(rect, "MAP_CURRENT_HIGHLIGHT", -.205f, .77f, .425f, 1.37f);
             node.Face = SpriteSlot(rect, "MAP_NODE_FACE", 0, 0, 1, 1);
             node.Number = Label(rect, "MAP_LEVEL_NUMBER", Color.white, 128);
             node.Number.text = (index + 1).ToString();
@@ -245,6 +248,7 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(node.Face, art);
             node.Face.enabled = true;
             node.Glow.enabled = current && node.Glow.sprite != null;
+            node.Highlight.enabled = current && node.Highlight.sprite != null;
             node.Glow.rectTransform.localScale = Vector3.one;
             node.Badge.sprite = current ? null : VisualSlot.Find(completed ? "MAP_COMPLETED_ICON" : "MAP_LOCK_ICON");
             node.Badge.enabled = node.Badge.sprite != null;
@@ -362,9 +366,8 @@ namespace SupermarketRush.Mobile
                 }
                 else node.Badge.rectTransform.localScale = Vector3.one;
 
-                if (node.Glow.enabled && sliding && node.Index == current)
-                    node.Glow.color = new Color(1, 1, 1, Ease(.57f, .75f, elapsed));
-                else node.Glow.color = Color.white;
+                float highlightAlpha = sliding && node.Index == current ? Ease(.57f, .75f, elapsed) : 1;
+                node.Glow.color = node.Highlight.color = new Color(1, 1, 1, highlightAlpha);
             }
         }
 
