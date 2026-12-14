@@ -143,3 +143,21 @@ Loading reference và Map reference là hai ảnh được duyệt ngày 11/12/2
 | `MAP_CONTINUE` | UI_BUTTON_PRIMARY.png | Art Integration · nền nút xanh | Resources/Visuals | Level Map | Button / CTA của saved attempt | Giữa | Cố định | Tái sử dụng |
 
 Chưa có file phân lớp sạch của toàn bộ cảnh phố và từng token. Nền map lấy vùng gạch trống, còn token, đường nối và số được dựng độc lập để hỗ trợ bất kỳ số lượng level nào trong catalog. Cây và cửa hàng dùng crop từ các mép reference. Nhân vật Loading và xe là một sprite. Highlight sọc dùng chung với thanh fill HUD, và dấu tích thay badge sao.
+
+## Main Screen Pot-Free (14/12/2026)
+
+Các dòng của Level Map ngày 11–12/12 ghi lại art cũ. Bảng dưới áp dụng cho Main Screen hiện tại. Đường dẫn PNG là unity/Assets/Resources/Visuals/ theo tên file. Các sprite UI mới giữ tâm (.5, .5); ảnh nhân vật đặt qua RectTransform trên một canvas chuẩn hóa 360×425.
+
+| Asset ID | File | Nguồn | Unity Path | Component | Layer | Pivot | State | Status |
+|---|---|---|---|---|---|---|---|---|
+| MAIN_BG_01 | MAIN_BG_01.png | Pot-Free Playfield, built-in ImageGen phục hồi vùng bị UI/nhân vật che | Resources/Visuals | Image | Nền tĩnh | Giữa | Tất cả | Tấm nền phục hồi, chờ QA art |
+| MAIN_CHAR_IDLE / MAIN_CHAR_WIN / MAIN_CHAR_LOSE / MAIN_CHAR_WIN_STREAK | MAIN_CHAR_*.png | Character Expression Sheet hàng 1, mask alpha, giữ pixel nhân vật | Resources/Visuals | Image | Nhân vật cố định | Giữa | Idle / Win / Lose / Win Streak | Đã tách, có xe và shadow |
+| MAP_PATH_01 | — | Cream route theo Pot-Free | Scripts/UI/LevelMapPath.cs | Mesh uGUI | Viewport | — | Tất cả | Runtime |
+| MAP_NODE_COMPLETED / MAP_NODE_CURRENT / MAP_NODE_LOCKED / MAP_CURRENT_GLOW | MAP_NODE_*.png / MAP_CURRENT_GLOW.png | Art hiện có chỉnh palette cho Main | Resources/Visuals | Image | Viewport | Giữa | Xanh / vàng / xám / glow vàng | GUID giữ nguyên |
+| MAP_LOCK_ICON / MAP_COMPLETED_ICON | MAP_LOCK_ICON.png / MAP_COMPLETED_ICON.png | Asset đang có | Resources/Visuals | Image | Viewport | Giữa | Locked / Completed | Tái sử dụng |
+| MAIN_LOGO_01 / MAIN_SETTINGS_01 | MAIN_LOGO_01.png / MAIN_SETTINGS_01.png | Pot-Free UI | Resources/Visuals | Image / Button | Header | Giữa | Tất cả | Đã tách |
+| MAIN_NAV_01 / MAIN_PLAY_01 | MAIN_NAV_01.png / MAIN_PLAY_01.png | Pot-Free UI | Resources/Visuals | Image / Button | Nav | Giữa | Tất cả | Play tách alpha và nền nav lấy dải màu/bevel từ ảnh |
+| MAIN_SHOP_01 / MAIN_CHALLENGE_01 | MAIN_SHOP_01.png / MAIN_CHALLENGE_01.png | Pot-Free UI | Resources/Visuals | Image | Nav | Giữa | Preview | Đã tách |
+| MAIN_LIVES_01 / MAIN_COIN_01 | MAIN_LIVES_01.png / MAIN_COIN_01.png | Pot-Free UI | Resources/Visuals | Image | Header | Giữa | Preview | Ảnh minh họa cố định |
+| MAIN_DAILY_REWARD / MAIN_EVENTS / MAIN_SPECIAL_OFFER / MAIN_SEASON_PASS / MAIN_STARTER_PACK / MAIN_DAILY_CHALLENGE | MAIN_*.png theo ID | Pot-Free UI | Resources/Visuals | Image | LiveOps | Giữa | Preview | Đã tách icon và label |
+| MAIN_NOTIFICATION_BADGE / MAIN_COUNTDOWN_PANEL | — | Góc badge chồng nhau trong Pot-Free | Resources/Visuals | Tương lai | LiveOps | Giữa | Tương lai | Cần file PNG alpha từ Artist: badge đỏ ~52×52 và dải countdown vàng ~140×45 ở tỷ lệ ảnh master. Chữ và giá trị để runtime |

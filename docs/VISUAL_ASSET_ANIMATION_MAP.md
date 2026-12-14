@@ -93,8 +93,8 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `LOADING_CHAR_01` / `LOADING_TIP_ICON` | Transparent art cut from the approved Loading reference |
 | `LOADING_BAR_TRACK` / `LOADING_BAR_FILL` / `LOADING_TEXT` | Reuses HUD_12 and HUD_12_FILL. The bar and percentage report completed work at startup and when opening a level from the map |
 | `MAP_BACKDROP` | Solid backdrop covers viewport outside the map Safe Area |
-| `MAP_BG_01` / `MAP_PATH_01` | Tileable scenery and a runtime path through node positions |
-| `MAP_LEVEL_{NN}` | Live catalog position. Completed is gold, Current is light gray, and Locked is gray with a lock. Shows up to five locked previews after Current |
+| `MAP_BG_01` / `MAP_PATH_01` | Legacy floor sprite and the masked cream route through runtime node positions |
+| `MAP_LEVEL_{NN}` | Live catalog position. Completed is green, Current is gold, and Locked is gray with a lock. The focused viewport shows up to three locked nodes above Current |
 | `MAP_HEADER` / `MAP_SETTINGS` / `MAP_CONTINUE` | Fixed header, Settings access and saved-attempt action |
 | `ANIM_15` | Completion pulse, scroll and reveal after the most recent unlock. Drag or open Settings to interrupt |
 | `HUD_05_BG` | Cream panel behind tutorial copy, drawn using `HOME_STATUS_CARD` with 9-sliced edges |
@@ -105,3 +105,17 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 
 ## FLASH SALE (ĐỀ XUẤT 12/12/2026)
 HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nào trước đó (ANIM_13 SOLD OUT, ANIM_14 timer, ANIM_15/16 map, HUD_17 timer, SFX_10 SOLD OUT). SFX_11 được giữ chỗ cho âm thanh FLASH SALE, chưa có file và chưa phát. Luật và smoke test: [FLASH_SALE.md](FLASH_SALE.md).
+
+## Pot-Free Main Screen
+
+| ID | Thành phần |
+|---|---|
+| MAIN_BG_01 | Tấm nền phố chợ cố định, phủ ngoài Safe Area |
+| MAIN_CHAR_IDLE / MAIN_CHAR_WIN / MAIN_CHAR_LOSE / MAIN_CHAR_WIN_STREAK | Bốn pose composite dùng chung pivot và xe hàng từ hàng đầu Character Expression Sheet |
+| MAP_FIXED_CHARACTER | Image cố định đổi giữa bốn pose trong phiên |
+| MAP_NODE_COMPLETED / MAP_NODE_CURRENT / MAP_NODE_LOCKED | Ba mặt node xanh lá / vàng / xám cùng tỷ lệ và bevel |
+| MAIN_LOGO_01 / MAIN_SETTINGS_01 / MAIN_NAV_01 / MAIN_PLAY_01 | Art cố định tách từ Pot-Free |
+| MAIN_LIVES_01 / MAIN_COIN_01 / MAIN_SHOP_01 / MAIN_CHALLENGE_01 | Slot preview, ẩn trong Production |
+| MAIN_DAILY_REWARD / MAIN_EVENTS / MAIN_SPECIAL_OFFER / MAIN_SEASON_PASS / MAIN_STARTER_PACK / MAIN_DAILY_CHALLENGE | Slot LiveOps cố định trong preview |
+| MAP_PLAY | Nút chính trỏ tới Current hoặc replay màn cuối; đổi nhãn Continue khi Current có save |
+| ANIM_15 / ANIM_16 | Hoàn thành và dịch đường / pulse nhẹ của glow Current |
