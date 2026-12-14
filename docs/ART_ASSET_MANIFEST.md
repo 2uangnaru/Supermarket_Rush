@@ -173,3 +173,9 @@ Các dòng của Level Map ngày 11–12/12 ghi lại art cũ. Bảng dưới á
 | MAP_NODE_SHADOW | MAP_NODE_SHADOW.png | Asset Pack Preview, bóng riêng trong panel D | Resources/Visuals | Image | Dưới node | Giữa | Tất cả | Đã tách alpha, scale theo node |
 
 Bộ nhân vật trong hai sheet là hình tham khảo. Các sprite MAIN_CHAR vẫn dùng bốn pose đã duyệt. Bậc năm giữ trống ở Level 1 và đường cream đi dưới nút Play. MAP_FIXED_PATH_01 là sprite lịch sử của vòng trước.
+
+### Bóng, đường và hiệu ứng bản polish
+
+- MAP_PATH_01 kết thúc phía sau Completed. MAP_PATH_FIRST_01 kết thúc gần Current ở Level 1. Cả hai là sprite alpha 941×1672 dựng lại theo spline mới từ chất liệu đường đã duyệt.
+- MAP_NODE_SHADOW là sprite contact shadow mềm màu nâu hồng 256×48. Matte bán trong của ba mặt node được làm sạch để giảm bóng chồng.
+- MAP_CURRENT_HIGHLIGHT là ID lịch sử và không còn file runtime. MAP_CURRENT_GLOW tiếp tục dùng ở node vàng. Nhân vật Win giữ nguyên tia trong sprite.

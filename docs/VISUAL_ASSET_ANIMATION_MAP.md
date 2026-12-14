@@ -121,5 +121,7 @@ HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nà
 | ANIM_15 / ANIM_16 | Hoàn thành và chuyển node dọc đường cố định / pulse nhẹ của glow Current |
 | MAP_PATH_01 | Sprite alpha đường cream từ Asset Pack Preview, căn theo phối cảnh Pot-Free và gắn ID runtime MAP_PATH_01. |
 | MAP_FIXED_PATH_01 | Sprite render của vòng trước, giữ làm bản đối chiếu. |
-| MAP_CURRENT_GLOW / MAP_CURRENT_HIGHLIGHT | Halo và tia vàng tách từ Asset Guide, gắn vào node Current và xuất hiện cùng lúc bỏ khóa. |
-| MAP_NODE_SHADOW | Bóng riêng từ Asset Pack Preview, tỷ lệ theo từng node. |
+| MAP_CURRENT_GLOW | Halo của Asset Guide ở node Current, xuất hiện khi bỏ khóa. |
+| MAP_CURRENT_HIGHLIGHT | ID lịch sử của tia vàng trên node, đã dừng render. Tia trong sprite nhân vật Win vẫn giữ. |
+| MAP_PATH_FIRST_01 | Sprite đường ngắn dành cho profile chưa có Completed Node. Dùng chung spline với MAP_PATH_01. |
+| MAP_NODE_SHADOW | Contact shadow nâu hồng, bám đáy node và đổi tỷ lệ theo phối cảnh. |
