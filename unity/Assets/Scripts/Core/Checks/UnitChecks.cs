@@ -455,33 +455,37 @@ namespace SupermarketRush.Checks
                     "The pack uses catalog position and its own streak");
             }
 
-            foreach(double viewport in new[]{360,410,538,643,732})
+            foreach(int count in new[]{1,2,4,15,24,500})
             {
-                foreach(int count in new[]{1,2,4,15,24,500})
+                for(int current=0;current<count;current++)
                 {
-                    for(int current=0;current<count;current++)
-                    {
-                        var route=LevelMapLayout.Fit(count,current,10,viewport);
-                        var offset=route.ScrollTarget(current);
-                        Check(route.First>=0&&route.Last<count&&route.First<=current&&route.Last>=current&&
-                            Math.Abs(route.NodeY(current)-offset-LevelMapLayout.Focus*viewport)<1e-6,
-                            "Map focuses the actual current node for every catalog size");
-                        Check(route.ScrollTarget(-1)==0&&route.ScrollTarget(count)==route.Travel&&
-                            route.MaximumFocus-route.MinimumFocus<=20&&route.Last-route.First<=26,
-                            "Map clamps travel and bounds rendered nodes for long catalogs");
-                        var resized=LevelMapLayout.Fit(count,current,10,viewport*.81);
-                        Check(Math.Abs(resized.ScrollTarget(route.IndexAtOffset(offset))-resized.ScrollTarget(current))<1e-6,
-                            "Resize preserves the focused position along the route");
-                        if(current>0)
-                            Check(Math.Abs(route.NodeY(current)-route.NodeY(current-1)-route.Spacing)<1e-6&&
-                                route.NodeY(current-1)-offset>0&&route.NodeY(current-2)-offset<0,
-                                "One completed level fits below the focused current");
-                        if(current+3<count)
-                            Check(route.NodeY(current+3)-offset<viewport&&route.NodeY(current+4)-offset>viewport,
-                                "Three future centers fit above the focused current");
-                    }
+                    int first=LevelMapLayout.FirstIndex(current), last=LevelMapLayout.LastIndex(count,current);
+                    Check(first==Math.Max(0,current-1)&&last==Math.Min(count-1,current+3)&&
+                        first<=current&&last>=current&&last-first<5,
+                        "Fixed map displays only the five real catalog positions around current");
+                    int withDeparting=LevelMapLayout.FirstIndex(current,true);
+                    Check(withDeparting==Math.Max(0,current-2)&&last-withDeparting<6,
+                        "Progression temporarily includes only one departing completed node");
                 }
             }
+            var mapFocus=LevelMapLayout.Placement(0);
+            Check(Math.Abs(mapFocus.X-544.0/941)<1e-6&&Math.Abs(mapFocus.Y-(1-1048.0/1672))<1e-6,
+                "Map current remains on the second-lowest measured Pot-Free position");
+            for(int slot=-1;slot<=3;slot++)
+            {
+                var p0=LevelMapLayout.Placement(slot-1);
+                var p1=LevelMapLayout.Placement(slot-.5);
+                var p2=LevelMapLayout.Placement(slot);
+                Check(p0.Y<p1.Y&&p1.Y<p2.Y&&p0.X>.34&&p2.X<.69,
+                    "Nodes visit the fixed path in order without leaving its corridor");
+            }
+            Check(Math.Abs(LevelMapLayout.Placement(-.5).X-
+                          (LevelMapLayout.Placement(-1).X+mapFocus.X)*.5)>.025,
+                "Unlock travels along the curve instead of interpolating a straight line");
+            Check(LevelMapLayout.Placement(3).Width<LevelMapLayout.Placement(2).Width&&
+                  LevelMapLayout.Placement(2).Width<LevelMapLayout.Placement(1).Width&&
+                  LevelMapLayout.Placement(1).Width<mapFocus.Width,
+                "Farther nodes become smaller in perspective");
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)

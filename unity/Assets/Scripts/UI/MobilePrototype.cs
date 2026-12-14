@@ -751,11 +751,7 @@ namespace SupermarketRush.Mobile
         private void OnApplicationPause(bool paused)
         {
             appPaused=paused;
-            if (mapScroll!=null && screen=="map")
-            {
-                if(paused)StopMapMotion();
-                mapScroll.enabled=!paused;
-            }
+            if(paused&&screen=="map")StopMapMotion();
             if(paused){CancelGesture();tracker?.Pause();PersistClock();}else tracker?.Resume();
         }
         private void OnDestroy()
@@ -1247,11 +1243,7 @@ namespace SupermarketRush.Mobile
         }
         private void ShowSettings(string origin)
         {
-            if(origin=="map")
-            {
-                StopMapMotion();
-                mapScroll.enabled=false;
-            }
+            if(origin=="map")StopMapMotion();
             settingsReturn=origin;screen="settings";
             bool inGame=origin=="game";
             var p=OpenModal("SET_01",inGame?1.02f:1.13f,.22f);
@@ -1319,8 +1311,6 @@ namespace SupermarketRush.Mobile
         {
             CloseModal();
             screen="map";
-            mapScroll.enabled=true;
-            mapLastInput=Time.unscaledTime;
         }
         private void Undo()
         {
