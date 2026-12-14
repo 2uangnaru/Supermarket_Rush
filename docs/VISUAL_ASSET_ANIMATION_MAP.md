@@ -123,3 +123,13 @@ HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nà
 | MAP_FIXED_PATH_01 | Sprite render của vòng trước, giữ làm bản đối chiếu. |
 | MAP_CURRENT_GLOW / MAP_CURRENT_HIGHLIGHT | Halo và tia vàng tách từ Asset Guide, gắn vào node Current và xuất hiện cùng lúc bỏ khóa. |
 | MAP_NODE_SHADOW | Bóng riêng từ Asset Pack Preview, tỷ lệ theo từng node. |
+
+## Hệ thống Typography (TMP SDF — `codex/typography-ui-polish`)
+
+Giữ nguyên toàn bộ Visual ID hiện có (`HUD_*`, `MAP_*`, `WIN_*`, `LOSE_*`, `SET_*`, `LOADING_*`, `REACT_*`, `BOARD_SOLD_OUT_*`). Toàn bộ text runtime gắn vào các slot này đã chuyển sang `TMP_Text` (`TextMeshProUGUI`) qua `TypographySystem` và `TypographyConfig` (xem [TYPOGRAPHY_SYSTEM.md](TYPOGRAPHY_SYSTEM.md)).
+
+| ID mới | Mục đích |
+|---|---|
+| `TYPOGRAPHY_SHOWCASE` | Màn QA runtime (`TypographyShowcase.cs`) hiển thị toàn bộ 16 mục showcase §23, node Level Map 1–4 chữ số và dòng kiểm thử dấu tiếng Việt trên đúng UI sprite thật của game. |
+
+**Bảo vệ SOLD OUT:** Font, mực, vết hằn, Stamp Tool, atlas 11 frame và `ANIM_13` (`SoldOutStamp.cs`, `SoldOutWave.cs`, `BOARD_SOLD_OUT_*`) được giữ nguyên hoàn toàn, không chịu tác động của hệ thống typography UI.

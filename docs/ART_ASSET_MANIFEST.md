@@ -173,3 +173,18 @@ Các dòng của Level Map ngày 11–12/12 ghi lại art cũ. Bảng dưới á
 | MAP_NODE_SHADOW | MAP_NODE_SHADOW.png | Asset Pack Preview, bóng riêng trong panel D | Resources/Visuals | Image | Dưới node | Giữa | Tất cả | Đã tách alpha, scale theo node |
 
 Bộ nhân vật trong hai sheet là hình tham khảo. Các sprite MAIN_CHAR vẫn dùng bốn pose đã duyệt. Bậc năm giữ trống ở Level 1 và đường cream đi dưới nút Play. MAP_FIXED_PATH_01 là sprite lịch sử của vòng trước.
+
+## Global Typography & TMP SDF Assets (15/12/2026)
+
+Nhánh `codex/typography-ui-polish` import `TMP Essential Resources` (`unity/Assets/TextMesh Pro/`) và 5 file TTF thương mại kèm SIL OFL 1.1 tại `unity/Assets/Resources/Fonts/`. `TypographySystem` dựng động SDF 90pt/9px-padding/1024×1024 (`SDFAA`) hoặc nạp bản bake từ `Assets/Resources/Typography/` (tạo qua menu `Supermarket Rush → Typography → Build SDF Font Assets & Config`).
+
+| Asset / Script | File | Nguồn / Giấy phép | Unity Path | Mục đích | Trạng thái |
+|---|---|---|---|---|---|
+| `FONT_LILITA_ONE` | `LilitaOne-Regular.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/LilitaOne-OFL.txt`) | `Resources/Fonts` | Primary Display (`YOU WIN!`, `YOU LOSE!`, CTA, Moves, Map Number, Feedback) | Đã import, chờ Unity Play Mode QA |
+| `FONT_BALOO2_EXTRABOLD` | `Baloo2-ExtraBold.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/Baloo2-OFL.txt`) | `Resources/Fonts` | Vietnamese Display Fallback (0 missing VN glyphs) | Đã import, chờ Unity Play Mode QA |
+| `FONT_NUNITO_BOLD` | `Nunito-Bold.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/Nunito-OFL.txt`) | `Resources/Fonts` | Secondary 700 (Tutorial, Settings labels, Body, Tips) | Đã import, chờ Unity Play Mode QA |
+| `FONT_NUNITO_EXTRABOLD` | `Nunito-ExtraBold.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/Nunito-OFL.txt`) | `Resources/Fonts` | Secondary 800 (Shopping List heading, Warning, Secondary CTA, Small labels) | Đã import, chờ Unity Play Mode QA |
+| `FONT_NUNITO_BLACK` | `Nunito-Black.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/Nunito-OFL.txt`) | `Resources/Fonts` | Secondary 900 (Item Quantities `1/3`, `0/6`) | Đã import, chờ Unity Play Mode QA |
+| `TMP Essential Resources` | `TMP Settings.asset`, `TMP_SDF.shader`, … | `com.unity.ugui@2.0.0` chính thức | `Assets/TextMesh Pro` | Shader SDF & cấu hình TextMeshPro | Đã import |
+| `TypographyConfig` / `TypographySystem` | `TypographyConfig.cs`, `TypographySystem.cs` | Nội bộ | `Scripts/UI` | 20 preset, palette, shared SDF material cache, VN fallback | Đã compile-check (0 errors) |
+| `TypographyShowcase` / `TypographyTools` | `TypographyShowcase.cs`, `TypographyTools.cs` | Nội bộ | `Scripts/UI`, `Editor` | QA Showcase trên sprite thật + menu bake SDF | Đã compile-check (0 errors) |

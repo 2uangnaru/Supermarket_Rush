@@ -1,6 +1,7 @@
 using System;
 using SupermarketRush.Core;
 using SupermarketRush.Presentation;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -113,17 +114,14 @@ namespace SupermarketRush.Mobile
             button.targetGraphic=background;
             button.onClick.AddListener(()=>{if(!busy)click();});
 
-            var label=Label(row,"Label",Ink,47);
-            label.text=caption;
-            label.fontStyle=FontStyle.Bold;
-            label.alignment=TextAnchor.MiddleLeft;
+            var label=Label(row,"Label",TypographyPresetId.BodyText,caption,
+                alignment:TextAlignmentOptions.MidlineLeft,maxSize:42f);
             Stretch(label.rectTransform,.21f,.10f,.68f,.92f);
             if(icon!=null)SpriteSlot(row,icon,.03f,.15f,.17f,.85f);
             var toggle=SpriteSlot(row,on?"SET_TOGGLE_ON":"SET_TOGGLE_OFF",.70f,.07f,.97f,.93f);
             if(!toggle.enabled)
             {
-                var status=Label(row,"ToggleValue",Ink,38);
-                status.text=on?"ON":"OFF";
+                var status=Label(row,"ToggleValue",TypographyPresetId.SmallLabel,on?"ON":"OFF",maxSize:34f);
                 Stretch(status.rectTransform,.70f,0,.97f,1);
             }
             if(id!="SET_04")
@@ -148,19 +146,10 @@ namespace SupermarketRush.Mobile
             }
             SpriteSlot(panel,won?"WIN_RIBBON":"LOSE_RIBBON",.025f,.302f,.975f,.565f);
             string id=won?"WIN_01_TITLE":"LOSE_01_TITLE";
-            var title=Label(panel,id,won?Gold:Color.white,104);
-            title.text=won?"You Win!":"You Lose!";
-            Stretch(title.rectTransform,.19f,.385f,.81f,.494f);
+            var title=Label(panel,id,won?TypographyPresetId.VictoryText:TypographyPresetId.DefeatText,
+                won?"YOU WIN!":"YOU LOSE!",maxSize:118f);
+            Stretch(title.rectTransform,.16f,.385f,.84f,.498f);
             VisualSlot.Mark(title,id);
-            OutlineType(title);
-        }
-
-        private static void OutlineType(Text label)
-        {
-            label.fontStyle=FontStyle.Bold;
-            var outline=label.gameObject.AddComponent<Outline>();
-            outline.effectColor=new Color32(65,26,58,190);
-            outline.effectDistance=new Vector2(2,-2);
         }
     }
 }
