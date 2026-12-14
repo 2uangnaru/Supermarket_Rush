@@ -423,62 +423,63 @@ namespace SupermarketRush.Checks
             Check(flow.Complete&&!flow.RecordResult(16,Outcome.Win),"Campaign complete");
             Check(new ProgressFlow(15,99).Cleared==15&&new ProgressFlow(15,7).ContinueLevel==8,"Saved progress sanitization");
             var mapProgress=new ProgressFlow(catalog.levels.Length,0);
-            Check(LevelMapLayout.VisibleCount(mapProgress)==6&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
-                Enumerable.Range(1,5).All(i=>LevelMapLayout.State(mapProgress,i)==MapNodeState.Locked),
-                "Fresh map exposes the playable first level and five locked previews");
-            mapProgress.RecordResult(1,Outcome.Win);
-            Check(!mapProgress.RecordResult(1,Outcome.Win)&&LevelMapLayout.VisibleCount(mapProgress)==7&&
-                LevelMapLayout.State(mapProgress,0)==MapNodeState.Completed&&
-                LevelMapLayout.State(mapProgress,1)==MapNodeState.Current&&
-                LevelMapLayout.State(mapProgress,6)==MapNodeState.Locked,"Map projects sequential completion and ignores duplicate wins");
-            mapProgress.RecordResult(2,Outcome.Win);
-            Check(LevelMapLayout.VisibleCount(mapProgress)==8&&LevelMapLayout.State(mapProgress,2)==MapNodeState.Current&&
-                LevelMapLayout.State(mapProgress,7)==MapNodeState.Locked,"Map advances to level three and reveals preview level eight");
+            Check(mapProgress.ConsecutiveWins==0&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
+                Enumerable.Range(1,3).All(i=>LevelMapLayout.State(mapProgress,i)==MapNodeState.Locked),
+                "Fresh map starts at one with zero consecutive wins and three locked nodes above it");
+            Check(mapProgress.RecordResult(1,Outcome.Win)&&!mapProgress.RecordResult(1,Outcome.Win)&&
+                mapProgress.ConsecutiveWins==1&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Completed&&
+                LevelMapLayout.State(mapProgress,1)==MapNodeState.Current,"First win advances once");
+            Check(mapProgress.RecordResult(2,Outcome.Win)&&mapProgress.ConsecutiveWins==2&&
+                mapProgress.RecordResult(3,Outcome.Win)&&mapProgress.ConsecutiveWins==3&&
+                mapProgress.RecordResult(4,Outcome.Win)&&mapProgress.ConsecutiveWins==4,"Streak continues past three");
+            var restored=new ProgressFlow(mapProgress.Total,mapProgress.Cleared,mapProgress.ConsecutiveWins);
+            Check(!restored.RecordResult(2,Outcome.Win)&&!restored.RecordResult(5,Outcome.Lose,true)&&
+                !restored.RecordResult(5,Outcome.Playing)&&restored.ConsecutiveWins==4,"Persisted streak survives replay, debug loss and quit");
+            Check(!restored.RecordResult(5,Outcome.Lose)&&restored.Cleared==4&&restored.ConsecutiveWins==0&&
+                restored.RecordResult(5,Outcome.Win)&&restored.ConsecutiveWins==1,"Loss clears streak, next win starts a new streak");
+            Check(mapProgress.ConsecutiveWins==4&&new ProgressFlow(mapProgress.Total,mapProgress.Cleared).ConsecutiveWins==0&&
+                new ProgressFlow(5,2,10).ConsecutiveWins==2,"Catalog instances and legacy saves have independent streaks");
+
             var finalMap=new ProgressFlow(catalog.levels.Length,catalog.levels.Length-1);
-            Check(LevelMapLayout.VisibleCount(finalMap)==finalMap.Total&&
-                LevelMapLayout.State(finalMap,finalMap.Total-1)==MapNodeState.Current,"Map has no preview past the last playable level");
-            var completeMap=new ProgressFlow(catalog.levels.Length,catalog.levels.Length);
-            Check(LevelMapLayout.VisibleCount(completeMap)==completeMap.Total&&
-                LevelMapLayout.State(completeMap,completeMap.ContinueLevel-1)==MapNodeState.Completed&&
-                LevelMapLayout.State(completeMap,completeMap.Total)==MapNodeState.Locked,"Completed map ends on a replayable node with no extra level");
-            Check(LevelMapLayout.VisibleCount(new ProgressFlow(1,0))==1&&LevelMapLayout.VisibleCount(new ProgressFlow(4,0))==4,
-                "Preview window fits catalogs with fewer than six levels");
+            Check(LevelMapLayout.State(finalMap,finalMap.Total-1)==MapNodeState.Current&&
+                finalMap.RecordResult(finalMap.Total,Outcome.Win)&&finalMap.Complete&&
+                LevelMapLayout.State(finalMap,finalMap.ContinueLevel-1)==MapNodeState.Completed&&
+                !finalMap.CanPlay(finalMap.Total+1),"Campaign finishes at the last replayable level");
             if(timePack!=null)
             {
                 var composed=LevelPacks.Compose(catalog,timePack);
                 int firstExtra=Array.FindIndex(composed.levels,l=>l.id==timePack.levels[0].id);
                 var packProgress=new ProgressFlow(composed.levels.Length,firstExtra);
-                Check(firstExtra>=0&&composed.levels[firstExtra].id!=firstExtra+1&&LevelMapLayout.VisibleCount(packProgress)==firstExtra+6&&
-                    LevelMapLayout.State(packProgress,firstExtra)==MapNodeState.Current,"Packed map uses catalog position, not internal level ID");
+                Check(firstExtra>=0&&composed.levels[firstExtra].id!=firstExtra+1&&
+                    LevelMapLayout.State(packProgress,firstExtra)==MapNodeState.Current&&packProgress.ConsecutiveWins==0,
+                    "The pack uses catalog position and its own streak");
             }
-            const double mapWidth=390,mapViewport=720;
-            var initialRoute=LevelMapLayout.Fit(catalog.levels.Length,mapWidth,mapViewport);
-            var extendedRoute=LevelMapLayout.Fit(catalog.levels.Length+30,mapWidth,mapViewport);
-            Check(extendedRoute.Height>initialRoute.Height&&initialRoute.NodeY(1)>initialRoute.NodeY(0)&&
-                LevelMapLayout.X(1)<LevelMapLayout.X(0),"Adding levels extends the same bottom-up zigzag");
-            Check(LevelMapLayout.ScrollTarget(initialRoute.NodeY(0),initialRoute.Height,mapViewport)==0&&
-                Math.Abs(LevelMapLayout.ScrollTarget(extendedRoute.NodeY(35),extendedRoute.Height,mapViewport)+.42*mapViewport-
-                    extendedRoute.NodeY(35))<1e-6&&
-                LevelMapLayout.ScrollTarget(double.MaxValue,extendedRoute.Height,mapViewport)==extendedRoute.Height-mapViewport,
-                "Map scroll anchors current node and clamps both ends");
-            var shortRoute=LevelMapLayout.Fit(2,mapWidth,mapViewport);
-            Check(shortRoute.Height==mapViewport&&LevelMapLayout.ScrollTarget(shortRoute.NodeY(1),shortRoute.Height,mapViewport)==0&&
-                shortRoute.NodeY(1)-shortRoute.NodeY(0)>initialRoute.NodeY(1)-initialRoute.NodeY(0)&&
-                Math.Abs(extendedRoute.NodeY(1)-initialRoute.NodeY(1))<1e-6,
-                "Short maps use the available height for the route without adding scroll; long maps keep their node spacing");
-            foreach(double aspect in new[]{1.16,1.60,2.04,2.30})
+
+            foreach(double viewport in new[]{360,410,538,643,732})
             {
-                double viewHeight=mapWidth*aspect;
-                var openingRoute=LevelMapLayout.Fit(6,mapWidth,viewHeight);
-                var nextRoute=LevelMapLayout.Fit(7,mapWidth,viewHeight);
-                Check(Math.Abs(openingRoute.Height-viewHeight)<1e-6&&openingRoute.Unit==nextRoute.Unit,
-                    "All six starting nodes and the shop fit in view without resizing tokens when level seven appears");
-                foreach(int count in new[]{1,2,3,6,10,15,24})
+                foreach(int count in new[]{1,2,4,15,24,500})
                 {
-                    var route=LevelMapLayout.Fit(count,mapWidth,viewHeight);
-                    double shopBottom=route.Height-route.ShopTopInset-.45*route.Unit;
-                    Check(route.Height>=viewHeight-1e-6&&route.ShopTopInset>0&&shopBottom-route.NodeY(count-1)>.16*route.Unit,
-                        "Level Map reserves room for the whole shop above the last node");
+                    for(int current=0;current<count;current++)
+                    {
+                        var route=LevelMapLayout.Fit(count,current,10,viewport);
+                        var offset=route.ScrollTarget(current);
+                        Check(route.First>=0&&route.Last<count&&route.First<=current&&route.Last>=current&&
+                            Math.Abs(route.NodeY(current)-offset-LevelMapLayout.Focus*viewport)<1e-6,
+                            "Map focuses the actual current node for every catalog size");
+                        Check(route.ScrollTarget(-1)==0&&route.ScrollTarget(count)==route.Travel&&
+                            route.MaximumFocus-route.MinimumFocus<=20&&route.Last-route.First<=26,
+                            "Map clamps travel and bounds rendered nodes for long catalogs");
+                        var resized=LevelMapLayout.Fit(count,current,10,viewport*.81);
+                        Check(Math.Abs(resized.ScrollTarget(route.IndexAtOffset(offset))-resized.ScrollTarget(current))<1e-6,
+                            "Resize preserves the focused position along the route");
+                        if(current>0)
+                            Check(Math.Abs(route.NodeY(current)-route.NodeY(current-1)-route.Spacing)<1e-6&&
+                                route.NodeY(current-1)-offset>0&&route.NodeY(current-2)-offset<0,
+                                "One completed level fits below the focused current");
+                        if(current+3<count)
+                            Check(route.NodeY(current+3)-offset<viewport&&route.NodeY(current+4)-offset>viewport,
+                                "Three future centers fit above the focused current");
+                    }
                 }
             }
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};

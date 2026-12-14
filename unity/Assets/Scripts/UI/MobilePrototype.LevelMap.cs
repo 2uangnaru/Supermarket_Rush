@@ -2,57 +2,70 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using SupermarketRush.Core;
 using SupermarketRush.Presentation;
 
 namespace SupermarketRush.Mobile
 {
     public sealed partial class MobilePrototype
     {
-        private const string MapUnlockAnimation="ANIM_15",MapCurrentAnimation="ANIM_16";
-        private const string MapShopArt="MAP_DECOR_SHOP_FULL";
-        private static readonly Color MapPurple=new Color32(110,53,126,255);
-        private static readonly Color MapGold=new Color32(255,183,59,255);
-        private static readonly Color MapGray=new Color32(181,181,181,255);
-        private static readonly Color MapLocked=new Color32(156,127,170,255);
-        private static readonly string[] MapArt={
-            "MAP_BG_01","MAP_HEADER","MAP_NODE_COMPLETED","MAP_NODE_CURRENT","MAP_NODE_LOCKED",
-            "MAP_FRAME","MAP_COMPLETED_ICON","MAP_LOCK_ICON","MAP_CURRENT_GLOW","MAP_DECOR_CART_01",
-            "MAP_DECOR_CART_02","MAP_DECOR_TREE",MapShopArt,"MAP_DECOR_GIFT"
+        private const string MapUnlockAnimation = "ANIM_15", MapCurrentAnimation = "ANIM_16";
+        private const string MainBg = "MAIN_BG_01", MainLogo = "MAIN_LOGO_01", MainPlay = "MAIN_PLAY_01";
+        private const string MainSettings = "MAIN_SETTINGS_01", MainNav = "MAIN_NAV_01";
+        private static readonly Color MapPurple = new Color32(110, 53, 126, 255);
+        private static readonly Color MapGreen = new Color32(99, 170, 85, 255);
+        private static readonly Color MapGold = new Color32(255, 201, 36, 255);
+        private static readonly Color MapGray = new Color32(124, 120, 133, 255);
+        private static readonly string[] MapCharacterArt =
+            { "MAIN_CHAR_IDLE", "MAIN_CHAR_WIN", "MAIN_CHAR_LOSE", "MAIN_CHAR_WIN_STREAK" };
+        private static readonly string[] MapPreviewArt =
+        {
+            "MAIN_LIVES_01", "MAIN_COIN_01", "MAIN_DAILY_REWARD", "MAIN_EVENTS", "MAIN_SPECIAL_OFFER",
+            "MAIN_SEASON_PASS", "MAIN_STARTER_PACK", "MAIN_DAILY_CHALLENGE", "MAIN_SHOP_01", "MAIN_CHALLENGE_01"
         };
-        private RectTransform mapBackdrop,mapView,mapFrame,mapViewport,mapContent;
+        private static readonly string[] MapArt =
+        {
+            MainBg, MainLogo, MainPlay, MainSettings, MainNav, "MAP_NODE_COMPLETED", "MAP_NODE_CURRENT",
+            "MAP_NODE_LOCKED", "MAP_COMPLETED_ICON", "MAP_LOCK_ICON", "MAP_CURRENT_GLOW"
+        };
+
+        [SerializeField, Min(1)] private int mapScrollRange = 10;
+        [SerializeField] private bool mapAutoReturn = true;
+        [SerializeField, Min(0)] private float mapReturnDelay = 5f;
+        [SerializeField, Min(.05f)] private float mapReturnDuration = .38f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        [SerializeField] private bool mainVisualPreview;
+#endif
+
+        private enum MapPose { Idle, Win, Lose, WinStreak }
+
+        private RectTransform mapBackdrop, mapView, mapFrame, mapViewport, mapContent, mapPathLayer;
         private LevelMapPath mapPath;
-        private RectTransform mapShop,mapShopGift;
         private LevelMapScrollRect mapScroll;
-        private readonly List<MapNode> mapNodes=new List<MapNode>();
-        private readonly List<MapDecor> mapDecor=new List<MapDecor>();
-        private Vector2 mapSafeSize,mapViewportSize;
-        private bool mapNeedsFocus;
-        private int pendingUnlock=-1;
-        private int unlockInView=-1;
+        private readonly List<MapNode> mapNodes = new List<MapNode>();
+        private LevelMapLayout.Route mapRoute;
+        private double mapScrollIndex;
+        private Vector2 mapSafeSize, mapViewportSize;
+        private bool mapNeedsFocus, mapResultRecorded;
+        private int pendingUnlock = -1, unlockInView = -1;
+        private float mapLastInput, mapPoseUntil, mapPathBase;
+        private MapPose pendingMapPose, mapPose;
         private Coroutine mapMotion;
-        private Image currentGlow;
-        private MapNode currentMapNode;
+        private Image mapCharacter;
 
         private sealed class MapNode
         {
-            public int CatalogIndex,InternalId;
-            public MapNodeState State;
+            public int Index;
+            public RectTransform Rect;
+            public Image Face, Glow, Badge;
+            public Text Number;
             public string Animation;
-            public RectTransform Rect;
-            public Image Face;
-        }
-
-        private sealed class MapDecor
-        {
-            public RectTransform Rect;
-            public int NodeIndex;
-            public float X,Y,Width;
         }
 
         private static void PrepareMapArt()
         {
-            foreach(string key in MapArt)VisualSlot.Find(key);
-            VisualSlot.Find(VisualIds.Settings);
+            foreach (string key in MapArt) VisualSlot.Find(key);
+            foreach (string key in MapCharacterArt) VisualSlot.Find(key);
         }
 
         private void ShowLevelMap()
@@ -66,350 +79,438 @@ namespace SupermarketRush.Mobile
             SetGameplayVisible(false);
             CloseModal();
             CloseLevelMap();
-            screen="map";
+            screen = "map";
 
-            mapBackdrop=Panel(canvas.GetComponent<RectTransform>(),"MAP_BACKDROP",MapPurple);
+            mapBackdrop = Panel(canvas.GetComponent<RectTransform>(), "MAP_BACKDROP", new Color32(249, 171, 159, 255), false);
             mapBackdrop.SetAsFirstSibling();
-            Stretch(mapBackdrop,0,0,1,1);
-            VisualSlot.Mark(mapBackdrop,"MAP_BACKDROP");
-            mapView=Panel(safe,"MAP_01",Color.clear,false);
-            Stretch(mapView,0,0,1,1);
-            VisualSlot.Mark(mapView,"MAP_01");
-            mapFrame=Panel(mapView,"MAP_FRAME",new Color32(255,160,226,255));
-            mapViewport=Panel(mapFrame,"MAP_VIEWPORT",MapPurple);
-            int count=LevelMapLayout.VisibleCount(progress);
-            int savedIndex=savedAttempt==null?-1:IndexOfLevel(savedAttempt.levelId);
-            if(!progress.CanPlay(savedIndex+1))savedIndex=-1;
-            Stretch(mapViewport,.009f,savedIndex>=0?.093f:.006f,.991f,.993f);
-            var frameImage=mapFrame.GetComponent<Image>();
-            var clipImage=mapViewport.GetComponent<Image>();
-            VisualSlot.Mark(frameImage,"MAP_FRAME");
-            VisualSlot.Skin(frameImage,"MAP_FRAME",frameImage.color);
-            if(frameImage.sprite!=null)
+            Stretch(mapBackdrop, 0, 0, 1, 1);
+            var background = SpriteSlot(mapBackdrop, MainBg, 0, 0, 1, 1);
+            if (background.sprite != null)
             {
-                frameImage.type=Image.Type.Sliced;
-                clipImage.sprite=frameImage.sprite;
-                clipImage.type=Image.Type.Sliced;
-                mapViewport.gameObject.AddComponent<Mask>().showMaskGraphic=false;
+                var fit = background.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fit.aspectRatio = background.sprite.rect.width / background.sprite.rect.height;
             }
-            else mapViewport.gameObject.AddComponent<RectMask2D>();
-            clipImage.raycastTarget=true;
-            mapScroll=mapViewport.gameObject.AddComponent<LevelMapScrollRect>();
-            mapScroll.horizontal=false;
-            mapScroll.movementType=ScrollRect.MovementType.Clamped;
-            mapScroll.scrollSensitivity=42;
-            mapScroll.viewport=mapViewport;
-            mapScroll.ManualScroll=StopMapMotion;
-            mapContent=Panel(mapViewport,"MAP_CONTENT",Color.clear,false);
-            mapContent.anchorMin=Vector2.zero;
-            mapContent.anchorMax=Vector2.right;
-            mapContent.pivot=new Vector2(.5f,0);
-            mapScroll.content=mapContent;
 
-            var floor=Panel(mapContent,"MAP_BG_01",new Color32(213,125,194,255));
-            Stretch(floor,0,0,1,1);
-            var floorImage=floor.GetComponent<Image>();
-            VisualSlot.Mark(floorImage,"MAP_BG_01");
-            VisualSlot.Skin(floorImage,"MAP_BG_01",floorImage.color);
-            if(floorImage.sprite!=null)floorImage.type=Image.Type.Tiled;
+            mapView = Panel(safe, "MAP_01", Color.clear, false);
+            Stretch(mapView, 0, 0, 1, 1);
+            VisualSlot.Mark(mapView, "MAP_01");
+            mapFrame = Panel(mapView, "MAP_FRAME", Color.clear, false);
 
-            BuildMapScenery(count);
+            mapViewport = Panel(mapFrame, "MAP_VIEWPORT", Color.clear);
+            Stretch(mapViewport, .415f, .172f, .761f, .777f);
+            mapViewport.GetComponent<Image>().raycastTarget = true;
+            mapViewport.gameObject.AddComponent<RectMask2D>();
+            mapScroll = mapViewport.gameObject.AddComponent<LevelMapScrollRect>();
+            mapScroll.horizontal = false;
+            mapScroll.movementType = ScrollRect.MovementType.Clamped;
+            mapScroll.decelerationRate = .095f;
+            mapScroll.scrollSensitivity = 52;
+            mapScroll.viewport = mapViewport;
+            mapScroll.ManualScroll = StopMapMotion;
+            mapScroll.ManualMove = ReadMapScrollIndex;
+            mapContent = Panel(mapViewport, "MAP_CONTENT", Color.clear, false);
+            mapContent.anchorMin = Vector2.zero;
+            mapContent.anchorMax = Vector2.right;
+            mapContent.pivot = new Vector2(.5f, 0);
+            mapScroll.content = mapContent;
 
-            var path=Panel(mapContent,"MAP_PATH_01",Color.clear,false);
-            Stretch(path,0,0,1,1);
+            // The trail can reach under the bottom bar while the tighter node viewport keeps
+            // extra completed buttons out of the focused layout. Both share one scroll offset.
+            var pathViewport = Panel(mapFrame, "MAP_PATH_VIEWPORT", Color.clear, false);
+            Stretch(pathViewport, .415f, .096f, .761f, .777f);
+            pathViewport.SetAsFirstSibling();
+            pathViewport.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(1, 18);
+            mapPathLayer = Panel(pathViewport, "MAP_PATH_01", Color.clear, false);
+            Stretch(mapPathLayer, 0, 0, 1, 0);
+            mapPathLayer.pivot = new Vector2(.5f, 0);
+            var path = mapPathLayer;
             path.gameObject.AddComponent<CanvasRenderer>();
-            mapPath=path.gameObject.AddComponent<LevelMapPath>();
-            VisualSlot.Mark(mapPath,"MAP_PATH_01");
+            mapPath = path.gameObject.AddComponent<LevelMapPath>();
+            VisualSlot.Mark(mapPath, "MAP_PATH_01");
+            mapScroll.onValueChanged.AddListener(_ =>
+            {
+                SyncMapPath();
+                if (mapView.rect.size == mapSafeSize && Mathf.Abs(mapScroll.velocity.y) > .05f)
+                    ReadMapScrollIndex();
+            });
 
-            for(int i=0;i<count;i++) AddMapNode(i,savedIndex==i);
+            int current = progress.ContinueLevel - 1;
+            int saved = savedAttempt == null ? -1 : IndexOfLevel(savedAttempt.levelId);
+            if (!progress.CanPlay(saved + 1)) saved = -1;
+            mapRoute = LevelMapLayout.Fit(progress.Total, current, mapScrollRange, 1);
+            for (int i = mapRoute.First; i <= mapRoute.Last; i++) AddMapNode(i, saved);
 
-            var heading=Panel(mapFrame,"MAP_HEADER",Pink);
-            Stretch(heading,.16f,.968f,.82f,1.055f);
-            var headingImage=heading.GetComponent<Image>();
-            VisualSlot.Mark(headingImage,"MAP_HEADER");
-            SkinPanel(headingImage,VisualSlot.Find("MAP_HEADER")!=null?"MAP_HEADER":VisualIds.Turn,Pink);
-            var mapTitle=Label(heading,"MAP_TITLE",Color.white,88);
-            Stretch(mapTitle.rectTransform,.06f,.10f,.94f,.94f);
-            mapTitle.text="Level Map";
-            VisualSlot.Mark(mapTitle,"MAP_TITLE");
-            OutlineType(mapTitle);
-            ModalButton(mapFrame,"MAP_SETTINGS","Settings",.976f,1.053f,()=>ShowSettings("map"),.83f,.986f,VisualIds.Settings,true);
-            if(savedIndex>=0)
-                ModalButton(mapFrame,"MAP_CONTINUE","Continue Level "+(savedIndex+1),.012f,.084f,()=>SelectMapLevel(savedIndex),.16f,.84f);
+            mapCharacter = SpriteSlot(mapFrame, MapCharacterArt[0], 0, 0, 0, 0);
+            VisualSlot.Mark(mapCharacter, "MAP_FIXED_CHARACTER");
+            mapPose = MapPose.Idle;
+            if (pendingMapPose != MapPose.Idle)
+            {
+                SetMapPose(pendingMapPose);
+                mapPoseUntil = Time.unscaledTime + (mapPose == MapPose.Win ? 1.35f : mapPose == MapPose.Lose ? 1.7f : 2f);
+                pendingMapPose = MapPose.Idle;
+            }
+            BuildFixedMapChrome(saved, current);
 
-            unlockInView=progress.Complete?-1:pendingUnlock;
-            pendingUnlock=-1;
-            mapNeedsFocus=true;
-            mapSafeSize=Vector2.zero;
-            mapViewportSize=Vector2.zero;
+            unlockInView = pendingUnlock;
+            pendingUnlock = -1;
+            mapNeedsFocus = true;
+            mapSafeSize = mapViewportSize = Vector2.zero;
+            mapLastInput = Time.unscaledTime;
             Canvas.ForceUpdateCanvases();
             ResizeLevelMap();
         }
 
-        private void BuildMapScenery(int count)
+        private void BuildFixedMapChrome(int saved, int current)
         {
-            AddMapDecoration("MAP_DECOR_TREE",.018f,.15f,.30f,flip:true);
-            AddMapDecoration("MAP_DECOR_TREE",.98f,.20f,.32f);
-            AddMapDecoration("MAP_DECOR_CART_01",.81f,-.025f,.23f,nodeIndex:0);
-            if(count>1)AddMapDecoration("MAP_DECOR_CART_02",.14f,-.105f,.18f,nodeIndex:1);
-            for(int index=3;index<count-1;index+=4)
-            {
-                bool left=index%8==3;
-                AddMapDecoration("MAP_DECOR_TREE",left?.025f:.975f,.02f,.23f,index,left);
-            }
+            var header = Panel(mapFrame, "MAP_HEADER", Color.clear, false);
+            Stretch(header, 0, 0, 1, 1);
+            var logo = SpriteSlot(header, MainLogo, .027f, .923f, .321f, .995f);
+            if (logo.sprite == null) VisualSlot.Skin(logo, VisualIds.Logo, Color.white, true);
+            logo.enabled = logo.sprite != null;
+            ModalButton(header, "MAP_SETTINGS", "Settings", .943f, .992f, () => ShowSettings("map"),
+                .881f, .976f, VisualSlot.Find(MainSettings) != null ? MainSettings : VisualIds.Settings, true);
 
-            var shop=SpriteSlot(mapContent,MapShopArt,.5f,0,.5f,0);
-            VisualSlot.Mark(shop,"MAP_DECOR_SHOP");
-            mapShop=shop.rectTransform;
-            mapShopGift=SpriteSlot(mapContent,"MAP_DECOR_GIFT",.5f,0,.5f,0).rectTransform;
+            // The fixed navigation background extends underneath the system home indicator.
+            var navBleed = Panel(mapBackdrop, "MAIN_NAV_BLEED", new Color32(120, 52, 188, 255));
+            Stretch(navBleed, 0, 0, 1, safe.anchorMin.y);
+            navBleed.offsetMax = new Vector2(0, 2);
+            var nav = SpriteSlot(mapFrame, MainNav, 0, 0, 1, .102f);
+            nav.enabled = true;
+            nav.preserveAspect = false;
+            if (nav.sprite == null) nav.color = MapPurple;
+            string action = progress.Complete ? "Replay" : saved == current ? "Continue" : "Play";
+            ModalButton(mapFrame, "MAP_PLAY", action, .017f, .126f, () => SelectMapLevel(current, false),
+                .284f, .716f, action == "Play" && VisualSlot.Find(MainPlay) != null ? MainPlay : "UI_BUTTON_PRIMARY",
+                action == "Play" && VisualSlot.Find(MainPlay) != null);
+            if (saved >= 0 && saved != current)
+                ModalButton(mapFrame, "MAP_CONTINUE", "Continue Level " + (saved + 1), .125f, .168f,
+                    () => SelectMapLevel(saved, false), .292f, .708f);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (mainVisualPreview) BuildMainVisualPreview();
+#endif
         }
 
-        private void AddMapDecoration(string id,float x,float y,float width,int nodeIndex=-1,bool flip=false)
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void BuildMainVisualPreview()
         {
-            var image=SpriteSlot(mapContent,id,.5f,0,.5f,0);
-            if(!image.enabled)return;
-            image.rectTransform.localScale=new Vector3(flip?-1:1,1,1);
-            mapDecor.Add(new MapDecor{Rect=image.rectTransform,NodeIndex=nodeIndex,X=x,Y=y,Width=width});
+            // Only layout review. No click targets, store logic, timers, or persisted resource counts.
+            SpriteSlot(mapFrame, MapPreviewArt[0], .344f, .938f, .593f, .994f);
+            SpriteSlot(mapFrame, MapPreviewArt[1], .604f, .938f, .863f, .994f);
+            SpriteSlot(mapFrame, MapPreviewArt[2], .012f, .801f, .183f, .888f);
+            SpriteSlot(mapFrame, MapPreviewArt[3], .012f, .666f, .183f, .756f);
+            SpriteSlot(mapFrame, MapPreviewArt[4], .012f, .555f, .183f, .644f);
+            SpriteSlot(mapFrame, MapPreviewArt[5], .813f, .787f, .988f, .886f);
+            SpriteSlot(mapFrame, MapPreviewArt[6], .813f, .669f, .988f, .772f);
+            SpriteSlot(mapFrame, MapPreviewArt[7], .813f, .536f, .988f, .635f);
+            SpriteSlot(mapFrame, MapPreviewArt[8], .09f, .018f, .24f, .114f);
+            SpriteSlot(mapFrame, MapPreviewArt[9], .726f, .018f, .947f, .117f);
+        }
+#endif
+
+        private void SetMapPose(MapPose pose)
+        {
+            mapPose = pose;
+            mapCharacter.sprite = VisualSlot.Find(MapCharacterArt[(int)pose]);
+            if (mapCharacter.sprite == null) mapCharacter.sprite = VisualSlot.Find(MapCharacterArt[0]);
+            mapCharacter.enabled = mapCharacter.sprite != null;
         }
 
-        private void ResizeMapScenery(LevelMapLayout.Route route,float width)
+        private void RecordMapResult(Outcome outcome)
         {
-            float unit=(float)route.Unit;
-            foreach(var decor in mapDecor)
+            if (mapResultRecorded || outcome == Outcome.Playing || debugPlayMode) return;
+            mapResultRecorded = true;
+            bool cleared = progress.RecordResult(levelIndex + 1, outcome);
+            if (cleared)
             {
-                float y=unit*decor.Y;
-                if(decor.NodeIndex>=0)y+=(float)route.NodeY(decor.NodeIndex);
-                PlaceMapArt(decor.Rect,width*(decor.X-.5f),y,unit*decor.Width);
+                PlayerPrefs.SetInt(ProgressKey, progress.Cleared);
+                pendingUnlock = progress.ContinueLevel - 1;
             }
-
-            float shopTop=(float)(route.Height-route.ShopTopInset);
-            float shopCenter=shopTop-.225f*unit;
-            PlaceMapArt(mapShop,.064f*unit,shopCenter,.60f*unit,.45f*unit);
-            PlaceMapArt(mapShopGift,-.32f*unit,shopCenter-.11f*unit,.143f*unit);
+            PlayerPrefs.SetInt(ProgressKey + ".streak", progress.ConsecutiveWins);
+            pendingMapPose = outcome != Outcome.Win ? MapPose.Lose :
+                progress.ConsecutiveWins >= 3 ? MapPose.WinStreak : MapPose.Win;
         }
 
-        private static void PlaceMapArt(RectTransform rect,float x,float y,float width,float maxHeight=float.PositiveInfinity)
+        private void AddMapNode(int index, int saved)
         {
-            var sprite=rect.GetComponent<Image>().sprite;
-            if(sprite==null)return;
-            float aspect=sprite.rect.width/sprite.rect.height;
-            width=Mathf.Min(width,maxHeight*aspect);
-            rect.sizeDelta=new Vector2(width,width/aspect);
-            rect.anchoredPosition=new Vector2(x,y);
-        }
+            var rect = Panel(mapContent, "MapNode", Color.clear);
+            Stretch(rect, .5f, 0, .5f, 0);
+            string id = "MAP_LEVEL_" + (index + 1).ToString("00");
+            var hit = rect.GetComponent<Image>();
+            hit.raycastTarget = true;
+            VisualSlot.Mark(hit, id);
 
-        private void AddMapNode(int index,bool saved)
-        {
-            var rect=Panel(mapContent,"MapNode",Color.clear);
-            Stretch(rect,.5f,0,.5f,0);
-            var hit=rect.GetComponent<Image>();
-            var status=LevelMapLayout.State(progress,index);
-            string id="MAP_LEVEL_"+(index+1).ToString("00");
-            VisualSlot.Mark(hit,id);
-            hit.raycastTarget=status!=MapNodeState.Locked;
-            if(status==MapNodeState.Current)
-                currentGlow=SpriteSlot(rect,"MAP_CURRENT_GLOW",-.24f,-.30f,1.24f,1.30f);
-            string art=status==MapNodeState.Completed?"MAP_NODE_COMPLETED":
-                status==MapNodeState.Current?"MAP_NODE_CURRENT":"MAP_NODE_LOCKED";
-            var face=SpriteSlot(rect,art,0,0,1,1);
-            if(!face.enabled)
-            {
-                face.enabled=true;
-                face.color=status==MapNodeState.Completed?MapGold:status==MapNodeState.Current?MapGray:MapLocked;
-            }
-            var number=Label(rect,"MAP_LEVEL_NUMBER",Color.white,98);
-            number.text=(index+1).ToString();
-            Stretch(number.rectTransform,.15f,.22f,.85f,.84f);
-            OutlineType(number);
-            if(status==MapNodeState.Completed)
-            {
-                var done=SpriteSlot(rect,"MAP_COMPLETED_ICON",.72f,.02f,1.04f,.42f);
-                if(!done.enabled)ModalText(rect,"MAP_COMPLETED_TEXT","✓",-.05f,.24f,Color.white,50);
-            }
-            else if(status==MapNodeState.Locked)
-            {
-                var locked=SpriteSlot(rect,"MAP_LOCK_ICON",.755f,.04f,1.02f,.40f);
-                if(!locked.enabled)ModalText(rect,"MAP_LOCKED_TEXT","Locked",-.07f,.23f,Color.white,32);
-            }
+            var node = new MapNode { Index = index, Rect = rect };
+            node.Glow = SpriteSlot(rect, "MAP_CURRENT_GLOW", -.17f, -.24f, 1.17f, 1.24f);
+            node.Face = SpriteSlot(rect, "MAP_NODE_FACE", 0, 0, 1, 1);
+            node.Number = Label(rect, "MAP_LEVEL_NUMBER", Color.white, 128);
+            node.Number.text = (index + 1).ToString();
+            Stretch(node.Number.rectTransform, .14f, .25f, .86f, .99f);
+            node.Number.fontStyle = FontStyle.Bold;
+            OutlineType(node.Number);
+            node.Badge = SpriteSlot(rect, "MAP_LEVEL_BADGE", .68f, -.015f, .99f, .48f);
+            var button = rect.gameObject.AddComponent<LevelMapNodeButton>();
+            button.Scroll = mapScroll;
+            button.transition = Selectable.Transition.None;
+            button.interactable = progress.CanPlay(index + 1);
+            button.onClick.AddListener(() => SelectMapLevel(index));
+            ApplyMapNodeState(node, LevelMapLayout.State(progress, index));
 
-            if(saved)
+            if (saved == index)
             {
-                var resume=Panel(rect,"MAP_SAVED_ATTEMPT",Pink);
-                Stretch(resume,.12f,-.07f,.88f,.22f);
-                VisualSlot.Skin(resume.GetComponent<Image>(),VisualIds.Turn,Pink);
-                ModalText(resume,"MAP_RESUME_TEXT","Saved",.05f,.95f,Color.white,35);
+                var resume = Panel(rect, "MAP_SAVED_ATTEMPT", Pink);
+                Stretch(resume, .17f, -.13f, .83f, .14f);
+                VisualSlot.Skin(resume.GetComponent<Image>(), VisualIds.Turn, Pink);
+                ModalText(resume, "MAP_RESUME_TEXT", "Saved", .05f, .95f, Color.white, 35);
             }
-
-            var button=rect.gameObject.AddComponent<Button>();
-            button.targetGraphic=face;
-            button.transition=Selectable.Transition.ColorTint;
-            button.interactable=status!=MapNodeState.Locked;
-            var colors=button.colors;
-            colors.disabledColor=Color.white;
-            button.colors=colors;
-            button.onClick.AddListener(()=>SelectMapLevel(index));
-            var node=new MapNode{CatalogIndex=index,InternalId=catalog.levels[index].id,Rect=rect,Face=face,State=status};
             mapNodes.Add(node);
-            if(status==MapNodeState.Current)currentMapNode=node;
         }
 
-        private void SelectMapLevel(int index)
+        private static void ApplyMapNodeState(MapNode node, MapNodeState state)
         {
-            if(screen!="map"||busy||loadingView!=null||mapScroll.Dragging||
-                index<0||index>=mapNodes.Count||!progress.CanPlay(index+1))return;
+            bool current = state == MapNodeState.Current;
+            bool completed = state == MapNodeState.Completed;
+            string art = current ? "MAP_NODE_CURRENT" : completed ? "MAP_NODE_COMPLETED" : "MAP_NODE_LOCKED";
+            VisualSlot.Skin(node.Face, art, current ? MapGold : completed ? MapGreen : MapGray, true);
+            VisualSlot.Mark(node.Face, art);
+            node.Face.enabled = true;
+            node.Glow.enabled = current && node.Glow.sprite != null;
+            node.Glow.rectTransform.localScale = Vector3.one;
+            node.Badge.sprite = current ? null : VisualSlot.Find(completed ? "MAP_COMPLETED_ICON" : "MAP_LOCK_ICON");
+            node.Badge.enabled = node.Badge.sprite != null;
+            node.Badge.rectTransform.localScale = Vector3.one;
+            if (node.Number.TryGetComponent<Outline>(out var outline))
+                outline.effectColor = current ? new Color32(152, 63, 10, 255) :
+                    completed ? new Color32(39, 91, 44, 255) : new Color32(64, 55, 77, 255);
+        }
+
+        private void SelectMapLevel(int index, bool fromNode = true)
+        {
+            if (screen != "map" || busy || loadingView != null ||
+                (fromNode && mapScroll.Dragging) || !progress.CanPlay(index + 1)) return;
             StopMapMotion();
-            if(savedAttempt==null||savedAttempt.levelId==mapNodes[index].InternalId)
+            if (savedAttempt == null || savedAttempt.levelId == catalog.levels[index].id)
             {
-                StartMapLevel(index,savedAttempt!=null);
+                StartMapLevel(index, savedAttempt != null);
                 return;
             }
 
-            screen="confirm";
-            mapScroll.enabled=false;
-            var panel=OpenModal("MAP_DISCARD_01",1.16f,.24f);
-            SkinPanel(panel.GetComponent<Image>(),"SET_01_PANEL",Cream);
-            ModalText(panel,"MAP_DISCARD_TITLE","Leave saved level?",.80f,.96f,Color.white,47);
-            ModalText(panel,"MAP_DISCARD_TEXT","Starting another level will discard your saved attempt.",.35f,.70f,Ink,45);
-            ModalButton(panel,"MAP_DISCARD_CANCEL","Keep Save",.12f,.29f,NavigateBack,.11f,.48f);
-            ModalButton(panel,"MAP_DISCARD_CONFIRM","Start Level "+(index+1),.12f,.29f,()=>StartMapLevel(index),.52f,.89f,VisualIds.Turn);
+            screen = "confirm";
+            mapScroll.enabled = false;
+            var panel = OpenModal("MAP_DISCARD_01", 1.16f, .24f);
+            SkinPanel(panel.GetComponent<Image>(), "SET_01_PANEL", Cream);
+            ModalText(panel, "MAP_DISCARD_TITLE", "Leave saved level?", .80f, .96f, Color.white, 47);
+            ModalText(panel, "MAP_DISCARD_TEXT", "Starting another level will discard your saved attempt.", .35f, .70f, Ink, 45);
+            ModalButton(panel, "MAP_DISCARD_CANCEL", "Keep Save", .12f, .29f, NavigateBack, .11f, .48f);
+            ModalButton(panel, "MAP_DISCARD_CONFIRM", "Start Level " + (index + 1), .12f, .29f,
+                () => StartMapLevel(index), .52f, .89f, VisualIds.Turn);
         }
+
+        private MapNode MapNodeAt(int index) =>
+            index >= mapRoute.First && index <= mapRoute.Last ? mapNodes[index - mapRoute.First] : null;
 
         private void ResizeLevelMap()
         {
-            if(mapView==null)return;
-            var safeSize=mapView.rect.size;
-            if(safeSize!=mapSafeSize)
-            {
-                mapSafeSize=safeSize;
-                float width=Mathf.Min(safeSize.x*.97f,safeSize.y*.72f);
-                mapFrame.anchorMin=new Vector2(.5f,.015f);
-                mapFrame.anchorMax=new Vector2(.5f,.93f);
-                mapFrame.offsetMin=new Vector2(-width*.5f,0);
-                mapFrame.offsetMax=new Vector2(width*.5f,0);
-                mapViewport.ForceUpdateRectTransforms();
-            }
-            var size=mapViewport.rect.size;
-            if(size==mapViewportSize||size.x<=0||size.y<=0)return;
+            var safeSize = mapView.rect.size;
+            if (safeSize == mapSafeSize || safeSize.x <= 0 || safeSize.y <= 0) return;
+            mapSafeSize = safeSize;
+            float width = Mathf.Min(safeSize.x, safeSize.y * .60f);
+            mapFrame.anchorMin = new Vector2(.5f, 0);
+            mapFrame.anchorMax = new Vector2(.5f, 1);
+            mapFrame.offsetMin = new Vector2(-width * .5f, 0);
+            mapFrame.offsetMax = new Vector2(width * .5f, 0);
+            mapViewport.ForceUpdateRectTransforms();
+            mapViewportSize = mapViewport.rect.size;
 
-            float position=mapScroll.verticalNormalizedPosition;
-            if(!mapNeedsFocus)StopMapMotion();
-            mapViewportSize=size;
-            var route=LevelMapLayout.Fit(mapNodes.Count,size.x,size.y);
-            mapContent.sizeDelta=new Vector2(0,(float)route.Height);
-            mapPath.SetLayout(mapNodes.Count,route);
-            mapScroll.vertical=mapContent.sizeDelta.y>size.y;
-            foreach(var node in mapNodes)
+            if (!mapNeedsFocus) StopMapMotion();
+            int current = progress.ContinueLevel - 1;
+            mapRoute = LevelMapLayout.Fit(progress.Total, current, mapScrollRange, mapViewportSize.y);
+            mapContent.sizeDelta = new Vector2(0, (float)mapRoute.Height);
+            mapPathBase = mapFrame.rect.height * (.172f - .096f);
+            mapPathLayer.sizeDelta = new Vector2(0, (float)mapRoute.Height);
+            mapPath.SetLayout(mapRoute, width * .061f);
+            mapScroll.vertical = mapRoute.Travel > 0;
+            foreach (var node in mapNodes)
             {
-                int index=node.CatalogIndex;
-                float diameter=(float)route.Unit*(node.State==MapNodeState.Current?.252f:.232f);
-                node.Rect.sizeDelta=new Vector2(diameter,diameter*.90f);
-                node.Rect.anchoredPosition=new Vector2(size.x*((float)LevelMapLayout.X(index)-.5f),
-                    (float)route.NodeY(index));
+                float diameter = Mathf.Min(width * .203f, mapViewportSize.y * .206f);
+                node.Rect.sizeDelta = new Vector2(diameter, diameter * .703f);
+                node.Rect.anchoredPosition = new Vector2(mapViewportSize.x * ((float)LevelMapLayout.X(node.Index) - .5f),
+                    (float)mapRoute.NodeY(node.Index));
             }
 
-            ResizeMapScenery(route,size.x);
+            var character = mapCharacter.rectTransform;
+            character.anchorMin = character.anchorMax = new Vector2(.014f, .189f);
+            character.pivot = Vector2.zero;
+            character.anchoredPosition = Vector2.zero;
+            float characterWidth = width * .444f;
+            character.sizeDelta = new Vector2(characterWidth, characterWidth * 425f / 360f);
+
             mapContent.ForceUpdateRectTransforms();
             Canvas.ForceUpdateCanvases();
 
-            if(!mapNeedsFocus){SetMapPosition(position*MapTravel);return;}
-            mapNeedsFocus=false;
-            float target=MapFocus(progress.ContinueLevel-1);
-            if(unlockInView>0&&!feel.reducedMotion)
+            if (!mapNeedsFocus)
             {
-                SetMapPosition(MapFocus(unlockInView-1));
-                mapMotion=StartCoroutine(AnimateMapUnlock(unlockInView,target));
+                SetMapPosition((float)mapRoute.ScrollTarget(mapScrollIndex));
+                return;
+            }
+            mapNeedsFocus = false;
+            if (unlockInView >= 0 && !feel.reducedMotion)
+            {
+                int lastPlayed = progress.Complete ? current : current - 1;
+                SetMapPosition((float)mapRoute.ScrollTarget(lastPlayed));
+                mapMotion = StartCoroutine(AnimateMapUnlock(lastPlayed, current));
             }
             else
             {
-                unlockInView=-1;
-                SetMapPosition(target);
+                unlockInView = -1;
+                SetMapPosition((float)mapRoute.ScrollTarget(current));
             }
         }
 
-        private float MapTravel=>Mathf.Max(0,mapContent.rect.height-mapViewportSize.y);
-        private float MapFocus(int index)=>(float)LevelMapLayout.ScrollTarget(
-            mapNodes[index].Rect.anchoredPosition.y,mapContent.rect.height,mapViewportSize.y);
+        private float MapOffset => (float)mapRoute.Travel * mapScroll.verticalNormalizedPosition;
 
         private void SetMapPosition(float offset)
         {
             mapScroll.StopMovement();
-            if(MapTravel>0)mapScroll.verticalNormalizedPosition=Mathf.Clamp01(offset/MapTravel);
-            else mapContent.anchoredPosition=new Vector2(mapContent.anchoredPosition.x,0);
+            offset = Mathf.Clamp(offset, 0, (float)mapRoute.Travel);
+            mapScrollIndex = mapRoute.IndexAtOffset(offset);
+            if (mapRoute.Travel > 0) mapScroll.verticalNormalizedPosition = offset / (float)mapRoute.Travel;
+            else mapContent.anchoredPosition = new Vector2(mapContent.anchoredPosition.x, 0);
+            SyncMapPath();
         }
 
-        private IEnumerator AnimateMapUnlock(int index,float target)
+        private void ReadMapScrollIndex()
         {
-            var finished=mapNodes[index-1];
-            var unlocked=mapNodes[index];
-            var unlockedColor=unlocked.Face.sprite!=null?Color.white:MapGray;
-            finished.Animation=MapUnlockAnimation;
-            unlocked.Animation=MapUnlockAnimation;
-            float from=MapTravel*mapScroll.verticalNormalizedPosition;
-            for(float t=0;t<.58f;t+=Time.unscaledDeltaTime)
+            mapScrollIndex = mapRoute.IndexAtOffset(Mathf.Clamp(-mapContent.anchoredPosition.y, 0, (float)mapRoute.Travel));
+        }
+
+        private void SyncMapPath()
+        {
+            if (mapPathLayer != null) mapPathLayer.anchoredPosition = new Vector2(0, mapPathBase + mapContent.anchoredPosition.y);
+        }
+
+        private IEnumerator AnimateMapUnlock(int completedIndex, int currentIndex)
+        {
+            var finished = MapNodeAt(completedIndex);
+            var next = MapNodeAt(currentIndex);
+            finished.Animation = next.Animation = MapUnlockAnimation;
+            ApplyMapNodeState(finished, MapNodeState.Current);
+            if (finished != next) ApplyMapNodeState(next, MapNodeState.Locked);
+
+            float from = MapOffset, to = (float)mapRoute.ScrollTarget(currentIndex);
+            bool completed = false, revealed = false;
+            for (float elapsed = 0; elapsed < .69f; elapsed += Time.unscaledDeltaTime)
             {
-                float badge=Mathf.Clamp01(t/.27f);
-                finished.Rect.localScale=Vector3.one*(1+.10f*Mathf.Sin(badge*Mathf.PI));
-                float scroll=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.48f,t));
-                SetMapPosition(Mathf.Lerp(from,target,scroll));
-                float reveal=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.30f,.56f,t));
-                unlocked.Face.color=Color.Lerp(MapLocked,unlockedColor,reveal);
-                if(currentGlow!=null)currentGlow.color=new Color(1,1,1,reveal);
+                if (elapsed >= .10f && !completed)
+                {
+                    ApplyMapNodeState(finished, MapNodeState.Completed);
+                    completed = true;
+                }
+                if (completed)
+                {
+                    float pop = Mathf.InverseLerp(.10f, .31f, elapsed);
+                    finished.Badge.rectTransform.localScale = Vector3.one * Mathf.Max(.05f,
+                        Mathf.Lerp(0, 1, pop) + .34f * Mathf.Sin(pop * Mathf.PI));
+                }
+                SetMapPosition(Mathf.Lerp(from, to, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.17f, .53f, elapsed))));
+                if (elapsed >= .48f && !revealed && finished != next)
+                {
+                    ApplyMapNodeState(next, MapNodeState.Current);
+                    revealed = true;
+                }
                 yield return null;
             }
-            SetMapPosition(target);
+            SetMapPosition(to);
             ResetMapUnlock();
-            mapMotion=null;
+            mapLastInput = Time.unscaledTime;
+            mapMotion = null;
+        }
+
+        private IEnumerator ReturnMapToCurrent(float from, float to)
+        {
+            if (feel.reducedMotion)
+            {
+                SetMapPosition(to);
+                yield return null;
+            }
+            else
+            {
+                for (float elapsed = 0; elapsed < mapReturnDuration; elapsed += Time.unscaledDeltaTime)
+                {
+                    SetMapPosition(Mathf.Lerp(from, to, Mathf.SmoothStep(0, 1, elapsed / mapReturnDuration)));
+                    yield return null;
+                }
+                SetMapPosition(to);
+            }
+            mapMotion = null;
         }
 
         private void ResetMapUnlock()
         {
-            if(unlockInView>0&&unlockInView<mapNodes.Count)
+            if (unlockInView < 0) return;
+            int first = progress.Complete ? unlockInView : unlockInView - 1;
+            for (int i = first; i <= unlockInView; i++)
             {
-                mapNodes[unlockInView-1].Rect.localScale=Vector3.one;
-                mapNodes[unlockInView-1].Animation=null;
-                mapNodes[unlockInView].Animation=null;
-                var face=mapNodes[unlockInView].Face;
-                face.color=face.sprite!=null?Color.white:MapGray;
+                var node = MapNodeAt(i);
+                if (node == null) continue;
+                ApplyMapNodeState(node, LevelMapLayout.State(progress, i));
+                node.Animation = null;
             }
-            unlockInView=-1;
-            if(currentGlow!=null)currentGlow.color=Color.white;
+            unlockInView = -1;
         }
 
         private void StopMapMotion()
         {
-            if(mapMotion!=null){StopCoroutine(mapMotion);mapMotion=null;}
+            if (mapMotion != null)
+            {
+                StopCoroutine(mapMotion);
+                mapMotion = null;
+            }
             ResetMapUnlock();
-            if(mapScroll!=null)mapScroll.StopMovement();
+            if (mapScroll != null) mapScroll.StopMovement();
+            mapLastInput = Time.unscaledTime;
         }
 
         private void TickLevelMap()
         {
-            if(mapView==null)return;
+            if (mapView == null) return;
             ResizeLevelMap();
-            if(currentGlow==null||currentMapNode==null||mapMotion!=null||screen!="map")return;
-            currentMapNode.Animation=feel.reducedMotion?null:MapCurrentAnimation;
-            float scale=currentMapNode.Animation==MapCurrentAnimation?1+.055f*Mathf.Sin(Time.unscaledTime*4f):1;
-            currentGlow.rectTransform.localScale=Vector3.one*scale;
+            if (screen != "map" || appPaused || loadingView != null) return;
+
+            float now = Time.unscaledTime;
+            if (mapPose != MapPose.Idle && now >= mapPoseUntil) SetMapPose(MapPose.Idle);
+            if (mapScroll.Interacting) mapLastInput = now;
+            if (mapMotion != null) return;
+
+            int current = progress.ContinueLevel - 1;
+            var node = MapNodeAt(current);
+            if (!progress.Complete)
+            {
+                node.Animation = feel.reducedMotion ? null : MapCurrentAnimation;
+                float pulse = node.Animation == null ? 1 : 1 + .035f * Mathf.Sin(now * 3.7f);
+                node.Glow.rectTransform.localScale = Vector3.one * pulse;
+            }
+
+            if (!mapAutoReturn || mapScroll.Interacting || now - mapLastInput < mapReturnDelay) return;
+            float from = MapOffset, to = (float)mapRoute.ScrollTarget(current);
+            if (Mathf.Abs(from - to) > 1)
+                mapMotion = StartCoroutine(ReturnMapToCurrent(from, to));
         }
 
         private void CloseLevelMap()
         {
-            if(mapView==null)return;
+            if (mapView == null) return;
             StopMapMotion();
             mapBackdrop.gameObject.SetActive(false);
             mapView.gameObject.SetActive(false);
             Destroy(mapBackdrop.gameObject);
             Destroy(mapView.gameObject);
-            mapBackdrop=null;
-            mapView=null;
-            mapScroll=null;
-            mapPath=null;
-            mapShop=null;
-            mapShopGift=null;
-            currentGlow=null;
-            currentMapNode=null;
+            mapBackdrop = mapView = mapFrame = mapViewport = mapContent = mapPathLayer = null;
+            mapScroll = null;
+            mapPath = null;
+            mapCharacter = null;
             mapNodes.Clear();
-            mapDecor.Clear();
         }
     }
 }

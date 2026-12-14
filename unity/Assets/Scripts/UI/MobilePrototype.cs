@@ -414,6 +414,9 @@ namespace SupermarketRush.Mobile
             levelIndex=i;level=nextLevel;
             if(!debugPlayMode&&!resume)ClearAttempt();
             state=attempt;
+            mapResultRecorded=state.Outcome!=Outcome.Playing;
+            pendingMapPose=MapPose.Idle;
+            pendingUnlock=-1;
             if(!resume||state.Outcome==Outcome.Playing)tracker?.Begin(level,state,source);
             // Timed rival: a resumed attempt also gets back the elapsed active time saved with it.
             rivalClock=level.rivalEvents!=null&&level.rivalEvents.Any(RuleEngine.IsTimed)?new RivalClock(level):null;
@@ -745,7 +748,16 @@ namespace SupermarketRush.Mobile
             return boardProjection.InsideGrid(logical.X,logical.Y);
         }
         private void CancelGesture(){activePointer=int.MinValue;pointerCell=-1;}
-        private void OnApplicationPause(bool paused){appPaused=paused;if(paused){CancelGesture();tracker?.Pause();PersistClock();}else tracker?.Resume();}
+        private void OnApplicationPause(bool paused)
+        {
+            appPaused=paused;
+            if (mapScroll!=null && screen=="map")
+            {
+                if(paused)StopMapMotion();
+                mapScroll.enabled=!paused;
+            }
+            if(paused){CancelGesture();tracker?.Pause();PersistClock();}else tracker?.Resume();
+        }
         private void OnDestroy()
         {
             tracker?.Quit("scene_exit");
@@ -1202,12 +1214,7 @@ namespace SupermarketRush.Mobile
         {
             savedAttempt.SaveClock(rivalClock);
             PlayerPrefs.SetString(AttemptKey,JsonUtility.ToJson(savedAttempt));
-            // Progress counts catalog positions (pack ids are 101+), stored per campaign.
-            if(progress.RecordResult(levelIndex+1,settled.Outcome,false))
-            {
-                PlayerPrefs.SetInt(ProgressKey,progress.Cleared);
-                pendingUnlock=progress.Complete?-1:progress.ContinueLevel-1;
-            }
+            RecordMapResult(settled.Outcome);
             PlayerPrefs.Save();
         }
         // Elapsed active time is saved after each resolved turn and when the app leaves the foreground.
@@ -1313,6 +1320,7 @@ namespace SupermarketRush.Mobile
             CloseModal();
             screen="map";
             mapScroll.enabled=true;
+            mapLastInput=Time.unscaledTime;
         }
         private void Undo()
         {
