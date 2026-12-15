@@ -179,3 +179,18 @@ Bộ nhân vật trong hai sheet là hình tham khảo. Các sprite MAIN_CHAR v�
 - MAP_PATH_01 kết thúc phía sau Completed. MAP_PATH_FIRST_01 kết thúc gần Current ở Level 1. Cả hai là sprite alpha 941×1672 dựng lại theo spline mới từ chất liệu đường đã duyệt.
 - MAP_NODE_SHADOW là sprite contact shadow mềm màu nâu hồng 256×48. Matte bán trong của ba mặt node được làm sạch để giảm bóng chồng.
 - MAP_CURRENT_HIGHLIGHT là ID lịch sử và không còn file runtime. MAP_CURRENT_GLOW tiếp tục dùng ở node vàng. Nhân vật Win giữ nguyên tia trong sprite.
+
+## Main Screen Checkout Conveyor Final V2
+
+Art runtime lấy nguyên tệp từ SR_Checkout_Conveyor_V2_FinalPolish_Assets.zip. Cả 11 file PNG giữ đúng bytes của ZIP. Unity import dạng Sprite (Single), mipmaps tắt, giữ độ phân giải nguồn và alpha của layer trong suốt.
+
+| PNG | Kích thước nguồn | Vai trò |
+|---|---|---|
+| MAIN_CHECKOUT_BG | 941×1672 | Nền sạch và băng chuyền tĩnh |
+| MAP_BASKET_COMPLETED / CURRENT / LOCKED | 768×768 | Ba trạng thái trên cùng silhouette, không bake số |
+| MAP_CURRENT_GLOW | 768×768 | Viền ánh vàng theo silhouette |
+| MAP_BASKET_SHADOW | 512×256 | Bóng tiếp xúc |
+| MAP_COMPLETED_ICON / MAP_LOCK_ICON | 512×512 | Huy hiệu ghép một lần ở góc trước bên phải |
+| FX_CHECKOUT_SCAN / FX_CHECKOUT_SPARK / FX_DISPATCH_TRAIL | 1024×1024 | VFX dùng straight alpha |
+
+Master, GIF, hình QA và bản thử mask chỉ dùng để đối chiếu. Sai khác art nguồn được ghi trong [Main Screen](MAIN_SCREEN.md).

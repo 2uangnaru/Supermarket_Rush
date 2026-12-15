@@ -1,4 +1,4 @@
-# Main Screen Pot-Free
+# Main Screen Checkout Conveyor Final V2
 
 ## Progression
 
@@ -17,16 +17,14 @@ Main đọc pose từ khóa rush.progress.v1.character-state theo cùng profile 
 
 Pose mới nhất giữ qua Settings, resize, dựng lại Main, pause/resume, Quit ván chưa có kết quả và mở lại ứng dụng. Next Level cập nhật pose theo từng kết quả nên lúc về Main chỉ hiện kết quả mới nhất. Bốn sprite, pivot, scale và vị trí xe hàng giữ đúng bộ đã duyệt. Tia và cloud nằm trong pose nhân vật là chi tiết tĩnh của sprite, không phát lặp.
 
-## Fixed Progression Map
+## Checkout Conveyor
 
-Map giữ năm vị trí đo từ Pot-Free. Current đứng ở vị trí thứ hai từ dưới lên, với tối đa một Completed dưới và ba Locked trên. Các vị trí ngoài catalog để trống. Vuốt hoặc kéo không dịch chuyển map.
+Bốn vị trí cố định trên băng chuyền dành cho Current ở thấp nhất và tối đa ba level có thật phía trên. Level 1 hiện 1 vàng và 2–4 xám nếu catalog có đủ. Giỏ xanh chỉ có trong animation hoàn thành. Khi hết catalog, giỏ cuối rời băng chuyền và nút Replay mở lại màn cuối. Băng chuyền không nhận thao tác kéo, vuốt hay cuộn.
 
-LevelMapLayout giữ tọa độ đầu mối và tim đường. MAP_PATH_01 và MAP_PATH_FIRST_01 lấy cùng chất liệu cream từ Asset Pack Preview và dùng chung spline. Current ở khoảng 70% từ trên xuống và Completed ở khoảng 82% trong khung 941×1672. Đường kết thúc gần chân node cuối. Level 1 dùng bản ngắn với Completed Slot trống. Khi thắng một level mới, chỉ node đi theo spline và đổi cỡ theo phối cảnh. Node cũ rời ở đoạn dưới, node mới xuất hiện ở đầu trên. Reduced Motion hiển thị kết quả ngay. Sau khi thắng màn cuối, node cuối chuyển xanh và nút chính chuyển sang Replay.
+LevelMapLayout căn tâm đáy theo mặt băng chuyền của MAIN_CHECKOUT_BG ở khung 941×1672. Ba mặt giỏ dùng cùng canvas 768×768 và pivot tại điểm chạm đất. Số level, huy hiệu, glow và bóng tiếp xúc dựng riêng bằng UI. Nền, ray, kiosk và bumper nằm chung một PNG cố định. MainBackdropBleed phủ lề ngoài khung và UI bám Safe Area. Preview tiếp tục dùng các sprite Lives, Coin, LiveOps, Shop và Challenge minh họa. Production chỉ hiển thị các nút có chức năng.
 
-Ảnh nền giữ toàn bộ chiều rộng của khung tham chiếu, kể cả trên điện thoại dài. Giá trị fit cũ dùng Cover, làm hai mép bị xén khi tỷ lệ màn hẹp hơn ảnh nguồn. Hai chậu được báo thiếu vẫn có trong MAIN_BG_01. Khung mới giữ nguyên tranh gốc. MainBackdropBleed tiếp nối màu trời và làm mềm lề ngoài khung, nơi không có thêm cảnh vật. Các sprite nhân vật giữ chung kích thước, pivot và vị trí bánh xe.
-
-Bản sprite đang dùng lấy từ hai sheet Asset Pack Preview và Asset Guide. Mặt node bị số và huy hiệu che được phục hồi bằng ImageGen, sau đó cắt alpha cùng canvas 448×324. Huy hiệu và glow là các sprite riêng. Current dùng viền sáng và glow nhẹ. Bóng alpha cũ dưới mặt node được giảm để chỉ còn một lớp contact shadow nâu hồng. Số hiển thị bằng Text runtime. Công cụ tools/render-fixed-map.mjs tái tạo bản render vòng trước và chỉ nên xuất vào thư mục riêng khi cần so sánh. Giữ .meta hiện có khi thay sprite.
+ProgressFlow lưu kết quả trước khi Main phát animation. Một lần thắng progression lưu một sự kiện trình diễn trong bộ nhớ, gắn với vị trí level vừa thắng và catalog đang chạy. Về Main tiêu thụ sự kiện một lần. Giỏ vàng chuyển xanh với dấu tích, scan và spark, đi về cuối băng rồi rời bên phải với trail. Hàng giỏ sau đó tiến dọc spline và tăng kích thước theo phối cảnh. Giỏ kế tiếp bỏ khóa, chuyển vàng và hiện glow. Settings, pause, Play và Reduced Motion có thể đưa hình ảnh về trạng thái đã lưu ngay. Khi mở ứng dụng lại, Main dựng trực tiếp progression đã lưu.
 
 ## Review art
 
-Đối chiếu Pot-Free Playfield và mặt phố xuất từ tấm nền đã phục hồi. Các vùng từng bị che bởi badge hai bên và bên dưới xe/đường là vùng cần kiểm tra kỹ với Artist. Dùng tấm clean plate gốc có layer nếu được chuyển giao sau. Artwork notification, timer và discount có thể bổ sung khi có layer riêng. Preview hiển thị giá trị Lives/Coin minh họa trong sprite từ ảnh chuẩn; production ẩn các slot chưa hoạt động.
+MASTER_CHECKOUT_FINAL_V2.png là chuẩn bố cục. APPROVED_LEVEL_UP_MOTION.gif là chuẩn chuyển động. Runtime lấy nguyên 11 PNG trong thư mục Assets của ZIP FinalPolish. Giỏ khóa có bộ rau củ và biểu tượng xe trên thân giống các biến thể trong ZIP. Master vẽ hộp hàng cho giỏ khóa. Nền sạch cũng có đoạn uốn của băng chuyền khác nhẹ so với Master. Bộ mask và mẫu mặt băng là bản thử. Cần mask khớp ray và lớp mặt băng production nếu bổ sung chuyển động các thanh ngang.
