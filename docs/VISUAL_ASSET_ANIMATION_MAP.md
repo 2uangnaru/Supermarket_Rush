@@ -133,3 +133,16 @@ Giữ nguyên toàn bộ Visual ID hiện có (`HUD_*`, `MAP_*`, `WIN_*`, `LOSE_
 | `TYPOGRAPHY_SHOWCASE` | Màn QA runtime (`TypographyShowcase.cs`) hiển thị toàn bộ 16 mục showcase §23, node Level Map 1–4 chữ số và dòng kiểm thử dấu tiếng Việt trên đúng UI sprite thật của game. |
 
 **Bảo vệ SOLD OUT:** Font, mực, vết hằn, Stamp Tool, atlas 11 frame và `ANIM_13` (`SoldOutStamp.cs`, `SoldOutWave.cs`, `BOARD_SOLD_OUT_*`) được giữ nguyên hoàn toàn, không chịu tác động của hệ thống typography UI.
+
+## Final Gameplay UI Redesign (`codex/gameplay-ui-redesign`)
+
+Giữ nguyên toàn bộ Visual ID cũ (`BG_01`, `HUD_01..18`, `BOARD_01..04`, `CHAR_01..04`, `ITEM_01..06`, `HAND_01..03`, `ANIM_01..18`, `BOARD_SOLD_OUT_*`). Bổ sung các slot ID mới:
+
+| ID mới | Mục đích |
+|---|---|
+| `HUD_LEVEL_BADGE` / `LEVEL_BADGE_EASY` / `NORMAL` / `HARD` / `SUPER_HARD` | Level Badge căn giữa trên cùng; đọc độ khó thực tế từ metadata qua `LevelDifficultyResolver` (không hardcode theo số level, không hiển thị nhãn chữ `EASY/HARD`). |
+| `SHOPPING_LIST_PANEL` | Khung Shopping List căn giữa trục `x = 0.50` trong `HUD_03`, phân bố đều 1–4+ goal với icon trên / số dưới. |
+| `FLASH_SALE_BODY_GRAY` / `FLASH_SALE_BODY_GOLD` / `FLASH_SALE_MASK` / `FLASH_SALE_FILL_EDGE` | Tem treo FLASH SALE trong `HUD_18` tích vàng từ đáy lên đỉnh thân tem theo số lượt thực tế của `RuleEngine`, chỉ hiện chữ baked + số nguyên động `2/1/0`. |
+| `VFX_SALE_ACTIVATION_BURST` / `VFX_SALE_ENERGY_TRAIL` / `VFX_SALE_SWEEP_TEXT` / `VFX_SALE_REFILL_STREAK` / `VFX_SALE_SPARKLE` | Chuỗi 6 pha FLASH SALE (`MobilePrototype.SaleVfx.cs`): Charging → Full Charge bounce/glow → Energy Trail cong từ tem xuống board → `FLASH SALE!` sweep (`ANIM_17`) → Refill drop + streaks (`ANIM_18`) → Reset về xám / `0` xám tối. |
+| `RIVAL_COUNTDOWN_BG` | Badge đếm ngược đỏ gọn dưới Rival Avatar (`2 MOVES`, `1 MOVE`, `8s`, `NEXT MOVE`, `NOW!`) thay cho thanh warning dài; giữ `HUD_17` dưới đáy pill khi timed rival chạy. |
+| `BOOSTER_SHELF_WOOD` / `BOOSTER_CONTACT_SHADOW` | Kệ gỗ siêu thị và bóng tiếp xúc oval dưới 3 booster `HUD_14/15/16` trong footer (bỏ nền hồng `HUD_06`). |

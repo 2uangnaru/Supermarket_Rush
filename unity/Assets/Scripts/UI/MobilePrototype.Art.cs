@@ -33,8 +33,8 @@ namespace SupermarketRush.Mobile
         private void SetFaces(string player, string rival, ReactionKind kind=ReactionKind.None)
         {
             showingReaction=kind!=ReactionKind.None;
-            playerFace.text="PLAYER: "+player;
-            rivalFace.text="RIVAL: "+rival;
+            if(playerFace!=null)playerFace.text=debugPlayMode?"PLAYER: "+player:"";
+            if(rivalFace!=null)rivalFace.text=debugPlayMode?"RIVAL: "+rival:"";
 
             var (playerArt,rivalArt,fx)=kind switch
             {
@@ -61,8 +61,8 @@ namespace SupermarketRush.Mobile
             }
 
             bool nextMove=Array.Exists(warnings,e=>RuleEngine.FloorMovesLeft(level,state,e)<=1);
-            playerFace.text=nextMove?"PLAYER: Watch out":"PLAYER: Focus";
-            rivalFace.text="RIVAL: Ready";
+            if(playerFace!=null)playerFace.text=debugPlayMode?(nextMove?"PLAYER: Watch out":"PLAYER: Focus"):"";
+            if(rivalFace!=null)rivalFace.text=debugPlayMode?"RIVAL: Ready":"";
             SetAvatarSprite(playerAvatar,VisualIds.Player,nextMove?"P05":"P04");
             SetAvatarSprite(rivalAvatar,VisualIds.Rival,"R04");
             reactionFx.enabled=false;

@@ -30,6 +30,17 @@ namespace SupermarketRush.Presentation
         public const string SoldOutStamp="ANIM_13", SoldOutImprint="BOARD_SOLD_OUT_01_Imprint";
         // FLASH SALE (ĐỀ XUẤT 12/12/2026): tracker pill, left-to-right sweep banner, restock drop. Do not reuse.
         public const string SaleTracker="HUD_18", SaleSweep="ANIM_17", SaleDrop="ANIM_18";
+        // Final Gameplay UI Redesign (16/12/2026): additive slot IDs; existing IDs above remain immutable.
+        public const string LevelBadge="HUD_LEVEL_BADGE",
+            LevelBadgeEasy="LEVEL_BADGE_EASY", LevelBadgeNormal="LEVEL_BADGE_NORMAL",
+            LevelBadgeHard="LEVEL_BADGE_HARD", LevelBadgeSuperHard="LEVEL_BADGE_SUPER_HARD",
+            ShoppingListPanel="SHOPPING_LIST_PANEL", RivalCountdownBg="RIVAL_COUNTDOWN_BG",
+            BoosterShelf="BOOSTER_SHELF_WOOD", BoosterShadow="BOOSTER_CONTACT_SHADOW",
+            SaleBodyGray="FLASH_SALE_BODY_GRAY", SaleBodyGold="FLASH_SALE_BODY_GOLD",
+            SaleMask="FLASH_SALE_MASK", SaleFillEdge="FLASH_SALE_FILL_EDGE",
+            VfxSaleBurst="VFX_SALE_ACTIVATION_BURST", VfxSaleTrail="VFX_SALE_ENERGY_TRAIL",
+            VfxSaleStreak="VFX_SALE_REFILL_STREAK", VfxSaleSparkle="VFX_SALE_SPARKLE",
+            VfxSaleSweepText="VFX_SALE_SWEEP_TEXT";
         public static string Grocery(char item)
         {
             switch(item){case 'T':return "ITEM_01";case 'M':return "ITEM_02";case 'C':return "ITEM_03";

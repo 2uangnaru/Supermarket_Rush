@@ -188,3 +188,27 @@ Nhánh `codex/typography-ui-polish` import `TMP Essential Resources` (`unity/Ass
 | `TMP Essential Resources` | `TMP Settings.asset`, `TMP_SDF.shader`, … | `com.unity.ugui@2.0.0` chính thức | `Assets/TextMesh Pro` | Shader SDF & cấu hình TextMeshPro | Đã import |
 | `TypographyConfig` / `TypographySystem` | `TypographyConfig.cs`, `TypographySystem.cs` | Nội bộ | `Scripts/UI` | 20 preset, palette, shared SDF material cache, VN fallback | Đã compile-check (0 errors) |
 | `TypographyShowcase` / `TypographyTools` | `TypographyShowcase.cs`, `TypographyTools.cs` | Nội bộ | `Scripts/UI`, `Editor` | QA Showcase trên sprite thật + menu bake SDF | Đã compile-check (0 errors) |
+
+## Final Gameplay UI Redesign Assets (16/12/2026)
+
+Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) import 15 PNG RGBA native từ `Supermarket_Rush_Antigravity_Art_V2/Assets/` cùng 2 sprite cắt sạch alpha từ `Glossy Wooden Booster Shelf.webp` và `Three Soft Oval Contact Shadows.webp` vào `unity/Assets/Resources/Visuals/` (Sprite Single, FullRect, Uncompressed, `alphaIsTransparency: 1`, `enableMipMap: 0`, `maxTextureSize: 1024`, pivot `.5, .5`).
+
+| Asset ID | File | Kích thước | Nguồn | Lớp / Mục đích | Trạng thái |
+|---|---|---:|---|---|---|
+| `LEVEL_BADGE_EASY` | `LEVEL_BADGE_EASY.png` | 405×193 | Art V2 | Badge giữa trên cùng — Easy (xanh lá, không lửa) | Đã bind |
+| `LEVEL_BADGE_NORMAL` | `LEVEL_BADGE_NORMAL.png` | 408×194 | Art V2 | Badge giữa trên cùng — Normal (xanh dương, không lửa) | Đã bind |
+| `LEVEL_BADGE_HARD` | `LEVEL_BADGE_HARD.png` | 477×204 | Art V2 | Badge giữa trên cùng — Hard (cam đỏ, lửa hai bên) | Đã bind |
+| `LEVEL_BADGE_SUPER_HARD` | `LEVEL_BADGE_SUPER_HARD.png` | 418×223 | Art V2 | Badge giữa trên cùng — Super Hard (đỏ tím, lửa mạnh) | Đã bind |
+| `SHOPPING_LIST_PANEL` | `SHOPPING_LIST_PANEL.png` | 577×315 | Art V2 | Khung Shopping List căn giữa trục màn hình | Đã bind |
+| `FLASH_SALE_BODY_GRAY` | `FLASH_SALE_BODY_GRAY.png` | 316×447 | Art V2 | Nền tem treo FLASH SALE (0% / xám tối khi hết SALE `0`) | Đã bind |
+| `FLASH_SALE_BODY_GOLD` | `FLASH_SALE_BODY_GOLD.png` | 316×447 | Art V2 | Lớp năng lượng vàng `Filled Vertical Bottom` cùng canvas/pivot | Đã bind |
+| `FLASH_SALE_MASK` | `FLASH_SALE_MASK.png` | 316×447 | Art V2 | Silhouette mask cho vệt highlight ranh giới fill (không chạm dây) | Đã bind |
+| `FLASH_SALE_FILL_EDGE` | `FLASH_SALE_FILL_EDGE.png` | 512×48 | Art V2 | Highlight mỏng tại ranh giới vàng đang dâng lên | Đã bind |
+| `RIVAL_COUNTDOWN_BG` | `RIVAL_COUNTDOWN_BG.png` | 430×195 | Art V2 | Badge đỏ đếm ngược Rival dưới khu vực Rival Avatar | Đã bind |
+| `VFX_SALE_ACTIVATION_BURST` | `VFX_SALE_ACTIVATION_BURST.png` | 768×768 | Art V2 | Hào quang vàng quanh tem FLASH SALE khi đầy 100% | Đã bind |
+| `VFX_SALE_ENERGY_TRAIL` | `VFX_SALE_ENERGY_TRAIL.png` | 1024×256 | Art V2 | Vệt năng lượng bay cong từ tem FLASH SALE xuống board | Đã bind |
+| `VFX_SALE_REFILL_STREAK` | `VFX_SALE_REFILL_STREAK.png` | 192×768 | Art V2 | Vệt sáng dọc cột khi hàng FLASH SALE rơi xuống | Đã bind |
+| `VFX_SALE_SPARKLE` | `VFX_SALE_SPARKLE.png` | 256×256 | Art V2 | Hạt lấp lánh đi theo quỹ đạo kích hoạt FLASH SALE | Đã bind |
+| `VFX_SALE_SWEEP_TEXT` | `VFX_SALE_SWEEP_TEXT.png` | 499×229 | Art V2 | Chữ nghệ thuật `FLASH SALE!` vụt ngang board (`ANIM_17`) | Đã bind |
+| `BOOSTER_SHELF_WOOD` | `BOOSTER_SHELF_WOOD.png` | 952×176 | `Glossy Wooden Booster Shelf.webp` (crop + 8px pad) | Kệ gỗ siêu thị ở footer thay thế thanh hồng `HUD_06` | Đã bind |
+| `BOOSTER_CONTACT_SHADOW` | `BOOSTER_CONTACT_SHADOW.png` | 287×103 | `Three Soft Oval Contact Shadows.webp` (tách 1 oval giữa) | Bóng tiếp xúc tái sử dụng dưới cả 3 booster `HUD_14/15/16` | Đã bind |
