@@ -110,7 +110,9 @@ namespace SupermarketRush.EditorTools
             {
                 fontAsset.material.name = fontName + " SDF Material";
                 AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+                fontAsset.materialHashCode = TMP_TextUtilities.GetSimpleHashCode(fontAsset.material.name);
             }
+            fontAsset.hashCode = TMP_TextUtilities.GetSimpleHashCode(fontAsset.name);
             EditorUtility.SetDirty(fontAsset);
             return fontAsset;
         }

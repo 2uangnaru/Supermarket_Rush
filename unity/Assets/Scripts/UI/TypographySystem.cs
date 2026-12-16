@@ -121,7 +121,29 @@ namespace SupermarketRush.Mobile
             // resolve immediately in both dynamic-runtime and baked-asset modes without console warnings.
             foreach (var f in fonts.Values)
             {
-                if (f != null) MaterialReferenceManager.AddFontAsset(f);
+                if (f == null) continue;
+                EnsureUniqueHashCodes(f);
+                if (!MaterialReferenceManager.TryGetFontAsset(f.hashCode, out _) &&
+                    !MaterialReferenceManager.TryGetMaterial(f.materialHashCode, out _))
+                {
+                    MaterialReferenceManager.AddFontAsset(f);
+                }
+            }
+        }
+
+        private static void EnsureUniqueHashCodes(TMP_FontAsset fontAsset)
+        {
+            if (fontAsset == null) return;
+            if (!string.IsNullOrEmpty(fontAsset.name))
+                fontAsset.hashCode = TMP_TextUtilities.GetSimpleHashCode(fontAsset.name);
+            if (fontAsset.material != null)
+            {
+                if (string.IsNullOrEmpty(fontAsset.material.name) ||
+                    fontAsset.material.name.StartsWith("TextMeshPro/", StringComparison.Ordinal))
+                {
+                    fontAsset.material.name = fontAsset.name + " Material";
+                }
+                fontAsset.materialHashCode = TMP_TextUtilities.GetSimpleHashCode(fontAsset.material.name);
             }
         }
 
@@ -146,8 +168,12 @@ namespace SupermarketRush.Mobile
             if (sdf != null)
             {
                 sdf.name = ttf.name + " SDF (Runtime)";
-                if (sdf.material != null && sdfShader != null)
-                    sdf.material.shader = sdfShader;
+                if (sdf.material != null)
+                {
+                    if (sdfShader != null) sdf.material.shader = sdfShader;
+                    sdf.material.name = sdf.name + " Material";
+                }
+                EnsureUniqueHashCodes(sdf);
                 runtimeFonts.Add(sdf);
             }
             return sdf ?? TMP_Settings.defaultFontAsset;
