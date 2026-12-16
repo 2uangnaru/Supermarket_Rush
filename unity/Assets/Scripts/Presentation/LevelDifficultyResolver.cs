@@ -8,7 +8,8 @@ namespace SupermarketRush.Presentation
 {
     /// <summary>
     /// Resolves LevelDifficultyClass from real level metadata (never hardcoded by level number).
-    /// Priority 1: Explicit "difficulty" / "difficultyClass" metadata in level JSON catalogs (Generator V4 compatible).
+    /// Priority 1: Explicit "difficulty" / "difficultyClass" metadata in level JSON catalogs (Generator V4 compatible);
+    ///             the Generator V5 production catalog (ProductionLevels.json, measured class) overrides older metadata.
     /// Priority 2: Deterministic classification from verification & mechanic metadata on the Level object
     ///             (winningTerminalStates / states, minMoves, rivalEvents, timed/adaptive/sale complexity).
     /// </summary>
@@ -140,6 +141,10 @@ namespace SupermarketRush.Presentation
             ParseCatalogMetadata("PrototypeLevels");
             ParseCatalogMetadata("TimeRivalLevels");
             ParseCatalogMetadata("FlashSaleLevels");
+            // Generator V5 production catalog (default run): official measured class per level ("difficultyClass" in
+            // ProductionLevels.json, written by tools/sync-unity-fixtures.mjs from meta.measured). Parsed last so it wins over
+            // any older metadata for the same id; the heuristic below is only for levels without an official class.
+            ParseCatalogMetadata("ProductionLevels");
         }
 
         private static void ParseCatalogMetadata(string resourceName)
