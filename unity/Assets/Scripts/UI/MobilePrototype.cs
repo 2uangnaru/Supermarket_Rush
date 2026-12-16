@@ -318,17 +318,22 @@ namespace SupermarketRush.Mobile
             warningBackdrop=cdInner.GetComponent<Image>();
             VisualSlot.Skin(warningBackdrop,VisualIds.RivalCountdownBg,new Color32(214,34,44,255),false);
             warning=Label(cdInner,VisualIds.Warning,TypographyPresetId.Timer,"",
-                outline:new Color32(125,20,28,255),color:TypographyPalette.TextWhite,maxSize:40f);
+                outline:new Color32(125,20,28,255),color:TypographyPalette.TextWhite,maxSize:42f);
             typography.Apply(warning,TypographyPresetId.Timer,
                 outlineOverride:new Color32(125,20,28,255),
                 colorOverride:TypographyPalette.TextWhite,
                 shadowOverride:TypographyPalette.ShadowRed,
                 outlineWidthOverride:0.16f,
                 faceDilateOverride:0.04f,
-                maxSizeOverride:40f);
+                maxSizeOverride:42f);
+            // Strictly single-line countdown ("2 MOVES", "1 MOVE", "NEXT MOVE", "8s") — never wraps onto 2 lines.
+            warning.textWrappingMode=TextWrappingModes.NoWrap;
+            warning.overflowMode=TextOverflowModes.Overflow;
+            warning.fontSizeMin=12f;
+            warning.characterSpacing=0.25f;
             VisualSlot.Mark(warning,VisualIds.Warning);
-            // Measured stopwatch circle ends at x=0.337; start text at x=0.378 for clean spacing & balanced padding.
-            Stretch(warning.rectTransform,warningBackdrop.sprite!=null?.378f:.08f,.16f,.905f,.84f);
+            // Measured stopwatch circle ends at x=0.261 on the widened 560x195 pill; start text at x=0.292 for generous single-line space.
+            Stretch(warning.rectTransform,warningBackdrop.sprite!=null?.292f:.08f,.16f,.925f,.84f);
             // HUD_17: timed-rival countdown strip inside the bottom rim of CountdownInner (never over board).
             timerTrack=Panel(cdInner,VisualIds.RivalTimer,new Color32(96,14,22,120));
             Stretch(timerTrack,.18f,.07f,.86f,.16f);VisualSlot.Mark(timerTrack,VisualIds.RivalTimer);
@@ -696,18 +701,18 @@ namespace SupermarketRush.Mobile
         private static string FormatCountdownRichText(string raw)
         {
             if(string.IsNullOrEmpty(raw))return "";
-            // Style number/primary countdown token in warm bright gold (#FFE46B) and unit ("MOVES"/"MOVE") in crisp white.
+            // Single-line lock (<nobr>) with prominent bright gold number + crisp white unit ("MOVES"/"MOVE").
             var parts=raw.Split(new[]{" / "},StringSplitOptions.RemoveEmptyEntries);
             for(int i=0;i<parts.Length;i++)
             {
                 string p=parts[i].Trim();
                 int sp=p.IndexOf(' ');
                 if(sp>0)
-                    parts[i]="<color=#FFE46B>"+p.Substring(0,sp)+"</color> <color=#FFFFFF>"+p.Substring(sp+1)+"</color>";
+                    parts[i]="<size=110%><color=#FFE46B>"+p.Substring(0,sp)+"</color></size> <color=#FFFFFF>"+p.Substring(sp+1)+"</color>";
                 else
                     parts[i]="<color=#FFE46B>"+p+"</color>";
             }
-            return string.Join(" <color=#FFFFFF>/</color> ",parts);
+            return "<nobr>"+string.Join(" <color=#FFFFFF>/</color> ",parts)+"</nobr>";
         }
         private IEnumerator PulseTimer()
         {

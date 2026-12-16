@@ -204,7 +204,7 @@ Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) im
 | `FLASH_SALE_BODY_GOLD` | `FLASH_SALE_BODY_GOLD.png` | 316×447 | Art V2 | Lớp năng lượng vàng `Filled Vertical Bottom` cùng canvas/pivot | Đã bind |
 | `FLASH_SALE_MASK` | `FLASH_SALE_MASK.png` | 316×447 | Art V2 | Silhouette mask cho vệt highlight ranh giới fill (không chạm dây) | Đã bind |
 | `FLASH_SALE_FILL_EDGE` | `FLASH_SALE_FILL_EDGE.png` | 512×48 | Art V2 | Highlight mỏng tại ranh giới vàng đang dâng lên | Đã bind |
-| `RIVAL_COUNTDOWN_BG` | `RIVAL_COUNTDOWN_BG.png` | 430×195 | Art V2 | Badge đỏ đếm ngược Rival dưới khu vực Rival Avatar | Đã bind |
+| `RIVAL_COUNTDOWN_BG` | `RIVAL_COUNTDOWN_BG.png` | 560×195 | Art V2 (widened single-line pill) | Badge đỏ đếm ngược Rival dưới khu vực Rival Avatar (1 dòng gọn `2 MOVES` / `8s`) | Đã bind |
 | `VFX_SALE_ACTIVATION_BURST` | `VFX_SALE_ACTIVATION_BURST.png` | 768×768 | Art V2 | Hào quang vàng quanh tem FLASH SALE khi đầy 100% | Đã bind |
 | `VFX_SALE_ENERGY_TRAIL` | `VFX_SALE_ENERGY_TRAIL.png` | 1024×256 | Art V2 | Vệt năng lượng bay cong từ tem FLASH SALE xuống board | Đã bind |
 | `VFX_SALE_REFILL_STREAK` | `VFX_SALE_REFILL_STREAK.png` | 192×768 | Art V2 | Vệt sáng dọc cột khi hàng FLASH SALE rơi xuống | Đã bind |

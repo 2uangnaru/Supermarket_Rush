@@ -28,7 +28,7 @@ namespace SupermarketRush.Mobile
         public const float SaleTagAspect = 316f / 447f;
         public const float AvatarAspect = 1.0f;
         public const float VsBadgeAspect = 240f / 220f;
-        public const float CountdownAspect = 430f / 195f;
+        public const float CountdownAspect = 560f / 195f;
         public const float BoosterClusterAspect = 3.25f;
         public const float BoosterShelfAspect = 952f / 176f;
         public const float BoosterIconAspect = 297f / 268f;
@@ -38,8 +38,8 @@ namespace SupermarketRush.Mobile
         public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.160f, 0.305f, 0.840f, 0.770f);
         public static readonly AnchorBox SaleTagBox = new AnchorBox(0.816f, 0.310f, 0.996f, 0.805f);
         public static readonly AnchorBox VersusRowBox = new AnchorBox(0.008f, 0.095f, 0.992f, 0.320f);
-        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.625f, -0.068f, 0.992f, 0.120f);
-        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.066f, 0.612f, 0.106f);
+        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.618f, -0.068f, 0.992f, 0.120f);
+        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.066f, 0.606f, 0.106f);
         public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.066f, 0.955f, 0.106f);
 
         // Footer-relative unified booster cluster anchor (shelf + shadows + 3 boosters move as ONE unit)
