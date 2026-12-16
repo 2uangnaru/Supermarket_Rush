@@ -37,18 +37,18 @@ namespace SupermarketRush.Mobile
 
         public static BoardWoodColors For(BoardWoodPalette palette) => palette switch
         {
-            // Hybrid default: glossy honey-wood & butter-cream frame synced to BOOSTER_SHELF_WOOD
-            // paired with bright warm biscuit-cream tiles & subtle 2-tone checker for clean item/RedZone/SOLD OUT contrast.
-            BoardWoodPalette.SupermarketBiscuit => new BoardWoodColors(
-                0xC79B6E, 0xE7CBA7, 0xFFF2DE, 0xA8490E, 0xD46818, 0xC6621C, 0xEE9B44,
-                0xF3BF6A, 0xFFF1BE, 0xDC8532, 0xF5BA62, 0xB86D36, 0x9E5929, 0xBA8C5E, 0xAA7B4E,
-                checkerTint: 0xECE5DB, emptyTint: 0xD2C6B8),
-            // Default (Option A): glossy honey-wood & butter-cream frame synced to BOOSTER_SHELF_WOOD
-            // with warm toasted-caramel 2-tone checker tiles (~10% contrast) for cohesive supermarket wood finish.
+            // Default (Option A): glossy butter-cream top frame + orange-wood 3D lip synced 1:1 to BOOSTER_SHELF_WOOD.png
+            // with warm toasted-caramel 2-tone checker tiles (~10% contrast) for cohesive supermarket shelf finish.
             BoardWoodPalette.HoneyShelf => new BoardWoodColors(
-                0x9E6334, 0xD49960, 0xFFE3B5, 0xA8490E, 0xD46818, 0xC6621C, 0xEE9B44,
-                0xF3BF6A, 0xFFF1BE, 0xDC8532, 0xF5BA62, 0xAA5E29, 0x914C1E, 0x9B6336, 0x8B562D,
+                0x9E6334, 0xD49960, 0xFFE3B5, 0x9E3E05, 0xD46006, 0xC45508, 0xE8872A,
+                0xFCE18D, 0xFFF9DF, 0xF6C85C, 0xFFE594, 0xCC843A, 0xB26A27, 0x9B6336, 0x8B562D,
                 checkerTint: 0xE6DDD3, emptyTint: 0xC4B09A),
+            // Hybrid: glossy butter-cream top frame + orange-wood 3D lip synced 1:1 to BOOSTER_SHELF_WOOD.png
+            // paired with bright warm biscuit-cream tiles & subtle 2-tone checker.
+            BoardWoodPalette.SupermarketBiscuit => new BoardWoodColors(
+                0xC79B6E, 0xE7CBA7, 0xFFF2DE, 0x9E3E05, 0xD46006, 0xC45508, 0xE8872A,
+                0xFCE18D, 0xFFF9DF, 0xF6C85C, 0xFFE594, 0xC98642, 0xB06D2D, 0xBA8C5E, 0xAA7B4E,
+                checkerTint: 0xECE5DB, emptyTint: 0xD2C6B8),
             // Option B: glossy rose-pink & cream frame synced to SHOPPING_LIST_PANEL with bright cream-latte checker tiles.
             BoardWoodPalette.CreamPinkTray => new BoardWoodColors(
                 0xD0B394, 0xF2E2CC, 0xFFFBF3, 0xAD2155, 0xD93A74, 0xCE346C, 0xF46E9D,
