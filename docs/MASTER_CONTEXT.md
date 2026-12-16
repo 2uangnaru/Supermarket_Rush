@@ -304,3 +304,20 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 
 - 14/12/2026 — ĐÃ TRIỂN KHAI trên nhánh codex/main-screen-master theo yêu cầu dùng hai sheet mới. Giữ Pot-Free Playfield làm chuẩn bố cục, giữ nguyên nền, cảnh vật và bộ MAIN_CHAR đã duyệt. Thay sprite đường, mặt ba node, hai huy hiệu, halo, tia và bóng. Năm vị trí, hành vi không cuộn và đường spline cố định tiếp tục áp dụng. Level 1 giữ Current ở Slot 4 với Slot 5 trống. Chờ chủ dự án duyệt ảnh và video trước khi merge.
 - 14/12/2026 — ĐÃ KIỂM CHỨNG bằng Unity 6000.0.80f1. Đã chụp Level 1, 2, 3, 10, level cuối, catalog hoàn tất và preview ở 941×1672. Clip thắng Level 1 → 2 và Level 2 → 3 xác nhận đường, nền, nhân vật và Play cố định. Swipe, Continue, replay, Lose, Win Streak, Reduced Motion, notch mô phỏng và tablet đều đã kiểm. Expanded Unit Checks pass 16.064 kiểm tra, sáu bộ JavaScript và fixture mirror pass. Khoảng hở bánh xe tối thiểu 5 px ở ảnh chuẩn. Chờ duyệt art.
+
+## Decision Log — Master Level Generator V5
+
+- 16/12/2026 — ĐÃ KIỂM CHỨNG (audit main 0d4b208): trên expected solution của pack FLASH SALE, món thực rơi xuống board là 47/57 món cấu hình (82%). L307 thắng sau một wave nhập 0 món. Trong progression pack, 13/17 level hiển thị 4–20 không có SALE. Khi chấm theo V5, chỉ 4/20 level của progression đó qua gate.
+- 16/12/2026 — ĐỀ XUẤT (nhánh feature/generator-v5): Level Generator V5.
+  - Ba trục độc lập: Difficulty (4 lớp: Easy 0–29, Normal 30–54, Hard 55–79, Super Hard 80–100; Target, Measured và Confidence tách riêng), Quality và Tension.
+  - Phân tích Near-Loss, Rescue, Comeback, Clutch và Hidden Trap trên state graph chính xác, với hỗn hợp bot Beginner/Casual/Skilled.
+  - Predictive FLASH SALE: dự báo board tại turn của wave rồi chọn cột, số lượng và món.
+  - Gate exhaustive: từ Level 4, mọi trạng thái thắng phải đi qua ít nhất một wave thực nhập ≥ 1 món, và không trạng thái thắng nào đi qua wave nhập 0 món. Thêm gate `refill-waste` cho efficiency ≥ 60%.
+  - Progression Director V5 so sánh ba phương án A/B/C.
+  - Có Level Tool V5 và analytics schema 3.
+  - Không thêm luật chơi, UI, art hay badge độ khó. Trọng số và ngưỡng là giả thuyết; bot win không phải human win. Xem LEVEL_DESIGN_MINDSET_V5.md và GENERATOR_V5_REPORT.md.
+- 16/12/2026 — ĐỀ XUẤT: run mặc định chơi `ProductionLevels.json`.
+  - Phương án A — Forgiving: 20 level, Level 1–3 là level đã duyệt và giữ nguyên, 17 level SALE, cả 20 level qua mọi gate. B và C thiếu slot 20 vì Super Hard không tìm được.
+  - Save slot riêng `.production`, migrate số level đã qua; key cũ và các cờ pack giữ nguyên.
+  - Pack Scale 21–50 chỉ là thử nghiệm, không nằm trong run mặc định.
+- 16/12/2026 — CHƯA CHỐT: hiệu chỉnh band hoặc trọng số Super Hard; A có quá nhẹ không (11 Easy); tên hiển thị level. Tất cả chờ human playtest dùng analytics schema 3.
