@@ -4,15 +4,17 @@ namespace SupermarketRush.Mobile
 {
     public enum BoardWoodPalette
     {
-        SupermarketLavender = 0,
-        FreshMartMint = 1,
-        CheckoutSilver = 2,
-        HoneyShelf = 3,
-        SupermarketBiscuit = 4,
-        CreamPinkTray = 5,
-        WarmCaramel = 6,
-        HoneyWood = 7,
-        PeachCaramel = 8
+        VelvetCocoa = 0,
+        RichChocolate = 1,
+        SupermarketLavender = 2,
+        FreshMartMint = 3,
+        CheckoutSilver = 4,
+        HoneyShelf = 5,
+        SupermarketBiscuit = 6,
+        CreamPinkTray = 7,
+        WarmCaramel = 8,
+        HoneyWood = 9,
+        PeachCaramel = 10
     }
 
     internal readonly struct BoardWoodColors
@@ -41,8 +43,18 @@ namespace SupermarketRush.Mobile
 
         public static BoardWoodColors For(BoardWoodPalette palette) => palette switch
         {
-            // Default (Modern Supermarket Tone 1B): glossy pastel-violet & pearl-lavender supermarket display shelf
-            // harmonized directly with BG_01 purple shelves so all 6 groceries, Red Zone, and SOLD OUT pop cleanly.
+            // Default (1A+ Velvet Cocoa): soft rose-peach wood frame bridging pink Shopping List, BG_01 purple aisle,
+            // and wooden Booster Shelf, with lifted warm milk-cocoa 2-tone checker tiles for crisp items, Red Zone & SOLD OUT.
+            BoardWoodPalette.VelvetCocoa => new BoardWoodColors(
+                0x804A32, 0xB47452, 0xD89B7A, 0x873E2A, 0xB25D44, 0xB6654B, 0xDF967B,
+                0xF5C2AA, 0xFFEDE2, 0xDC8B6D, 0xF3B99E, 0x9A5A3E, 0x81472E, 0x824B33, 0x72402A,
+                checkerTint: 0xE7DDD6, emptyTint: 0xB09482, itemShadow: 0x522616),
+            // 1B Rich Chocolate: deeper cocoa tiles with warm apricot-caramel frame (closest to 8x8 approved demo).
+            BoardWoodPalette.RichChocolate => new BoardWoodColors(
+                0x5A2C16, 0x87492A, 0xAF6D49, 0x8D3E16, 0xBA5D29, 0xB85F2D, 0xE28E56,
+                0xFAD3AA, 0xFFF2E0, 0xE28C52, 0xF7BE88, 0x884726, 0x6F371B, 0x623018, 0x542712,
+                checkerTint: 0xE3D9D0, emptyTint: 0x9C7A66, itemShadow: 0x451D0E),
+            // Modern Supermarket Tone 1B: glossy pastel-violet & pearl-lavender display shelf harmonized with BG_01.
             BoardWoodPalette.SupermarketLavender => new BoardWoodColors(
                 0xB09AD2, 0xE3D7F4, 0xFBF8FF, 0x4F2B91, 0x754AB8, 0x6E45B3, 0x966CD9,
                 0xDFCEFC, 0xFAF5FF, 0xA680DE, 0xC9AEF5, 0x8462BE, 0x6E4EA8, 0xA692CC, 0x9580BD,

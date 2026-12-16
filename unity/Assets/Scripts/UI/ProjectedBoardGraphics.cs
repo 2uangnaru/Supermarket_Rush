@@ -8,7 +8,7 @@ namespace SupermarketRush.Mobile
     [Serializable]
     public sealed class BoardLook
     {
-        public BoardWoodPalette woodPalette = BoardWoodPalette.SupermarketLavender;
+        public BoardWoodPalette woodPalette = BoardWoodPalette.VelvetCocoa;
         [Range(0, 1)] public float perspectiveStrength = 1;
         [Range(.85f, 1)] public float topWidthRatio = .93f;
         [Range(.012f, .048f)] public float frameThickness = .026f;
