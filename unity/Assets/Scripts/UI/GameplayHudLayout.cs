@@ -4,9 +4,9 @@ using SupermarketRush.Presentation;
 namespace SupermarketRush.Mobile
 {
     /// <summary>
-    /// Normalized Gameplay HUD layout contract shared by runtime UI and layout regression checks.
-    /// Computes both container bounds and actual aspect-fitted rendered sprite bounds so QA checks
-    /// verify real rendered dimensions and zero visual overlap across all mobile/tablet resolutions.
+    /// Normalized Gameplay HUD layout contract shared by runtime UI, Editor checks, and automated CI.
+    /// Computes both container bounds and actual aspect-fitted rendered sprite bounds (with ink margins)
+    /// so every resolution (320x568..1080x2400 + Tablet + Notch) guarantees readability and zero overlap.
     /// </summary>
     public static class GameplayHudLayout
     {
@@ -23,7 +23,8 @@ namespace SupermarketRush.Mobile
         public const float BadgeHardAspect = 477f / 204f;
         public const float BadgeSuperHardAspect = 418f / 223f;
         public const float SettingsAspect = 213f / 210f;
-        public const float ShoppingListAspect = 577f / 315f;
+        // Slight horizontal widening (1.96 vs native 1.832 = +7%) improves Shopping List presence without distorting title
+        public const float ShoppingListAspect = 1.96f;
         public const float SaleTagAspect = 316f / 447f;
         public const float AvatarAspect = 1.0f;
         public const float VsBadgeAspect = 240f / 220f;
@@ -32,29 +33,29 @@ namespace SupermarketRush.Mobile
         public const float BoosterShelfAspect = 952f / 176f;
         public const float BoosterIconAspect = 297f / 268f;
 
-        // Header-relative anchors (all primary focal elements centered strictly on x = 0.50)
-        public static readonly AnchorBox SettingsBox = new AnchorBox(0.880f, 0.822f, 0.988f, 0.982f);
-        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.175f, 0.295f, 0.825f, 0.775f);
-        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.812f, 0.305f, 0.996f, 0.805f);
-        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.010f, 0.095f, 0.990f, 0.295f);
-        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.680f, -0.055f, 0.985f, 0.118f);
-        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.015f, -0.048f, 0.665f, 0.108f);
-        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.060f, -0.048f, 0.940f, 0.108f);
+        // Header-relative anchors (Round 2 polish: strictly inside Safe Area top Y1 <= 0.996; centered on x = 0.50)
+        public static readonly AnchorBox SettingsBox = new AnchorBox(0.880f, 0.828f, 0.988f, 0.986f);
+        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.160f, 0.305f, 0.840f, 0.770f);
+        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.816f, 0.310f, 0.996f, 0.805f);
+        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.008f, 0.095f, 0.992f, 0.320f);
+        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.625f, -0.068f, 0.992f, 0.120f);
+        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.066f, 0.612f, 0.106f);
+        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.066f, 0.955f, 0.106f);
 
         // Footer-relative unified booster cluster anchor (shelf + shadows + 3 boosters move as ONE unit)
         public static readonly AnchorBox BoosterClusterBox = new AnchorBox(0.065f, 0.030f, 0.935f, 0.960f);
 
         public static AnchorBox LevelBadgeBox(LevelDifficultyClass diff)
         {
-            // Normalized container bounds so all 4 difficulty sprites render at consistent visual width (~135-145px on 390x844)
+            // All 4 badges stay strictly inside Safe Area (Y1 <= 0.996) and clear of Shopping List (Y0 >= 0.742)
             switch (diff)
             {
                 case LevelDifficultyClass.Hard:
-                    return new AnchorBox(0.305f, 0.755f, 0.695f, 1.000f);
+                    return new AnchorBox(0.285f, 0.748f, 0.715f, 0.996f);
                 case LevelDifficultyClass.SuperHard:
-                    return new AnchorBox(0.302f, 0.740f, 0.698f, 1.012f);
+                    return new AnchorBox(0.290f, 0.740f, 0.710f, 0.996f);
                 default:
-                    return new AnchorBox(0.310f, 0.755f, 0.690f, 1.000f);
+                    return new AnchorBox(0.295f, 0.748f, 0.705f, 0.996f);
             }
         }
 
@@ -71,11 +72,11 @@ namespace SupermarketRush.Mobile
 
         public static AnchorBox LevelBadgeTextBounds(LevelDifficultyClass diff)
         {
-            // Hard & Super Hard have flames on the left/right edges; keep text strictly inside the central pill.
+            // Keep LEVEL N strictly inside the central pill, clear of side flames on Hard & Super Hard.
             bool hasFlames = diff == LevelDifficultyClass.Hard || diff == LevelDifficultyClass.SuperHard;
             return hasFlames
-                ? new AnchorBox(0.24f, 0.17f, 0.76f, 0.78f)
-                : new AnchorBox(0.13f, 0.17f, 0.87f, 0.79f);
+                ? new AnchorBox(0.235f, 0.16f, 0.765f, 0.79f)
+                : new AnchorBox(0.125f, 0.16f, 0.875f, 0.80f);
         }
 
         public static LayoutRect ResolveAnchor(LayoutRect parent, AnchorBox box)
@@ -95,6 +96,16 @@ namespace SupermarketRush.Mobile
             double x = container.X + (container.W - targetW) * 0.5;
             double y = container.Y + (container.H - targetH) * 0.5;
             return new LayoutRect(x, y, targetW, targetH);
+        }
+
+        /// <summary>
+        /// Shrinks a fitted sprite rect to its actual non-transparent ink bounds (e.g. inkW=0.925, inkH=0.879).
+        /// </summary>
+        public static LayoutRect InkBounds(LayoutRect fitted, double inkFillW, double inkFillH)
+        {
+            double w = fitted.W * inkFillW;
+            double h = fitted.H * inkFillH;
+            return new LayoutRect(fitted.X + (fitted.W - w) * 0.5, fitted.Y + (fitted.H - h) * 0.5, w, h);
         }
 
         public static bool Overlaps(LayoutRect a, LayoutRect b, double tolerance = 0.0)

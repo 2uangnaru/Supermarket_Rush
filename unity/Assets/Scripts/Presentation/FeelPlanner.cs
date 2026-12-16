@@ -74,6 +74,7 @@ namespace SupermarketRush.Presentation
         private static float Clamp(float t)=>float.IsNaN(t)||float.IsInfinity(t)?0:Math.Max(0,Math.Min(1.2f,t));
     }
     public enum ReactionKind { None, Match, Combo, Fever, RivalGrab, RivalMiss, Win, Lose, Sale }
+    public enum LevelDifficultyClass { Easy, Normal, Hard, SuperHard }
     public sealed class ReactionPlan
     {
         public ReactionKind Kind;

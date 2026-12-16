@@ -286,9 +286,9 @@ namespace SupermarketRush.Mobile
                     color: TypographyPalette.TextDarkBrown,
                     charSpace: 0.4f),
 
-                // 9. ItemQuantity — "0/6", "1/3", "10/12" (consistent ceiling 40 => ~18px on 390x844, DarkBrown, NO outline/shadow)
+                // 9. ItemQuantity — "0/6", "1/3", "10/12" (consistent ceiling 48 => ~20px on 390x844, DarkBrown, NO outline/shadow)
                 Make(TypographyPresetId.ItemQuantity, TypographyFontRole.NunitoBlack,
-                    size: 40, minSize: 26, maxSize: 40, autoSize: true,
+                    size: 48, minSize: 30, maxSize: 48, autoSize: true,
                     color: TypographyPalette.TextDarkBrown,
                     charSpace: 0.4f),
 
@@ -306,11 +306,11 @@ namespace SupermarketRush.Mobile
                     color: TypographyPalette.OutlineRed,
                     charSpace: 0.2f),
 
-                // 12. Tutorial — Clean dark brown on warm cream card (adaptive for long localized cues, NO outline/shadow)
+                // 12. Tutorial — Clean dark brown on warm cream card (tight 1-2 line padding, NO outline/shadow)
                 Make(TypographyPresetId.Tutorial, TypographyFontRole.NunitoBold,
-                    size: 30, minSize: 16, maxSize: 34, autoSize: true,
+                    size: 28, minSize: 15, maxSize: 30, autoSize: true,
                     color: TypographyPalette.TextDarkBrown,
-                    charSpace: 0.1f, lineSpace: -2f),
+                    charSpace: 0.05f, lineSpace: -6f),
 
                 // 13. BodyText — Settings labels, modal descriptions, Win/Lose summary on cream panels
                 Make(TypographyPresetId.BodyText, TypographyFontRole.NunitoBold,

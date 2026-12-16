@@ -13,6 +13,8 @@ namespace SupermarketRush.Mobile
 
     public readonly struct MobileGeometry
     {
+        public const double MinVerticalGapRatio = 0.020;
+
         public readonly LayoutRect Content, Header, Board, Footer, Reaction;
         public readonly double Cell, Gap;
         public readonly bool CanPopIn;
@@ -35,7 +37,7 @@ namespace SupermarketRush.Mobile
             // Baseline allocation preserves maximum board size on compact (320x568) and tablet (768x1024) screens.
             double baseHeader = h * 0.24;
             double baseFooter = Math.Max(h * 0.135, Math.Min(h * 0.155, w * 0.30));
-            double verticalGap = h * 0.020;
+            double verticalGap = h * MinVerticalGapRatio;
             double basePlayHeight = h - baseHeader - baseFooter - 2 * verticalGap;
             double gridGap = w * 0.008;
             double cell = Math.Min((w * 0.94 - (columns - 1) * gridGap) / columns,
@@ -45,16 +47,15 @@ namespace SupermarketRush.Mobile
             double bw = columns * cell + (columns - 1) * gridGap;
             double bh = rows * cell + (rows - 1) * gridGap;
 
-            // On tall portrait screens where the board is width-limited, invest surplus height cleanly into
+            // On tall portrait screens where the board is width-limited, invest surplus height into
             // HUD readability (header) and balanced vertical spacing without ever shrinking the board.
             double surplus = Math.Max(0, basePlayHeight - bh);
-            double desiredHeader = Math.Min(w * 0.70, h * 0.325);
-            double headerGrow = Math.Max(0, Math.Min(desiredHeader - baseHeader, surplus * 0.64));
+            double desiredHeader = Math.Min(w * 0.72, h * 0.332);
+            double headerGrow = Math.Max(0, Math.Min(desiredHeader - baseHeader, surplus * 0.66));
             double header = baseHeader + headerGrow;
             double remaining = Math.Max(0, surplus - headerGrow);
 
-            // Lift the unified footer cluster gently on tall phones (capped so bottom stays tidy),
-            // and keep room for Character Reaction (CanPopIn >= 0.12 * w) when tall screens provide it.
+            // Lift the unified footer cluster gently on tall screens while preserving Character Reaction room.
             double footerY = Math.Min(remaining * 0.18, h * 0.022);
             double footer = baseFooter;
             double playBottom = footerY + footer + verticalGap;

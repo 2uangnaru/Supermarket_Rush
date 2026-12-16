@@ -486,17 +486,27 @@ namespace SupermarketRush.Checks
                   LevelMapLayout.Placement(2).Width<LevelMapLayout.Placement(1).Width&&
                   LevelMapLayout.Placement(1).Width<mapFocus.Width,
                 "Farther nodes become smaller in perspective");
-            double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
+            double[,] screens={{320,568},{360,592},{360,640},{360,752},{390,763},{390,844},{412,861},{412,915},{1080,1920},{1080,2400},{768,980},{768,1024},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
             {
                 double safeWidth=screens[i,0],safeHeight=screens[i,1];
                 var g=MobileGeometry.Fit(safeWidth,safeHeight,r,c);
-                Check(g.Cell>0&&g.Board.X>=0&&g.Board.X+g.Board.W<=safeWidth+1e-6&&g.Board.Y>=g.Footer.Y+g.Footer.H&&
-                    Math.Abs(g.Header.Y-g.Board.Y-g.Board.H-safeHeight*.02)<1e-6&&
+                double minGap=safeHeight*MobileGeometry.MinVerticalGapRatio;
+                // Board fits strictly inside Safe Area, below Header with at least MinVerticalGap, and above Footer/Reaction.
+                Check(g.Cell>0&&g.Board.X>=0&&g.Board.X+g.Board.W<=safeWidth+1e-6&&
+                    g.Board.Y>=0&&g.Board.Y+g.Board.H<=safeHeight+1e-6&&
+                    g.Board.Y>=g.Footer.Y+g.Footer.H-1e-6&&
+                    g.Header.Y-(g.Board.Y+g.Board.H)>=minGap-1e-6&&
                     g.Reaction.Y+g.Reaction.H<=g.Board.Y+1e-6,"Board fits below the HUD and above the reaction area");
+                // Board must never shrink below its baseline max-fit size on any screen or aspect ratio.
+                double wBase=Math.Min(safeWidth,safeHeight*0.72);
+                double basePlayH=safeHeight*(1-0.24-0.155-2*MobileGeometry.MinVerticalGapRatio);
+                double baseCell=Math.Min((wBase*0.94-(c-1)*wBase*0.008)/c,(basePlayH-(r-1)*wBase*0.008)/r);
+                Check(g.Cell>=baseCell-1e-6,"Board keeps maximum fit without shrinking for HUD");
                 Check(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cell");
                 CheckBoardProjection(g.Board,r,c,Check);
+                CheckHudLayout(g,safeHeight,Check);
                 cases++;
             }
             assertions+=TimedRivalChecks.Run(catalog,timePack,log);
@@ -546,6 +556,42 @@ namespace SupermarketRush.Checks
             var bBelow=p.ZoneBounds(columns);
             check(Math.Abs(a.X+a.W-bRight.X)<1e-9&&Math.Abs(bBelow.Y+bBelow.H-a.Y)<1e-9,
                 "Adjacent threat fills meet across the horizontal and vertical gutters");
+        }
+
+        private static void CheckHudLayout(MobileGeometry g,double safeHeight,Action<bool,string> check)
+        {
+            double centerAxis=g.Header.X+g.Header.W*0.5;
+            var setR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SettingsBox),GameplayHudLayout.SettingsAspect);
+            var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListBox),GameplayHudLayout.ShoppingListAspect);
+            var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SaleTagBox),GameplayHudLayout.SaleTagAspect);
+            var vsRow=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.VersusRowBox);
+            var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,new GameplayHudLayout.AnchorBox(0.422f,0.04f,0.578f,0.96f)),GameplayHudLayout.VsBadgeAspect);
+            var cdR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.RivalCountdownBox),GameplayHudLayout.CountdownAspect);
+            var tutR=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.TutorialSplitBox);
+            var boostR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Footer,GameplayHudLayout.BoosterClusterBox),GameplayHudLayout.BoosterClusterAspect);
+
+            var shopInk=GameplayHudLayout.InkBounds(shopR,0.925,0.879);
+            var saleInk=GameplayHudLayout.InkBounds(saleR,0.870,0.915);
+            var cdInk=GameplayHudLayout.InkBounds(cdR,0.909,0.810);
+
+            check(Math.Abs((shopR.X+shopR.W*0.5)-centerAxis)<1e-4&&Math.Abs((boostR.X+boostR.W*0.5)-centerAxis)<1e-4,
+                "Shopping List and Booster Cluster stay centered on board axis");
+            check(!GameplayHudLayout.Overlaps(shopInk,saleInk,0.0),"Shopping List ink does not overlap FLASH SALE tag");
+            check(!GameplayHudLayout.Overlaps(setR,saleInk,0.0),"Settings does not overlap FLASH SALE tag");
+            check(!GameplayHudLayout.Overlaps(shopInk,vsR,0.0),"Shopping List ink does not overlap VS badge");
+            check(!GameplayHudLayout.Overlaps(tutR,cdR,0.0),"Tutorial does not overlap Rival Countdown");
+            check(cdInk.Y>=g.Board.Y+g.Board.H-1e-4,"Rival Countdown ink stays above Gameplay Board");
+            check(boostR.Y+boostR.H<=g.Board.Y+1e-4,"Booster Cluster stays below Gameplay Board");
+
+            foreach(LevelDifficultyClass d in Enum.GetValues(typeof(LevelDifficultyClass)))
+            {
+                var bR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.LevelBadgeBox(d)),GameplayHudLayout.LevelBadgeAspect(d));
+                var bInk=GameplayHudLayout.InkBounds(bR,0.905,0.820);
+                check(Math.Abs((bR.X+bR.W*0.5)-centerAxis)<1e-4,"Level Badge stays centered");
+                check(bR.Y+bR.H<=safeHeight+1e-4,"Level Badge stays strictly inside Safe Area");
+                check(!GameplayHudLayout.Overlaps(bR,setR,0.0),"Level Badge does not overlap Settings");
+                check(!GameplayHudLayout.Overlaps(bInk,shopInk,0.0),"Level Badge ink does not overlap Shopping List");
+            }
         }
 
         private static void CheckSoldOutWaveTiming(Action<bool,string> check)

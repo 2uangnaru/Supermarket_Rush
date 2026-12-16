@@ -6,14 +6,6 @@ using UnityEngine;
 
 namespace SupermarketRush.Presentation
 {
-    public enum LevelDifficultyClass
-    {
-        Easy,
-        Normal,
-        Hard,
-        SuperHard
-    }
-
     /// <summary>
     /// Resolves LevelDifficultyClass from real level metadata (never hardcoded by level number).
     /// Priority 1: Explicit "difficulty" / "difficultyClass" metadata in level JSON catalogs (Generator V4 compatible).

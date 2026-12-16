@@ -188,9 +188,9 @@ namespace SupermarketRush.Mobile
             else
             {
                 BuildBoosterShelf();
-                AddBoosterSlot(VisualIds.BoosterLeft,.145f,.340f);
-                AddBoosterSlot(VisualIds.BoosterCenter,.4025f,.5975f);
-                AddBoosterSlot(VisualIds.BoosterRight,.660f,.855f);
+                AddBoosterSlot(VisualIds.BoosterLeft,.110f,.330f);
+                AddBoosterSlot(VisualIds.BoosterCenter,.390f,.610f);
+                AddBoosterSlot(VisualIds.BoosterRight,.670f,.890f);
             }
             reactionText=Label(reaction,"ReactionText",TypographyPresetId.ComboFeedback,maxSize:84f);Stretch(reactionText.rectTransform,.24f,0,.76f,1);
             playerPop=SpriteSlot(reaction,VisualIds.PlayerPop,0,0,.24f,1);rivalPop=SpriteSlot(reaction,VisualIds.RivalPop,.76f,0,1,1);
@@ -282,18 +282,18 @@ namespace SupermarketRush.Mobile
             // FLASH SALE hanging tag (HUD_18): right of Shopping List, cleanly below Settings.
             BuildSaleTag(header);
 
-            // Row 3 (Bottom of Header): Progress bars tucked behind larger Player/Rival 2.5D avatars + centered VS.
+            // Row 3 (Bottom of Header): Larger 2.5D avatars (+20%), thicker progress bars (+25%), larger VS (+18%).
             var vsBox=GameplayHudLayout.VersusRowBox;
             var versus=Panel(header,VisualIds.Versus,Color.clear,false);
             Stretch(versus,vsBox.X0,vsBox.Y0,vsBox.X1,vsBox.Y1);
             VisualSlot.Mark(versus,VisualIds.Versus);
-            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.128f,.448f);
-            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.552f,.872f);
-            var versusBadge=SpriteSlot(versus,"HUD_11_BADGE",.442f,.12f,.558f,.88f);
-            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,versusBadge.enabled?"":"VS",maxSize:46f);
-            Stretch(badge.rectTransform,.442f,.08f,.558f,.92f);
-            playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.148f);
-            rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.852f,1.000f);
+            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.125f,.455f);
+            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.545f,.875f);
+            var versusBadge=SpriteSlot(versus,"HUD_11_BADGE",.422f,.04f,.578f,.96f);
+            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,versusBadge.enabled?"":"VS",maxSize:54f);
+            Stretch(badge.rectTransform,.422f,.04f,.578f,.96f);
+            playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.172f);
+            rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.828f,1.000f);
             if(debugPlayMode)
             {
                 playerFace=Label(versus,"Player",TypographyPresetId.SmallLabel,"",color:TypographyPalette.TextDarkBrown,maxSize:24f);
@@ -304,8 +304,8 @@ namespace SupermarketRush.Mobile
             reactionFx=SpriteSlot(versus,"REACT_FX",.09f,.57f,.18f,1);
             reactionFx.enabled=false;
 
-            // Aspect-locked Red Rival Countdown Pill directly under Rival Avatar: background, icon, text, and timer
-            // share the exact same coordinate space so text can NEVER overflow outside the red pill.
+            // Aspect-locked Red Rival Countdown Pill directly under Rival Avatar: generous stopwatch-to-text gap,
+            // gold number + white MOVES label, rich crimson-brown outline, strictly inside red pill bounds.
             var cdBox=GameplayHudLayout.RivalCountdownBox;
             rivalCountdownRoot=Panel(header,VisualIds.RivalCountdownBg,Color.clear,false);
             Stretch(rivalCountdownRoot,cdBox.X0,cdBox.Y0,cdBox.X1,cdBox.Y1);
@@ -318,16 +318,17 @@ namespace SupermarketRush.Mobile
             warningBackdrop=cdInner.GetComponent<Image>();
             VisualSlot.Skin(warningBackdrop,VisualIds.RivalCountdownBg,new Color32(214,34,44,255),false);
             warning=Label(cdInner,VisualIds.Warning,TypographyPresetId.Timer,"",
-                outline:TypographyPalette.OutlineRed,color:TypographyPalette.TextWhite,maxSize:36f);
+                outline:new Color32(125,20,28,255),color:TypographyPalette.TextWhite,maxSize:40f);
             typography.Apply(warning,TypographyPresetId.Timer,
-                outlineOverride:TypographyPalette.OutlineRed,
+                outlineOverride:new Color32(125,20,28,255),
                 colorOverride:TypographyPalette.TextWhite,
                 shadowOverride:TypographyPalette.ShadowRed,
-                outlineWidthOverride:0.15f,
+                outlineWidthOverride:0.16f,
                 faceDilateOverride:0.04f,
-                maxSizeOverride:36f);
+                maxSizeOverride:40f);
             VisualSlot.Mark(warning,VisualIds.Warning);
-            Stretch(warning.rectTransform,warningBackdrop.sprite!=null?.34f:.08f,.17f,.90f,.84f);
+            // Measured stopwatch circle ends at x=0.337; start text at x=0.378 for clean spacing & balanced padding.
+            Stretch(warning.rectTransform,warningBackdrop.sprite!=null?.378f:.08f,.16f,.905f,.84f);
             // HUD_17: timed-rival countdown strip inside the bottom rim of CountdownInner (never over board).
             timerTrack=Panel(cdInner,VisualIds.RivalTimer,new Color32(96,14,22,120));
             Stretch(timerTrack,.18f,.07f,.86f,.16f);VisualSlot.Mark(timerTrack,VisualIds.RivalTimer);
@@ -337,15 +338,16 @@ namespace SupermarketRush.Mobile
             timerTrack.gameObject.SetActive(false);
             rivalCountdownRoot.gameObject.SetActive(false);
 
-            // Tutorial cue (HUD_05): mechanic-introduction levels & explicit Hint only (no fixed post-tutorial copy).
+            // Tutorial cue (HUD_05): mechanic-introduction levels & explicit Hint only, padded cleanly inside background.
             var tutBox=GameplayHudLayout.TutorialSplitBox;
             tutorialBackdrop=Panel(header,"HUD_05_BG",Cream).GetComponent<Image>();
             VisualSlot.Mark(tutorialBackdrop,"HUD_05_BG");
-            SkinPanel(tutorialBackdrop,"HOME_STATUS_CARD",new Color32(255,244,230,240));
+            SkinPanel(tutorialBackdrop,"HOME_STATUS_CARD",new Color32(255,244,230,245));
             tutorialBackdrop.enabled=false;
-            tutorialText=Label(header,VisualIds.Tutorial,TypographyPresetId.Tutorial,"",maxSize:34f);
+            tutorialText=Label(header,VisualIds.Tutorial,TypographyPresetId.Tutorial,"",maxSize:28f);
+            tutorialText.overflowMode=TextOverflowModes.Ellipsis;
             VisualSlot.Mark(tutorialText,VisualIds.Tutorial);
-            Stretch(tutorialText.rectTransform,tutBox.X0+.015f,tutBox.Y0+.008f,tutBox.X1-.015f,tutBox.Y1-.008f);
+            Stretch(tutorialText.rectTransform,tutBox.X0+.028f,tutBox.Y0+.018f,tutBox.X1-.028f,tutBox.Y1-.018f);
 
             // Footer debug status line (hidden in normal gameplay so footer stays clean with Wooden Booster Shelf).
             result=Label(footer,VisualIds.Result,TypographyPresetId.SmallLabel,"",color:TypographyPalette.TextSoftBrown,maxSize:26f);
@@ -384,7 +386,7 @@ namespace SupermarketRush.Mobile
         private RectTransform AddProgress(RectTransform row,string id,Color color,float left,float right)
         {
             var track=Panel(row,id,Purple);
-            Stretch(track,left,.24f,right,.76f);
+            Stretch(track,left,.18f,right,.82f);
             VisualSlot.Mark(track,id);
             var image=track.GetComponent<Image>();
             SkinPanel(image,id,Purple);
@@ -401,14 +403,14 @@ namespace SupermarketRush.Mobile
         {
             var host=boosterCluster!=null?boosterCluster:footer;
             // Soft oval contact shadow resting on the yellow top surface of the shelf, well above the orange front rim.
-            var shadow=Panel(host,id+"_SHADOW",new Color(0,0,0,0.36f));
-            Stretch(shadow,left-.012f,.28f,right+.012f,.44f);
+            var shadow=Panel(host,id+"_SHADOW",new Color(0,0,0,0.34f));
+            Stretch(shadow,left-.008f,.27f,right+.008f,.44f);
             var shadowImg=shadow.GetComponent<Image>();
-            VisualSlot.Skin(shadowImg,VisualIds.BoosterShadow,new Color(0,0,0,0.36f),true);
+            VisualSlot.Skin(shadowImg,VisualIds.BoosterShadow,new Color(0,0,0,0.34f),true);
             if(shadowImg.sprite!=null)shadowImg.color=new Color(1f,1f,1f,0.44f);
 
             var slot=Panel(host,id,new Color32(108,144,183,255));
-            Stretch(slot,left,.34f,right,.98f);
+            Stretch(slot,left,.34f,right,1.04f);
             VisualSlot.Mark(slot,id);
             var image=slot.GetComponent<Image>();
             VisualSlot.Skin(image,id,image.color,true);
@@ -538,8 +540,8 @@ namespace SupermarketRush.Mobile
             int countGoals=level.goals.Length;
             int goalColumns=countGoals<=4?countGoals:(countGoals+1)/2;
             int goalRows=(countGoals+goalColumns-1)/goalColumns;
-            float innerLeft=.075f,innerRight=.925f,innerSpan=innerRight-innerLeft;
-            float goalWidth=countGoals==1?.38f:countGoals==2?.36f:innerSpan/goalColumns;
+            float innerLeft=.055f,innerRight=.945f,innerSpan=innerRight-innerLeft;
+            float goalWidth=countGoals==1?.44f:countGoals==2?.38f:innerSpan/goalColumns;
             float goalStart=countGoals<=2?.5f-goalWidth*goalColumns*.5f:innerLeft;
             for(int j=0;j<countGoals;j++)
             {
@@ -548,14 +550,14 @@ namespace SupermarketRush.Mobile
                 var slot=Panel(goalHost,id,Color.clear,false);
                 VisualSlot.Mark(slot,id);
                 int column=j%goalColumns,row=j/goalColumns;
-                float bodyBottom=.105f,bodyTop=.675f,rowHeight=(bodyTop-bodyBottom)/goalRows;
+                float bodyBottom=.095f,bodyTop=.705f,rowHeight=(bodyTop-bodyBottom)/goalRows;
                 float slotBottom=bodyTop-(row+1)*rowHeight;
                 float slotTop=bodyTop-row*rowHeight;
                 float x0=goalStart+goalWidth*column,x1=x0+goalWidth;
                 Stretch(slot,x0,slotBottom,x1,slotTop);
-                var icon=SpriteSlot(slot,VisualIds.Grocery(item),.06f,.35f,.94f,.98f);
+                var icon=SpriteSlot(slot,VisualIds.Grocery(item),.04f,.38f,.96f,1.00f);
                 var label=Label(slot,"Count",TypographyPresetId.ItemQuantity,"");
-                Stretch(label.rectTransform,.02f,.00f,.98f,icon.enabled?.37f:.94f);
+                Stretch(label.rectTransform,.02f,.00f,.98f,icon.enabled?.41f:.94f);
                 goalSlots.Add(item,(slot,label,icon.enabled));
                 if(goalRows==1&&column>0)
                 {
@@ -602,7 +604,7 @@ namespace SupermarketRush.Mobile
                 outlineOverride:outline,
                 colorOverride:TypographyPalette.TextWhite,
                 shadowOverride:shadow,
-                maxSizeOverride:46f,
+                maxSizeOverride:52f,
                 contentHint:caption);
             title.text=caption;
         }
@@ -689,7 +691,23 @@ namespace SupermarketRush.Mobile
                 rivalCountdownRoot.gameObject.SetActive(active);
                 if(!active)rivalCountdownRoot.localScale=Vector3.one;
             }
-            warning.text=raw??"";
+            warning.text=active?FormatCountdownRichText(raw):"";
+        }
+        private static string FormatCountdownRichText(string raw)
+        {
+            if(string.IsNullOrEmpty(raw))return "";
+            // Style number/primary countdown token in warm bright gold (#FFE46B) and unit ("MOVES"/"MOVE") in crisp white.
+            var parts=raw.Split(new[]{" / "},StringSplitOptions.RemoveEmptyEntries);
+            for(int i=0;i<parts.Length;i++)
+            {
+                string p=parts[i].Trim();
+                int sp=p.IndexOf(' ');
+                if(sp>0)
+                    parts[i]="<color=#FFE46B>"+p.Substring(0,sp)+"</color> <color=#FFFFFF>"+p.Substring(sp+1)+"</color>";
+                else
+                    parts[i]="<color=#FFE46B>"+p+"</color>";
+            }
+            return string.Join(" <color=#FFFFFF>/</color> ",parts);
         }
         private IEnumerator PulseTimer()
         {
@@ -740,19 +758,34 @@ namespace SupermarketRush.Mobile
             tutorialSearchState=null;
             showHintResult=false;
         }
+        private static string FormatTutorialDisplay(TutorialCue cue)
+        {
+            if(cue==null||string.IsNullOrEmpty(cue.Text))return "";
+            switch(cue.Lesson)
+            {
+                case Lesson.Swap: return "Swipe two items to match 3!";
+                case Lesson.Square: return "Match a 2x2 square of 4 items!";
+                case Lesson.RivalWarning: return "Rival takes all items in red!";
+                case Lesson.DirectRescue: return "Match red-zone items first!";
+                case Lesson.GravityRescue: return "Match below to drop items out!";
+                case Lesson.CriticalRescue: return "Rescue items before rival grabs!";
+                case Lesson.TimedWarning: return "Save red items before time runs out!";
+                default: return cue.Text;
+            }
+        }
         private void RenderTutorial()
         {
             // Keep tutorial ONLY on mechanic-introduction lessons or explicit Hint / repeated invalid attempts.
             bool showCue=!busy&&tutorialCue!=null&&!string.IsNullOrEmpty(tutorialCue.Text)&&
                 (tutorialCue.Lesson!=Lesson.None&&tutorialCue.Lesson!=Lesson.Collect&&tutorialCue.Lesson!=Lesson.Retry
                  ||invalidAttempts>=2||showHintResult);
-            tutorialText.text=showCue?tutorialCue.Text:"";
+            tutorialText.text=showCue?FormatTutorialDisplay(tutorialCue):"";
             bool hasTutorial=showCue;
             bool hasCountdown=rivalCountdownRoot!=null&&rivalCountdownRoot.gameObject.activeSelf;
             var box=hasCountdown?GameplayHudLayout.TutorialSplitBox:GameplayHudLayout.TutorialFullBox;
             tutorialBackdrop.enabled=hasTutorial;
             Stretch(tutorialBackdrop.rectTransform,box.X0,box.Y0,box.X1,box.Y1);
-            Stretch(tutorialText.rectTransform,box.X0+.015f,box.Y0+.008f,box.X1-.015f,box.Y1-.008f);
+            Stretch(tutorialText.rectTransform,box.X0+.028f,box.Y0+.018f,box.X1-.028f,box.Y1-.018f);
             for(int j=0;j<tutorialOutlines.Count;j++)
                 tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&Array.IndexOf(tutorialCue.Cells,j)>=0;
         }
