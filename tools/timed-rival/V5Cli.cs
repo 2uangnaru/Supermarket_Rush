@@ -20,6 +20,9 @@ namespace SupermarketRush.Tools
 
         public static int Run(string[] a)
         {
+            // classifier=v5.0|v5.1 (default v5.1): V5.0 re-measures a V5.0 catalog with its own method.
+            var cls=a.FirstOrDefault(x=>x.StartsWith("classifier="));
+            if(cls!=null){V5Config.Classifier=cls.Substring(11);a=a.Where(x=>x!=cls).ToArray();}
             switch(a[0])
             {
                 case "v5replay":return Replay(a);
@@ -27,6 +30,9 @@ namespace SupermarketRush.Tools
                 case "v5slot":return Slot(a);
                 case "v5build":return Build(a);
                 case "v5report":return Report(a);
+                case "v5bench":return V5Bench.Run(a);
+                case "v5audit":return V5Bench.Audit(a);
+                case "v5calib":return V5Calib.Run(a);
                 default:return -1;
             }
         }
@@ -82,6 +88,9 @@ namespace SupermarketRush.Tools
                     case "timed":s.Timed=true;break;
                     case "adaptive":s.Adaptive=true;break;
                     case "multi":s.MultiRival=true;break;
+                    case "mixtimed":s.MixTimed=true;break;
+                    case "cycles":s.Cycles=int.Parse(kv[1]);break;
+                    case "fresh":s.FreshShare=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
                     case "discard":s.Overflow=SaleRule.Discard;break;
                     case "motif":s.Motif=(RescueIntent)Enum.Parse(typeof(RescueIntent),kv[1]);break;
                     case "rows":s.Rows=int.Parse(kv[1]);break;
@@ -187,6 +196,7 @@ namespace SupermarketRush.Tools
                     used.Add(Key(l));used.Add(Mirror(l));
                     levels.Add(Entry(l,r0,s0,"pinned approved level L"+pin,new List<string>{"Giữ nguyên level đã duyệt L"+pin+"."},version));order.Add(l.id);
                     Console.WriteLine($"#{s0.Display} pinned L{pin}: measured {r0.Measured} D{F(r0.Difficulty)} Q{F(r0.Quality)} T{F(r0.Tension)}");
+                    if(!r0.Pass)Console.WriteLine("  pinned level fails: "+string.Join("; ",r0.HardFails.Concat(r0.IntentFails)));
                     continue;
                 }
                 V5Candidate best=null;SlotSpec bestSlot=null;
@@ -338,6 +348,7 @@ namespace SupermarketRush.Tools
             if(r.DifficultyParts!=null)sb.AppendLine("  difficulty parts practical/forgive/critical/depth/rival/stock/mech: "+string.Join(" ",r.DifficultyParts.Select(x=>F(x,"0.00"))));
             sb.AppendLine($"  win beginner {P(r.BeginnerWin)} casual {P(r.CasualWin)} skilled {P(r.ExperiencedWin)} greedy {P(r.GreedyWin)} random {P(r.RandomWin)}; openings {P(r.WinningFirstMoveRatio)}; forgiveness {P(r.Forgiveness)}; critical {P(r.CriticalDecisionRate)}; turns {F(r.ExpectedTurns)}");
             sb.AppendLine($"  threat {P(r.ThreatExposure)} near-loss {P(r.NearLossExposure)} (recover {P(r.NearLossRecoverability)}) rescue opp {P(r.RescueOpportunityRate)} succ {P(r.RescueSuccessRate)} read {P(r.RescueReadability)} [D{P(r.DirectRescueShare)} G{P(r.GravityRescueShare)} C{P(r.CascadeRescueShare)}] comeback {P(r.ComebackExposure)}->{P(r.ComebackWin)} clutch {P(r.ClutchOpportunity)} trap {P(r.HiddenTrapRate)} cascade {P(r.CascadeMoveShare)} margin {F(r.StockMargin,"0.00")}");
+            sb.AppendLine($"  v5.1: stakes {P(r.RescueStakes)} critical {P(r.CriticalRescueShare)} saved-by gravity {P(r.SavedByGravityShare)} cascade {P(r.SavedByCascadeShare)} | miss {P(r.MissExposure)} relocate {P(r.RelocationExposure)} (threat {P(r.RelocationThreatRate)}) miss->relocate {P(r.RelocationAfterMiss)} | sale comeback {P(r.SaleComebackExposure)}->{P(r.SaleComebackWin)} beginner comeback {P(r.ComebackReadableWin)} | contested restock {P(r.ContestedRestockRate)} | empty wave {P(r.EmptyWaveExposure)} of-losses {P(r.EmptyWaveLossShare)} from-winnable {P(r.EmptyWaveFromWinnable)} | strategies {r.StrategyClusters}");
             if(r.HasSale)
             {
                 sb.AppendLine($"  SALE reach {P(r.SaleReach)} allWinsRefilled {r.AllWinsRefilled} ({r.WinsWithoutRefill}/{r.WinStates} win states without) emptyOnWin {r.EmptyWaveOnWinPath} ({r.WinsAfterEmptyWave}) eff {P(r.RefillEfficiency)} goalRel {P(r.EffectiveSupply)} postSale {P(r.PostSaleSolvability)} preDeadlock {P(r.PreSaleDeadlockRate)} meaningful {r.MeaningfulWaves}/{r.Waves.Length}");

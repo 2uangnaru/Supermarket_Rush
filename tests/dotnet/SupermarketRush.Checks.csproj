@@ -37,5 +37,6 @@
     <None Include="../../unity/Assets/Resources/TimeRivalLevels.json" Link="TimeRivalLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/FlashSaleLevels.json" Link="FlashSaleLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/ProductionLevels.json" Link="ProductionLevels.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../fixtures/v5_1/*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

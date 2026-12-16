@@ -40,6 +40,11 @@ bash tools/timed-rival/build.sh
 | `v5slot <display:Class:Intent:flags> <seed> <evals> <want> <seedFiles>` | Tìm level cho một slot (mutate seed + RefillDesigner), in nguyên nhân loại và bản gần đạt nhất. |
 | `v5build <plan.tsv> <seed> <evals> <alts> <out.json> <seedFiles> [catalogVersion] [firstId]` | Dựng catalog V5 theo plan (pin Level 1–3), verify solver 500k, đánh giá lại, ghi block `v5`. Slot không có ứng viên báo `NO CANDIDATE`, mã thoát 1. |
 | `v5report <out.md> <name=catalog.json>...` | Level Quality, FLASH SALE per wave, Progression và so sánh phương án (markdown). Mã thoát 1 nếu catalog đầu vi phạm gate cứng. |
+| `v5bench <seedFiles> <seed> <evals> <tsv> <md> [slots]` | Generator V5.1: benchmark độ khó trên pool và draft của các slot (thành phần, gate công bằng, hành vi bot) ra TSV/markdown. |
+| `v5calib <tsv> <md>` | Hiệu chỉnh classifier: trần khả thi (p99 nhóm công bằng), tương quan thành phần, band tối ưu kappa, confusion matrix. |
+| `v5audit <catalog.json> <out.md>` | Bảng metric V5.1 từng level: rescue stakes/critical, gravity/cascade, miss, relocation, sale comeback, contested restock, empty wave, strategy clusters. |
+
+Mọi lệnh `v5*` nhận thêm `classifier=v5.0|v5.1` (mặc định v5.1). Plan flag V5.1: `cycles=N`, `multi`, `mixtimed`, `adaptive`, `fresh=x`, `motif=<RescueIntent>`.
 
 Tạo lại pack mẫu:
 ```

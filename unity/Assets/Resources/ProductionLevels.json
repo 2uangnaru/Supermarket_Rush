@@ -46,6 +46,7 @@
         ]
       },
       "notes": "Generator V5 from pinned approved level L1. Giữ nguyên level đã duyệt L1.",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "T",
@@ -87,6 +88,7 @@
         ]
       },
       "notes": "Generator V5 from pinned approved level L2. Giữ nguyên level đã duyệt L2.",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "T",
@@ -167,6 +169,7 @@
         ]
       },
       "notes": "Generator V5 from pinned approved level L3. Giữ nguyên level đã duyệt L3.",
+      "difficultyClass": "Normal",
       "goals": [
         {
           "item": "M",
@@ -242,6 +245,7 @@
         }
       ],
       "notes": "Generator V5 from seed L6. start: seed L6 W1 T1 c4: forecast space mean 4.8 floor 1, drop 4 \"MMMM\" -> landed 3.9, goal items 3.9, instant match 96% (reach 100%) goal Mx10: shelf 8 + 2 of the 4 restocked (expected landed 3.9), so every win needs real restock W1 T1 c4: forecast space mean 4.8 floor 1, drop 4 \"MMMM\" -> landed 3.9, goal items 3.9, instant match 96% (reach 100%) goal Mx10: shelf 8 + 2 of the 4 restocked (expected landed 3.9), so every win needs real restock second goal T",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "M",
@@ -311,6 +315,7 @@
         }
       ],
       "notes": "Generator V5 from seed L5. start: seed L5 W1 T2 c6: forecast space mean 4.3 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T2 c4: forecast space mean 3.0 floor 0, drop 3 \"MMM\" -> landed 2.9, goal items 2.9, instant match 92% (reach 100%) goal Mx8: shelf 6 + 2 of the 4 restocked (expected landed 3.9), so every win needs real restock board cell change second goal C",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "M",
@@ -375,6 +380,7 @@
         }
       ],
       "notes": "Generator V5 from seed L10. start: seed L10 W1 T2 c4: forecast space mean 4.7 floor 0, drop 4 \"CCCC\" -> landed 3.8, goal items 3.8, instant match 95% (reach 100%) goal Cx10: shelf 8 + 2 of the 4 restocked (expected landed 3.8), so every win needs real restock board cell change single goal second goal M",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "C",
@@ -467,6 +473,7 @@
         }
       ],
       "notes": "Generator V5 from seed L110. start: seed L110 W1 T1 c3: forecast space mean 5.6 floor 0, drop 6 \"TTTTTT\" -> landed 5.6, goal items 5.6, instant match 93% (reach 100%) goal Tx10: shelf 6 + 4 of the 6 restocked (expected landed 5.6), so every win needs real restock second goal C wave turn 2 rival trigger 1",
+      "difficultyClass": "Normal",
       "goals": [
         {
           "item": "T",
@@ -548,6 +555,7 @@
         }
       ],
       "notes": "Generator V5 from seed L7. start: seed L7 W1 T2 c2: forecast space mean 4.9 floor 2, drop 5 \"TTTTT\" -> landed 4.9, goal items 4.9, instant match 98% (reach 98%) goal Tx11: shelf 8 + 3 of the 5 restocked (expected landed 4.9), so every win needs real restock",
+      "difficultyClass": "Normal",
       "goals": [
         {
           "item": "C",
@@ -637,6 +645,7 @@
         }
       ],
       "notes": "Generator V5 from seed L12. start: seed L12 W1 T1 c3: forecast space mean 1.3 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c2: forecast space mean 1.3 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Mx7: shelf 6 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock W1 T1 c2: forecast space mean 1.3 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c3: forecast space mean 1.3 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%)",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "M",
@@ -704,6 +713,7 @@
         }
       ],
       "notes": "Generator V5 from seed L316. start: seed L316 W1 T3 c2: forecast space mean 5.6 floor 2, drop 6 \"CCTTMT\" -> landed 5.6, goal items 2.7, instant match 74% (reach 97%) goal Tx8: shelf 6 + 2 of the 3 restocked (expected landed 2.7), so every win needs real restock board cell change W1 T3 c2: forecast space mean 5.6 floor 2, drop 6 \"TTTTTT\" -> landed 5.6, goal items 5.6, instant match 100% (reach 97%) W1 T3 c1: forecast space mean 5.1 floor 1, drop 5 \"TTTTT\" -> landed 5.0, goal items 5.0, instant match 99% (reach 97%)",
+      "difficultyClass": "Normal",
       "goals": [
         {
           "item": "E",
@@ -797,6 +807,7 @@
         }
       ],
       "notes": "Generator V5 from seed L9. start: seed L9 W1 T2 c2: forecast space mean 4.9 floor 2, drop 5 \"MMMMM\" -> landed 4.9, goal items 4.9, instant match 99% (reach 100%) goal Mx8: shelf 6 + 2 of the 5 restocked (expected landed 4.9), so every win needs real restock",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "E",
@@ -889,6 +900,7 @@
         }
       ],
       "notes": "Generator V5 from seed L105. start: seed L105 W1 T1 c3: forecast space mean 4.7 floor 0, drop 2 \"MM\" -> landed 1.9, goal items 1.9, instant match 1% (reach 100%) goal Mx8: shelf 7 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock W1 T1 c3: forecast space mean 4.7 floor 0, drop 2 \"MM\" -> landed 1.9, goal items 1.9, instant match 1% (reach 100%) goal Mx8: shelf 7 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock W1 T1 c3: forecast space mean 4.7 floor 0, drop 2 \"MM\" -> landed 1.9, goal items 1.9, instant match 1% (reach 100%)",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "M",
@@ -990,6 +1002,7 @@
         }
       ],
       "notes": "Generator V5 from seed L15. start: seed L15 W1 T3 c2: forecast space mean 4.5 floor 2, drop 6 \"MEMMMC\" -> landed 4.5, goal items 3.5, instant match 69% (reach 93%) W2 T5 c2: forecast space mean 5.3 floor 0, drop 6 \"MEMMMM\" -> landed 5.4, goal items 4.5, instant match 83% (reach 77%) W2 T5 c3: forecast space mean 4.9 floor 2, drop 6 \"MMMMMM\" -> landed 4.9, goal items 4.9, instant match 100% (reach 77%) goal Mx14: shelf 6 + 8 of the 15 restocked (expected landed 12.9), so every win needs real restock zone shift",
+      "difficultyClass": "Normal",
       "goals": [
         {
           "item": "M",
@@ -1105,6 +1118,7 @@
         }
       ],
       "notes": "Generator V5 from seed L13. start: seed L13 W1 T2 c3: forecast space mean 2.5 floor 1, drop 2 \"CC\" -> landed 2.0, goal items 2.0, instant match 2% (reach 99%) W1 T2 c2: forecast space mean 2.0 floor 1, drop 2 \"CC\" -> landed 2.0, goal items 2.0, instant match 1% (reach 99%) goal Cx9: shelf 7 + 2 of the 4 restocked (expected landed 4.0), so every win needs real restock W1 T2 c3: forecast space mean 2.5 floor 1, drop 2 \"TT\" -> landed 2.0, goal items 0.0, instant match 97% (reach 99%) W1 T2 c3: forecast space mean 2.5 floor 1, drop 2 \"CC\" -> landed 2.0, goal items 2.0, instant match 2% (reach 99%)",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "C",
@@ -1168,6 +1182,7 @@
         }
       ],
       "notes": "Generator V5 from seed L106. start: seed L106 W1 T2 c4: forecast space mean 4.4 floor 2, drop 4 \"ETTT\" -> landed 3.6, goal items 2.6, instant match 80% (reach 93%) goal Tx10: shelf 8 + 2 of the 3 restocked (expected landed 2.6), so every win needs real restock board cell change headroom c4 board cell change",
+      "difficultyClass": "Normal",
       "goals": [
         {
           "item": "T",
@@ -1272,6 +1287,7 @@
         }
       ],
       "notes": "Generator V5 from seed L107. start: seed L107 W1 T2 c4: forecast space mean 6.0 floor 6, drop 6 \"TTTTTT\" -> landed 6.0, goal items 6.0, instant match 100% (reach 97%) W1 T2 c3: forecast space mean 2.4 floor 0, drop 2 \"MM\" -> landed 2.0, goal items 0.0, instant match 96% (reach 97%) goal Tx12: shelf 9 + 3 of the 6 restocked (expected landed 6.0), so every win needs real restock",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "E",
@@ -1345,6 +1361,7 @@
         }
       ],
       "notes": "Generator V5 from seed L311. start: seed L311 W1 T2 c4: forecast space mean 3.9 floor 2, drop 4 \"CCCC\" -> landed 3.9, goal items 3.9, instant match 97% (reach 97%) W1 T2 c3: forecast space mean 3.8 floor 1, drop 4 \"CTCC\" -> landed 3.8, goal items 2.9, instant match 0% (reach 97%) goal Cx11: shelf 6 + 5 of the 7 restocked (expected landed 6.8), so every win needs real restock board cell change rival trigger 0",
+      "difficultyClass": "Hard",
       "goals": [
         {
           "item": "C",
@@ -1452,6 +1469,7 @@
         }
       ],
       "notes": "Generator V5 from seed L11. start: seed L11 W1 T2 c1: forecast space mean 2.4 floor 0, drop 2 \"MM\" -> landed 1.9, goal items 1.9, instant match 0% (reach 100%) W1 T2 c2: forecast space mean 2.5 floor 0, drop 2 \"MM\" -> landed 2.0, goal items 2.0, instant match 94% (reach 100%) goal Mx9: shelf 7 + 2 of the 4 restocked (expected landed 3.9), so every win needs real restock goal T->4 board cell change",
+      "difficultyClass": "Easy",
       "goals": [
         {
           "item": "T",
@@ -1517,6 +1535,7 @@
         }
       ],
       "notes": "Generator V5 from seed L303. start: seed L303 W1 T1 c3: forecast space mean 3.7 floor 0, drop 4 \"TTTT\" -> landed 3.7, goal items 3.7, instant match 93% (reach 100%) goal Tx9: shelf 7 + 2 of the 4 restocked (expected landed 3.7), so every win needs real restock second goal C board cell change W1 T1 c3: forecast space mean 3.7 floor 0, drop 4 \"TTTT\" -> landed 3.7, goal items 3.7, instant match 93% (reach 100%)",
+      "difficultyClass": "Normal",
       "goals": [
         {
           "item": "T",
@@ -1619,6 +1638,7 @@
         }
       ],
       "notes": "Generator V5 from seed L317. start: seed L317 W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%) goal Cx11: shelf 7 + 4 of the 5 restocked (expected landed 4.4), so every win needs real restock W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%)",
+      "difficultyClass": "Hard",
       "goals": [
         {
           "item": "C",

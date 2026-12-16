@@ -321,3 +321,16 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Save slot riêng `.production`, migrate số level đã qua; key cũ và các cờ pack giữ nguyên.
   - Pack Scale 21–50 chỉ là thử nghiệm, không nằm trong run mặc định.
 - 16/12/2026 — CHƯA CHỐT: hiệu chỉnh band hoặc trọng số Super Hard; A có quá nhẹ không (11 Easy); tên hiển thị level. Tất cả chờ human playtest dùng analytics schema 3.
+
+## Decision Log — Generator V5.1
+
+- 17/12/2026 — ĐÃ KIỂM CHỨNG (benchmark 2.832 level, 438 level công bằng): với công thức V5.0, Super Hard ≥ 80 gần như không đạt được nếu giữ gate công bằng (điểm cao nhất 74,1; trần p99 80,0). Practical và Depth tương quan 0,82. Band V5.0 chỉ khớp anchor 46%.
+- 17/12/2026 — ĐỀ XUẤT (nhánh feature/generator-v5.1): classifier V5.1.
+  - Thành phần chuẩn hoá theo trần khả thi. Depth = độ dài lời giải + skill gap.
+  - Lớp = lớp thấp hơn của band cấu trúc 48/62/76 và band hành vi theo Casual win (80/55/30%).
+  - Super Hard cần gate chiều sâu. Gate công bằng giữ nguyên, không hạ.
+  - V5.0 vẫn chạy được bằng `classifier=v5.0`.
+- 17/12/2026 — ĐỀ XUẤT: metric V5.1 có kiểm chứng bằng frame: rescue, stakes/critical, gravity/cascade, relocation, miss→relocate, contested restock sau cascade, sale comeback, strategy clusters, empty wave trên đường thua. Thêm intent gate `rescue-low-stakes`, `comeback-without-sale`, `adaptive-zone-static`, `adaptive-story-rare`.
+- 17/12/2026 — ĐỀ XUẤT: catalog ứng viên `levels/production_v5_1_balanced.json` (1–20, E10 N7 H2 S1, 0 vi phạm cứng theo V5.1) và `levels/v5_1_scale_21_50_experimental.json` (21–50, đủ 30 slot). Liền mạch 1–50: 0 vi phạm cứng. Hai catalog chỉ được mirror vào `tests/fixtures/v5_1`, không vào Resources. **Run mặc định vẫn là production Forgiving (V5.0)** đến khi human playtest.
+- 17/12/2026 — ĐỀ XUẤT: mirror `ProductionLevels.json` có `difficultyClass` = lớp V5 đo được. Badge của Codex đọc trường này qua nhánh `integration/v5.1-difficulty-badge`; nhánh của Codex không bị push đè.
+- CHƯA CHỐT: trọng số và ngưỡng V5.1; gate stakes cho GravityRescue; có chuyển run mặc định sang Balanced V5.1 hay không. Xem GENERATOR_V5_1_REPORT.md.

@@ -14,6 +14,8 @@ namespace SupermarketRush.Core.Generation
     public enum TimingPolicy { Expired, NeverExpired }
 
     public sealed class XWave { public int Wave, Planned, Queued, Landed, CarryOut, Discarded, GoalRelevant, Space; public bool Cascade, IntoZone, FreshTargetIntoZone; }
+    // V5.1: FreshTargetIntoZone is judged on the settled board after the wave and its cascade (a needed item still in an
+    // announced zone whose threat is pending), not on the board the wave landed on.
 
     public sealed class XEdge
     {
@@ -22,7 +24,12 @@ namespace SupermarketRush.Core.Generation
         public bool SwapInThreat;             // the swap touched a cell of an announced zone holding a needed item
         public XWave[] Waves;                 // sale waves fired by this move (usually 0 or 1)
         public bool EarlySale;                // a wave was brought forward by a dead board (saleRescue early)
-        public double Rescue;                 // shortfall avoided vs the threat before the move (0 = none)
+        public double Rescue;                 // V5.1: needed items the player's frames moved out of a consequential zone (net)
+        // V5.1 frame attribution: needed items (goal as before the move) leaving the announced zones in each player frame.
+        public int SavedSwap, SavedMatch, SavedGravity, SavedCascade, FellIn;
+        public bool Grab, Miss;               // a rival grab / an empty-handed grab (Miss frame) happened in this move
+        public bool Relocated, RelocatedThreat; // an adaptive zone was announced away from its authored cells (and holds needed goods)
+        public int SavedTotal=>SavedSwap+SavedMatch+SavedGravity+SavedCascade;
     }
 
     public sealed class XNode
@@ -130,7 +137,21 @@ namespace SupermarketRush.Core.Generation
             }
             foreach(var f in frames.Where(f=>f.Kind==FrameKind.Grab))
                 foreach(var c in f.Counts)e.NeededStolen+=Math.Min(c.Value,f.Remaining.TryGetValue(c.Key,out int r)?r:0);
-            if(n.NeededInZone>0&&n.DueThreat)e.Rescue=Math.Max(0,n.NeededInZone-e.NeededStolen);
+            e.Grab=frames.Any(f=>f.Kind==FrameKind.Grab);e.Miss=frames.Any(f=>f.Kind==FrameKind.Miss);
+            Attribute(s,frames,e);
+            // A rescue is credited only for needed items the player's own frames (swap, match, gravity, cascade) moved out of
+            // an announced zone whose loss would matter (shortfall), at any move of the countdown. The rival not having acted
+            // yet, or a goal finished elsewhere, is not a rescue.
+            if(n.NeededInZone>0&&n.Shortfall>0)e.Rescue=Math.Min(n.NeededInZone,Math.Max(0,e.SavedTotal-e.FellIn));
+            if(L.rivalEvents!=null)for(int k=0;k<L.rivalEvents.Length;k++)
+            {
+                var ev=L.rivalEvents[k];
+                if(!RuleEngine.IsAdaptive(ev)||RuleEngine.Activation(L,s,k)>=0||RuleEngine.Activation(L,next,k)<0||next.Outcome!=Outcome.Playing)continue;
+                var z=RuleEngine.Zone(L,next,k);
+                if(z.SequenceEqual(ev.zone.Select(p=>RuleEngine.Index(L,p.row,p.column)).OrderBy(x=>x)))continue;
+                e.Relocated=true;
+                if(z.Any(i=>next.Remaining.TryGetValue(next.Board[i],out int need)&&need>0))e.RelocatedThreat=true;
+            }
             var waves=new List<XWave>();int cursor=s.NextSaleWave;
             var carry=s.SaleCarry==null?0:s.SaleCarry.Sum(x=>x.Length);
             for(int i=0;i<frames.Count;i++)
@@ -149,7 +170,7 @@ namespace SupermarketRush.Core.Generation
                     if(RuleEngine.Activation(L,next,k)<0)continue;
                     var z=RuleEngine.Zone(L,next,k);char t=L.rivalEvents[k].target[0];
                     if(f.Cells.Any(z.Contains))w.IntoZone=true;
-                    if(f.Cells.Any(x=>z.Contains(x)&&f.Board[x]==t))w.FreshTargetIntoZone=true;
+                    if(RuleEngine.ThreatPending(L,next,L.rivalEvents[k])&&f.Cells.Any(x=>z.Contains(x)&&next.Remaining.TryGetValue(next.Board[x],out int need)&&need>0))w.FreshTargetIntoZone=true;
                 }
                 cursor++;
                 bool last=cursor>=L.saleWaves.Length||frames.Skip(i+1).All(x=>x.Kind!=FrameKind.Sale);
@@ -160,6 +181,30 @@ namespace SupermarketRush.Core.Generation
             }
             e.Waves=waves.Count==0?Array.Empty<XWave>():waves.ToArray();
             return e;
+        }
+
+
+        // Needed items (goal before the move) inside the zones announced before the move, followed through the player's
+        // frames until the rival or a sale acts: each drop is credited to the frame that caused it.
+        void Attribute(State s,IReadOnlyList<Frame> frames,XEdge e)
+        {
+            if(L.rivalEvents==null)return;
+            var zone=new HashSet<int>();
+            for(int k=0;k<L.rivalEvents.Length;k++)if(RuleEngine.Activation(L,s,k)>=0)foreach(int i in RuleEngine.Zone(L,s,k))zone.Add(i);
+            if(zone.Count==0)return;
+            int Count(string b){int c=0;foreach(var g in s.Remaining){if(g.Value<=0)continue;int x=0;foreach(int i in zone)if(b[i]==g.Key)x++;c+=Math.Min(x,g.Value);}return c;}
+            int prev=Count(s.Board),matches=0;
+            foreach(var f in frames)
+            {
+                if(f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss||f.Kind==FrameKind.Sale||f.Source!="player")break;
+                int cur=Count(f.Board),d=prev-cur;prev=cur;
+                if(f.Kind==FrameKind.Match)matches++;
+                if(d<0){e.FellIn-=d;continue;}
+                if(d==0)continue;
+                if(f.Kind==FrameKind.Swap)e.SavedSwap+=d;
+                else if(f.Kind==FrameKind.Match){if(matches==1)e.SavedMatch+=d;else e.SavedCascade+=d;}
+                else if(f.Kind==FrameKind.Gravity){if(matches>=2)e.SavedCascade+=d;else e.SavedGravity+=d;}
+            }
         }
 
         // Children always have a larger turn than their parent, so insertion order is topological.

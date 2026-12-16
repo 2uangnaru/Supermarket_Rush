@@ -67,4 +67,37 @@ assert(same(mirror.progression,prod.progression)&&mirror.meta.length===20&&mirro
 const scaleUrl=new URL('../levels/v5_scale_21_50_experimental.json',import.meta.url);
 if(existsSync(scaleUrl)){const sc=read('../levels/v5_scale_21_50_experimental.json');checkCatalog(sc,'scale',21,approved,false);
   assert(sc.levels.every(l=>!prod.levels.some(p=>p.board.join('/')===l.board.join('/'))),'scale boards differ from production')}
+// The HUD difficulty badge reads the official measured V5 class from the mirror (difficultyClass), never a heuristic.
+const classes=['Easy','Normal','Hard','SuperHard'];
+assert(mirror.levels.every((l,k)=>l.difficultyClass===mirror.meta[k].measured&&classes.includes(l.difficultyClass)),'unity mirror difficultyClass = official measured class');
+// V5.1 (ĐỀ XUẤT): candidate progression and scale pack on the V5.1 classifier, never the default run. Same per-level gates,
+// plus mechanics that must really happen on the JS engine: an adaptive zone announced away from its authored cells
+// somewhere in the reachable graph, chained multi-rival events, turn and timer mixed, several SALE waves.
+const zoneIdx=(l,z)=>z.map(([r,c])=>(r-1)*l.columns+c-1).sort((a,b)=>a-b).join(',');
+function relocates(l,budget=200000){
+  const ev=l.rivalEvents||[];if(!ev.some(e=>e.zoneMode==='replenish'||e.zoneMode==='relocate'))return false;
+  const s0=start(l),seen=new Set([key(s0)]),q=[s0];
+  for(let i=0;i<q.length&&q.length<budget;i++){
+    const s=q[i];
+    if(s.zones&&s.zones.some((z,k)=>z&&z.slice().sort((a,b)=>a-b).join(',')!==zoneIdx(l,ev[k].zone)))return true;
+    if(s.status!=='playing')continue;
+    for(const m of validMoves(l,s.board)){const t=play(l,s,m).state,h=key(t);if(!seen.has(h)){seen.add(h);q.push(t)}}
+  }
+  return false;
+}
+const v51=[['../levels/production_v5_1_balanced.json','v5.1 balanced',1,true],['../levels/v5_1_scale_21_50_experimental.json','v5.1 scale',21,false]]
+  .filter(([p])=>existsSync(new URL(p,import.meta.url))).map(([p,label,first,contiguous])=>{const c=read(p);checkCatalog(c,label,first,approved,contiguous);return c});
+if(v51.length){
+  const all=v51.flatMap(c=>c.levels.filter(l=>l.v5.display>=4));
+  assert(v51.every(c=>c.catalogVersion.startsWith('v5.1')),'v5.1 catalog versions');
+  assert(classes.every(x=>v51.flatMap(c=>c.levels).some(l=>l.v5.measured===x)),'v5.1 catalogs cover the four difficulty classes');
+  assert(all.some(l=>l.rivalEvents.length>=2&&l.rivalEvents.some(e=>e.after>0)),'v5.1 has a chained multi-rival level');
+  assert(all.some(l=>l.rivalEvents.length>=2&&!['time','triggered'].includes(l.rivalEvents[0].mode)&&l.rivalEvents.some(e=>e.mode==='time')),'v5.1 mixes turn and timer rivals in one level');
+  assert(all.some(l=>(l.saleWaves||[]).length>=2),'v5.1 has multi-wave SALE');
+  const adaptive=all.filter(l=>l.rivalEvents.some(e=>e.zoneMode==='replenish'||e.zoneMode==='relocate'));
+  assert(adaptive.length>0&&adaptive.every(l=>relocates(l)),'v5.1 adaptive zones really move in play ('+adaptive.map(l=>l.id).join(',')+')');
+  // The balanced catalog replaces production (it may keep a production board); the scale pack comes after both.
+  const scale=v51.find(c=>c.catalogVersion.includes('scale')),earlier=v51.filter(c=>c!==scale).flatMap(c=>c.levels).concat(prod.levels);
+  if(scale)assert(scale.levels.every(l=>!earlier.some(p=>p.board.join('/')===l.board.join('/'))),'v5.1 scale boards differ from production and balanced');
+}
 console.log('production v5: '+n+' assertions');

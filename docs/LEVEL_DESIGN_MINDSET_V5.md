@@ -175,3 +175,55 @@ mono tools/timed-rival/bin/timed-rival.exe v5report docs/GENERATOR_V5_REPORT.md 
 - Timer chỉ được kiểm exhaustive ở hai cực: luôn hết giờ (worst case) và không bao giờ hết giờ. Các thời điểm hết giờ ở giữa chưa được kiểm.
 - Generator mutate từ seed level có sẵn, nên độ đa dạng phụ thuộc pool seed (prototype, time pack, sale pack).
 - Super Hard rất khó tìm trong ngân sách hiện tại. Mỗi lớp còn trống được báo rõ, không lấp bằng level không đạt.
+
+## 10. Generator V5.1 (ĐỀ XUẤT 16/12/2026)
+
+V5.1 kế thừa toàn bộ kiến trúc V5 (Predictive Refill, Actual Refill, SALE bắt buộc từ Level 4, Quality, Near-Loss, Progression Director, catalog production). Chỉ hiệu chỉnh ở những chỗ benchmark chứng minh V5 đo sai hoặc không đạt được. Số liệu nằm trong [GENERATOR_V5_1_REPORT.md](GENERATOR_V5_1_REPORT.md).
+
+### 10.1 Classifier V5.1
+
+Benchmark gồm 2.832 level giải được: pool cũ, production, draft B/C, board mới, và draft của 9 loại slot. Trong đó 438 level vượt mọi gate công bằng của Super Hard.
+
+- Với công thức V5.0, điểm cao nhất mà một level công bằng đạt được là 74,1. Ngay cả khi cả 7 thành phần cùng đạt p99 thì trần cũng chỉ là 80,0. Ngưỡng Super Hard ≥ 80 vì vậy gần như không thể đạt nếu vẫn giữ công bằng.
+- Practical và Depth tương quan 0,82, vì cả hai đều đo "bot tham lam/Casual thua". Như vậy cùng một tín hiệu bị đếm hai lần.
+- Band 0/30/55/80 chỉ khớp 46% với anchor hành vi (kappa 0,53). Ví dụ L7 có Casual thắng 93% nhưng bị gắn nhãn Normal.
+
+V5.1 thay đổi:
+
+- **Chuẩn hoá theo trần khả thi.** Mỗi thành phần được chia cho p99 của nhóm công bằng: practical 0,76; forgiveness 0,74; criticality 1; depth 0,80; rival 0,57; stock 1; mechanic 0,90. Trọng số giữ nguyên.
+- **Depth mới** = 0,5 × độ dài lời giải ((min − 2)/6) + 0,5 × skill gap ((Skilled − Greedy)/0,8). Tức là đo việc lập kế hoạch có giúp thắng hay không. Tương quan với practical giảm từ 0,82 xuống 0,75.
+- **Hai bằng chứng.**
+  - Band cấu trúc 0/48/62/76, chọn theo kappa tối đa với anchor.
+  - Band hành vi theo tỷ lệ thắng Casual: ≥ 80% Easy, ≥ 55% Normal, ≥ 30% Hard, còn lại Super Hard. Các mốc này chính là sàn công bằng của từng lớp.
+  - Lớp đo được là lớp **thấp hơn** của hai band. Vì vậy một level chỉ "khó" khi vừa khó thắng vừa có chiều sâu cấu trúc. Đây không phải đổi nhãn: level Hard cũ có Casual thắng 60% vẫn là Normal.
+- **Gate chiều sâu cho Super Hard.** Lời giải tối thiểu ≥ 4 nước; Skilled thắng hơn Casual ≥ 30 điểm; có ≥ 2 cách thắng (cụm trạng thái thắng khác nhau về độ dài, hàng mất và lịch sử restock); critical decision ≥ 50%. Các sàn công bằng giữ nguyên: Casual ≥ 15%, Skilled ≥ 55%, trap ≤ 8%, mở đầu thắng ≥ 15%.
+- V5.0 vẫn chạy được (`classifier=v5.0`) để đo lại catalog V5.0 bằng chính phương pháp của nó. Catalog production giữ nhãn V5.0.
+
+### 10.2 Metric trải nghiệm đã kiểm chứng
+
+- **Rescue.** Chỉ tính khi hàng cần thiết rời vùng đỏ nhờ chính frame của người chơi (swap, match, gravity, cascade), ở bất kỳ nước nào trong countdown. AI chưa lấy hàng, hoặc goal hoàn thành ở chỗ khác, không được tính là cứu.
+  - Gravity/Cascade rescue lấy từ frame thật, không đoán.
+  - Rescue stakes = tỷ lệ thắng Casual sau nước cứu tốt nhất trừ đi sau nước không cứu tốt nhất. Critical share = tỷ lệ tình huống mà mọi nước không cứu đều dẫn tới thua.
+- **Adaptive Zone.** Relocation = vùng của event adaptive được công bố khác vùng đã thiết kế. Miss = AI chộp hụt. Chuỗi "chộp hụt → vùng mới" được đo riêng. Intent Territory phải có relocation ≥ 15% (Casual), và ≥ 50% số vùng mới phải có hàng cần thiết.
+- **Competitive SALE.** Hàng mới được tính là bị đe dọa chỉ khi, trên board đã ổn định sau wave và cascade, nó vẫn là hàng cần thiết, nằm trong vùng đỏ còn hiệu lực.
+- **Comeback qua SALE.** Hàng cần thiết bị lấy, board không còn đủ goal, nhưng vẫn còn wave sắp tới. Đo tỷ lệ thắng sau đó; độ dễ nhận biết đo bằng tỷ lệ phục hồi của Beginner.
+- **Strategy clusters.** Số cách thắng khác nhau, không phải số chuỗi nước đi.
+- **Empty wave ngoài đường thắng.** Gồm ba số: tỷ lệ Casual gặp wave rỗng; tỷ lệ trong các lần thua có wave rỗng; tỷ lệ wave rỗng bắn ra từ trạng thái vẫn còn thắng được. Không phải gate. Generator phạt nó trong hàm fitness, và evaluator ghi chú khi vượt 5% hoặc 25%.
+
+### 10.3 Mechanic và generation
+
+- Slot flag mới:
+  - `cycles=N`: các chu kỳ AI nối tiếp bằng `after`/`rest = 0` trên cùng kệ, cùng countdown và capacity.
+  - `multi`: chu kỳ xen kẽ đặt ở kệ đối xứng, và nhắm mặt hàng còn lại nếu level có hai goal.
+  - `mixtimed`: event đầu chạy theo lượt, các event nối sau dùng timer Hybrid.
+  - `adaptive`: đặt chế độ Replenish cho chu kỳ nối sau (câu chuyện của L316). Với một event duy nhất thì chỉ áp dụng cho ô SOLD OUT từ đầu.
+  - `fresh=x`: tỷ lệ khởi đầu bằng board mới có định hướng.
+- **Guided generation.** Motif chọn theo intent (Gravity, Critical, Swap, Sacrifice, Cascade). Board 6 hàng cho Hard/Super Hard và slot nhiều wave.
+- **Cheap gate trước khi dựng graph.** Loại khi tổng hàng (board + mọi wave) không đủ goal, hoặc khi vùng cố định không có hàng.
+- **Cache đánh giá.** Dùng fingerprint chuẩn hoá, bất biến khi đổi màu hoặc soi gương.
+- **Multi-wave.**
+  - Wave sau có thể đến ngay sau nước kế tiếp, vì board nhỏ thường hết nước trước `prev + 2`.
+  - Ngưỡng reach của wave sau là 60%.
+  - Goal cần phần lớn hàng của các wave trước cộng một phần của wave cuối, để wave nào cũng có vai trò trên đường thắng.
+  - Trước khi sửa, slot Preparation hai wave thất bại ở thiết kế SALE trong 247/250 lần; sau khi sửa đạt 2/2 candidate.
+- Mọi thay đổi tìm kiếm chỉ bật với classifier V5.1. Build V5.0 vẫn tái lập được.

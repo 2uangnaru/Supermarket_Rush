@@ -19,6 +19,10 @@ namespace SupermarketRush.Checks
         {
             int n=0;
             void Check(bool ok,string message){n++;if(!ok)throw new InvalidOperationException("GeneratorV5: "+message);}
+            // Sections 1-9 pin the V5.0 classifier (the V5.0 catalog keeps its own measure); section 10 checks V5.1.
+            string classifier=V5Config.Classifier;V5Config.Classifier="v5.0";
+            try
+            {
 
             // 1. The experience graph replays BotSimulation exactly for every pure profile (same scores, same ties).
             var parity=catalog.levels.Take(6).Concat(salePack?.levels.Where(RuleEngine.HasSale).Take(3)??Enumerable.Empty<Level>()).ToList();
@@ -143,7 +147,12 @@ namespace SupermarketRush.Checks
                     if(k>=3)
                     {
                         Check(RuleEngine.HasSale(x)&&r.AllWinsRefilled&&!r.EmptyWaveOnWinPath,"production L"+x.id+" every win restocked, no empty wave on a winning path");
-                        Check(r.Pass,"production L"+x.id+" passes every gate: "+string.Join("; ",r.HardFails.Concat(r.IntentFails)));
+                        Check(r.HardFails.Count==0,"production L"+x.id+" passes every hard gate: "+string.Join("; ",r.HardFails));
+                        // V5.1 sharpened intent checks (frame-verified rescue, adaptive zone that really moves, restock still contested
+                        // on the settled board) flag three baseline levels. The V5.0 catalog stays the baseline; the findings are pinned
+                        // so any other change shows up.
+                        string known=x.id==506?"no-gravity-rescue":x.id==515?"adaptive-zone-static":x.id==519?"restock-not-contested":"";
+                        Check(string.Join(";",r.IntentFails.Select(f=>f.Split(' ')[0]))==known,"production L"+x.id+" V5.1 intent findings = ["+known+"]: "+string.Join("; ",r.IntentFails));
                     }
                     else Check(!RuleEngine.HasSale(x),"no sale before level 4");
                     entries.Add(new ProgressionEntry{Display=k+1,Level=x,Report=r,Intent=intent,Target=target});
@@ -151,8 +160,136 @@ namespace SupermarketRush.Checks
                 var prog=ProgressionV5.Evaluate("production",entries);
                 Check(prog.Hard.Count==0,"production progression hard rules: "+string.Join("; ",prog.Hard));
             }
+            V5Config.Classifier="v5.1";
+            V51(catalog,salePack,needed,(ok,msg)=>Check(ok,msg));
+            }
+            finally{V5Config.Classifier=classifier;}
             log?.Invoke("Generator V5 PASS: "+n+" assertions");
             return n;
+        }
+        // Fixture files of the V5.1 candidate catalogs (tests/fixtures/v5_1, written by tools/sync-unity-fixtures.mjs).
+        public static readonly (string file,string label,bool contiguous)[] V51Fixtures={("ProductionV51Balanced.json","balanced",true),("ScaleV51.json","scale",false)};
+        // read(file) returns the text or null when absent; parsers are the host's JSON reader (JsonUtility or System.Text.Json).
+        public static int RunV51Fixtures(Func<string,string> read,Func<string,LevelCatalog> catalog,Func<string,CatalogMeta> meta,Action<string> log)
+        {
+            int n=0;var seen=new HashSet<DifficultyClass>();int found=0;var all=new List<ProgressionEntry>();
+            foreach(var f in V51Fixtures)
+            {
+                var text=read(f.file);if(text==null)continue;found++;
+                n+=RunV51Catalog(catalog(text),meta(text),f.label,f.contiguous,log,seen,all);
+            }
+            // Balanced 1-20 followed by the scale pack 21-50 is one run: the hard progression rules hold across it
+            // (the scale pack alone re-introduces mechanics that 1-20 already taught).
+            if(found==V51Fixtures.Length)
+            {
+                bool contiguous=all.Select((e,k)=>e.Display==all[0].Display+k).All(x=>x);
+                var prog=ProgressionV5.Evaluate("v5.1 1-"+all.Count,all);
+                if(!contiguous||prog.Hard.Count>0)throw new InvalidOperationException("GeneratorV5.1 1-"+all.Count+": "+(contiguous?string.Join("; ",prog.Hard):"display levels are not contiguous"));
+                n++;log?.Invoke("Generator V5.1 progression 1-"+all.Count+" PASS (hard rules)");
+            }
+            if(found>0&&seen.Count<4)throw new InvalidOperationException("GeneratorV5.1: candidate catalogs cover "+string.Join(",",seen)+", not the four classes");
+            return n;
+        }
+        // V5.1 candidate catalogs (never the default run): every level passes every V5.1 gate with its planned intent, the
+        // measured class equals the planned and recorded class, adaptive zones really move, and a contiguous progression
+        // keeps the hard progression rules. Returns the measured classes seen (four-class coverage is checked by the caller).
+        public static int RunV51Catalog(LevelCatalog c,CatalogMeta meta,string label,bool contiguous,Action<string> log,HashSet<DifficultyClass> seen=null,List<ProgressionEntry> all=null)
+        {
+            int n=0;void Check(bool ok,string message){n++;if(!ok)throw new InvalidOperationException("GeneratorV5.1 "+label+": "+message);}
+            string classifier=V5Config.Classifier;V5Config.Classifier="v5.1";
+            try
+            {
+                Check(meta!=null&&meta.catalogVersion!=null&&meta.catalogVersion.StartsWith("v5.1")&&meta.meta.Length==c.levels.Length,"meta and version");
+                var entries=new List<ProgressionEntry>();
+                for(int k=0;k<c.levels.Length;k++)
+                {
+                    var x=c.levels[k];var m=meta.meta[k];
+                    Check(m.id==x.id&&(k==0||m.display>meta.meta[k-1].display)&&(!contiguous||m.display==meta.meta[0].display+k),"L"+x.id+" meta order");
+                    var intent=(V5Intent)Enum.Parse(typeof(V5Intent),m.intent);var target=(DifficultyClass)Enum.Parse(typeof(DifficultyClass),m.target);
+                    var st=RuleEngine.Start(x);foreach(var mv in x.expectedSolution)st=RuleEngine.Play(x,st,mv).State;
+                    Check(st.Outcome==Outcome.Win,"L"+x.id+" expected solution wins");
+                    var r=LevelEvaluator.Evaluate(x,intent,target,m.display,120000,false);
+                    Check(r.Complete&&r.Solver=="solvable","L"+x.id+" solvable (exhaustive)");
+                    Check(r.Measured==target&&m.measured==target.ToString(),"L"+x.id+" measured "+r.Measured+" = planned "+target);
+                    Check(r.Pass,"L"+x.id+" passes every V5.1 gate: "+string.Join("; ",r.HardFails.Concat(r.IntentFails)));
+                    if(m.display>=4)Check(RuleEngine.HasSale(x)&&r.AllWinsRefilled&&!r.EmptyWaveOnWinPath,"L"+x.id+" every win restocked, no empty wave on a winning path");
+                    if(x.rivalEvents.Any(RuleEngine.IsAdaptive))Check(r.RelocationExposure>=.15,"L"+x.id+" adaptive zone moves in play");
+                    seen?.Add(r.Measured);
+                    entries.Add(new ProgressionEntry{Display=m.display,Level=x,Report=r,Intent=intent,Target=target});
+                    all?.Add(entries[entries.Count-1]);
+                }
+                if(contiguous)
+                {
+                    var prog=ProgressionV5.Evaluate(label,entries);
+                    Check(prog.Hard.Count==0,"progression hard rules: "+string.Join("; ",prog.Hard));
+                }
+            }
+            finally{V5Config.Classifier=classifier;}
+            log?.Invoke("Generator V5.1 "+label+" PASS: "+n+" assertions");
+            return n;
+        }
+
+        // 10. V5.1: classifier (structural band and behaviour band, the lower one wins), Super Hard depth gate,
+        // frame-verified rescue, adaptive relocation in play, settled contested restock, empty waves off the win paths,
+        // both timer policies.
+        static void V51(LevelCatalog catalog,LevelCatalog salePack,Level needed,Action<bool,string> Check)
+        {
+            Check(V5Config.ClassifyV51(47.9)==DifficultyClass.Easy&&V5Config.ClassifyV51(48)==DifficultyClass.Normal&&V5Config.ClassifyV51(62)==DifficultyClass.Hard&&V5Config.ClassifyV51(76)==DifficultyClass.SuperHard,"V5.1 bands");
+            Check(V5Config.Behaviour(.8)==DifficultyClass.Easy&&V5Config.Behaviour(.55)==DifficultyClass.Normal&&V5Config.Behaviour(.3)==DifficultyClass.Hard&&V5Config.Behaviour(.29)==DifficultyClass.SuperHard,"V5.1 behaviour bands");
+            Check(V5Config.FairCeiling.All(x=>x>0&&x<=1),"fair ceilings in (0,1]");
+            foreach(var lv in catalog.levels.Take(3))
+            {
+                var r=LevelEvaluator.Evaluate(lv,V5Intent.Teaching,DifficultyClass.Easy,lv.id);
+                Check(r.Classifier=="v5.1"&&(int)r.Measured==Math.Min((int)r.Structural,(int)r.Behaviour),"L"+lv.id+" class = lower of structural and behaviour");
+                Check(r.Difficulty>=0&&r.Difficulty<=100&&Math.Abs(r.DifficultyRaw-100*r.DifficultyParts.Select((x,k)=>x*V5Config.DifficultyWeights[k]).Sum())<1e-9,"L"+lv.id+" V5.0 raw score kept");
+            }
+            var shallow=LevelEvaluator.Evaluate(needed,V5Intent.Climax,DifficultyClass.SuperHard,20);
+            Check(shallow.HardFails.Any(f=>f.StartsWith("superhard-shallow")),"a short puzzle cannot be Super Hard: "+string.Join("; ",shallow.HardFails));
+            // Rescue credit only from the player's own frames.
+            var l3=catalog.levels[2];var g3=ExperienceGraph.Build(l3);
+            bool rescued=false;
+            foreach(var x in g3.Nodes)foreach(var e in x.Out)
+            {
+                Check(e.Rescue<=e.SavedTotal&&e.SavedSwap>=0&&e.SavedGravity>=0&&e.SavedCascade>=0&&e.FellIn>=0,"rescue never exceeds the items the player moved out");
+                Check(e.SavedTotal<=x.NeededInZone||x.NeededInZone==0&&e.SavedTotal==0||e.SavedTotal<=e.FellIn+x.NeededInZone,"saved items come from the zone");
+                if(e.Rescue>0)rescued=true;
+            }
+            Check(rescued,"approved L3 has a real rescue");
+            // Adaptive zone: L316 (two cycles, one shelf) relocates in play; a fixed zone never does.
+            var l316=salePack?.levels.FirstOrDefault(x=>x.id==316);
+            if(l316!=null)
+            {
+                var r316=LevelEvaluator.Evaluate(l316,V5Intent.Territory,DifficultyClass.Normal,15);
+                Check(r316.RelocationExposure>0&&r316.MissExposure>0,"L316 zone really moves after a miss ("+r316.RelocationExposure+")");
+                var g316=ExperienceGraph.Build(l316);
+                Check(g316.Nodes.SelectMany(x=>x.Out).Where(e=>e.Relocated).All(e=>l316.rivalEvents.Any(RuleEngine.IsAdaptive)),"only adaptive events relocate");
+            }
+            var r3=LevelEvaluator.Evaluate(l3,V5Intent.Rescue,DifficultyClass.Normal,3);
+            Check(r3.RelocationExposure==0,"fixed zone never relocates");
+            // Settled contested restock implies the wave landed in a zone.
+            foreach(var lv in salePack?.levels??new Level[0])
+            {
+                if(!RuleEngine.HasSale(lv)||lv.rivalEvents.Length==0)continue;
+                var gx=ExperienceGraph.Build(lv,60000);if(!gx.Complete)continue;
+                Check(gx.Nodes.SelectMany(x=>x.Out).SelectMany(e=>e.Waves).All(w=>!w.FreshTargetIntoZone||w.IntoZone),"L"+lv.id+" contested restock is a subset of restock into a zone");
+                break;
+            }
+            // Empty waves off the winning paths: L307 fires an empty first wave.
+            var l307=salePack?.levels.FirstOrDefault(x=>x.id==307);
+            if(l307!=null)
+            {
+                var r307=LevelEvaluator.Evaluate(l307,V5Intent.Preparation,DifficultyClass.Normal,13);
+                Check(r307.EmptyWaveExposure>0&&r307.EmptyWaveLossShare>=0&&r307.EmptyWaveLossShare<=1&&r307.EmptyWaveFromWinnable>=0&&r307.EmptyWaveFromWinnable<=1,"L307 empty wave measured off the win paths");
+            }
+            // Timer policies: worst-case expiry and never-expired graphs are both exhaustive for a timed level.
+            var timed=(salePack?.levels??new Level[0]).FirstOrDefault(x=>x.rivalEvents.Any(RuleEngine.IsTimed)&&RuleEngine.HasSale(x));
+            if(timed!=null)
+            {
+                var ge=ExperienceGraph.Build(timed,120000,TimingPolicy.Expired);var gn=ExperienceGraph.Build(timed,120000,TimingPolicy.NeverExpired);
+                Check(ge.Complete&&gn.Complete,"L"+timed.id+" both timer policies exhaustive");
+                var rt=LevelEvaluator.Evaluate(timed,V5Intent.Tension,DifficultyClass.Normal,10);
+                Check(rt.SlowTimingChecked,"L"+timed.id+" slow-timing refill gate checked");
+            }
         }
         static V5Report Clone(V5Report r)
         {

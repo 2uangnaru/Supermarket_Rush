@@ -27,6 +27,17 @@ namespace SupermarketRush.Core.Generation
         public static int MinWinningPaths=3;
         public static double FairnessFloor=.3,ClarityFloor=.5;
         public static DifficultyClass Classify(double score)=>score>=ClassFloor[3]?DifficultyClass.SuperHard:score>=ClassFloor[2]?DifficultyClass.Hard:score>=ClassFloor[1]?DifficultyClass.Normal:DifficultyClass.Easy;
+        // V5.1 classifier (ĐỀ XUẤT 16/12/2026, benchmark docs/GENERATOR_V5_1_REPORT.md). V5.0 stays available to re-measure the
+        // V5.0 catalog with its own method. V5.1: each component is divided by its fair ceiling (p99 over 438 levels that
+        // pass the Super Hard fairness gates), depth = solution length + skill gap (decorrelated from practical), bands
+        // from agreement with behaviour anchors; the class is the lower of the structural band and the behaviour band.
+        public static string Classifier="v5.1";
+        public static bool V51=>Classifier!="v5.0";
+        public static double[] FairCeiling={.76,.74,1,.80,.57,1,.90};
+        public static double[] ClassFloorV51={0,48,62,76};
+        public static DifficultyClass ClassifyV51(double score)=>score>=ClassFloorV51[3]?DifficultyClass.SuperHard:score>=ClassFloorV51[2]?DifficultyClass.Hard:score>=ClassFloorV51[1]?DifficultyClass.Normal:DifficultyClass.Easy;
+        // Behaviour anchor: the Casual model's win chance band (the same values as the class fairness floors).
+        public static DifficultyClass Behaviour(double casualWin)=>casualWin>=CasualWinFloor[0]?DifficultyClass.Easy:casualWin>=CasualWinFloor[1]?DifficultyClass.Normal:casualWin>=CasualWinFloor[2]?DifficultyClass.Hard:DifficultyClass.SuperHard;
         // Quality weights (prompt §22): Choice, Satisfaction, Rival, Tension, Fairness, Sale, Pacing, Clarity, Comeback, Novelty.
         public static readonly string[] QualityKeys={"choice","satisfaction","rival","tension","fairness","sale","pacing","clarity","comeback","novelty"};
         public static double[] BaseQuality={.15,.15,.10,.15,.15,.10,.05,.05,.05,.05};
@@ -76,6 +87,15 @@ namespace SupermarketRush.Core.Generation
         // Experience.
         public double ThreatExposure, NearLossExposure, NearLossRecoverability, RescueOpportunityRate, RescueSuccessRate, RescueReadability;
         public double DirectRescueShare, GravityRescueShare, CascadeRescueShare;
+        // V5.1 (ĐỀ XUẤT): rescue stakes = Casual win after the best rescue minus after the best non-rescue move, at due
+        // threats; CriticalRescueShare = share of those moments where every non-rescue move is already lost.
+        public double RescueStakes, CriticalRescueShare, SavedByGravityShare, SavedByCascadeShare;
+        public double MissExposure, RelocationExposure, RelocationThreatRate, RelocationAfterMiss;
+        public double SaleComebackExposure, SaleComebackWin, ComebackReadableWin, ContestedRestockRate;
+        public int StrategyClusters;
+        // Empty waves off the winning paths (Casual): P(some wave fires empty), share of losses that saw one, share of
+        // empty waves fired from a still-winnable state (the move that wasted the wave also lost the game).
+        public double EmptyWaveExposure, EmptyWaveLossShare, EmptyWaveFromWinnable;
         public double ComebackExposure, ComebackWin, ClutchOpportunity, HiddenTrapRate, ExpectedNeededStolen, CascadeMoveShare, CollectPerMove;
         public double StockMargin;
         // FLASH SALE.
@@ -85,6 +105,8 @@ namespace SupermarketRush.Core.Generation
         public bool AllWinsRefilledSlowTiming=true; public bool SlowTimingChecked;
         // Axes.
         public double[] DifficultyParts; public double Difficulty; public DifficultyClass Measured; public string Confidence;
+        // V5.1: Difficulty is the active classifier's score; DifficultyRaw is always the V5.0 weighted sum.
+        public double DifficultyRaw; public DifficultyClass Structural, Behaviour; public string Classifier;
         public Dictionary<string,double> QualityParts=new Dictionary<string,double>(); public double Quality, Tension;
         public List<string> HardFails=new List<string>(), IntentFails=new List<string>(), Notes=new List<string>();
         public bool Pass=>HardFails.Count==0&&IntentFails.Count==0;
@@ -120,7 +142,7 @@ namespace SupermarketRush.Core.Generation
             r.PathDiversityLog10=Math.Log10(Math.Max(1,root.PathCount));
 
             double sumW=0,forg=0,crit=0,critW=0,mistakes=0,recov=0,moves=0,cascade=0,collect=0,turns=0;
-            double threatW=0,rescueStates=0,rescueOk=0,rescueSucc=0,readable=0,direct=0,gravity=0,cas=0;
+            double threatW=0,rescueStates=0,rescueOk=0,rescueSucc=0,readable=0,direct=0,gravity=0,cas=0,stakes=0,critical=0,savedG=0,savedC=0,savedAll=0;
             var simple=g.Policies(new double[]{0,.5,.5,0,0});
             for(int k=0;k<g.Nodes.Count;k++)
             {
@@ -133,17 +155,23 @@ namespace SupermarketRush.Core.Generation
                 if(n.Out.Count>=2){critW+=o;if(n.LoseSucc>0)crit+=o;}
                 foreach(var e in n.Out){var c=g.Nodes[e.To];if(c.Val!=GraphValue.Win||c.DistWin+1>n.DistWin){mistakes+=o;if(c.Val==GraphValue.Win)recov+=o;}}
                 if(n.NeededInZone>0&&n.Shortfall>0)threatW+=o;
-                if(n.DueThreat&&n.NeededInZone>0&&n.Shortfall>0)
+                if(n.NeededInZone>0&&n.Shortfall>0)
                 {
                     rescueStates+=o;
-                    bool any=false;double p=0,ps=0;
+                    bool any=false;double p=0,ps=0,bestR=0,bestN=-1;bool allLost=true;
                     for(int i=0;i<n.Out.Count;i++)
                     {
-                        var e=n.Out[i];if(e.Rescue<=0||g.Nodes[e.To].Val!=GraphValue.Win)continue;
+                        var e=n.Out[i];var c=g.Nodes[e.To];
+                        if(e.Rescue<=0){bestN=Math.Max(bestN,wC[e.To]);if(c.Val!=GraphValue.Lose)allLost=false;continue;}
+                        bestR=Math.Max(bestR,wC[e.To]);
+                        if(c.Val!=GraphValue.Win)continue;
                         any=true;p+=casual[k][i];ps+=simple[k][i];
-                        if(e.MatchWaves>=2)cas+=o*casual[k][i];else if(e.SwapInThreat)direct+=o*casual[k][i];else gravity+=o*casual[k][i];
+                        // Rescue type from the frames that really moved needed items out of the zone.
+                        double t=e.SavedTotal;double q=o*casual[k][i];
+                        direct+=q*(e.SavedSwap+e.SavedMatch)/t;gravity+=q*e.SavedGravity/t;cas+=q*e.SavedCascade/t;
+                        savedG+=q*e.SavedGravity;savedC+=q*e.SavedCascade;savedAll+=q*t;
                     }
-                    if(any){rescueOk+=o;rescueSucc+=o*p;readable+=o*ps;}
+                    if(any){rescueOk+=o;rescueSucc+=o*p;readable+=o*ps;stakes+=o*(bestR-Math.Max(0,bestN));if(allLost)critical+=o;}
                 }
             }
             r.Forgiveness=sumW==0?0:forg/sumW;r.CriticalDecisionRate=critW==0?0:crit/critW;
@@ -153,6 +181,8 @@ namespace SupermarketRush.Core.Generation
             r.RescueOpportunityRate=rescueStates==0?0:rescueOk/rescueStates;
             r.RescueSuccessRate=rescueOk==0?0:rescueSucc/rescueOk;
             r.RescueReadability=rescueOk==0?0:readable/rescueOk;
+            r.RescueStakes=rescueOk==0?0:stakes/rescueOk;r.CriticalRescueShare=rescueOk==0?0:critical/rescueOk;
+            r.SavedByGravityShare=savedAll==0?0:savedG/savedAll;r.SavedByCascadeShare=savedAll==0?0:savedC/savedAll;
             double rs=direct+gravity+cas;r.DirectRescueShare=rs==0?0:direct/rs;r.GravityRescueShare=rs==0?0:gravity/rs;r.CascadeRescueShare=rs==0?0:cas/rs;
 
             // Near-loss: still winnable, a consequential threat or no stock margin, and at most half of the moves keep the win.
@@ -166,6 +196,35 @@ namespace SupermarketRush.Core.Generation
             r.ClutchOpportunity=g.NodeEvent(casual,wC,Clutch).meetAndWin;
             // Hidden trap: a move from a winnable state into a lost one that still plays on for 3+ moves with no visible threat.
             r.HiddenTrapRate=g.EdgeEvent(casual,wC,(n,e)=>{var c=g.Nodes[e.To];return n.Val==GraphValue.Win&&c.Val==GraphValue.Lose&&c.LongLose>=3&&c.NeededInZone==0&&n.NeededInZone==0;}).meet;
+            // V5.1 comeback through FLASH SALE: a needed item was taken and the board alone no longer holds the goal, so only
+            // future restock can bring the player back; readable when the Beginner model still recovers from there.
+            bool BoardShort(State st)=>st.Remaining.Any(x=>x.Value>0&&st.Board.Count(ch=>ch==x.Key)<x.Value);
+            if(RuleEngine.HasSale(l))
+            {
+                var sc=g.EdgeEvent(casual,wC,(n,e)=>e.NeededStolen>0&&g.Nodes[e.To].S.Outcome==Outcome.Playing&&BoardShort(g.Nodes[e.To].S)&&RuleEngine.SaleWavesLeft(l,g.Nodes[e.To].S)>0);
+                r.SaleComebackExposure=sc.meet;r.SaleComebackWin=sc.meet==0?0:sc.meetAndWin/sc.meet;
+            }
+            {
+                var bp=g.Policies(PlayerModels.Beginner);var wB=g.WinProb(bp,out _);
+                var cbB=g.EdgeEvent(bp,wB,(n,e)=>e.NeededStolen>0);r.ComebackReadableWin=cbB.meet==0?0:cbB.meetAndWin/cbB.meet;
+            }
+            r.MissExposure=g.EdgeEvent(casual,wC,(n,e)=>e.Miss).meet;
+            var rel=g.EdgeEvent(casual,wC,(n,e)=>e.Relocated);r.RelocationExposure=rel.meet;
+            r.RelocationThreatRate=rel.meet==0?0:g.EdgeEvent(casual,wC,(n,e)=>e.RelocatedThreat).meet/rel.meet;
+            r.RelocationAfterMiss=MissThenRelocate(g,casual);
+            // Distinct ways to win: winning end states grouped by length, items lost to the rival and restock history.
+            r.StrategyClusters=g.Nodes.Where(n=>n.S.Outcome==Outcome.Win).Select(n=>n.S.Turn+"|"+n.S.Stolen+"|"+n.Hist).Distinct().Count();
+            if(RuleEngine.HasSale(l))
+            {
+                var ew=g.EdgeEvent(casual,wC,(n,e)=>e.Waves.Any(w=>w.Landed==0));
+                r.EmptyWaveExposure=ew.meet;double lose=Math.Max(1e-12,1-wC[0]-r.Unknown);
+                r.EmptyWaveLossShare=Clamp((ew.meet-ew.meetAndWin)/lose);
+                double fromWin=0,all=0;
+                for(int k=0;k<g.Nodes.Count;k++){var n=g.Nodes[k];for(int i=0;i<n.Out.Count;i++){var e=n.Out[i];if(!e.Waves.Any(w=>w.Landed==0))continue;double q=occ[k]*casual[k][i];all+=q;if(n.Val==GraphValue.Win)fromWin+=q;}}
+                r.EmptyWaveFromWinnable=all==0?0:fromWin/all;
+                if(r.EmptyWaveExposure>.05)r.Notes.Add("empty wave seen by "+Pc(r.EmptyWaveExposure)+" of Casual plays");
+                if(r.EmptyWaveLossShare>.25)r.Notes.Add("empty wave in "+Pc(r.EmptyWaveLossShare)+" of Casual losses ("+Pc(r.EmptyWaveFromWinnable)+" fired from a still-winnable state)");
+            }
             double stolen=0;for(int k=0;k<g.Nodes.Count;k++){var n=g.Nodes[k];for(int i=0;i<n.Out.Count&&casual[k].Length>i;i++)stolen+=occ[k]*casual[k][i]*n.Out[i].NeededStolen;}
             r.ExpectedNeededStolen=stolen;
             r.StockMargin=Margin(l,RuleEngine.Start(l));
@@ -249,6 +308,25 @@ namespace SupermarketRush.Core.Generation
             r.RefillEfficiency=totPlanned==0?0:Math.Min(1,totLanded/totPlanned);
             r.EffectiveSupply=totLanded==0?0:totRel/totLanded;
             r.MeaningfulWaves=meaningful;
+            r.ContestedRestockRate=r.Waves.Length==0?0:r.Waves.Max(w=>w.FreshTargetIntoZoneRate);
+        }
+
+        // Casual P(an empty-handed grab happens and later an adaptive zone is announced somewhere else): the full
+        // "rescued -> SOLD OUT -> missed -> new zone" story, tracked with a two-state flag along the policy.
+        static double MissThenRelocate(ExperienceGraph g,double[][] pol)
+        {
+            int n=g.Nodes.Count;var a=new double[n];var b=new double[n];   // a: P(story completes | no miss yet), b: | miss seen
+            for(int k=n-1;k>=0;k--)
+            {
+                var x=g.Nodes[k];
+                for(int i=0;i<x.Out.Count;i++)
+                {
+                    var e=x.Out[i];double p=pol[k].Length>i?pol[k][i]:0;if(p==0)continue;
+                    b[k]+=p*(e.Relocated?1:b[e.To]);
+                    a[k]+=p*(e.Miss?(e.Relocated?1:b[e.To]):a[e.To]);
+                }
+            }
+            return a[0];
         }
 
         static double Bell(double x,double centre,double width)=>Clamp(1-Math.Abs(x-centre)/width);
@@ -264,10 +342,25 @@ namespace SupermarketRush.Core.Generation
             double stock=Clamp(1-r.StockMargin/.6);
             double mech=Clamp(SaleAnalysis.Complexity(l)/5);
             r.DifficultyParts=new[]{practical,forgiveness,criticality,depth,rival,stock,mech};
-            r.Difficulty=100*r.DifficultyParts.Select((x,k)=>x*V5Config.DifficultyWeights[k]).Sum();
-            r.Measured=V5Config.Classify(r.Difficulty);
-            double edge=V5Config.ClassFloor.Skip(1).Select(b=>Math.Abs(r.Difficulty-b)).Min();
-            r.Confidence=edge>=6?"High":edge>=3?"Medium":"Low";
+            r.DifficultyRaw=100*r.DifficultyParts.Select((x,k)=>x*V5Config.DifficultyWeights[k]).Sum();
+            r.Classifier=V5Config.Classifier;r.Behaviour=V5Config.Behaviour(r.CasualWin);
+            if(!V5Config.V51)
+            {
+                r.Difficulty=r.DifficultyRaw;r.Measured=r.Structural=V5Config.Classify(r.Difficulty);
+                double edge=V5Config.ClassFloor.Skip(1).Select(b=>Math.Abs(r.Difficulty-b)).Min();
+                r.Confidence=edge>=6?"High":edge>=3?"Medium":"Low";
+            }
+            else
+            {
+                double depth51=.5*Clamp(((r.MinMoves??0)-2)/6.0)+.5*Clamp((r.ExperiencedWin-r.GreedyWin)/.8);
+                var cal=new[]{practical,forgiveness,criticality,depth51,rival,stock,mech};
+                r.Difficulty=100*cal.Select((x,k)=>Clamp(x/V5Config.FairCeiling[k])*V5Config.DifficultyWeights[k]).Sum();
+                r.Structural=V5Config.ClassifyV51(r.Difficulty);
+                r.Measured=(DifficultyClass)Math.Min((int)r.Structural,(int)r.Behaviour);
+                double edge=V5Config.ClassFloorV51.Skip(1).Select(b=>Math.Abs(r.Difficulty-b)).Min();
+                double cedge=V5Config.CasualWinFloor.Select(b=>Math.Abs(r.CasualWin-b)).Min();
+                r.Confidence=r.Structural==r.Behaviour&&edge>=5&&cedge>=.05?"High":Math.Abs((int)r.Structural-(int)r.Behaviour)<=1&&edge>=2.5?"Medium":"Low";
+            }
 
             double timePressure=(l.rivalEvents??Array.Empty<RivalEvent>()).Any(RuleEngine.IsTimed)?1:0;
             r.Tension=100*(.30*Clamp(r.NearLossExposure*1.5)+.25*Clamp(r.ThreatExposure)+.15*Clamp(r.ClutchOpportunity*3)+.15*rival+.15*timePressure);
@@ -315,6 +408,17 @@ namespace SupermarketRush.Core.Generation
             if(r.ExperiencedWin<V5Config.SkilledWinFloor[t])f.Add("skilled-win "+Pc(r.ExperiencedWin)+" < "+Pc(V5Config.SkilledWinFloor[t]));
             if(r.HiddenTrapRate>V5Config.TrapCeiling[t])f.Add("hidden-trap "+Pc(r.HiddenTrapRate)+" > "+Pc(V5Config.TrapCeiling[t]));
             if(r.Measured!=r.Target)f.Add("difficulty "+r.Measured+" ("+r.Difficulty.ToString("0.0",CultureInfo.InvariantCulture)+") != target "+r.Target);
+            // V5.1 Super Hard has to be deep, not just hard to win: a longer plan, skill that pays (Skilled far above Casual),
+            // more than one way to win and real decisions.
+            if(V5Config.V51&&r.Target==DifficultyClass.SuperHard)
+            {
+                var why=new List<string>();
+                if((r.MinMoves??0)<4)why.Add("min "+r.MinMoves);
+                if(r.ExperiencedWin-r.CasualWin<.3)why.Add("skill gap "+Pc(r.ExperiencedWin-r.CasualWin));
+                if(r.StrategyClusters<2)why.Add("one way to win");
+                if(r.CriticalDecisionRate<.5)why.Add("critical "+Pc(r.CriticalDecisionRate));
+                if(why.Count>0)f.Add("superhard-shallow ("+string.Join(", ",why)+")");
+            }
             // No single hard-to-see solution: enough winning openings and winning paths for the class.
             if(r.WinningFirstMoveRatio<V5Config.OpeningFloor[t])f.Add("winning-openings "+Pc(r.WinningFirstMoveRatio)+" < "+Pc(V5Config.OpeningFloor[t]));
             if(r.PathDiversityLog10<Math.Log10(V5Config.MinWinningPaths))f.Add("single-solution ("+Math.Round(Math.Pow(10,r.PathDiversityLog10))+" winning paths)");
@@ -336,7 +440,8 @@ namespace SupermarketRush.Core.Generation
                     if(r.GravityRescueShare+r.CascadeRescueShare<.2)g.Add("no-gravity-rescue");break;
                 case V5Intent.Surprise:if(!rival)g.Add("no-rival");break;
                 case V5Intent.Rescue:case V5Intent.CriticalRescue:
-                    if(!rival)g.Add("no-rival");else if(r.RescueOpportunityRate<.3)g.Add("rescue-rare");break;
+                    if(!rival)g.Add("no-rival");else if(r.RescueOpportunityRate<.3)g.Add("rescue-rare");
+                    if(rival&&r.Intent==V5Intent.CriticalRescue&&r.RescueStakes<.25&&r.CriticalRescueShare<.3)g.Add("rescue-low-stakes "+Pc(r.RescueStakes));break;
                 case V5Intent.Tension:
                     if(r.NearLossExposure<.1)g.Add("near-loss-rare "+Pc(r.NearLossExposure));
                     if(r.NearLossRecoverability<.5)g.Add("near-loss-unrecoverable");break;
@@ -344,14 +449,20 @@ namespace SupermarketRush.Core.Generation
                     if(r.ClutchOpportunity<.05)g.Add("clutch-rare "+Pc(r.ClutchOpportunity));break;
                 case V5Intent.Comeback:
                     if(r.ComebackExposure<.1)g.Add("rarely-behind "+Pc(r.ComebackExposure));
-                    if(r.ComebackWin<.3)g.Add("comeback-unlikely "+Pc(r.ComebackWin));break;
+                    if(r.ComebackWin<.3)g.Add("comeback-unlikely "+Pc(r.ComebackWin));
+                    if(r.HasSale&&(r.SaleComebackExposure<.05||r.SaleComebackWin<.3))g.Add("comeback-without-sale "+Pc(r.SaleComebackExposure));break;
                 case V5Intent.Preparation:
                     if(r.HasSale&&(r.PostSaleSolvability>.97||r.PostSaleSolvability<.3))g.Add("preparation-stakes "+Pc(1-r.PostSaleSolvability));break;
                 case V5Intent.Competition:
                     if(!rival)g.Add("no-rival");
-                    else if(r.Waves.All(w=>w.IntoZoneRate<.3))g.Add("restock-not-contested");break;
+                    else if(r.HasSale&&r.ContestedRestockRate<.3)g.Add("restock-not-contested "+Pc(r.ContestedRestockRate));break;
                 case V5Intent.Territory:
-                    if(!(l.rivalEvents??Array.Empty<RivalEvent>()).Any(e=>RuleEngine.IsAdaptive(e)||e.zoneMode==ZoneMode.Shrink))g.Add("no-adaptive-zone");break;
+                    if(!(l.rivalEvents??Array.Empty<RivalEvent>()).Any(e=>RuleEngine.IsAdaptive(e)||e.zoneMode==ZoneMode.Shrink))g.Add("no-adaptive-zone");
+                    // V5.1: the adaptive zone has to move in play (Casual), and the new zone has to hold goods worth defending.
+                    else if((l.rivalEvents??Array.Empty<RivalEvent>()).Any(RuleEngine.IsAdaptive)&&(r.RelocationExposure<.15||r.RelocationThreatRate<.5))g.Add("adaptive-zone-static "+Pc(r.RelocationExposure));
+                    // The full story (player rescues, the rival grabs an empty zone, the next cycle is announced elsewhere) has to be
+                    // a common way the level plays, not a corner case.
+                    else if(V5Config.V51&&(l.rivalEvents??Array.Empty<RivalEvent>()).Any(e=>RuleEngine.IsAdaptive(e)&&e.after>0)&&r.RelocationAfterMiss<.1)g.Add("adaptive-story-rare "+Pc(r.RelocationAfterMiss));break;
                 case V5Intent.Achievement:case V5Intent.Climax:
                     if(r.CriticalDecisionRate<.2)g.Add("few-critical-decisions");break;
             }
