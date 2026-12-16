@@ -2,20 +2,23 @@ using UnityEngine;
 
 namespace SupermarketRush.Mobile
 {
-    public enum BoardWoodPalette { WarmCaramel, HoneyWood, PeachCaramel }
+    public enum BoardWoodPalette { WarmCaramel, HoneyWood, PeachCaramel, SupermarketBiscuit, HoneyShelf, CreamPinkTray }
 
     internal readonly struct BoardWoodColors
     {
-        public readonly Color32 TileShadow, TileSurface, TileHighlight;
+        public readonly Color32 TileShadow, TileSurface, TileHighlight, TileCheckerTint, TileEmptyTint;
         public readonly (Color32 Bottom, Color32 Top) Depth, OuterRim, Bevel, Frame, InnerWall, Backing;
 
         private BoardWoodColors(uint shadow, uint surface, uint highlight, uint depthBottom, uint depthTop,
             uint rimBottom, uint rimTop, uint bevelBottom, uint bevelTop, uint frameBottom, uint frameTop,
-            uint innerBottom, uint innerTop, uint backingBottom, uint backingTop)
+            uint innerBottom, uint innerTop, uint backingBottom, uint backingTop,
+            uint checkerTint = 0xFFFFFF, uint emptyTint = 0x9C7453)
         {
             TileShadow = Rgb(shadow);
             TileSurface = Rgb(surface);
             TileHighlight = Rgb(highlight);
+            TileCheckerTint = Rgb(checkerTint);
+            TileEmptyTint = Rgb(emptyTint);
             Depth = (Rgb(depthBottom),Rgb(depthTop));
             OuterRim = (Rgb(rimBottom),Rgb(rimTop));
             Bevel = (Rgb(bevelBottom),Rgb(bevelTop));
@@ -26,6 +29,22 @@ namespace SupermarketRush.Mobile
 
         public static BoardWoodColors For(BoardWoodPalette palette) => palette switch
         {
+            // Hybrid default: glossy honey-wood & butter-cream frame synced to BOOSTER_SHELF_WOOD
+            // paired with bright warm biscuit-cream tiles & subtle 2-tone checker for clean item/RedZone/SOLD OUT contrast.
+            BoardWoodPalette.SupermarketBiscuit => new BoardWoodColors(
+                0xC79B6E, 0xE7CBA7, 0xFFF2DE, 0xA8490E, 0xD46818, 0xC6621C, 0xEE9B44,
+                0xF3BF6A, 0xFFF1BE, 0xDC8532, 0xF5BA62, 0xB86D36, 0x9E5929, 0xBA8C5E, 0xAA7B4E,
+                checkerTint: 0xECE5DB, emptyTint: 0xD2C6B8),
+            // Option A: glossy honey-wood frame synced to BOOSTER_SHELF_WOOD with warm toasted-caramel checker tiles.
+            BoardWoodPalette.HoneyShelf => new BoardWoodColors(
+                0xA86E3E, 0xD69D63, 0xFFE3B8, 0xA8490E, 0xD46818, 0xC6621C, 0xEE9B44,
+                0xF3BF6A, 0xFFF1BE, 0xDC8532, 0xF5BA62, 0xAF632C, 0x965122, 0xAA7545, 0x99663A,
+                checkerTint: 0xEDE6DE, emptyTint: 0xC6B29C),
+            // Option B: glossy rose-pink & cream frame synced to SHOPPING_LIST_PANEL with bright cream-latte checker tiles.
+            BoardWoodPalette.CreamPinkTray => new BoardWoodColors(
+                0xD0B394, 0xF2E2CC, 0xFFFBF3, 0xAD2155, 0xD93A74, 0xCE346C, 0xF46E9D,
+                0xF78CB2, 0xFFD9E6, 0xEE5C8E, 0xFB8EB4, 0xE6C9B0, 0xD4B396, 0xCDB299, 0xBFA288,
+                checkerTint: 0xEEE8E0, emptyTint: 0xD8CFC4),
             BoardWoodPalette.HoneyWood => new BoardWoodColors(
                 0x945B35, 0xCF9150, 0xFFDAA5, 0xAB693A, 0xCF8F52, 0xC48347, 0xEAB476,
                 0xD29658, 0xFFE4B7, 0xCF8F52, 0xE7AA6E, 0xB77643, 0xA46638, 0xA36A3B, 0x945934),

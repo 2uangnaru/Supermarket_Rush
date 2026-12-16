@@ -817,6 +817,7 @@ namespace SupermarketRush.Mobile
             if(updateSaleTracker)RenderSaleTracker(false);
             RenderRedZone(warnings);
             if(!busy&&!showingReaction)SetIdleFaces(warnings);
+            var boardWood=BoardWoodColors.For(boardLook.woodPalette);
             for(int j=0;j<b.Length;j++)
             {
                 // A moving board can clear a mark if merchandise returns. Only the settled state can add one.
@@ -825,7 +826,7 @@ namespace SupermarketRush.Mobile
                 bool soldOut=b[j]=='.'&&(settled?state.IsSoldOut(j):hadMark);
                 VisualSlot.Skin(tileFaces[j],VisualIds.Tile,Tile);
                 if(j==selected)tileFaces[j].color=new Color32(255,230,139,255);
-                else if(!soldOut&&b[j]=='.')tileFaces[j].color=Empty;
+                else tileFaces[j].color=TileBaseColor(j,b[j]=='.',soldOut,boardWood);
                 if(soldOut&&soldOutStamps[j]==null)
                     soldOutStamps[j]=SoldOutStamp.Create(tileImages[j].rectTransform,tileFaces[j],
                         tileWarps[j],stampFlightLayer,boardLook,CellSide(j),StampTrayTop);
