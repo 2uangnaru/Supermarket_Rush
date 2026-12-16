@@ -19,10 +19,14 @@ namespace SupermarketRush.Mobile
         private const float SaleFullChargeDuration = 0.22f;
         private const float SaleTrailDuration = 0.24f;
         private static readonly Color SaleExhaustedTint = new Color32(150, 148, 158, 255);
+        private static readonly Color SaleInactiveCountColor = new Color32(168, 165, 176, 255);
+        private static readonly Color SaleInactiveOutlineColor = new Color32(82, 79, 92, 255);
+        private static readonly Color SaleInactiveShadowColor = new Color32(52, 50, 60, 140);
 
         private RectTransform saleTagRoot, saleTagFillEdge;
         private Image saleTagGlow, saleTagGray, saleTagGold, saleTagEdgeImg;
         private TMP_Text saleTagCount;
+        private bool? saleTagCountInactive;
         private Image saleTrailImg;
         private readonly List<Image> saleSparkles = new List<Image>();
         private readonly List<Image> saleRefillStreaks = new List<Image>();
@@ -86,16 +90,39 @@ namespace SupermarketRush.Mobile
             // Layer 4: Live count ONLY ("2", "1", "0") centered tightly in lower body with no excess bottom gap
             saleTagCount = Label(body, "SaleTagCount", TypographyPresetId.GameplayCounter, "0",
                 outline: TypographyPalette.OutlineRed);
-            typography.Apply(saleTagCount, TypographyPresetId.GameplayCounter,
-                outlineOverride: TypographyPalette.OutlineRed,
-                colorOverride: TypographyPalette.TextWhite,
-                shadowOverride: TypographyPalette.ShadowRed,
-                outlineWidthOverride: 0.21f,
-                faceDilateOverride: 0.06f,
-                maxSizeOverride: 62f);
+            saleTagCountInactive = null;
+            ApplySaleCountStyle(inactive: false);
             Stretch(saleTagCount.rectTransform, .12f, .07f, .88f, .42f);
 
             saleTagRoot.gameObject.SetActive(false);
+        }
+
+        private void ApplySaleCountStyle(bool inactive)
+        {
+            if (saleTagCount == null) return;
+            if (saleTagCountInactive.HasValue && saleTagCountInactive.Value == inactive) return;
+            saleTagCountInactive = inactive;
+
+            if (inactive)
+            {
+                typography.Apply(saleTagCount, TypographyPresetId.GameplayCounter,
+                    outlineOverride: SaleInactiveOutlineColor,
+                    colorOverride: SaleInactiveCountColor,
+                    shadowOverride: SaleInactiveShadowColor,
+                    outlineWidthOverride: 0.17f,
+                    faceDilateOverride: 0.02f,
+                    maxSizeOverride: 62f);
+            }
+            else
+            {
+                typography.Apply(saleTagCount, TypographyPresetId.GameplayCounter,
+                    outlineOverride: TypographyPalette.OutlineRed,
+                    colorOverride: TypographyPalette.TextWhite,
+                    shadowOverride: TypographyPalette.ShadowRed,
+                    outlineWidthOverride: 0.21f,
+                    faceDilateOverride: 0.06f,
+                    maxSizeOverride: 62f);
+            }
         }
 
         private void ApplySaleWaveReset(int wavesRemaining)
@@ -105,7 +132,7 @@ namespace SupermarketRush.Mobile
             bool exhausted = clamped <= 0;
             saleTagCount.text = clamped.ToString();
             saleTagGray.color = exhausted ? SaleExhaustedTint : Color.white;
-            saleTagCount.color = exhausted ? new Color32(215, 210, 222, 255) : TypographyPalette.TextWhite;
+            ApplySaleCountStyle(exhausted);
             if (saleTagGlow != null) saleTagGlow.enabled = false;
             saleTagRoot.localScale = Vector3.one;
             SetSaleFillVisual(0f);
@@ -216,7 +243,7 @@ namespace SupermarketRush.Mobile
 
             saleTagCount.text = (inactive ? 0 : left).ToString();
             saleTagGray.color = inactive ? SaleExhaustedTint : Color.white;
-            saleTagCount.color = inactive ? new Color32(215, 210, 222, 255) : TypographyPalette.TextWhite;
+            ApplySaleCountStyle(inactive);
 
             if (inactive)
             {
