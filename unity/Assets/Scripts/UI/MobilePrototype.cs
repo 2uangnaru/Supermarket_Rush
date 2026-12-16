@@ -43,10 +43,13 @@ namespace SupermarketRush.Mobile
         private RectTransform modal;
         private string screen="loading", settingsReturn="map";
         private const string SaveKey="rush.progress.v1";
-        private string ProgressKey=>includeFlashSalePack?SaveKey+".salepack":includeTimeRivalPack?SaveKey+".timepack":SaveKey;
+        // Production (Generator V5) progression is the default run with its own slots; the old default keys stay untouched.
+        private CatalogMeta catalogMeta;
+        private bool UseProduction=>!includeFlashSalePack&&!includeTimeRivalPack&&catalogMeta!=null;
+        private string ProgressKey=>includeFlashSalePack?SaveKey+".salepack":includeTimeRivalPack?SaveKey+".timepack":UseProduction?SaveKey+".production":SaveKey;
         // Saved attempt per campaign: the time rival pack has its own progression, so its attempt is kept apart.
         private const string AttemptKeyBase="rush.attempt.v1";
-        private string AttemptKey=>includeFlashSalePack?AttemptKeyBase+".salepack":includeTimeRivalPack?AttemptKeyBase+".timepack":AttemptKeyBase;
+        private string AttemptKey=>includeFlashSalePack?AttemptKeyBase+".salepack":includeTimeRivalPack?AttemptKeyBase+".timepack":UseProduction?AttemptKeyBase+".production":AttemptKeyBase;
         private const string SoundKey="rush.sound.v1", HapticKey="rush.haptic.v1", MotionKey="rush.motion.v1";
         [SerializeField] private bool enableLocalTracking;
         private PlaytestTracker tracker;
@@ -494,6 +497,8 @@ namespace SupermarketRush.Mobile
             mapResultRecorded=state.Outcome!=Outcome.Playing;
             pendingMapPose=MapPose.Idle;
             pendingUnlock=-1;
+            var meta=catalogMeta?.For(level.id);
+            tracker?.Context(levelIndex+1,catalogMeta?.catalogVersion,meta?.target,meta?.intent);
             if(!resume||state.Outcome==Outcome.Playing)tracker?.Begin(level,state,source);
             // Timed rival: a resumed attempt also gets back the elapsed active time saved with it.
             rivalClock=level.rivalEvents!=null&&level.rivalEvents.Any(RuleEngine.IsTimed)?new RivalClock(level):null;

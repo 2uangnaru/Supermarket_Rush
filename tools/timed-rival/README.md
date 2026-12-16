@@ -35,6 +35,16 @@ bash tools/timed-rival/build.sh
 | `profile <canonical.json>...` | Độ khó proxy (1 - trung bình thắng Random/Greedy/Objective), mechanics, min, complexity, comeback, cascade. |
 | `progression <beats.tsv> <base canonical> <pack canonical>...` | Progression Director: điền beat plan bằng level trong pool, so với 15 level cũ (before/after), gate cứng và điểm mềm (novelty, learning load, repetition, similarity, curve, tension-release, comeback, mastery). Mã thoát 1 nếu vi phạm gate cứng. |
 | `progcompare <base canonical> <pack canonical>... -- <beats.tsv>...` | So nhiều beat plan × giới hạn số level SALE {3,4,5,6,∞} × khoảng cách tối thiểu {1,2,3}; in bảng ứng viên, tần suất SALE, sổ SALE trả lời câu hỏi GD (tiếng Việt) và slot gợi ý cho level pack chưa dùng. Mã thoát 1 nếu không ứng viên nào qua gate cứng. |
+| `v5replay <canonical.json>` | Audit FLASH SALE: số món thực rơi (frame Sale) so với cấu hình trên expected solution, từng wave. |
+| `v5eval <a.json+b.json> id:Intent:Class:display,...` | Chấm V5 một chuỗi level: Difficulty (lớp, điểm, confidence), Quality, Tension, near-loss/rescue/comeback/clutch/trap, restock trên mọi đường thắng, gate. |
+| `v5slot <display:Class:Intent:flags> <seed> <evals> <want> <seedFiles>` | Tìm level cho một slot (mutate seed + RefillDesigner), in nguyên nhân loại và bản gần đạt nhất. |
+| `v5build <plan.tsv> <seed> <evals> <alts> <out.json> <seedFiles> [catalogVersion] [firstId]` | Dựng catalog V5 theo plan (pin Level 1–3), verify solver 500k, đánh giá lại, ghi block `v5`. Slot không có ứng viên báo `NO CANDIDATE`, mã thoát 1. |
+| `v5report <out.md> <name=catalog.json>...` | Level Quality, FLASH SALE per wave, Progression và so sánh phương án (markdown). Mã thoát 1 nếu catalog đầu vi phạm gate cứng. |
+| `v5bench <seedFiles> <seed> <evals> <tsv> <md> [slots]` | Generator V5.1: benchmark độ khó trên pool và draft của các slot (thành phần, gate công bằng, hành vi bot) ra TSV/markdown. |
+| `v5calib <tsv> <md>` | Hiệu chỉnh classifier: trần khả thi (p99 nhóm công bằng), tương quan thành phần, band tối ưu kappa, confusion matrix. |
+| `v5audit <catalog.json> <out.md>` | Bảng metric V5.1 từng level: rescue stakes/critical, gravity/cascade, miss, relocation, sale comeback, contested restock, empty wave, strategy clusters. |
+
+Mọi lệnh `v5*` nhận thêm `classifier=v5.0|v5.1` (mặc định v5.1). Plan flag V5.1: `cycles=N`, `multi`, `mixtimed`, `adaptive`, `fresh=x`, `motif=<RescueIntent>`.
 
 Tạo lại pack mẫu:
 ```

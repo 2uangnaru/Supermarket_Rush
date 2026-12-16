@@ -45,7 +45,7 @@ namespace SupermarketRush.EditorTools
         {
             fixtureIndex=i;draft=new LevelDraft(catalog.levels[i]);saleText=null;Clear();
         }
-        private void Clear(){selected=-1;frameIndex=-1;solved=null;analysis=null;difficulty=null;timerAdvice=null;saleReport=null;zoneAdvice=null;slotAdvice=null;notice="";}
+        private void Clear(){selected=-1;frameIndex=-1;solved=null;analysis=null;difficulty=null;timerAdvice=null;saleReport=null;zoneAdvice=null;slotAdvice=null;v5Report=null;notice="";}
         private void Run(Action action)
         {
             try{action();notice="";}catch(Exception e){notice=e.Message;}Repaint();
@@ -86,6 +86,71 @@ namespace SupermarketRush.EditorTools
                 EditorGUILayout.HelpBox(g.Rationale??"",MessageType.None);
             }
         }
+        // Level Tool V5 (ĐỀ XUẤT 16/12/2026): evaluate the draft on the three independent axes (Difficulty, Quality,
+        // Tension), the FLASH SALE restock facts per wave and three timelines; generate a progression slot from the
+        // loaded catalog. Bot numbers are proxies, never human win rates. Nothing is written to a catalog.
+        private SupermarketRush.Core.Generation.V5Intent v5Intent=SupermarketRush.Core.Generation.V5Intent.Satisfaction;
+        private SupermarketRush.Core.Generation.DifficultyClass v5Target=SupermarketRush.Core.Generation.DifficultyClass.Normal;
+        private int v5Display=4, v5Evaluations=600, v5Seed=1;private bool v5Timelines;
+        private SupermarketRush.Core.Generation.V5Report v5Report;
+        private System.Collections.Generic.List<SupermarketRush.Core.Generation.V5Candidate> v5Generated;
+        private void DrawV5()
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Level Tool V5 — Difficulty / Quality / Tension",EditorStyles.boldLabel);
+            v5Intent=(SupermarketRush.Core.Generation.V5Intent)EditorGUILayout.EnumPopup("Design intent",v5Intent);
+            v5Target=(SupermarketRush.Core.Generation.DifficultyClass)EditorGUILayout.EnumPopup("Target class",v5Target);
+            v5Display=EditorGUILayout.IntSlider("Display level",v5Display,1,50);
+            v5Timelines=EditorGUILayout.Toggle("Show timelines",v5Timelines);
+            using(new EditorGUI.DisabledScope(draft.IsPlaying))
+                if(GUILayout.Button("Evaluate V5 (exact graph, Beginner/Casual/Skilled)"))
+                    Run(()=>v5Report=SupermarketRush.Core.Generation.LevelEvaluator.Evaluate(draft.Snapshot(),v5Intent,v5Target,v5Display,budget*2,v5Timelines));
+            if(v5Report!=null)
+            {
+                var r=v5Report;
+                EditorGUILayout.HelpBox("Proxy from bot mixtures on the exact state graph, not human win rates. Weights are a hypothesis to calibrate with playtests.",MessageType.Info);
+                EditorGUILayout.LabelField("Target "+r.Target+" | measured "+r.Measured+" ("+r.Difficulty.ToString("0.0")+", confidence "+r.Confidence+")");
+                EditorGUILayout.LabelField("Quality "+r.Quality.ToString("0.0")+" | Tension "+r.Tension.ToString("0.0")+" | min moves "+(r.MinMoves?.ToString()??"—")+" | states "+r.States+" | "+r.TimingScope);
+                EditorGUILayout.LabelField("Win: beginner "+r.BeginnerWin.ToString("P0")+" | casual "+r.CasualWin.ToString("P0")+" | skilled "+r.ExperiencedWin.ToString("P0")+" | forgiveness "+r.Forgiveness.ToString("P0"));
+                EditorGUILayout.LabelField("Near-loss "+r.NearLossExposure.ToString("P0")+" | rescue "+r.RescueOpportunityRate.ToString("P0")+" | comeback "+r.ComebackExposure.ToString("P0")+" | clutch "+r.ClutchOpportunity.ToString("P0")+" | trap "+r.HiddenTrapRate.ToString("P1"));
+                foreach(var q in r.QualityParts)EditorGUILayout.LabelField("  "+q.Key+" "+q.Value.ToString("0.00"));
+                if(r.HasSale)
+                {
+                    EditorGUILayout.LabelField("FLASH SALE: every win restocked "+(r.AllWinsRefilled?"yes":"NO")+" | empty wave on a win path "+(r.EmptyWaveOnWinPath?"YES":"no")+
+                        " | pre-sale deadlock "+r.PreSaleDeadlockRate.ToString("P1")+" | post-sale win "+r.PostSaleSolvability.ToString("P0"),EditorStyles.wordWrappedLabel);
+                    foreach(var w in r.Waves)
+                        EditorGUILayout.LabelField("  Wave "+w.Wave+" T"+w.Turn+" "+w.Drops+": planned "+w.Planned+", landed "+w.LandedMean.ToString("0.0")+" ["+w.LandedMin+".."+w.LandedMax+"], reach "+w.Reach.ToString("P0")+
+                            ", efficiency "+w.Efficiency.ToString("P0")+", empty "+w.EmptyRate.ToString("P0")+"/"+w.GraphEmptyShare.ToString("P0")+", goal "+w.GoalRelevantMean.ToString("0.0")+", cascade "+w.CascadeRate.ToString("P0"),EditorStyles.wordWrappedLabel);
+                }
+                foreach(var t in r.Timelines)
+                {
+                    EditorGUILayout.LabelField(t.Name+" → "+t.Outcome,EditorStyles.miniBoldLabel);
+                    foreach(var s in t.Steps)EditorGUILayout.LabelField("  T"+s.Turn+" "+s.Event+" | "+s.Threat+" | "+s.Sale+" | "+s.Experience+" | win "+s.WinPotential.ToString("P0"),EditorStyles.wordWrappedLabel);
+                }
+                foreach(var f in r.HardFails)EditorGUILayout.HelpBox("Hard gate: "+f,MessageType.Error);
+                foreach(var f in r.IntentFails)EditorGUILayout.HelpBox("Intent gate: "+f,MessageType.Warning);
+                if(r.Pass)EditorGUILayout.HelpBox("All V5 gates pass for this slot.",MessageType.Info);
+            }
+            EditorGUILayout.BeginHorizontal();
+            v5Seed=EditorGUILayout.IntField("Seed",v5Seed);v5Evaluations=EditorGUILayout.IntSlider("Evaluations",v5Evaluations,50,3000);
+            EditorGUILayout.EndHorizontal();
+            if(catalog!=null&&GUILayout.Button("Generate V5 slot from catalog seeds (may take minutes)"))Run(()=>
+            {
+                var slot=new SupermarketRush.Core.Generation.SlotSpec{Display=v5Display,Target=v5Target,Intent=v5Intent,Rival=v5Display>=2};
+                var seeds=catalog.levels.Where(x=>x.id>3).ToList();
+                try{v5Generated=SupermarketRush.Core.Generation.GeneratorV5.Search(slot,seeds,(ulong)Math.Max(1,v5Seed),v5Evaluations,2,
+                    m=>EditorUtility.DisplayProgressBar("Generator V5",m,0));}
+                finally{EditorUtility.ClearProgressBar();}
+                if(v5Generated.Count==0)throw new InvalidOperationException("No candidate passed every V5 gate (reported as Unknown/none, gates are not lowered).");
+            });
+            if(v5Generated!=null)foreach(var g in v5Generated)
+            {
+                EditorGUILayout.BeginHorizontal();
+                EditorGUILayout.LabelField("Seed "+g.SeedName+" | "+g.Report.Measured+" D"+g.Report.Difficulty.ToString("0")+" Q"+g.Report.Quality.ToString("0")+" T"+g.Report.Tension.ToString("0"));
+                if(GUILayout.Button("Load as draft",GUILayout.Width(110)))Run(()=>{draft=new LevelDraft(g.Level);Clear();});
+                EditorGUILayout.EndHorizontal();
+            }
+        }
         private string MoveText(Move m)=>"("+m.r1+","+m.c1+") ↔ ("+m.r2+","+m.c2+")";
         private void OnGUI()
         {
@@ -107,6 +172,7 @@ namespace SupermarketRush.EditorTools
                 });
             }
             DrawGenerator();
+            DrawV5();
             if(draft==null){EditorGUILayout.HelpBox(notice,MessageType.Warning);EditorGUILayout.EndScrollView();return;}
             var l=draft.Snapshot();
             EditorGUILayout.Space();

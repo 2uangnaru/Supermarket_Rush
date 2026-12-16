@@ -12,4 +12,11 @@ var packFile=Path.Combine(AppContext.BaseDirectory,"TimeRivalLevels.json");
 var pack=File.Exists(packFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(packFile),options):null;
 var saleFile=Path.Combine(AppContext.BaseDirectory,"FlashSaleLevels.json");
 var salePack=File.Exists(saleFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(saleFile),options):null;
-UnitChecks.Run(catalog,pack,salePack,Console.WriteLine);
+// Generator V5 production progression (default run) and its metadata, from the same file.
+var productionFile=Path.Combine(AppContext.BaseDirectory,"ProductionLevels.json");
+var production=File.Exists(productionFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(productionFile),options):null;
+var productionMeta=File.Exists(productionFile)?JsonSerializer.Deserialize<CatalogMeta>(File.ReadAllText(productionFile),options):null;
+UnitChecks.Run(catalog,pack,salePack,production,productionMeta,Console.WriteLine);
+// Generator V5.1 candidate catalogs (ĐỀ XUẤT, never the default run): mirrors in tests/fixtures/v5_1.
+GeneratorV5Checks.RunV51Fixtures(f=>{var p=Path.Combine(AppContext.BaseDirectory,f);return File.Exists(p)?File.ReadAllText(p):null;},
+    t=>JsonSerializer.Deserialize<LevelCatalog>(t,options),t=>JsonSerializer.Deserialize<CatalogMeta>(t,options),Console.WriteLine);

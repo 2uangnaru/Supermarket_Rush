@@ -6,8 +6,11 @@ namespace SupermarketRush.Analytics
 {
     [Serializable] public sealed class PlaytestEvent
     {
-        public int schema=2, sequence, level, attempt, turn, quantity, remaining, waves;
+        public int schema=3, sequence, level, attempt, turn, quantity, remaining, waves;
         public string session, name, reason, item, source, outcome, mode;
+        // Schema 3 (Generator V5): where the level sits and what it was designed to be. level = Internal ID.
+        public int display;
+        public string catalogVersion, difficultyClass, designIntent, rivalConfig, saleConfig;
         public bool debug;
         public long activeMs, decisionMs, animationMs, timerMs;
     }
@@ -22,6 +25,12 @@ namespace SupermarketRush.Analytics
         private int sequence, attempt;
         private Level level;
         private State state;
+        private int display;private string catalogVersion,difficultyClass,designIntent;
+        // Catalog context stamped on every following event (display level, catalog version, planned class, intent).
+        public void Context(int displayLevel,string version,string difficulty,string intent)
+        {display=displayLevel;catalogVersion=version;difficultyClass=difficulty;designIntent=intent;}
+        static string RivalConfig(Level l)=>string.Join(";",(l.rivalEvents??Array.Empty<RivalEvent>()).Select(e=>RuleEngine.Timing(e)+"/"+(string.IsNullOrEmpty(e.zoneMode)?ZoneMode.Fixed:e.zoneMode)+"/T"+e.triggerTurn+"+"+e.countdown));
+        static string SaleConfig(Level l)=>!RuleEngine.HasSale(l)?"":string.Join("|",l.saleWaves.Select(w=>"T"+w.turn+":"+w.drops.Sum(d=>d.items.Length)));
         public PlaytestTracker(string sessionId,Action<PlaytestEvent> sink,Func<long> monotonicMs)
         {
             session=sessionId??throw new ArgumentNullException(nameof(sessionId));
@@ -45,7 +54,9 @@ namespace SupermarketRush.Analytics
             var ev=new PlaytestEvent{session=session,sequence=++sequence,level=level.id,attempt=attempt,
                 turn=turn,name=name,reason=reason,item=item,quantity=quantity,waves=waves,
                 source=source,outcome=outcome,debug=debug,activeMs=Now,decisionMs=decision,
-                animationMs=animation,remaining=state.Remaining.Values.Sum(),mode=mode,timerMs=timerMs};
+                animationMs=animation,remaining=state.Remaining.Values.Sum(),mode=mode,timerMs=timerMs,
+                display=display,catalogVersion=catalogVersion,difficultyClass=difficultyClass,designIntent=designIntent,
+                rivalConfig=RivalConfig(level),saleConfig=SaleConfig(level)};
             // Failure to write telemetry must never break gameplay.
             try{sink(ev);}catch(Exception){}
         }

@@ -24,6 +24,7 @@ namespace SupermarketRush.Tools
         {
             Console.OutputEncoding=new System.Text.UTF8Encoding(false); // Vietnamese reports (progcompare ledger)
             if(a.Length<2){Console.WriteLine("usage: scan|analyze|design|judge <canonical.json> ... | generate <intent> <timing> <timedIntent> <seed> <attempts> <want> <out.json>");return 2;}
+            if(a[0].StartsWith("v5"))return V5Cli.Run(a);
             if(a[0]=="generate")return Generate(a);
             if(a[0]=="bench")return Bench.Run(a);
             if(a[0]=="sale")return SaleCli.Design(a);

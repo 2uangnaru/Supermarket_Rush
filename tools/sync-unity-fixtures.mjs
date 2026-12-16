@@ -21,3 +21,29 @@ for(const [src,dst] of [['time_rival_levels.json','TimeRivalLevels.json'],['flas
   const p=JSON.parse(readFileSync(packUrl,'utf8'));
   writeFileSync(new URL(dst,url),JSON.stringify({schemaVersion:p.schemaVersion,progression:p.progression,levels:mirror(p.levels)},null,2)+'\n');
 }
+// Generator V5 production progression (default run, ĐỀ XUẤT 16/12/2026): levels in progression order plus a "meta"
+// array (display level, planned/measured class, intent, scores) read by analytics and the Level Tool, never by rules.
+// Verification kept, as in the pack mirrors; difficultyClass = official measured V5 class (read by the HUD badge,
+// which must prefer it over any heuristic).
+const v5Mirror=p=>{
+  const byId=new Map(p.levels.map(l=>[l.id,l]));
+  const ordered=p.progression.map(id=>byId.get(id));
+  const meta=ordered.map(l=>({id:l.id,display:l.v5.display,target:l.v5.target,measured:l.v5.measured,intent:l.v5.intent,arc:l.v5.arc,
+    confidence:l.v5.confidence,difficulty:l.v5.difficulty,quality:l.v5.quality,tension:l.v5.tension}));
+  const levels=mirror(ordered.map(({v5,...l})=>({...l,difficultyClass:v5.measured})));
+  return JSON.stringify({schemaVersion:p.schemaVersion,catalogVersion:p.catalogVersion,progression:p.progression,levels,meta},null,2)+'\n';
+};
+{
+  const prodUrl=new URL('../levels/production_v5_levels.json',import.meta.url);
+  if(existsSync(prodUrl))writeFileSync(new URL('ProductionLevels.json',url),v5Mirror(JSON.parse(readFileSync(prodUrl,'utf8'))));
+}
+// Generator V5.1 candidate catalogs (ĐỀ XUẤT, not the default run): mirrored as test fixtures only, never into Resources.
+{
+  const fx=new URL('../tests/fixtures/v5_1/',import.meta.url);
+  for(const [src,dst] of [['production_v5_1_balanced.json','ProductionV51Balanced.json'],['v5_1_scale_21_50_experimental.json','ScaleV51.json']]){
+    const u=new URL('../levels/'+src,import.meta.url);
+    if(!existsSync(u))continue;
+    mkdirSync(fx,{recursive:true});
+    writeFileSync(new URL(dst,fx),v5Mirror(JSON.parse(readFileSync(u,'utf8'))));
+  }
+}

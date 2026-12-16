@@ -18,12 +18,26 @@ namespace SupermarketRush.Mobile
         private void ReadStartupCatalog()
         {
             catalog=LevelLoader.Load();
+            catalogMeta=null;
             if(includeFlashSalePack) catalog=LevelLoader.WithFlashSalePack(catalog);
             else if(includeTimeRivalPack) catalog=LevelLoader.WithTimeRivalPack(catalog);
+            else
+            {
+                // Default run: the Generator V5 production progression (approved levels 1-3 unchanged).
+                var production=LevelLoader.Production(out catalogMeta);
+                if(production!=null)catalog=production;
+            }
         }
 
         private void ReadStartupPreferences()
         {
+            if(UseProduction&&!PlayerPrefs.HasKey(ProgressKey)&&PlayerPrefs.HasKey(SaveKey))
+            {
+                int cleared=ProductionCatalog.MigrateCleared(PlayerPrefs.GetInt(SaveKey,0),catalog.levels.Length);
+                PlayerPrefs.SetInt(ProgressKey,cleared);
+                PlayerPrefs.SetInt(ProgressKey+".streak",ProductionCatalog.MigrateStreak(PlayerPrefs.GetInt(SaveKey+".streak",0),cleared));
+                PlayerPrefs.Save();
+            }
             progress=new ProgressFlow(catalog.levels.Length, PlayerPrefs.GetInt(ProgressKey,0),
                 PlayerPrefs.GetInt(ProgressKey+".streak",0));
             enableSound=PlayerPrefs.GetInt(SoundKey,enableSound?1:0)!=0;

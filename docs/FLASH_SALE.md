@@ -359,3 +359,10 @@ Checklist smoke test Unity để kiểm tra hồi quy
     - 312 có thật sự "đã mắt" không, hay quá dễ?
     - Tracker "SALE IN n" có bị nhầm với countdown rival khi cả hai cùng hiện (313, 314)?
     - Comeback ở 313 có tạo cảm giác lật ngược không?
+
+## 9. Generator V5: restock thực trên mọi đường thắng (ĐỀ XUẤT 16/12/2026, nhánh `feature/generator-v5`)
+- **Audit baseline (main 0d4b208, ĐÃ KIỂM CHỨNG bằng `v5replay`)**: trên expected solution của pack 301–317, số món thực rơi vào board (ô trong frame Sale) là 47/57 món cấu hình (82%). L302 3/4, L303 5/7, L304 7/8, L307 0/2 + 5/3 + 5/8 (wave 1 rỗng mà vẫn thắng), L308 3/3, L312 6/8, L313 3/3, L314 2/3, L317 1/4 + 7/4. Ở progression pack, 13/17 level hiển thị 4–20 không có SALE. NextSaleWave/cấu hình wave không phản ánh lượng hàng thật.
+- **Luật V5**: Level 1–3 không SALE; từ Level 4 mọi level có SALE; mọi trạng thái thắng (không chỉ expected solution) đã đi qua ít nhất một wave nhập ≥ 1 món và không đi qua wave đã kích hoạt mà nhập 0 món. Kiểm exhaustive bằng cờ lịch sử trên DAG (C# `ExperienceGraph`, JS `tests/production-v5.test.mjs` độc lập). Level timer kiểm thêm graph không bao giờ hết giờ.
+- **Predictive refill** (`RefillDesigner`): dự báo phân phối board ở turn của wave theo hỗn hợp Casual, chọn cột/số lượng theo phân phối ô trống (efficiency 95/88/80/75% theo lớp), chọn món bằng mô phỏng rơi (cascade, goal). Goal = kệ + phần nhập dự kiến, nên thắng cần restock thật mà không khóa đường thắng giả tạo. Luật Rival trước SALE, carry/discard, SOLD OUT, Adaptive Zone giữ nguyên.
+- Báo cáo từng wave (planned, landed mean/min/max, space, carry, discard, empty Casual/graph, efficiency, goal, cascade, into-zone): [GENERATOR_V5_REPORT.md](GENERATOR_V5_REPORT.md). Mindset: [LEVEL_DESIGN_MINDSET_V5.md](LEVEL_DESIGN_MINDSET_V5.md).
+- Pack 301–317 và `includeFlashSalePack` giữ nguyên để đối chiếu; không bị catalog V5 ghi đè.

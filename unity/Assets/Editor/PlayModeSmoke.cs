@@ -1,0 +1,124 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using SupermarketRush.Core;
+using SupermarketRush.Mobile;
+
+namespace SupermarketRush.EditorTools
+{
+    // Play Mode smoke test of the default run (Generator V5 production catalog), runnable in batchmode:
+    //   Unity -batchmode -projectPath <unity> -executeMethod SupermarketRush.EditorTools.PlayModeSmoke.Run -logFile <log>
+    // (no -quit: the test exits the editor itself with 0 = PASS, 1 = FAIL). It boots the real MobilePrototype scene,
+    // checks the catalog, the save migration, then plays Level 4 (first FLASH SALE level) through the real input path
+    // (TryMove → Animate) and checks the win, the landed restock and the saved progress. The editor's PlayerPrefs for the
+    // touched keys are backed up and restored, so a developer's own progress is unchanged.
+    [InitializeOnLoad]
+    public static class PlayModeSmoke
+    {
+        const string Flag="rush.smoke.v5", Backup="rush.smoke.v5.backup";
+        static readonly string[] Keys={"rush.progress.v1","rush.progress.v1.streak","rush.progress.v1.production","rush.progress.v1.production.streak","rush.attempt.v1","rush.attempt.v1.production"};
+        static double started;static int moveIndex;
+        // Survive the domain reloads around Play Mode.
+        static int stage{get=>SessionState.GetInt(Flag+".stage",0);set=>SessionState.SetInt(Flag+".stage",value);}
+        static int landed{get=>SessionState.GetInt(Flag+".landed",0);set=>SessionState.SetInt(Flag+".landed",value);}
+        static string failure{get{var f=SessionState.GetString(Flag+".failure","");return f==""?null:f;}set=>SessionState.SetString(Flag+".failure",value??"");}
+        static PlayModeSmoke()
+        {
+            if(!SessionState.GetBool(Flag,false))return;
+            EditorApplication.update+=Tick;
+            Application.logMessageReceived+=(msg,stack,type)=>{if((type==LogType.Exception||type==LogType.Error)&&failure==null)failure=msg;};
+        }
+
+        [MenuItem("Supermarket Rush/Run Play Mode Smoke (V5 default run)")]
+        public static void Run()
+        {
+            // Back up the touched keys (value or absent) and seed an old-default player who cleared 3 levels.
+            SessionState.SetString(Backup,string.Join("\n",Keys.Select(k=>k+"\t"+(PlayerPrefs.HasKey(k)?(k.StartsWith("rush.attempt")?"s:"+PlayerPrefs.GetString(k):"i:"+PlayerPrefs.GetInt(k)):"-"))));
+            foreach(var k in Keys)PlayerPrefs.DeleteKey(k);
+            PlayerPrefs.SetInt("rush.progress.v1",3);PlayerPrefs.Save();
+            stage=0;landed=0;failure=null;SessionState.SetBool(Flag,true);
+            EditorSceneManager.OpenScene("Assets/Scenes/MobilePrototype.unity");
+            EditorApplication.update+=Tick;
+            EditorApplication.isPlaying=true;
+        }
+
+        static T Get<T>(object o,string name)=>(T)o.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).GetValue(o);
+        static object Call(object o,string name,params object[] a)=>o.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(o,a);
+        static void Log(string m)=>Debug.Log("[V5 smoke] "+m);
+        static void Fail(string m){if(failure==null)failure=m;}
+
+        static void Tick()
+        {
+            if(!EditorApplication.isPlaying){if(stage==0&&failure==null)return;Finish();return;}
+            if(started==0)started=EditorApplication.timeSinceStartup;
+            if(EditorApplication.timeSinceStartup-started>180)Fail("timeout at stage "+stage);
+            if(failure!=null){EditorApplication.isPlaying=false;return;}
+            var app=UnityEngine.Object.FindFirstObjectByType<MobilePrototype>();
+            if(app==null)return;
+            try
+            {
+                switch(stage)
+                {
+                    case 0:
+                    {
+                        var catalog=Get<LevelCatalog>(app,"catalog");var screen=Get<string>(app,"screen");
+                        if(catalog==null||screen=="loading")return;
+                        var meta=Get<CatalogMeta>(app,"catalogMeta");
+                        if(meta==null)Fail("default run did not load ProductionLevels.json");
+                        else if(catalog.levels.Length!=20||catalog.levels[0].id!=1||catalog.levels[2].id!=3||!RuleEngine.HasSale(catalog.levels[3]))Fail("production catalog order");
+                        else if(catalog.levels.Take(3).Any(RuleEngine.HasSale)||catalog.levels.Skip(3).Any(l=>!RuleEngine.HasSale(l)))Fail("SALE from Level 4 only");
+                        else if(PlayerPrefs.GetInt("rush.progress.v1.production",-1)!=3)Fail("save migration: production progress "+PlayerPrefs.GetInt("rush.progress.v1.production",-1)+" != 3");
+                        else if(PlayerPrefs.GetInt("rush.progress.v1",-1)!=3)Fail("legacy progress key modified");
+                        Log("catalog "+meta?.catalogVersion+" "+catalog.levels.Length+" levels, screen "+screen+", migrated progress 3");
+                        Call(app,"Load",3,"normal",false);
+                        stage=1;return;
+                    }
+                    case 1:
+                    {
+                        if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="game")return;
+                        var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
+                        if(moveIndex==0)Log("playing L"+level.id+" ("+level.name+"), "+level.expectedSolution.Length+" moves, "+level.saleWaves.Length+" wave(s)");
+                        if(state.Outcome!=Outcome.Playing||moveIndex>=level.expectedSolution.Length){stage=2;return;}
+                        var move=level.expectedSolution[moveIndex++];
+                        var preview=RuleEngine.Play(level,state,move);
+                        landed+=preview.Frames.Where(f=>f.Kind==FrameKind.Sale).Sum(f=>f.Cells.Length);
+                        Call(app,"TryMove",move);
+                        return;
+                    }
+                    case 2:
+                    {
+                        if(Get<bool>(app,"busy"))return;
+                        var state=Get<State>(app,"state");var level=Get<Level>(app,"level");
+                        if(state.Outcome!=Outcome.Win)Fail("expected solution did not win in Play Mode: "+state.Outcome);
+                        else if(landed<1)Fail("no restock landed on the winning path");
+                        else if(PlayerPrefs.GetInt("rush.progress.v1.production",-1)!=4)Fail("win not saved: production progress "+PlayerPrefs.GetInt("rush.progress.v1.production",-1));
+                        else if(PlayerPrefs.GetInt("rush.progress.v1",-1)!=3)Fail("legacy progress key modified by the production run");
+                        Log("L"+level.id+" won in Play Mode, "+landed+" restocked item(s) landed, progress saved 4");
+                        stage=3;EditorApplication.isPlaying=false;return;
+                    }
+                }
+            }
+            catch(Exception e){Fail(e.GetType().Name+": "+(e.InnerException?.Message??e.Message));}
+        }
+
+        static void Finish()
+        {
+            EditorApplication.update-=Tick;
+            foreach(var line in SessionState.GetString(Backup,"").Split('\n'))
+            {
+                var p=line.Split('\t');if(p.Length!=2)continue;
+                if(p[1]=="-")PlayerPrefs.DeleteKey(p[0]);
+                else if(p[1].StartsWith("s:"))PlayerPrefs.SetString(p[0],p[1].Substring(2));
+                else PlayerPrefs.SetInt(p[0],int.Parse(p[1].Substring(2)));
+            }
+            PlayerPrefs.Save();
+            bool ok=failure==null&&stage==3;string why=failure??"stopped at stage "+stage;
+            SessionState.EraseBool(Flag);SessionState.EraseString(Backup);SessionState.EraseInt(Flag+".stage");SessionState.EraseInt(Flag+".landed");SessionState.EraseString(Flag+".failure");
+            Debug.Log(ok?"[V5 smoke] PASS":"[V5 smoke] FAIL: "+why);
+            if(Application.isBatchMode)EditorApplication.Exit(ok?0:1);
+        }
+    }
+}

@@ -16,7 +16,15 @@ namespace SupermarketRush.EditorTools
             var pack=file==null?null:JsonUtility.FromJson<LevelCatalog>(file.text);
             var sale=Resources.Load<TextAsset>("FlashSaleLevels");
             var salePack=sale==null?null:JsonUtility.FromJson<LevelCatalog>(sale.text);
-            UnitChecks.Run(LevelLoader.Load(),pack,salePack,message=>Debug.Log(message));
+            // Generator V5 production progression (the default run) and its metadata.
+            var production=Resources.Load<TextAsset>(ProductionCatalog.Resource);
+            var productionCatalog=production==null?null:JsonUtility.FromJson<LevelCatalog>(production.text);
+            var productionMeta=production==null?null:JsonUtility.FromJson<CatalogMeta>(production.text);
+            UnitChecks.Run(LevelLoader.Load(),pack,salePack,productionCatalog,productionMeta,message=>Debug.Log(message));
+            // Generator V5.1 candidate catalogs (never the default run): fixtures outside Assets, read from the repository.
+            var fixtures=System.IO.Path.Combine(Application.dataPath,"../../tests/fixtures/v5_1");
+            GeneratorV5Checks.RunV51Fixtures(f=>{var p=System.IO.Path.Combine(fixtures,f);return System.IO.File.Exists(p)?System.IO.File.ReadAllText(p):null;},
+                t=>JsonUtility.FromJson<LevelCatalog>(t),t=>JsonUtility.FromJson<CatalogMeta>(t),message=>Debug.Log(message));
         }
     }
 }

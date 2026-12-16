@@ -1,0 +1,21 @@
+# Generator V5 plan B (Balanced, prompt §28): display	class	intent|fallback	flags	pin
+1	Easy	Teaching	norival	pin=1
+2	Easy	Surprise		pin=2
+3	Normal	Rescue		pin=3
+4	Easy	IntroSale	norival,w1
+5	Easy	Satisfaction|Relief	norival,w1
+6	Normal	GravityRescue|Rescue	motif=Gravity
+7	Normal	Tension|Rescue	
+8	Hard	CriticalRescue|Tension	motif=Critical,w1-2
+9	Easy	Relief|Satisfaction	norival,w1-2
+10	Normal	Achievement|Tension	w1-2
+11	Easy	Novelty|Rescue	timed
+12	Normal	Preparation|Achievement	w2
+13	Hard	Comeback|CriticalRescue|Tension	w1-2
+14	Easy	Satisfaction|Relief	w1-2
+15	Normal	Territory	adaptive
+16	Normal	Competition|Tension	w1-2
+17	Hard	Clutch|CriticalRescue	w2
+18	Easy	Release|Relief	norival,w1-2
+19	Normal	Preparation|Achievement	w1-2
+20	SuperHard	Climax|Achievement	w2-3

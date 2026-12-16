@@ -172,7 +172,7 @@ namespace SupermarketRush.Checks
                     Check(events.Any(e=>e.name=="rival_timer_expire")&&events.Count(e=>(e.name=="rival_grab"||e.name=="rival_miss")&&e.source=="timer")==1,"expiry grab tracked");
                     Check(events.Last(e=>e.name=="swap_valid").turn==b.State.Turn,"expiry does not consume a turn");
                 }
-                Check(events.All(e=>e.schema==2),"schema 2");
+                Check(events.All(e=>e.schema==3),"schema 3");
             }
             // 11. Time analysis: consistency with turn mode and determinism.
             {

@@ -24,6 +24,7 @@
     <Compile Include="../../unity/Assets/Scripts/Core/PlaythroughAnalysis.cs" Link="PlaythroughAnalysis.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/RivalSequenceAnalysis.cs" Link="RivalSequenceAnalysis.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/SaleAnalysis.cs" Link="SaleAnalysis.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/CatalogMeta.cs" Link="CatalogMeta.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Generation/*.cs" LinkBase="Generation" />
     <Compile Include="../../unity/Assets/Scripts/UI/MobileGeometry.cs" Link="MobileGeometry.cs" />
     <Compile Include="../../unity/Assets/Scripts/UI/GameplayHudLayout.cs" Link="GameplayHudLayout.cs" />
@@ -32,8 +33,11 @@
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/UnitChecks.cs" Link="UnitChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/TimedRivalChecks.cs" Link="TimedRivalChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/FlashSaleChecks.cs" Link="FlashSaleChecks.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/Checks/GeneratorV5Checks.cs" Link="GeneratorV5Checks.cs" />
     <None Include="../../unity/Assets/Resources/PrototypeLevels.json" Link="PrototypeLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/TimeRivalLevels.json" Link="TimeRivalLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/FlashSaleLevels.json" Link="FlashSaleLevels.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../unity/Assets/Resources/ProductionLevels.json" Link="ProductionLevels.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../fixtures/v5_1/*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

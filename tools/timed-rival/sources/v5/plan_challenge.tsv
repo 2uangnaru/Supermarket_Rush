@@ -1,0 +1,21 @@
+# Generator V5 plan C (Challenge-Oriented): more Hard, still no Hard in a row in the first 10, Super Hard at 20.
+1	Easy	Teaching	norival	pin=1
+2	Easy	Surprise		pin=2
+3	Normal	Rescue		pin=3
+4	Easy	IntroSale	norival,w1
+5	Normal	Satisfaction|GravityRescue	
+6	Normal	GravityRescue|Rescue	motif=Gravity
+7	Hard	CriticalRescue|Tension	motif=Critical
+8	Normal	Tension|Rescue	
+9	Easy	Relief|Satisfaction	norival
+10	Hard	Achievement|CriticalRescue	w1-2
+11	Normal	Novelty|Rescue	timed
+12	Normal	Preparation|Achievement	w2
+13	Hard	Comeback|CriticalRescue|Tension	w1-2
+14	Easy	Satisfaction|Relief	
+15	Normal	Territory	adaptive
+16	Hard	Competition|Clutch|CriticalRescue	w1-2
+17	Normal	Tension|Rescue	
+18	Easy	Release|Relief	norival
+19	Hard	Clutch|CriticalRescue	w2
+20	SuperHard	Climax|Achievement	w2-3
