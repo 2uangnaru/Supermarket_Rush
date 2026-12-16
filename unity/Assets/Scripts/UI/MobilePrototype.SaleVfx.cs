@@ -11,6 +11,7 @@ namespace SupermarketRush.Mobile
 {
     public sealed partial class MobilePrototype
     {
+        private const int SaleTagFirstDisplayLevel = 4;
         // Measured white-body V bounds of FLASH_SALE_MASK.png (316x447: y=95..423 => Unity bottom-up V=0.0515..0.7875)
         private const float SaleMaskBottomV = 0.0515f;
         private const float SaleMaskTopV = 0.7875f;
@@ -135,6 +136,7 @@ namespace SupermarketRush.Mobile
             if (resetToLevelStart || state.NextSaleWave <= 0)
             {
                 saleWaveStartTurn = 0;
+                if (resetToLevelStart) displayedSaleFill = 0f;
             }
             else
             {
@@ -150,6 +152,7 @@ namespace SupermarketRush.Mobile
             if (left <= 0) return 0f;
 
             int waveIdx = state.NextSaleWave;
+            if (waveIdx < 0 || waveIdx >= level.saleWaves.Length) return 0f;
             int targetTurn = level.saleWaves[waveIdx].turn;
             int startTurn = Math.Min(saleWaveStartTurn, targetTurn - 1);
             int span = Math.Max(1, targetTurn - startTurn);
@@ -187,27 +190,46 @@ namespace SupermarketRush.Mobile
         private void RenderSaleTracker(bool animateCharge = false)
         {
             if (saleTagRoot == null) return;
+            // Progression Display Level (1-based) governs tag visibility; RuleEngine.HasSale governs charging/VFX.
+            int displayLevel = levelIndex + 1;
+            bool showSaleTag = level != null && state != null && displayLevel >= SaleTagFirstDisplayLevel;
             bool hasSale = level != null && state != null && RuleEngine.HasSale(level);
-            saleTagRoot.gameObject.SetActive(hasSale);
-            if (!hasSale) return;
 
-            int left = RuleEngine.SaleWavesLeft(level, state);
-            saleTagCount.text = left.ToString();
+            if (!showSaleTag)
+            {
+                ResetSaleVfxState();
+                SetSaleFillVisual(0f);
+                saleTagRoot.gameObject.SetActive(false);
+                return;
+            }
 
-            bool exhausted = left <= 0;
-            saleTagGray.color = exhausted ? SaleExhaustedTint : Color.white;
-            saleTagCount.color = exhausted ? new Color32(215, 210, 222, 255) : TypographyPalette.TextWhite;
+            saleTagRoot.gameObject.SetActive(true);
 
-            float targetProgress = exhausted ? 0f : ComputeSaleChargeProgress();
             if (saleChargeCoroutine != null)
             {
                 StopCoroutine(saleChargeCoroutine);
                 saleChargeCoroutine = null;
             }
 
+            int left = hasSale ? RuleEngine.SaleWavesLeft(level, state) : 0;
+            bool inactive = !hasSale || left <= 0;
+
+            saleTagCount.text = (inactive ? 0 : left).ToString();
+            saleTagGray.color = inactive ? SaleExhaustedTint : Color.white;
+            saleTagCount.color = inactive ? new Color32(215, 210, 222, 255) : TypographyPalette.TextWhite;
+
+            if (inactive)
+            {
+                if (saleTagGlow != null) saleTagGlow.enabled = false;
+                saleTagRoot.localScale = Vector3.one;
+                SetSaleFillVisual(0f);
+                return;
+            }
+
+            float targetProgress = ComputeSaleChargeProgress();
             if (animateCharge && !feel.reducedMotion && Mathf.Abs(targetProgress - displayedSaleFill) > 0.005f)
             {
-                saleChargeCoroutine = StartCoroutine(AnimateSaleCharge(displayedSaleFill, targetProgress, SaleChargeDuration));
+                saleChargeCoroutine = StartCoroutine(AnimateSaleCharge(displayedSaleFill, targetProgress, SaleChargeDuration, visualEpoch));
             }
             else
             {
@@ -215,16 +237,16 @@ namespace SupermarketRush.Mobile
             }
         }
 
-        private IEnumerator AnimateSaleCharge(float from, float to, float duration)
+        private IEnumerator AnimateSaleCharge(float from, float to, float duration, int expectedEpoch)
         {
-            for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+            for (float elapsed = 0f; elapsed < duration && expectedEpoch == visualEpoch; elapsed += Time.unscaledDeltaTime)
             {
                 float p = Mathf.Clamp01(elapsed / duration);
                 float ease = 1f - (1f - p) * (1f - p) * (1f - p); // ease-out cubic
                 SetSaleFillVisual(Mathf.Lerp(from, to, ease));
                 yield return null;
             }
-            SetSaleFillVisual(to);
+            if (expectedEpoch == visualEpoch) SetSaleFillVisual(to);
             saleChargeCoroutine = null;
         }
 
@@ -253,6 +275,7 @@ namespace SupermarketRush.Mobile
 
         private IEnumerator SaleSweep(int epoch)
         {
+            if (level == null || !RuleEngine.HasSale(level)) yield break;
             float sweepDuration = feel.Duration(VisualIds.SaleSweep);
             if (sweepDuration <= 0f || tileImages.Count == 0) yield break;
 
