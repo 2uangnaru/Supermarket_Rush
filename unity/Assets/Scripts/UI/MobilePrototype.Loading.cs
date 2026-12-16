@@ -139,12 +139,14 @@ namespace SupermarketRush.Mobile
             var character=SpriteSlot(loadingView,"LOADING_CHAR_01",.07f,.285f,.93f,.78f);
             if(!character.enabled) VisualSlot.Optional(character,"HOME_PLAYER_CART");
             loadingStatus=Label(loadingView,"LOADING_TEXT",TypographyPresetId.GameplayLabel,"",
-                outline:TypographyPalette.OutlinePurple,color:TypographyPalette.TextCream,maxSize:68f);
+                outline:TypographyPalette.OutlinePurple,color:TypographyPalette.TextCream,maxSize:54f);
             typography.Apply(loadingStatus,TypographyPresetId.GameplayLabel,
                 outlineOverride:TypographyPalette.OutlinePurple,
                 colorOverride:TypographyPalette.TextCream,
                 shadowOverride:TypographyPalette.ShadowPurple,
-                maxSizeOverride:68f);
+                outlineWidthOverride:0.14f,
+                faceDilateOverride:0.03f,
+                maxSizeOverride:54f);
             typography.FormatLoadingStatus(loadingStatus,0);
             Stretch(loadingStatus.rectTransform,.10f,.223f,.90f,.285f);
 
@@ -167,15 +169,7 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(tip,"LOADING_TIP_PANEL");
             SkinPanel(tip.GetComponent<Image>(),VisualSlot.Find("LOADING_TIP_PANEL")!=null?"LOADING_TIP_PANEL":VisualIds.Turn,Pink);
             var icon=SpriteSlot(tip,"LOADING_TIP_ICON",.035f,.04f,.18f,.96f);
-            loadingTip=Label(tip,"LOADING_TIP_TEXT",TypographyPresetId.Tutorial,"Get ready to beat your rival!",
-                color:TypographyPalette.TextCream,maxSize:40f);
-            typography.Apply(loadingTip,TypographyPresetId.Tutorial,
-                outlineOverride:TypographyPalette.OutlinePurple,
-                colorOverride:TypographyPalette.TextCream,
-                useOutlineOverride:true,
-                useShadowOverride:true,
-                shadowOverride:TypographyPalette.ShadowPurple,
-                maxSizeOverride:40f);
+            loadingTip=Label(tip,"LOADING_TIP_TEXT",TypographyPresetId.LoadingTip,"Get ready to beat your rival!");
             Stretch(loadingTip.rectTransform,icon.enabled?.19f:.06f,.10f,.94f,.90f);
         }
 

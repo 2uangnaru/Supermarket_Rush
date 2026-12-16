@@ -1,84 +1,97 @@
 # Supermarket Rush — Global Typography System & Style Catalog
 
-> Trạng thái: **ĐÃ TRIỂN KHAI** trên nhánh `codex/typography-ui-polish` (15/12/2026). **CHƯA KIỂM CHỨNG** trực quan trong Unity Play Mode / thiết bị thật — chờ Owner chạy Unity Play Mode & duyệt visual trước khi merge `main`.
+> Trạng thái: **ĐÃ TRIỂN KHAI & SỬA LỖI P0** trên nhánh `codex/typography-ui-polish` (16/12/2026).
+> - **ĐÃ KIỂM CHỨNG:** Biên dịch C# Unity `6000.0.80f1` (`Assembly-CSharp` & `Assembly-CSharp-Editor` — 0 errors, 0 warnings); phủ 100% glyph tiếng Việt trên 4 font body/fallback; toàn bộ bảng dưới đồng bộ 1:1 với `TypographyConfig.cs`.
+> - **CHƯA KIỂM CHỨNG:** Bake `Assets/Resources/Typography/*.asset` từ Unity Editor, Play Mode visual QA, chụp Before/After trực tiếp trên các tỷ lệ màn hình `320×568` → `768×1024`, và chạy regression suite trong Unity Editor (Unity Editor đang mở ở phiên người dùng, CLI batchmode trả license exit `198`). Chờ Owner kiểm tra trực quan trong Unity trước khi merge `main`.
+
+---
 
 ## 1. Kiến trúc hệ thống (Centralized TMP SDF)
 
 - **Engine:** TextMeshPro (`com.unity.ugui@2.0.0`, `TMP_Text` / `TextMeshProUGUI`) với `TMP Essential Resources` chính thức tại `unity/Assets/TextMesh Pro/`.
-- **Cấu hình tập trung:** `TypographyConfig` (`ScriptableObject`, `unity/Assets/Scripts/UI/TypographyConfig.cs`) lưu toàn bộ 20 preset, font asset, kích thước min/max, bảng màu, outline SDF, underlay shadow, gradient và optical offset để Owner tinh chỉnh một chỗ không cần sửa code từng màn hình.
-- **Runtime Manager:** `TypographySystem` (`unity/Assets/Scripts/UI/TypographySystem.cs`) nạp `Resources/Typography/TypographyConfig` (nếu đã bake qua Editor menu) hoặc dựng động `TMP_FontAsset` chuẩn **90pt / padding 9px / `GlyphRenderMode.SDFAA` / atlas 1024×1024** từ `Resources/Fonts/*.ttf`, nối sẵn chuỗi fallback tiếng Việt, đăng ký vào `MaterialReferenceManager`, và dùng **shared SDF `Material` cache** (`fontSharedMaterial`) — không clone material theo từng label, không phát sinh GC bất thường khi timer/counter cập nhật.
-- **Editor Tools:** `unity/Assets/Editor/TypographyTools.cs`
-  - `Supermarket Rush → Typography → Build SDF Font Assets & Config`: bake toàn bộ 5 `TMP_FontAsset` + `TypographyConfig.asset` vào `Assets/Resources/Typography/`.
-  - `Supermarket Rush → Typography → Open Typography Showcase (Play Mode)`: tạo màn `TypographyShowcase` trên sprite UI thật của game.
+- **Cấu hình tập trung:** `TypographyConfig` (`ScriptableObject`, `unity/Assets/Scripts/UI/TypographyConfig.cs`) quản lý toàn bộ **22 presets** (20 preset gốc + `LoadingTip` + `BadgeLabel`). Hỗ trợ `EnsureAllPresetsPresent()` để tương thích ngược nếu `TypographyConfig.asset` đã lưu từ trước.
+- **Runtime Manager & TMP Lifecycle (`TypographySystem.cs`):**
+  - Ưu tiên nạp bản bake `Resources/Typography/TypographyConfig` và 5 `TMP_FontAsset` đã bake; nếu chưa bake thì dùng **static `RuntimeFontPool`** (`HideFlags.DontSave`, 90pt / padding 9px / `SDFAA` / atlas 1024×1024) dùng chung giữa mọi instance (`MobilePrototype` + `TypographyShowcase`) và an toàn qua nhiều lần Enter/Exit Play Mode kể cả khi **Domain Reload OFF** (không để `MaterialReferenceManager` giữ tham chiếu đã hủy).
+  - Tự động gán `hashCode` & `materialHashCode` duy nhất và đổi hậu tố generation nếu slot trong `MaterialReferenceManager` bị chiếm bởi object cũ/đã hủy.
+  - Shared SDF `Material` cache theo tham số (`fontSharedMaterial`): không clone material từng label, không phát sinh GC bất thường khi counter/timer đổi.
+  - **Defensive Override Guard:** Khi caller truyền `outlineOverride` / `useOutlineOverride = true` hoặc `shadowOverride`, hệ thống tự đảm bảo `outlineWidth > 0` (`0.13f`, `faceDilate >= 0.025f`) và `shadowOffset != (0,0)` — không còn lỗi override "có trên code nhưng không render".
+- **Localization Tiếng Việt (Uniform Display Font):**
+  - Khi một tiêu đề display dùng `LilitaOne` chứa ký tự tiếng Việt ngoài glyph gốc của `LilitaOne` (`CHIẾN THẮNG!`, `THẤT BẠI!`, `CHƠI NGAY`, `TIẾP TỤC`, `CÀI ĐẶT`), `TypographySystem.ResolveFontForContent()` tự động chuyển **toàn bộ nhãn** sang `Baloo 2 ExtraBold` và giữ nguyên đúng outline, shadow, gradient của preset — **không bao giờ trộn 2 font trong cùng một từ**.
+  - Các font body (`Nunito Bold / ExtraBold / Black`) đã đủ 100% dấu tiếng Việt và có `Baloo 2 ExtraBold` làm fallback.
+- **Editor Tools (`unity/Assets/Editor/TypographyTools.cs`):**
+  - `Supermarket Rush → Typography → Build SDF Font Assets & Config`: bake & pre-populate sẵn ASCII + ký hiệu gameplay + toàn bộ 134 ký tự tiếng Việt (giữ `Dynamic` fallback và giữ nguyên GUID khi chạy lại).
+  - `Supermarket Rush → Typography → Open Typography Showcase (Play Mode)`: mở `TypographyShowcase` trên sprite UI thật của game (kèm Safe Area, CTA consistency, 1–4 chữ số Map Node, Loading Tip, Saved Badge và dải kiểm thử tiếng Việt).
+  - `Supermarket Rush → Typography → Validate Typography System (Edit Mode)`: kiểm tra tự động 22 presets, invariant stroke, chuyển font tiếng Việt và vòng đời khởi tạo/hủy nhiều lần.
 - **Bảo toàn phạm vi:** Không thay đổi gameplay, `RuleEngine`, `RivalClock`, `Solver`, level JSON, progression, save key, artwork đã duyệt hay bất kỳ asset/animation **SOLD OUT** nào (`SoldOutStamp`, `SoldOutWave`, `BOARD_SOLD_OUT_*`).
+
+---
 
 ## 2. Font Families & SIL Open Font License
 
-Chỉ dùng **2 font family chính** (+ **Baloo 2 ExtraBold** làm fallback tiếng Việt cho display text):
+| Vai trò | File TTF (`unity/Assets/Resources/Fonts/`) | Weight thật | Glyphs | Thiếu dấu VN | Giấy phép (`Licenses/`) |
+|---|---|---|---:|---:|---|
+| Primary Display | `LilitaOne-Regular.ttf` | Regular (display bold) | 229 | 55 (chuyển trọn nhãn sang Baloo 2) | `LilitaOne-OFL.txt` (SIL OFL 1.1) |
+| Vietnamese Display & Fallback | `Baloo2-ExtraBold.ttf` | ExtraBold 800 | 394 | **0** | `Baloo2-OFL.txt` (SIL OFL 1.1) |
+| Secondary Bold | `Nunito-Bold.ttf` | Bold 700 | 416 | **0** | `Nunito-OFL.txt` (SIL OFL 1.1) |
+| Secondary ExtraBold | `Nunito-ExtraBold.ttf` | ExtraBold 800 | 416 | **0** | `Nunito-OFL.txt` (SIL OFL 1.1) |
+| Secondary Black | `Nunito-Black.ttf` | Black 900 | 416 | **0** | `Nunito-OFL.txt` (SIL OFL 1.1) |
 
-| Vai trò | File TTF (`unity/Assets/Resources/Fonts/`) | Glyphs | Thiếu dấu tiếng Việt | Giấy phép (`Licenses/`) | Mục đích |
-|---|---|---:|---:|---|---|
-| Primary Display | `LilitaOne-Regular.ttf` | 229 | 55 (dùng fallback) | `LilitaOne-OFL.txt` (SIL OFL 1.1) | Screen/Level titles, Primary CTA (`PLAY`, `NEXT`, `RETRY`), `YOU WIN!`, `YOU LOSE!`, `FLASH SALE!`, Combo feedback, Moves/Countdown, Reward, Map level number |
-| Display Vietnamese Fallback | `Baloo2-ExtraBold.ttf` | 394 | **0** | `Baloo2-OFL.txt` (SIL OFL 1.1) | Fallback đầu tiên của `LilitaOne` và bộ `Nunito` khi hiển thị dấu tiếng Việt đầy đủ, giữ phom tròn đậm đồng nhất |
-| Secondary Bold 700 | `Nunito-Bold.ttf` | 416 | **0** | `Nunito-OFL.txt` (SIL OFL 1.1) | Tutorial, Settings labels, Body text, Loading tips, Descriptions |
-| Secondary ExtraBold 800 | `Nunito-ExtraBold.ttf` | 416 | **0** | `Nunito-OFL.txt` (SIL OFL 1.1) | Shopping List title, Rival Warning, Secondary buttons, Gameplay/Small labels, Loading label |
-| Secondary Black 900 | `Nunito-Black.ttf` | 416 | **0** | `Nunito-OFL.txt` (SIL OFL 1.1) | Item quantities (`1/3`, `0/6`, …) trên Shopping List |
+---
 
-Không dùng font Light/Thin, không dùng Regular cho thông tin gameplay, không dùng fake bold (`FontStyles.Bold`) khi đã có static weight thật.
+## 3. Global Text Color Palette (`TypographyPalette`)
 
-## 3. Global Text Color Palette
-
-### Main Text Colors
-
-| Token | HEX | Ứng dụng |
+| Token | HEX / RGBA | Ứng dụng |
 |---|---|---|
-| `Text_Cream` | `#FFF5DC` | CTA, title, nhãn trên panel màu |
-| `Text_White` | `#FFFFFF` | High-contrast feedback, node Current |
-| `Text_DarkBrown` | `#4B2B20` | Text trên panel kem/sáng (Shopping List, Settings, Tutorial, Summary card) |
-| `Text_SoftBrown` | `#79503D` | Supporting text, footer status |
-| `Text_Gold` | `#FFE16B` | Victory, Flash Sale, Combo, Reward |
-| `Text_WarmGold` | `#FFC14D` | Bottom gradient, highlight |
-| `Text_Positive` | `#378A32` | Goal hoàn thành trên Shopping List |
-| `Text_Warning` | `#E34A45` | Warning / countdown highlight |
-| `Text_Disabled` | `#9B929D` | Trạng thái vô hiệu |
+| `TextCream` | `#FFF5DC` | CTA, title, nhãn trên panel màu |
+| `TextWhite` | `#FFFFFF` | High-contrast feedback, node Current |
+| `TextDarkBrown` | `#4B2B20` | Text trên panel kem/sáng (Shopping List fallback, Item Quantity, Tutorial, Settings, Summary) |
+| `TextSoftBrown` | `#79503D` | Supporting text, footer status |
+| `TextGold` / `TextWarmGold` | `#FFE16B` → `#FFC14D` | Gradient Victory, Flash Sale, Combo, Reward |
+| `TextPositive` | `#378A32` | Goal hoàn thành trên Shopping List |
+| `TextWarning` | `#E34A45` | Warning highlight |
+| `TextDisabled` | `#9B929D` | Disabled state |
+| `OutlineBrown` / `OutlinePurple` / `OutlineRed` | `#693919` / `#632566` / `#9D252C` | Gold/Victory/Combo · Purple panels/Lose/Loading · Pink/Red tabs & badges |
+| `OutlineGreen` / `OutlineBlue` / `OutlineNeutral` | `#28632F` / `#245889` / `#513B45` | Green CTA · Blue buttons · Neutral display |
+| `OutlineMapCurrent` / `Completed` / `Locked` | `#A43F09` / `#225230` / `#3F374D` | Tương phản từng trạng thái node Level Map |
+| `ShadowWarm` / `Purple` / `Green` / `Red` / `Blue` / `Neutral` | Alpha `155–168` cùng tông nền | Underlay 2.5D mềm, không dùng đen thuần |
 
-### Outline Colors (tông nền đậm hơn, không dùng viền đen thuần)
+---
 
-| Token | HEX | Ứng dụng |
-|---|---|---|
-| `Outline_Brown` | `#693919` | Gold / Victory / Flash Sale / Combo / Reward |
-| `Outline_Purple` | `#632566` | Lose ribbon, Purple panels, Loading text/tip |
-| `Outline_Red` | `#9D252C` | Pink/Red tabs (`Goals`, `Turns`, `Settings`, `Saved`, confirm action) |
-| `Outline_Green` | `#28632F` | Green primary CTA (`PLAY`, `NEXT LEVEL`, `RETRY`, `RESTART`) |
-| `Outline_Blue` | `#245889` | Blue buttons/panels |
-| `Outline_Neutral` | `#513B45` | Display trung tính |
-| `Outline_MapCurrent` / `Completed` / `Locked` | `#A43F09` / `#225230` / `#3F374D` | Độ tương phản từng trạng thái node Level Map |
+## 4. Chính sách Font Scaling (Font Size Consistency Policy)
 
-## 4. Typography Style Catalog (20 Presets)
+1. **Consistent / Narrow-Capped (`maxSize == fontSize`):** Áp dụng cho `PrimaryButton`, `SecondaryButton`, `GameplayCounter`, `GameplayLabel`, `ItemQuantity`, `Timer`, `ShoppingListTitle`, `LevelTitle`, `ScreenTitle`, `DisplayTitle`, `RewardNumber`, `SmallLabel`, `BadgeLabel`. Chuỗi ngắn (`PLAY`, `9`, `1/3`) **không bao giờ phóng to hơn** chuỗi dài hơn (`RETRY`, `10`, `10/12`); sàn `minSize` chỉ kích hoạt bảo vệ chống tràn trên màn nhỏ `320×568` hoặc tablet.
+2. **Deterministic Perspective Fixed Size (`autoSize = false`):** Áp dụng cho `MapLevelNumber` qua `TypographySystem.ApplyMapNodeSize(label, levelNum, nodeDiameter)` — level `1..99` dùng chung tỷ lệ `0.42 × diameter` (100% đồng nhất kích thước giữa `1`, `8`, `10`, `99`), 3 chữ số (`100..999`) dùng `0.34 × diameter`, 4+ chữ số (`1000+`) dùng `0.28 × diameter`.
+3. **Adaptive Auto Size:** Chỉ dùng cho text dài / động / localized (`Tutorial`, `BodyText`, `Warning`, `LoadingTip`, `ComboFeedback`, `FlashSale`, `VictoryText`, `DefeatText`).
 
-Reference canvas: `1080×1920` (`CanvasScaler.ScaleWithScreenSize`, `matchWidthOrHeight = 0.5`). SDF `outlineWidth` và `shadowOffset` được tinh chỉnh theo tỷ lệ padding `9px / 90pt` (SDFAA):
+---
 
-| Preset | Font | Size (Min–Max) | Color / Gradient | SDF Outline | SDF Underlay Shadow | Case / Notes |
-|---|---|---:|---|---|---|---|
-| `DisplayTitle` | Lilita One | 72 (36–86) | `#FFF5DC` | `#632566` (0.20) | `(0.35, -0.50)` | Title |
-| `ScreenTitle` | Lilita One | 64 (30–76) | `#FFF5DC` | `#632566` (0.17) | `(0.26, -0.38)` | Modal/Settings headers |
-| `PrimaryButton` | Lilita One | 56 (26–64) | `#FFF5DC` | `#28632F` (0.17)* | `(0.22, -0.34)` | UPPERCASE, optical center |
-| `SecondaryButton` | Nunito ExtraBold | 42 (22–48) | `#FFF5DC` | `#245889` (0.12)* | `(0.18, -0.26)` | Secondary actions |
-| `LevelTitle` | Lilita One | 50 (24–58) | `#FFF5DC` | `#632566` (0.16) | `(0.22, -0.32)` | Gameplay header title |
-| `GameplayCounter` | Lilita One | 60 (28–72) | `#FFF5DC` | `#9D252C` (0.17) | `(0.22, -0.34)` | Turns / moves number |
-| `GameplayLabel` | Nunito ExtraBold | 30 (16–36) | `#FFF5DC` | `#9D252C` (0.11) | `(0.14, -0.22)` | Turns heading, Loading status |
-| `ShoppingListTitle` | Nunito ExtraBold | 36 (18–42) | `#4B2B20` (cream) / `#FFF5DC` (pink tab) | Off trên nền kem / `#9D252C` trên tab hồng | Off / nhẹ trên tab | Shopping List header |
-| `ItemQuantity` | Nunito Black | 42 (20–48) | `#4B2B20` → `#378A32` khi xong | Off | Off | Sạch, không outline thừa |
-| `Timer` | Lilita One | 58 (26–72) | `#FFF5DC` | `#9D252C` (0.17) | `(0.24, -0.36)` | Timed countdown |
-| `Warning` | Nunito ExtraBold | 36 (18–42) | `#9E1F28` (+ Lilita One token `#C8232C`) | Off | Off | Rival warning bar |
-| `Tutorial` | Nunito Bold | 34 (18–40) | `#4B2B20` | Off | Off | Sentence case, sạch |
-| `BodyText` | Nunito Bold | 34 (18–42) | `#4B2B20` | Off | Off | Settings labels, summaries |
-| `SmallLabel` | Nunito ExtraBold | 26 (14–30) | `#79503D` / `#4B2B20` | Off | Off | Footer status, SALE pill, faces |
-| `ComboFeedback` | Lilita One | 86 (36–100) | Gradient `#FFF3B0 → #FFC14D` | `#693919` (0.24) | `(0.42, -0.62)` | UPPERCASE, 2.5D pop |
-| `FlashSale` | Lilita One | 92 (38–104) | Gradient `#FFF6B8 → #FFAE34` | `#693919` (0.25) | `(0.44, -0.64)` | UPPERCASE, `ANIM_17` sweep |
-| `VictoryText` | Lilita One | 112 (44–126) | Gradient `#FFF7B8 → #FFC14D` | `#693919` (0.26) | `(0.46, -0.68)` | `YOU WIN!` trên `WIN_RIBBON` |
-| `DefeatText` | Lilita One | 108 (44–122) | `#FFF5DC` | `#632566` (0.23) | `(0.40, -0.60)` | `YOU LOSE!` trên `LOSE_RIBBON` |
-| `RewardNumber` | Lilita One | 54 (26–64) | Gradient `#FFF5BA → #FFC14D` | `#693919` (0.20) | `(0.30, -0.44)` | Showcase / future rewards |
-| `MapLevelNumber` | Lilita One | 48 (22–64) | Theo trạng thái node | `#A43F09` / `#225230` / `#3F374D` (0.18) | `(0.26, -0.38)` | Hỗ trợ 1–4 chữ số không chạm viền |
+## 5. Typography Style Catalog (Đồng bộ 1:1 với `TypographyConfig.cs` — Baseline chờ Unity Visual QA)
 
-\* `ModalButton` tự động chọn outline hài hòa với sprite skin (`Outline_Green` cho nút xanh, `Outline_Red` cho `HUD_10`/Close, `Outline_Blue` cho nút xanh dương, `Outline_Purple` cho fallback tím).
+Reference canvas: `1080×1920` (`ScaleWithScreenSize`, `matchWidthOrHeight = 0.5`). SDF atlas: `90pt`, padding `9px`, `outlineSoftness = 0.035`.
+
+| # | Preset | Font (Weight) | Size (Min–Max) | AutoSize Policy | Text Color / Gradient | Outline (Color · Width · Dilate) | Shadow (Color · Offset · Dilate · Soft) | Char / Line Space | Optical Y | Screens / Usage |
+|---:|---|---|---:|---|---|---|---|---:|---:|---|
+| 1 | `DisplayTitle` | Lilita One (Regular) | 66 (34–66) | Narrow-cap | `#FFF5DC` | `#632566` · `0.17` · `0.05` | ShadowPurple · `(0,-0.40)` · `0.18` · `0.20` | `1.4` / `-6` | `0` | Loading fallback title, Showcase header |
+| 2 | `ScreenTitle` | Lilita One (Regular) | 52 (28–52) | Narrow-cap | `#FFF5DC`* | `#632566`* · `0.15` · `0.04` | ShadowPurple* · `(0,-0.32)` · `0.14` · `0.18` | `1.0` / `0` | `0.02` | Settings (`OutlineRed` trên tab hồng, DarkBrown nếu fallback kem), Confirm Discard |
+| 3 | `PrimaryButton` | Lilita One (Regular) | 48 (32–48) | Narrow-cap (UPPER) | `#FFF5DC` | `#28632F`* · `0.16` · `0.045` | ShadowGreen* · `(0,-0.34)` · `0.15` · `0.16` | `1.6` / `0` | `0.03` | `PLAY`, `NEXT LEVEL`, `RETRY`, `RESTART`, `CONTINUE`, `REPLAY` |
+| 4 | `SecondaryButton` | Nunito ExtraBold (800) | 32 (22–34) | Narrow-cap | `#FFF5DC` | `#245889`* · `0.12` · `0.03` | ShadowBlue* · `(0,-0.24)` · `0.11` · `0.16` | `0.5` / `0` | `0.02` | `Keep Save`, `Continue Level X`, `Start Level X`, Debug bar |
+| 5 | `LevelTitle` | Lilita One (Regular) | 44 (26–46) | Narrow-cap | `#FFF5DC` | `#632566` · `0.15` · `0.04` | ShadowPurple · `(0,-0.28)` · `0.14` · `0.16` | `0.9` / `0` | `0` | Gameplay `HUD_02` fallback / debug level banner, Avatar initial |
+| 6 | `GameplayCounter` | Lilita One (Regular) | 42 (28–42) | Narrow-cap | `#FFF5DC` | `#9D252C` · `0.16` · `0.045` | ShadowRed · `(0,-0.30)` · `0.14` · `0.16` | `0.8` / `0` | `0.02` | Gameplay `TurnCount` (`1..99` không nhảy size) |
+| 7 | `GameplayLabel` | Nunito ExtraBold (800) | 24 (16–26) | Narrow-cap | `#FFF5DC` | `#9D252C`* · `0.12` · `0.025` | ShadowRed* · `(0,-0.22)` · `0.09` · `0.15` | `0.4` / `0` | `0` | Gameplay `Turns` heading; Loading status (`OutlinePurple`, `0.14`) |
+| 8 | `ShoppingListTitle` | Nunito ExtraBold (800) | 30 (20–32) | Narrow-cap | `#4B2B20`* | Off* (`#9D252C` · `0.13` trên `HUD_03` hồng) | Off* (ShadowRed trên `HUD_03` hồng) | `0.4` / `0` | `0` | Gameplay `Goals` / `Shopping List` (an toàn cả nền kem lẫn tab hồng) |
+| 9 | `ItemQuantity` | Nunito Black (900) | 34 (24–34) | Narrow-cap | `#4B2B20` → `#378A32` | Off (`0`) | Off | `0.4` / `0` | `0` | Gameplay Shopping List counts (`0/6`, `1/3`, `10/12`) |
+| 10 | `Timer` | Lilita One (Regular) | 44 (28–44) | Narrow-cap | `#FFF5DC` | `#9D252C` · `0.16` · `0.045` | ShadowRed · `(0,-0.32)` · `0.14` · `0.18` | `0.8` / `0` | `0` | Timed rival countdown number |
+| 11 | `Warning` | Nunito ExtraBold (800) | 30 (15–34) | Adaptive | `#9D252C` (+ Lilita `#C8232C`) | Off (`0`) | Off | `0.2` / `0` | `0` | Gameplay `HUD_04` Rival warning trên nền kem |
+| 12 | `Tutorial` | Nunito Bold (700) | 30 (16–34) | Adaptive | `#4B2B20` | Off (`0`) | Off | `0.1` / `-2` | `0` | Gameplay `HUD_05` Tutorial trên thẻ kem |
+| 13 | `BodyText` | Nunito Bold (700) | 34 (18–38) | Adaptive | `#4B2B20` | Off (`0`) | Off | `0.1` / `-2` | `0` | Settings rows, Confirm body, Win/Lose summary card |
+| 14 | `SmallLabel` | Nunito ExtraBold (800) | 24 (15–26) | Narrow-cap | `#4B2B20` / `#79503D` | Off (`0`) | Off | `0.25` / `0` | `0` | Footer result, Flash Sale pill, Avatar status, fallback labels |
+| 15 | `ComboFeedback` | Lilita One (Regular) | 84 (34–96) | Adaptive (UPPER) | Gradient `#FFE16B → #FFC14D` | `#693919` · `0.23` · `0.075` | ShadowWarm · `(0,-0.50)` · `0.24` · `0.22` | `1.8` / `0` | `0` | `NICE!`, `GREAT!`, `AMAZING!`, `COMBO!`, `NICE SAVE!`, `VS` fallback |
+| 16 | `FlashSale` | Lilita One (Regular) | 88 (36–100) | Adaptive (UPPER) | Gradient `#FFE16B → #FFC14D` | `#693919` · `0.24` · `0.08` | ShadowWarm · `(0,-0.52)` · `0.26` · `0.22` | `2.0` / `0` | `0` | `FLASH SALE!` sweep (`ANIM_17`) |
+| 17 | `VictoryText` | Lilita One (Regular) | 108 (42–120) | Adaptive | Gradient `#FFE16B → #FFC14D` | `#693919` · `0.25` · `0.08` | ShadowWarm · `(0,-0.56)` · `0.28` · `0.24` | `1.8` / `0` | `0.02` | `YOU WIN!` trên `WIN_RIBBON` |
+| 18 | `DefeatText` | Lilita One (Regular) | 104 (42–116) | Adaptive | Gradient `#FFFFFF → #FFF5DC` | `#632566` · `0.22` · `0.07` | ShadowPurple · `(0,-0.50)` · `0.24` · `0.22` | `1.6` / `0` | `0.02` | `YOU LOSE!` trên `LOSE_RIBBON` |
+| 19 | `RewardNumber` | Lilita One (Regular) | 52 (32–52) | Narrow-cap | Gradient `#FFE16B → #FFC14D` | `#693919` · `0.20` · `0.06` | ShadowWarm · `(0,-0.42)` · `0.20` · `0.20` | `1.0` / `0` | `0` | Showcase `+100` / future reward numbers |
+| 20 | `MapLevelNumber` | Lilita One (Regular) | 46 (`autoSize=false`) | Deterministic per diameter | Theo trạng thái node | `#A43F09` / `#225230` / `#3F374D` · `0.16` · `0.05` | ShadowWarm / Green / Neutral · `(0,-0.34)` · `0.16` · `0.18` | `0.5` / `0` | `0.02` | Level Map nodes (`1..1024`) |
+| 21 | `LoadingTip` | Nunito Bold (700) | 30 (17–34) | Adaptive | `#FFF5DC` | `#632566` · `0.13` · `0.025` | ShadowPurple · `(0,-0.22)` · `0.10` · `0.16` | `0.2` / `0` | `0` | Loading tip bar trên `LOADING_TIP_PANEL` hồng/tím |
+| 22 | `BadgeLabel` | Nunito ExtraBold (800) | 24 (14–26) | Narrow-cap | `#FFF5DC` | `#9D252C` · `0.13` · `0.025` | ShadowRed · `(0,-0.20)` · `0.10` · `0.15` | `0.3` / `0` | `0` | Level Map `Saved` badge trên nền hồng/đỏ |
+
+\* Tự động khớp theo sprite nền thực tế (`ModalButton` khớp outline + shadow theo skin xanh lá/đỏ/xanh dương/tím; `ShoppingListTitle` và `ScreenTitle` kiểm tra sprite tab hồng vs nền kem fallback).

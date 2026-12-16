@@ -216,7 +216,7 @@ namespace SupermarketRush.Mobile
             node.Glow = SpriteSlot(rect, "MAP_CURRENT_GLOW", -.22f, -.24f, 1.22f, 1.08f);
             node.Highlight = SpriteSlot(rect, "MAP_CURRENT_HIGHLIGHT", -.205f, .77f, .425f, 1.37f);
             node.Face = SpriteSlot(rect, "MAP_NODE_FACE", 0, 0, 1, 1);
-            node.Number = Label(rect, "MAP_LEVEL_NUMBER", TypographyPresetId.MapLevelNumber, (index + 1).ToString(), maxSize: 64f);
+            node.Number = Label(rect, "MAP_LEVEL_NUMBER", TypographyPresetId.MapLevelNumber, (index + 1).ToString());
             Stretch(node.Number.rectTransform, .14f, .24f, .86f, .92f);
             node.Badge = SpriteSlot(rect, "MAP_LEVEL_BADGE", .70f, .04f, 1.01f, .47f);
             node.Button.transition = Selectable.Transition.None;
@@ -227,8 +227,7 @@ namespace SupermarketRush.Mobile
                 var resume = Panel(rect, "MAP_SAVED_ATTEMPT", Pink);
                 Stretch(resume, .17f, -.13f, .83f, .14f);
                 VisualSlot.Skin(resume.GetComponent<Image>(), VisualIds.Turn, Pink);
-                ModalText(resume, "MAP_RESUME_TEXT", "Saved", .05f, .95f,
-                    TypographyPresetId.SmallLabel, 28f, TypographyPalette.TextCream, TypographyPalette.OutlineRed);
+                ModalText(resume, "MAP_RESUME_TEXT", "Saved", .05f, .95f, TypographyPresetId.BadgeLabel);
             }
             mapNodes.Add(node);
         }
@@ -264,11 +263,17 @@ namespace SupermarketRush.Mobile
 
             screen = "confirm";
             var panel = OpenModal("MAP_DISCARD_01", 1.16f, .24f);
-            SkinPanel(panel.GetComponent<Image>(), "SET_01_PANEL", Cream);
-            ModalText(panel, "MAP_DISCARD_TITLE", "Leave saved level?", .80f, .96f,
-                TypographyPresetId.ScreenTitle, 52f, outline: TypographyPalette.OutlineRed);
+            var panelImg = panel.GetComponent<Image>();
+            SkinPanel(panelImg, "SET_01_PANEL", Cream);
+            if (panelImg.sprite != null)
+                ModalText(panel, "MAP_DISCARD_TITLE", "Leave saved level?", .80f, .96f,
+                    TypographyPresetId.ScreenTitle, 48f, outline: TypographyPalette.OutlineRed);
+            else
+                ModalText(panel, "MAP_DISCARD_TITLE", "Leave saved level?", .80f, .96f,
+                    TypographyPresetId.ScreenTitle, 48f, color: TypographyPalette.TextDarkBrown,
+                    useOutline: false, useShadow: false);
             ModalText(panel, "MAP_DISCARD_TEXT", "Starting another level will discard your saved attempt.", .35f, .70f,
-                TypographyPresetId.BodyText, 40f);
+                TypographyPresetId.BodyText, 36f);
             ModalButton(panel, "MAP_DISCARD_CANCEL", "Keep Save", .12f, .29f, NavigateBack, .11f, .48f,
                 preset: TypographyPresetId.SecondaryButton);
             ModalButton(panel, "MAP_DISCARD_CONFIRM", "Start Level " + (index + 1), .12f, .29f,
@@ -338,6 +343,7 @@ namespace SupermarketRush.Mobile
                 node.Rect.anchoredPosition = Vector2.zero;
                 float diameter = (float)placement.Width * mapWidth;
                 node.Rect.sizeDelta = new Vector2(diameter, diameter * .745f);
+                TypographySystem.ApplyMapNodeSize(node.Number, node.Index + 1, diameter);
 
                 float alpha = 1;
                 if (departing) alpha = 1 - Ease(.16f, .29f, elapsed);

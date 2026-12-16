@@ -219,7 +219,7 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(goals,VisualIds.Goals);
             var goalImage=goals.GetComponent<Image>();
             VisualSlot.Skin(goalImage,VisualIds.Goals,Cream);
-            var goalHeading=Label(goals,"GoalHeading",TypographyPresetId.ShoppingListTitle,"Goals",maxSize:38f);
+            var goalHeading=Label(goals,"GoalHeading",TypographyPresetId.ShoppingListTitle,"Goals");
             if(goalImage.sprite!=null)
             {
                 typography.Apply(goalHeading,TypographyPresetId.ShoppingListTitle,
@@ -228,7 +228,8 @@ namespace SupermarketRush.Mobile
                     useOutlineOverride:true,
                     useShadowOverride:true,
                     shadowOverride:TypographyPalette.ShadowRed,
-                    maxSizeOverride:38f);
+                    outlineWidthOverride:0.13f,
+                    faceDilateOverride:0.025f);
             }
             Stretch(goalHeading.rectTransform,.23f,.68f,.77f,.94f);
 
@@ -237,10 +238,10 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(turn,VisualIds.Turn);
             SkinPanel(turn.GetComponent<Image>(),VisualIds.Turn,Pink);
             var turnHeading=Label(turn,"TurnHeading",TypographyPresetId.GameplayLabel,"Turns",
-                outline:TypographyPalette.OutlineRed,maxSize:30f);
+                outline:TypographyPalette.OutlineRed);
             Stretch(turnHeading.rectTransform,.10f,.50f,.90f,.89f);
             turnCount=Label(turn,"TurnCount",TypographyPresetId.GameplayCounter,"",
-                outline:TypographyPalette.OutlineRed,maxSize:64f);
+                outline:TypographyPalette.OutlineRed);
             Stretch(turnCount.rectTransform,.10f,.06f,.90f,.55f);
 
             // HUD_18 (ĐỀ XUẤT): FLASH SALE tracker pill in the free strip under the logo, above the player avatar.
@@ -476,7 +477,7 @@ namespace SupermarketRush.Mobile
                 Stretch(slot,goalStart+goalWidth*column,.69f-(row+1)*rowHeight+.08f,
                     goalStart+goalWidth*(column+1),.69f-row*rowHeight);
                 var icon=SpriteSlot(slot,VisualIds.Grocery(item),.02f,.08f,.42f,.92f);
-                var label=Label(slot,"Count",TypographyPresetId.ItemQuantity,"",maxSize:44f);
+                var label=Label(slot,"Count",TypographyPresetId.ItemQuantity,"");
                 Stretch(label.rectTransform,icon.enabled ? .42f : .02f,0,.98f,1);
                 goalSlots.Add(item,(slot,label,icon.enabled));
             }
@@ -1177,9 +1178,15 @@ namespace SupermarketRush.Mobile
             return panel;
         }
         private void ModalText(RectTransform parent,string id,string text,float bottom,float top,
-            TypographyPresetId preset=TypographyPresetId.BodyText,float? maxSize=null,Color? color=null,Color? outline=null)
+            TypographyPresetId preset=TypographyPresetId.BodyText,float? maxSize=null,Color? color=null,Color? outline=null,
+            bool? useOutline=null,bool? useShadow=null)
         {
             var label=Label(parent,id,preset,text,outline:outline,color:color,maxSize:maxSize);
+            if(useOutline.HasValue||useShadow.HasValue)
+            {
+                typography.Apply(label,preset,outlineOverride:outline,colorOverride:color,maxSizeOverride:maxSize,
+                    useOutlineOverride:useOutline,useShadowOverride:useShadow,contentHint:text);
+            }
             Stretch(label.rectTransform,.06f,bottom,.94f,top);
             VisualSlot.Mark(label,id);
         }
@@ -1195,7 +1202,9 @@ namespace SupermarketRush.Mobile
             var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(()=>{if(!busy)click();});
             if(iconOnly&&image.sprite!=null)return;
             Color resolvedOutline=outlineOverride??ResolveButtonOutline(style,image.sprite!=null);
+            Color resolvedShadow=ResolveButtonShadow(resolvedOutline);
             var label=Label(rect,"Label",preset,text,outline:resolvedOutline);
+            typography.Apply(label,preset,outlineOverride:resolvedOutline,shadowOverride:resolvedShadow,contentHint:text);
             Stretch(label.rectTransform,.10f,.16f,.90f,.89f);
         }
         private static Color ResolveButtonOutline(string skin,bool hasSprite)
@@ -1205,6 +1214,13 @@ namespace SupermarketRush.Mobile
             if(skin==VisualIds.Turn||skin=="UI_BUTTON_CLOSE")return TypographyPalette.OutlineRed;
             if(skin=="UI_BUTTON_HOME"||skin==VisualIds.Settings||skin==MainSettings)return TypographyPalette.OutlineBlue;
             return TypographyPalette.OutlineGreen;
+        }
+        private static Color ResolveButtonShadow(Color outline)
+        {
+            if(outline==TypographyPalette.OutlineGreen)return TypographyPalette.ShadowGreen;
+            if(outline==TypographyPalette.OutlineRed)return TypographyPalette.ShadowRed;
+            if(outline==TypographyPalette.OutlineBlue)return TypographyPalette.ShadowBlue;
+            return TypographyPalette.ShadowPurple;
         }
         private void ShowHome()
         {
@@ -1284,7 +1300,11 @@ namespace SupermarketRush.Mobile
             settingsReturn=origin;screen="settings";
             bool inGame=origin=="game";
             var p=OpenModal("SET_01",inGame?1.02f:1.13f,.22f);
-            ModalText(p,"SET_01_TITLE","Settings",.80f,.98f,TypographyPresetId.ScreenTitle,64f,outline:TypographyPalette.OutlineRed);
+            if(p.GetComponent<Image>().sprite!=null)
+                ModalText(p,"SET_01_TITLE","Settings",.80f,.98f,TypographyPresetId.ScreenTitle,54f,outline:TypographyPalette.OutlineRed);
+            else
+                ModalText(p,"SET_01_TITLE","Settings",.80f,.98f,TypographyPresetId.ScreenTitle,54f,
+                    color:TypographyPalette.TextDarkBrown,useOutline:false,useShadow:false);
             SettingRow(p,"SET_02","Sound","SET_SOUND_ICON",enableSound,inGame?.62f:.56f,()=>{enableSound=!enableSound;if(!enableSound){soundSource.Stop();if(stampSoundSource!=null)stampSoundSource.Stop();}SaveSettings();ShowSettings(origin);});
             SettingRow(p,"SET_03","Vibration","SET_VIBRATION_ICON",enableHaptics,inGame?.46f:.37f,()=>{enableHaptics=!enableHaptics;SaveSettings();ShowSettings(origin);});
             SettingRow(p,"SET_04","Reduced Motion",null,feel.reducedMotion,inGame?.30f:.18f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ShowSettings(origin);});
