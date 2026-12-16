@@ -1,0 +1,301 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace SupermarketRush.Core.Generation
+{
+    // Generator V5 (ĐỀ XUẤT 16/12/2026). One exact reachable state graph per level and timing policy, with:
+    // - per-edge features taken from the production RuleEngine frames (what the player collected, what the rival took,
+    //   which sale wave fired and how many items really landed), never from NextSaleWave / SaleCursor alone;
+    // - a history mask per node: which combinations of "a non-empty refill has landed" and "a wave fired empty" can
+    //   reach it. The board key alone would merge histories, so the mask is propagated along every edge (exact);
+    // - exact values (win / lose / unknown) and exact per-move mixtures of the five bot profiles (player models).
+    // Nothing here is a human win rate. Incomplete graphs are reported as such and never pass a gate.
+    public enum TimingPolicy { Expired, NeverExpired }
+
+    public sealed class XWave { public int Wave, Planned, Queued, Landed, CarryOut, Discarded, GoalRelevant, Space; public bool Cascade, IntoZone, FreshTargetIntoZone; }
+
+    public sealed class XEdge
+    {
+        public Move Move; public int To;
+        public int Collected, GoalGain, Stolen, NeededStolen, Risk, MatchWaves;
+        public bool SwapInThreat;             // the swap touched a cell of an announced zone holding a needed item
+        public XWave[] Waves;                 // sale waves fired by this move (usually 0 or 1)
+        public bool EarlySale;                // a wave was brought forward by a dead board (saleRescue early)
+        public double Rescue;                 // shortfall avoided vs the threat before the move (0 = none)
+    }
+
+    public sealed class XNode
+    {
+        public State S; public bool Expanded; public List<XEdge> Out=new List<XEdge>();
+        public GraphValue Val=GraphValue.Unknown; public int DistWin=int.MaxValue, LongLose=-1, WinSucc, LoseSucc;
+        public byte Hist;                     // bit (landed?1:0)+(emptyFired?2:0) -> reachable history combination
+        public int NeededInZone, Shortfall;   // needed items inside announced zones; shortfall if every zone were emptied now
+        public bool DueThreat;                // some announced rival acts right after the next move (turn floor reached)
+        public double PathCount;              // winning paths from here (log scale reported)
+    }
+
+    public static class PlayerModels
+    {
+        // Per-move mixtures of the bot profiles (ĐỀ XUẤT proxies, to be calibrated against human playtests).
+        // Order: Random, Greedy, Objective, Rescue, Lookahead.
+        public static readonly double[] Beginner={0.30,0.50,0.20,0,0};
+        public static readonly double[] Casual={0.10,0.30,0.35,0.25,0};
+        public static readonly double[] Experienced={0,0,0.20,0.40,0.40};
+        public static double[] Pure(BotProfile p){var w=new double[5];w[(int)p]=1;return w;}
+    }
+
+    public sealed class ExperienceGraph
+    {
+        public Level L; public TimingPolicy Policy; public bool Complete; public List<XNode> Nodes=new List<XNode>();
+        public Dictionary<string,int> Index=new Dictionary<string,int>();
+        public XNode Root=>Nodes[0];
+        IReadOnlyList<bool> timers;
+
+        public static ExperienceGraph Build(Level l,int budget=120000,TimingPolicy policy=TimingPolicy.Expired,int maxTurn=int.MaxValue)
+        {
+            var g=new ExperienceGraph{L=l,Policy=policy};
+            int events=l.rivalEvents?.Length??0;
+            g.timers=policy==TimingPolicy.Expired?null:Enumerable.Repeat(false,events).ToArray();
+            g.Add(RuleEngine.Start(l));
+            g.Complete=true;
+            for(int k=0;k<g.Nodes.Count;k++)
+            {
+                var n=g.Nodes[k];
+                g.Annotate(n);
+                if(n.S.Outcome!=Outcome.Playing){n.Expanded=true;continue;}
+                if(n.S.Turn>=maxTurn)continue;   // depth-limited prediction graph: frontier left unexpanded
+                var warnings=RuleEngine.Warnings(l,n.S);
+                bool stop=false;
+                foreach(var m in RuleEngine.ValidMoves(l,n.S.Board))
+                {
+                    var res=RuleEngine.Play(l,n.S,m,g.timers);
+                    if(!res.Valid)throw new InvalidOperationException("ValidMoves and Play disagree.");
+                    if(!g.Index.TryGetValue(res.State.Key,out int to))
+                    {
+                        if(g.Nodes.Count>=budget){g.Complete=false;stop=true;break;}
+                        to=g.Add(res.State);
+                    }
+                    n.Out.Add(g.Edge(n,m,to,res,warnings));
+                }
+                if(stop){n.Out.Clear();break;}
+                n.Expanded=true;
+            }
+            g.Solve();
+            g.Propagate();
+            return g;
+        }
+        int Add(State s){Nodes.Add(new XNode{S=s});Index[s.Key]=Nodes.Count-1;return Nodes.Count-1;}
+
+        // Threat view of a settled state: only zones already announced (what the player can see).
+        void Annotate(XNode n)
+        {
+            if(n.S.Outcome!=Outcome.Playing||L.rivalEvents==null)return;
+            var threatened=new HashSet<int>();
+            for(int k=0;k<L.rivalEvents.Length;k++)
+            {
+                if(RuleEngine.Activation(L,n.S,k)<0)continue;
+                foreach(int i in RuleEngine.Zone(L,n.S,k))threatened.Add(i);
+                if(RuleEngine.FloorDue(L,n.S,L.rivalEvents[k])<=n.S.Turn+1)n.DueThreat=true;
+            }
+            if(threatened.Count==0)return;
+            var supply=RuleEngine.SaleSupply(L,n.S);
+            foreach(var g in n.S.Remaining)
+            {
+                if(g.Value<=0)continue;
+                int inZone=threatened.Count(i=>n.S.Board[i]==g.Key);
+                int outside=n.S.Board.Where((c,i)=>c==g.Key&&!threatened.Contains(i)).Count()+(supply.TryGetValue(g.Key,out int x)?x:0);
+                n.NeededInZone+=Math.Min(inZone,g.Value);
+                n.Shortfall+=Math.Max(0,g.Value-outside);
+            }
+        }
+
+        XEdge Edge(XNode n,Move m,int to,TurnResult res,RivalEvent[] warnings)
+        {
+            var s=n.S;var next=res.State;var frames=res.Frames;
+            int demand=s.Remaining.Values.Sum();
+            var e=new XEdge{Move=m,To=to,
+                Collected=frames.Where(f=>f.Kind==FrameKind.Match&&f.Source=="player").Sum(f=>f.Cells.Length),
+                GoalGain=demand-next.Remaining.Values.Sum(),Stolen=next.Stolen-s.Stolen,
+                MatchWaves=frames.Count(f=>f.Kind==FrameKind.Match)};
+            // Same risk measure as BotSimulation (threats advertised before the move).
+            if(warnings.Length>0)
+            {
+                var threatened=warnings.Where(w=>RuleEngine.ThreatPending(L,next,w)).SelectMany(w=>RuleEngine.Zone(L,next,w)).ToHashSet();
+                e.Risk=next.Remaining.Sum(g=>Math.Max(0,g.Value-next.Board.Where((_,i)=>!threatened.Contains(i)).Count(c=>c==g.Key)));
+                var before=new HashSet<int>();
+                for(int k=0;k<L.rivalEvents.Length;k++)if(RuleEngine.Activation(L,s,k)>=0)foreach(int i in RuleEngine.Zone(L,s,k))before.Add(i);
+                int a=RuleEngine.Index(L,m.r1,m.c1),b=RuleEngine.Index(L,m.r2,m.c2);
+                e.SwapInThreat=(before.Contains(a)&&s.Remaining.TryGetValue(s.Board[a],out int ra)&&ra>0)||(before.Contains(b)&&s.Remaining.TryGetValue(s.Board[b],out int rb)&&rb>0);
+            }
+            foreach(var f in frames.Where(f=>f.Kind==FrameKind.Grab))
+                foreach(var c in f.Counts)e.NeededStolen+=Math.Min(c.Value,f.Remaining.TryGetValue(c.Key,out int r)?r:0);
+            if(n.NeededInZone>0&&n.DueThreat)e.Rescue=Math.Max(0,n.NeededInZone-e.NeededStolen);
+            var waves=new List<XWave>();int cursor=s.NextSaleWave;
+            var carry=s.SaleCarry==null?0:s.SaleCarry.Sum(x=>x.Length);
+            for(int i=0;i<frames.Count;i++)
+            {
+                var f=frames[i];if(f.Kind!=FrameKind.Sale)continue;
+                if(f.Source==SaleRule.Early)e.EarlySale=true;
+                var w=new XWave{Wave=cursor};
+                w.Planned=L.saleWaves[cursor].drops.Sum(d=>d.items.Length);
+                w.Queued=carry+w.Planned;w.Landed=f.Cells.Length;
+                foreach(var d in L.saleWaves[cursor].drops){int col=d.column-1;for(int row=0;row<L.rows&&f.Board[row*L.columns+col]=='.';row++)w.Space++;w.Space+=f.Cells.Count(x=>x%L.columns==col);}
+                foreach(var c in f.Counts)w.GoalRelevant+=Math.Min(c.Value,f.Remaining.TryGetValue(c.Key,out int r)?r:0);
+                w.Cascade=i+1<frames.Count&&frames[i+1].Kind==FrameKind.Match&&frames[i+1].Source==SaleRule.Scheduled;
+                // Zones announced on the settled board after the wave (the board the player sees next).
+                if(L.rivalEvents!=null)for(int k=0;k<L.rivalEvents.Length;k++)
+                {
+                    if(RuleEngine.Activation(L,next,k)<0)continue;
+                    var z=RuleEngine.Zone(L,next,k);char t=L.rivalEvents[k].target[0];
+                    if(f.Cells.Any(z.Contains))w.IntoZone=true;
+                    if(f.Cells.Any(x=>z.Contains(x)&&f.Board[x]==t))w.FreshTargetIntoZone=true;
+                }
+                cursor++;
+                bool last=cursor>=L.saleWaves.Length||frames.Skip(i+1).All(x=>x.Kind!=FrameKind.Sale);
+                w.CarryOut=last&&next.SaleCarry!=null?next.SaleCarry.Sum(x=>x.Length):0;
+                w.Discarded=Math.Max(0,w.Queued-w.Landed-w.CarryOut);
+                carry=w.CarryOut;
+                waves.Add(w);
+            }
+            e.Waves=waves.Count==0?Array.Empty<XWave>():waves.ToArray();
+            return e;
+        }
+
+        // Children always have a larger turn than their parent, so insertion order is topological.
+        void Solve()
+        {
+            for(int k=Nodes.Count-1;k>=0;k--)
+            {
+                var n=Nodes[k];
+                if(n.S.Outcome==Outcome.Win){n.Val=GraphValue.Win;n.DistWin=0;n.PathCount=1;continue;}
+                if(n.S.Outcome==Outcome.Lose){n.Val=GraphValue.Lose;n.LongLose=0;continue;}
+                if(!n.Expanded){n.Val=GraphValue.Unknown;continue;}
+                bool unknown=false;int longLose=-1;
+                foreach(var e in n.Out)
+                {
+                    var c=Nodes[e.To];
+                    if(c.Val==GraphValue.Win){n.WinSucc++;n.DistWin=Math.Min(n.DistWin,c.DistWin+1);n.PathCount+=c.PathCount;}
+                    else if(c.Val==GraphValue.Lose){n.LoseSucc++;longLose=Math.Max(longLose,c.LongLose+1);}
+                    else unknown=true;
+                }
+                n.Val=n.WinSucc>0?GraphValue.Win:unknown?GraphValue.Unknown:GraphValue.Lose;
+                if(n.Val==GraphValue.Lose)n.LongLose=longLose;
+            }
+        }
+        void Propagate()
+        {
+            Root.Hist=1;
+            foreach(var n in Nodes)
+            {
+                if(n.Hist==0)continue;
+                foreach(var e in n.Out)
+                {
+                    bool landed=e.Waves.Any(w=>w.Landed>0),empty=e.Waves.Any(w=>w.Landed==0);
+                    byte h=0;
+                    for(int c=0;c<4;c++)if((n.Hist&(1<<c))!=0)h|=(byte)(1<<((c|(landed?1:0)|(empty?2:0))));
+                    Nodes[e.To].Hist|=h;
+                }
+            }
+        }
+
+        // Bot scores, identical to BotSimulation (checked by GeneratorV5Checks).
+        long ObjectiveScore(XEdge e)=>e.GoalGain*100L+e.Collected;
+        long RescueScore(XEdge e)
+        {
+            var c=Nodes[e.To].S;
+            if(c.Outcome==Outcome.Win)return 1000000000L;
+            if(c.Outcome==Outcome.Lose)return -1000000000L;
+            return -e.Risk*100000L-e.Stolen*10000L+ObjectiveScore(e);
+        }
+        long Score(XEdge e,BotProfile p)
+        {
+            switch(p)
+            {
+                case BotProfile.Random:return 0;
+                case BotProfile.Greedy:return e.Collected;
+                case BotProfile.Objective:return ObjectiveScore(e);
+                case BotProfile.Rescue:return RescueScore(e);
+                default:
+                    var c=Nodes[e.To];
+                    if(c.S.Outcome==Outcome.Win)return 2000000000L;
+                    if(c.S.Outcome==Outcome.Lose)return -2000000000L;
+                    long future=c.Out.Count>0?c.Out.Max(RescueScore):-1000000000L;
+                    return RescueScore(e)+future;
+            }
+        }
+        // Per-move probability of each edge under a mixture of bot profiles (ties split uniformly, as BotSimulation).
+        public double[] MovePolicy(XNode n,double[] mix)
+        {
+            var p=new double[n.Out.Count];
+            if(n.Out.Count==0)return p;
+            for(int b=0;b<5;b++)
+            {
+                if(mix[b]<=0)continue;
+                long best=long.MinValue;var sel=new List<int>();
+                for(int i=0;i<n.Out.Count;i++)
+                {
+                    long s=Score(n.Out[i],(BotProfile)b);
+                    if(s<best)continue;if(s>best){best=s;sel.Clear();}sel.Add(i);
+                }
+                foreach(int i in sel)p[i]+=mix[b]/sel.Count;
+            }
+            return p;
+        }
+        public double[][] Policies(double[] mix)=>Nodes.Select(n=>n.Expanded&&n.S.Outcome==Outcome.Playing?MovePolicy(n,mix):Array.Empty<double>()).ToArray();
+
+        // Exact win probability per node under the mixture (unknown leaves count as not won; Unknown mass reported).
+        public double[] WinProb(double[][] pol,out double unknownAtRoot)
+        {
+            var w=new double[Nodes.Count];var u=new double[Nodes.Count];
+            for(int k=Nodes.Count-1;k>=0;k--)
+            {
+                var n=Nodes[k];
+                if(n.S.Outcome==Outcome.Win){w[k]=1;continue;}
+                if(n.S.Outcome==Outcome.Lose)continue;
+                if(!n.Expanded){u[k]=1;continue;}
+                for(int i=0;i<n.Out.Count;i++){w[k]+=pol[k][i]*w[n.Out[i].To];u[k]+=pol[k][i]*u[n.Out[i].To];}
+            }
+            unknownAtRoot=u[0];return w;
+        }
+        // Probability of visiting each node.
+        public double[] Occupancy(double[][] pol)
+        {
+            var o=new double[Nodes.Count];o[0]=1;
+            for(int k=0;k<Nodes.Count;k++)
+            {
+                if(o[k]==0)continue;var n=Nodes[k];
+                for(int i=0;i<n.Out.Count;i++)o[n.Out[i].To]+=o[k]*pol[k][i];
+            }
+            return o;
+        }
+        // P(the path meets an edge with mark(edge) somewhere and then wins), P(the path meets such an edge).
+        public (double meetAndWin,double meet) EdgeEvent(double[][] pol,double[] win,Func<XNode,XEdge,bool> mark)
+        {
+            var a=new double[Nodes.Count];var b=new double[Nodes.Count];
+            for(int k=Nodes.Count-1;k>=0;k--)
+            {
+                var n=Nodes[k];
+                for(int i=0;i<n.Out.Count;i++)
+                {
+                    var e=n.Out[i];double p=pol[k][i];if(p==0)continue;
+                    if(mark(n,e)){a[k]+=p*win[e.To];b[k]+=p;}
+                    else{a[k]+=p*a[e.To];b[k]+=p*b[e.To];}
+                }
+            }
+            return (a[0],b[0]);
+        }
+        // Same for visiting a node with mark(node) (including the root).
+        public (double meetAndWin,double meet) NodeEvent(double[][] pol,double[] win,Func<XNode,bool> mark)
+        {
+            var a=new double[Nodes.Count];var b=new double[Nodes.Count];
+            for(int k=Nodes.Count-1;k>=0;k--)
+            {
+                var n=Nodes[k];
+                if(mark(n)){a[k]=win[k];b[k]=1;continue;}
+                for(int i=0;i<n.Out.Count;i++){double p=pol[k].Length>i?pol[k][i]:0;a[k]+=p*a[n.Out[i].To];b[k]+=p*b[n.Out[i].To];}
+            }
+            return (a[0],b[0]);
+        }
+    }
+}

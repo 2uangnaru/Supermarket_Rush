@@ -28,11 +28,11 @@ namespace SupermarketRush.Tools
             int st=i;while(i<s.Length&&"+-0123456789.eE".IndexOf(s[i])>=0)i++;
             return double.Parse(s.Substring(st,i-st),CultureInfo.InvariantCulture);
         }
-        static List<KeyValuePair<string,object>> D(object o)=>(List<KeyValuePair<string,object>>)o;
-        static object G(object o,string k){foreach(var kv in D(o))if(kv.Key==k)return kv.Value;return null;}
+        internal static List<KeyValuePair<string,object>> D(object o)=>(List<KeyValuePair<string,object>>)o;
+        internal static object G(object o,string k){foreach(var kv in D(o))if(kv.Key==k)return kv.Value;return null;}
         static bool Has(object o,string k)=>D(o).Any(kv=>kv.Key==k);
-        static List<object> L(object o)=>(List<object>)o;
-        static int I(object o)=>o==null?0:Convert.ToInt32((double)o);
+        internal static List<object> L(object o)=>(List<object>)o;
+        internal static int I(object o)=>o==null?0:Convert.ToInt32((double)o);
 
         // Canonical shape (levels/*.json): goal object, zone/solution as arrays.
         public static Level[] LoadCanonical(string path)

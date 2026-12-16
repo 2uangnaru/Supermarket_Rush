@@ -21,3 +21,17 @@ for(const [src,dst] of [['time_rival_levels.json','TimeRivalLevels.json'],['flas
   const p=JSON.parse(readFileSync(packUrl,'utf8'));
   writeFileSync(new URL(dst,url),JSON.stringify({schemaVersion:p.schemaVersion,progression:p.progression,levels:mirror(p.levels)},null,2)+'\n');
 }
+// Generator V5 production progression (default run, ĐỀ XUẤT 16/12/2026): levels in progression order plus a "meta"
+// array (display level, planned/measured class, intent, scores) read by analytics and the Level Tool, never by rules.
+{
+  const prodUrl=new URL('../levels/production_v5_levels.json',import.meta.url);
+  if(existsSync(prodUrl)){
+    const p=JSON.parse(readFileSync(prodUrl,'utf8'));
+    const byId=new Map(p.levels.map(l=>[l.id,l]));
+    const ordered=p.progression.map(id=>byId.get(id));
+    const meta=ordered.map(l=>({id:l.id,display:l.v5.display,target:l.v5.target,measured:l.v5.measured,intent:l.v5.intent,arc:l.v5.arc,
+      confidence:l.v5.confidence,difficulty:l.v5.difficulty,quality:l.v5.quality,tension:l.v5.tension}));
+    const levels=mirror(ordered.map(({v5,verification,...l})=>l));
+    writeFileSync(new URL('ProductionLevels.json',url),JSON.stringify({schemaVersion:p.schemaVersion,catalogVersion:p.catalogVersion,progression:p.progression,levels,meta},null,2)+'\n');
+  }
+}
