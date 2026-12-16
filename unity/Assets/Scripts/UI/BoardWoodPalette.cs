@@ -4,29 +4,33 @@ namespace SupermarketRush.Mobile
 {
     public enum BoardWoodPalette
     {
-        HoneyShelf = 0,
-        SupermarketBiscuit = 1,
-        CreamPinkTray = 2,
-        WarmCaramel = 3,
-        HoneyWood = 4,
-        PeachCaramel = 5
+        SupermarketLavender = 0,
+        FreshMartMint = 1,
+        CheckoutSilver = 2,
+        HoneyShelf = 3,
+        SupermarketBiscuit = 4,
+        CreamPinkTray = 5,
+        WarmCaramel = 6,
+        HoneyWood = 7,
+        PeachCaramel = 8
     }
 
     internal readonly struct BoardWoodColors
     {
-        public readonly Color32 TileShadow, TileSurface, TileHighlight, TileCheckerTint, TileEmptyTint;
+        public readonly Color32 TileShadow, TileSurface, TileHighlight, TileCheckerTint, TileEmptyTint, ItemShadow;
         public readonly (Color32 Bottom, Color32 Top) Depth, OuterRim, Bevel, Frame, InnerWall, Backing;
 
         private BoardWoodColors(uint shadow, uint surface, uint highlight, uint depthBottom, uint depthTop,
             uint rimBottom, uint rimTop, uint bevelBottom, uint bevelTop, uint frameBottom, uint frameTop,
             uint innerBottom, uint innerTop, uint backingBottom, uint backingTop,
-            uint checkerTint = 0xFFFFFF, uint emptyTint = 0x9C7453)
+            uint checkerTint = 0xFFFFFF, uint emptyTint = 0x9C7453, uint itemShadow = 0x663621)
         {
             TileShadow = Rgb(shadow);
             TileSurface = Rgb(surface);
             TileHighlight = Rgb(highlight);
             TileCheckerTint = Rgb(checkerTint);
             TileEmptyTint = Rgb(emptyTint);
+            ItemShadow = Rgb(itemShadow);
             Depth = (Rgb(depthBottom),Rgb(depthTop));
             OuterRim = (Rgb(rimBottom),Rgb(rimTop));
             Bevel = (Rgb(bevelBottom),Rgb(bevelTop));
@@ -37,13 +41,29 @@ namespace SupermarketRush.Mobile
 
         public static BoardWoodColors For(BoardWoodPalette palette) => palette switch
         {
-            // Default (Option A): glossy butter-cream top frame + orange-wood 3D lip synced 1:1 to BOOSTER_SHELF_WOOD.png
-            // with warm toasted-caramel 2-tone checker tiles (~10% contrast) for cohesive supermarket shelf finish.
+            // Default (Modern Supermarket Tone 1B): glossy pastel-violet & pearl-lavender supermarket display shelf
+            // harmonized directly with BG_01 purple shelves so all 6 groceries, Red Zone, and SOLD OUT pop cleanly.
+            BoardWoodPalette.SupermarketLavender => new BoardWoodColors(
+                0xB09AD2, 0xE3D7F4, 0xFBF8FF, 0x4F2B91, 0x754AB8, 0x6E45B3, 0x966CD9,
+                0xDFCEFC, 0xFAF5FF, 0xA680DE, 0xC9AEF5, 0x8462BE, 0x6E4EA8, 0xA692CC, 0x9580BD,
+                checkerTint: 0xE6DCF2, emptyTint: 0xC4B6D9, itemShadow: 0x462869),
+            // Modern Supermarket Tone 2: fresh aqua-mint & crisp pearl refrigerated display counter.
+            BoardWoodPalette.FreshMartMint => new BoardWoodColors(
+                0xB2CDD4, 0xEEF6F8, 0xFFFFFF, 0x1D6F82, 0x2F96A8, 0x2A8A9D, 0x5ECAD6,
+                0xBCEFF4, 0xF5FEFF, 0x62CCD6, 0x9BE6EC, 0x4EA9B8, 0x3D91A1, 0xA2C4CC, 0x92B5BE,
+                checkerTint: 0xE6F0F2, emptyTint: 0xC4D9DE, itemShadow: 0x224E59),
+            // Modern Supermarket Tone 3: sleek metallic silver & porcelain checkout counter tray.
+            BoardWoodPalette.CheckoutSilver => new BoardWoodColors(
+                0xC2C0C8, 0xF2F0EC, 0xFFFFFF, 0x6D758F, 0x939CB8, 0x8E97B3, 0xC5CDE0,
+                0xE6EBF5, 0xFFFFFF, 0xCFD6E6, 0xF5F7FC, 0xA7B0C6, 0x8E98B0, 0xB9B8C2, 0xA9A8B2,
+                checkerTint: 0xECEAE6, emptyTint: 0xD0CFD6, itemShadow: 0x3E4354),
+            // Wood Option A: glossy butter-cream top frame + orange-wood 3D lip synced 1:1 to BOOSTER_SHELF_WOOD.png
+            // with warm toasted-caramel 2-tone checker tiles (~10% contrast).
             BoardWoodPalette.HoneyShelf => new BoardWoodColors(
                 0x9E6334, 0xD49960, 0xFFE3B5, 0x9E3E05, 0xD46006, 0xC45508, 0xE8872A,
                 0xFCE18D, 0xFFF9DF, 0xF6C85C, 0xFFE594, 0xCC843A, 0xB26A27, 0x9B6336, 0x8B562D,
                 checkerTint: 0xE6DDD3, emptyTint: 0xC4B09A),
-            // Hybrid: glossy butter-cream top frame + orange-wood 3D lip synced 1:1 to BOOSTER_SHELF_WOOD.png
+            // Wood Hybrid: glossy butter-cream top frame + orange-wood 3D lip synced 1:1 to BOOSTER_SHELF_WOOD.png
             // paired with bright warm biscuit-cream tiles & subtle 2-tone checker.
             BoardWoodPalette.SupermarketBiscuit => new BoardWoodColors(
                 0xC79B6E, 0xE7CBA7, 0xFFF2DE, 0x9E3E05, 0xD46006, 0xC45508, 0xE8872A,

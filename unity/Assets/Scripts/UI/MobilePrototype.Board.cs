@@ -64,7 +64,8 @@ namespace SupermarketRush.Mobile
                 tileWarps[i].SetCorners(bl/bounds,tl/bounds,tr/bounds,br/bounds);
                 float side = Mathf.Min(tr.x - tl.x,tl.y - bl.y);
                 itemVisuals[i].sizeDelta = Vector2.one * side;
-                itemShadows[i].color = new Color(.40f,.21f,.13f,boardLook.itemShadowStrength);
+                Color sh = wood.ItemShadow;
+                itemShadows[i].color = new Color(sh.r, sh.g, sh.b, boardLook.itemShadowStrength);
                 soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side,stampTrayTop);
             }
             stampWave.RefreshTravelDistance();
