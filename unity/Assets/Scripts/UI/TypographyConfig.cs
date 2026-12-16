@@ -286,9 +286,9 @@ namespace SupermarketRush.Mobile
                     color: TypographyPalette.TextDarkBrown,
                     charSpace: 0.4f),
 
-                // 9. ItemQuantity — "0/6", "1/3", "10/12" (consistent ceiling 34, DarkBrown on cream, NO outline/shadow)
+                // 9. ItemQuantity — "0/6", "1/3", "10/12" (consistent ceiling 40 => ~18px on 390x844, DarkBrown, NO outline/shadow)
                 Make(TypographyPresetId.ItemQuantity, TypographyFontRole.NunitoBlack,
-                    size: 34, minSize: 24, maxSize: 34, autoSize: true,
+                    size: 40, minSize: 26, maxSize: 40, autoSize: true,
                     color: TypographyPalette.TextDarkBrown,
                     charSpace: 0.4f),
 

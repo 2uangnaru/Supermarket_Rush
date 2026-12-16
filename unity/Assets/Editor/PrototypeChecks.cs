@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using SupermarketRush.Core;
 using SupermarketRush.Mobile;
+using SupermarketRush.Presentation;
 
 namespace SupermarketRush.EditorTools
 {
@@ -45,17 +46,40 @@ namespace SupermarketRush.EditorTools
                     report.WinningStealCounts.SequenceEqual(v.winningStealCounts),"Reference parity L"+l.id);
                 total+=report.States;Debug.Log("L"+l.id+" PASS: "+report.States+" states, min "+report.MinMoves);
             }
-            double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
-            int checks=0;
+            double[,] screens={{320,568},{360,592},{360,640},{360,752},{390,763},{390,844},{412,861},{412,915},{1080,1920},{1080,2400},{768,980},{768,1024},{834,1150},{342,744}};
+            int checks=0,hudChecks=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
             {
                 var w=screens[i,0];var h=screens[i,1];var g=MobileGeometry.Fit(w,h,r,c);
                 Require(g.Cell>0&&g.Board.X>=0&&g.Board.X+g.Board.W<=w+1e-6&&
-                    g.Board.Y>=g.Footer.Y+g.Footer.H&&g.Board.Y+g.Board.H<=g.Header.Y+1e-6,"Layout bounds");
+                    g.Board.Y>=g.Footer.Y+g.Footer.H-1e-6&&g.Board.Y+g.Board.H<=g.Header.Y+1e-6,"Layout bounds");
                 Require(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cells");
                 checks++;
+
+                // HUD rendered-sprite regression checks (actual aspect-fitted sprite bounds, zero overlap, axis centering)
+                var setR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SettingsBox),GameplayHudLayout.SettingsAspect);
+                var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListBox),GameplayHudLayout.ShoppingListAspect);
+                var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SaleTagBox),GameplayHudLayout.SaleTagAspect);
+                var cdR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.RivalCountdownBox),GameplayHudLayout.CountdownAspect);
+                var tutR=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.TutorialSplitBox);
+                var boostR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Footer,GameplayHudLayout.BoosterClusterBox),GameplayHudLayout.BoosterClusterAspect);
+                double centerAxis=g.Header.X+g.Header.W*0.5;
+
+                Require(Math.Abs((shopR.X+shopR.W*0.5)-centerAxis)<1e-4,"Shopping List centered");
+                Require(Math.Abs((boostR.X+boostR.W*0.5)-centerAxis)<1e-4,"Booster Cluster centered");
+                Require(!GameplayHudLayout.Overlaps(setR,saleR,1.0),"Settings must not overlap FLASH SALE");
+                Require(!GameplayHudLayout.Overlaps(tutR,cdR,0.5),"Tutorial must not overlap Rival Countdown");
+                Require(cdR.Y>=g.Board.Y+g.Board.H-1e-4,"Rival Countdown must not overlap Board");
+                Require(boostR.Y+boostR.H<=g.Board.Y+1e-4,"Booster Cluster must not overlap Board");
+                foreach(LevelDifficultyClass d in Enum.GetValues(typeof(LevelDifficultyClass)))
+                {
+                    var bR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.LevelBadgeBox(d)),GameplayHudLayout.LevelBadgeAspect(d));
+                    Require(Math.Abs((bR.X+bR.W*0.5)-centerAxis)<1e-4,"Level Badge centered "+d);
+                    Require(!GameplayHudLayout.Overlaps(bR,setR,1.0),"Level Badge must not overlap Settings "+d);
+                }
+                hudChecks++;
             }
-            Debug.Log("ALL PASS: "+total+" core states; "+checks+" C# layout cases. Device QA still required.");
+            Debug.Log("ALL PASS: "+total+" core states; "+checks+" board layout cases; "+hudChecks+" HUD rendered-bounds checks. Device QA still required.");
         }
     }
 }

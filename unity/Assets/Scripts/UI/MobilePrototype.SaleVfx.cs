@@ -31,9 +31,10 @@ namespace SupermarketRush.Mobile
 
         private void BuildSaleTag(RectTransform headerPanel)
         {
-            // Hanging price tag right of Shopping List, cleanly below Settings (y: 0.31..0.80, x: 0.818..0.992)
+            // Hanging price tag right of Shopping List, cleanly below Settings (~66-74px wide on 390x844)
+            var box = GameplayHudLayout.SaleTagBox;
             saleTagRoot = Panel(headerPanel, VisualIds.SaleTracker, Color.clear, false);
-            Stretch(saleTagRoot, .818f, .31f, .992f, .80f);
+            Stretch(saleTagRoot, box.X0, box.Y0, box.X1, box.Y1);
             VisualSlot.Mark(saleTagRoot, VisualIds.SaleTracker);
 
             // Soft golden glow behind tag (Phase B/C only)
@@ -47,7 +48,7 @@ namespace SupermarketRush.Mobile
             Stretch(body, 0f, 0f, 1f, 1f);
             var fitter = body.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fitter.aspectRatio = 316f / 447f;
+            fitter.aspectRatio = GameplayHudLayout.SaleTagAspect;
 
             // Layer 1: Gray base body (rope + "FLASH SALE" baked in)
             saleTagGray = Panel(body, VisualIds.SaleBodyGray, new Color32(190, 190, 198, 255)).GetComponent<Image>();
@@ -81,7 +82,7 @@ namespace SupermarketRush.Mobile
             VisualSlot.Skin(saleTagEdgeImg, VisualIds.SaleFillEdge, new Color(1f, 0.96f, 0.72f, 0.92f));
             saleTagFillEdge.gameObject.SetActive(false);
 
-            // Layer 4: Live count ONLY ("2", "1", "0") centered at count_anchor_top_left = [0.5, 0.79] -> Unity y = 0.21
+            // Layer 4: Live count ONLY ("2", "1", "0") centered tightly in lower body with no excess bottom gap
             saleTagCount = Label(body, "SaleTagCount", TypographyPresetId.GameplayCounter, "0",
                 outline: TypographyPalette.OutlineRed);
             typography.Apply(saleTagCount, TypographyPresetId.GameplayCounter,
@@ -90,10 +91,23 @@ namespace SupermarketRush.Mobile
                 shadowOverride: TypographyPalette.ShadowRed,
                 outlineWidthOverride: 0.21f,
                 faceDilateOverride: 0.06f,
-                maxSizeOverride: 56f);
-            Stretch(saleTagCount.rectTransform, .14f, .07f, .86f, .39f);
+                maxSizeOverride: 62f);
+            Stretch(saleTagCount.rectTransform, .12f, .07f, .88f, .42f);
 
             saleTagRoot.gameObject.SetActive(false);
+        }
+
+        private void ApplySaleWaveReset(int wavesRemaining)
+        {
+            if (saleTagRoot == null || !saleTagRoot.gameObject.activeSelf) return;
+            int clamped = Math.Max(0, wavesRemaining);
+            bool exhausted = clamped <= 0;
+            saleTagCount.text = clamped.ToString();
+            saleTagGray.color = exhausted ? SaleExhaustedTint : Color.white;
+            saleTagCount.color = exhausted ? new Color32(215, 210, 222, 255) : TypographyPalette.TextWhite;
+            if (saleTagGlow != null) saleTagGlow.enabled = false;
+            saleTagRoot.localScale = Vector3.one;
+            SetSaleFillVisual(0f);
         }
 
         private void ResetSaleVfxState()
