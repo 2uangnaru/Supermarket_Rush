@@ -2,7 +2,15 @@ using UnityEngine;
 
 namespace SupermarketRush.Mobile
 {
-    public enum BoardWoodPalette { WarmCaramel, HoneyWood, PeachCaramel, SupermarketBiscuit, HoneyShelf, CreamPinkTray }
+    public enum BoardWoodPalette
+    {
+        SupermarketBiscuit = 0,
+        HoneyShelf = 1,
+        CreamPinkTray = 2,
+        WarmCaramel = 3,
+        HoneyWood = 4,
+        PeachCaramel = 5
+    }
 
     internal readonly struct BoardWoodColors
     {
