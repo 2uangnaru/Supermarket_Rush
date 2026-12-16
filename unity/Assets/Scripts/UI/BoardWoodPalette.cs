@@ -4,8 +4,8 @@ namespace SupermarketRush.Mobile
 {
     public enum BoardWoodPalette
     {
-        SupermarketBiscuit = 0,
-        HoneyShelf = 1,
+        HoneyShelf = 0,
+        SupermarketBiscuit = 1,
         CreamPinkTray = 2,
         WarmCaramel = 3,
         HoneyWood = 4,
@@ -43,11 +43,12 @@ namespace SupermarketRush.Mobile
                 0xC79B6E, 0xE7CBA7, 0xFFF2DE, 0xA8490E, 0xD46818, 0xC6621C, 0xEE9B44,
                 0xF3BF6A, 0xFFF1BE, 0xDC8532, 0xF5BA62, 0xB86D36, 0x9E5929, 0xBA8C5E, 0xAA7B4E,
                 checkerTint: 0xECE5DB, emptyTint: 0xD2C6B8),
-            // Option A: glossy honey-wood frame synced to BOOSTER_SHELF_WOOD with warm toasted-caramel checker tiles.
+            // Default (Option A): glossy honey-wood & butter-cream frame synced to BOOSTER_SHELF_WOOD
+            // with warm toasted-caramel 2-tone checker tiles (~10% contrast) for cohesive supermarket wood finish.
             BoardWoodPalette.HoneyShelf => new BoardWoodColors(
-                0xA86E3E, 0xD69D63, 0xFFE3B8, 0xA8490E, 0xD46818, 0xC6621C, 0xEE9B44,
-                0xF3BF6A, 0xFFF1BE, 0xDC8532, 0xF5BA62, 0xAF632C, 0x965122, 0xAA7545, 0x99663A,
-                checkerTint: 0xEDE6DE, emptyTint: 0xC6B29C),
+                0x9E6334, 0xD49960, 0xFFE3B5, 0xA8490E, 0xD46818, 0xC6621C, 0xEE9B44,
+                0xF3BF6A, 0xFFF1BE, 0xDC8532, 0xF5BA62, 0xAA5E29, 0x914C1E, 0x9B6336, 0x8B562D,
+                checkerTint: 0xE6DDD3, emptyTint: 0xC4B09A),
             // Option B: glossy rose-pink & cream frame synced to SHOPPING_LIST_PANEL with bright cream-latte checker tiles.
             BoardWoodPalette.CreamPinkTray => new BoardWoodColors(
                 0xD0B394, 0xF2E2CC, 0xFFFBF3, 0xAD2155, 0xD93A74, 0xCE346C, 0xF46E9D,
