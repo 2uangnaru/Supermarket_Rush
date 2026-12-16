@@ -31,7 +31,7 @@ for(const [src,dst] of [['time_rival_levels.json','TimeRivalLevels.json'],['flas
     const ordered=p.progression.map(id=>byId.get(id));
     const meta=ordered.map(l=>({id:l.id,display:l.v5.display,target:l.v5.target,measured:l.v5.measured,intent:l.v5.intent,arc:l.v5.arc,
       confidence:l.v5.confidence,difficulty:l.v5.difficulty,quality:l.v5.quality,tension:l.v5.tension}));
-    const levels=mirror(ordered.map(({v5,verification,...l})=>l));
+    const levels=mirror(ordered.map(({v5,...l})=>l));   // verification kept, as in the pack mirrors
     writeFileSync(new URL('ProductionLevels.json',url),JSON.stringify({schemaVersion:p.schemaVersion,catalogVersion:p.catalogVersion,progression:p.progression,levels,meta},null,2)+'\n');
   }
 }

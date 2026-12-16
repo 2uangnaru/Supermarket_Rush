@@ -41,6 +41,10 @@ Game mặc định chơi catalog này mà **không cần bật** `includeFlashSa
 2. **A — Forgiving dễ hơn hai phương án kia**: 11 Easy, 7 Normal, 2 Hard; không có Hard nào trong 10 level đầu; Tension trung bình 22.6. Cần human playtest để biết A có quá nhẹ không, hoặc B (19/20) có hay hơn nếu bổ sung được slot 20.
 3. **Migrate save**: người chơi cũ giữ nguyên **số level đã qua**, nên L1–3 giống hệt bản cũ. Từ Level 4 họ vào progression mới. Key cũ không bị sửa, và attempt dở của catalog cũ không bị phát lại trên level khác.
 4. Tên level V5 (`#n Intent — Shelf`) chỉ dùng trong tool vì UI không hiển thị tên. Có thể đặt tên hiển thị sau.
+5. **Tích hợp với nhánh Codex `codex/gameplay-ui-redesign`** (chưa merge main):
+   - Phần code merge tự động được. Chỉ `docs/MASTER_CONTEXT.md` xung đột do cả hai cùng thêm mục cuối file; khi merge phải giữ cả hai mục.
+   - `LevelDifficultyResolver` của nhánh đó đọc `difficulty`/`difficultyClass` từ ba catalog cũ, không đọc `ProductionLevels.json`. Trên run mặc định, badge sẽ rơi về heuristic từ `verification`; mirror production vẫn giữ `verification` để fallback này có dữ liệu.
+   - Nên cho resolver đọc `meta[].measured` (lớp V5 đã đo). Việc này thuộc nhánh Codex nên tôi chưa làm.
 
 ## 4. Gate đã chạy (local, Windows, 16/12/2026)
 

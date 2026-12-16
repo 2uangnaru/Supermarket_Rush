@@ -36,6 +36,15 @@
         "ETCE",
         "CMTE"
       ],
+      "verification": {
+        "states": 18,
+        "winningTerminalStates": 12,
+        "minMoves": 1,
+        "validFirstMoves": 4,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "notes": "Generator V5 from pinned approved level L1. Giữ nguyên level đã duyệt L1.",
       "goals": [
         {
@@ -66,6 +75,17 @@
         "TTMEC",
         "TCTCM"
       ],
+      "verification": {
+        "states": 51,
+        "winningTerminalStates": 9,
+        "minMoves": 3,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          2,
+          3,
+          4
+        ]
+      },
       "notes": "Generator V5 from pinned approved level L2. Giữ nguyên level đã duyệt L2.",
       "goals": [
         {
@@ -137,6 +157,15 @@
         "CTMCE",
         "TECTE"
       ],
+      "verification": {
+        "states": 76,
+        "winningTerminalStates": 5,
+        "minMoves": 1,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "notes": "Generator V5 from pinned approved level L3. Giữ nguyên level đã duyệt L3.",
       "goals": [
         {
@@ -192,6 +221,15 @@
         "ECCME",
         "CETMT"
       ],
+      "verification": {
+        "states": 110,
+        "winningTerminalStates": 30,
+        "minMoves": 2,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -248,6 +286,15 @@
         "TMTTCT",
         "ECMCTE"
       ],
+      "verification": {
+        "states": 7045,
+        "winningTerminalStates": 602,
+        "minMoves": 2,
+        "validFirstMoves": 16,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -304,6 +351,18 @@
         "CCMMC",
         "MMTCT"
       ],
+      "verification": {
+        "states": 519,
+        "winningTerminalStates": 103,
+        "minMoves": 3,
+        "validFirstMoves": 15,
+        "winningStealCounts": [
+          0,
+          2,
+          3,
+          4
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -387,6 +446,15 @@
         "ECETT",
         "TMMEE"
       ],
+      "verification": {
+        "states": 34,
+        "winningTerminalStates": 2,
+        "minMoves": 2,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -459,6 +527,15 @@
         "CTMTC",
         "CCMMT"
       ],
+      "verification": {
+        "states": 106,
+        "winningTerminalStates": 14,
+        "minMoves": 2,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -535,6 +612,15 @@
         "CCMMT",
         "TMETE"
       ],
+      "verification": {
+        "states": 1391,
+        "winningTerminalStates": 566,
+        "minMoves": 2,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -591,6 +677,17 @@
         "CTTMC",
         "CMTEE"
       ],
+      "verification": {
+        "states": 386,
+        "winningTerminalStates": 68,
+        "minMoves": 3,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
       "saleWaves": [
         {
           "turn": 3,
@@ -677,6 +774,17 @@
         "CECCE",
         "TTMCE"
       ],
+      "verification": {
+        "states": 291,
+        "winningTerminalStates": 42,
+        "minMoves": 3,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          1,
+          2,
+          3
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -758,6 +866,17 @@
         "ECMMT",
         "CTTEE"
       ],
+      "verification": {
+        "states": 256,
+        "winningTerminalStates": 16,
+        "minMoves": 2,
+        "validFirstMoves": 9,
+        "winningStealCounts": [
+          0,
+          2,
+          4
+        ]
+      },
       "saleWaves": [
         {
           "turn": 1,
@@ -831,6 +950,21 @@
         "TCETMC",
         "ETTMCE"
       ],
+      "verification": {
+        "states": 24622,
+        "winningTerminalStates": 1754,
+        "minMoves": 5,
+        "validFirstMoves": 13,
+        "winningStealCounts": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
       "saleWaves": [
         {
           "turn": 3,
@@ -946,6 +1080,15 @@
         "TEMTM",
         "CCTCT"
       ],
+      "verification": {
+        "states": 164,
+        "winningTerminalStates": 77,
+        "minMoves": 2,
+        "validFirstMoves": 6,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -1002,6 +1145,17 @@
         "EECET",
         "MMTTE"
       ],
+      "verification": {
+        "states": 332,
+        "winningTerminalStates": 38,
+        "minMoves": 4,
+        "validFirstMoves": 5,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -1092,6 +1246,16 @@
         "ETCTC",
         "TCETE"
       ],
+      "verification": {
+        "states": 366,
+        "winningTerminalStates": 41,
+        "minMoves": 2,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -1160,6 +1324,15 @@
         "CEMCM",
         "CEETE"
       ],
+      "verification": {
+        "states": 161,
+        "winningTerminalStates": 3,
+        "minMoves": 5,
+        "validFirstMoves": 5,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "saleWaves": [
         {
           "turn": 3,
@@ -1254,6 +1427,15 @@
         "ETTMC",
         "MMCMT"
       ],
+      "verification": {
+        "states": 304,
+        "winningTerminalStates": 25,
+        "minMoves": 2,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0
+        ]
+      },
       "saleWaves": [
         {
           "turn": 2,
@@ -1309,6 +1491,16 @@
         "ETECT",
         "TEMTM"
       ],
+      "verification": {
+        "states": 188,
+        "winningTerminalStates": 9,
+        "minMoves": 3,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
       "saleWaves": [
         {
           "turn": 1,
@@ -1391,6 +1583,17 @@
         "CMMEC",
         "MMEMT"
       ],
+      "verification": {
+        "states": 475,
+        "winningTerminalStates": 39,
+        "minMoves": 4,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0,
+          2,
+          4
+        ]
+      },
       "saleWaves": [
         {
           "turn": 1,
