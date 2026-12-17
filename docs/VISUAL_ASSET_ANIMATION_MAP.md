@@ -131,11 +131,14 @@ HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nà
 | ID | Runtime |
 |---|---|
 | MAIN_CHECKOUT_BG | Tranh nền tĩnh, gồm ray và mặt băng. Dùng chung khung 941×1672 với tọa độ giỏ |
+| MAP_CHECKOUT_SLATS | Mesh UI lấy UV trên lòng băng của MAIN_CHECKOUT_BG và chỉ bật khi năm vị trí dịch chuyển sau thắng |
 | MAP_BASKET_COMPLETED / MAP_BASKET_CURRENT / MAP_BASKET_LOCKED | Canvas 768×768, pivot runtime (.5, .0833). Xanh, vàng và xám tím |
 | MAP_COMPLETED_ICON / MAP_LOCK_ICON / MAP_CURRENT_GLOW | Ảnh nguồn FinalPolish, giữ GUID hiện có |
+| MAP_CURRENT_HALO | Lớp tán sáng nền lấy cùng silhouette MAP_CURRENT_GLOW. Viền sáng ôm giỏ dùng lớp MAP_CURRENT_GLOW |
 | MAP_BASKET_SHADOW | Một bóng mềm bám điểm chạm dưới mỗi giỏ |
 | FX_CHECKOUT_SCAN / FX_CHECKOUT_SPARK / FX_DISPATCH_TRAIL | Một lần quét và lóe khi thắng, trail theo giỏ rời bên phải, spark lúc mở khóa |
-| MAP_LEVEL_{NN} | Số level, trạng thái và điểm chạm của giỏ |
-| ANIM_15 / ANIM_16 | Hoàn thành, đưa giỏ ra ngoài, tiến hàng và mở khóa / glow Current pulse nhẹ |
+| MAP_LEVEL_{NN} | Level và điểm chạm của giỏ. FIVE VISIBLE LEVEL BASKETS gồm một Current và tối đa bốn Locked |
+| MAP_LEVEL_NUMBER | Lilita One, fill kem, viền theo trạng thái và bóng scale theo khung giỏ |
+| ANIM_15 / ANIM_16 | Scan, check pop, nhún rồi dispatch, tiến hàng cùng slat và mở khóa / viền sáng cùng halo pulse nhẹ |
 
 Các ID đường kem và node tròn được giữ trong lịch sử asset.

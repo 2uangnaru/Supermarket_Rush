@@ -92,3 +92,7 @@ Dùng Level 1, 2, 3, 10 và cuối catalog. Khi quay về sau Win, đối chiế
 Master Checkout Final V2 và GIF trong ZIP là chuẩn review của nhánh codex/main-screen-master. Mở scene MobilePrototype trong Unity 6000.0.80f1. Bật Main Visual Preview để so cùng khung 941×1672 và tắt cờ khi chụp Production.
 
 Kiểm tra Level 1, 4 → 5, 10 và màn cuối. Sau thắng, xác nhận đã lưu progression, giỏ xanh rời hẳn rồi hàng giỏ mới tiến xuống. Nền, ray, nhân vật và Play cố định. Thử vuốt, Play giữa chuyển cảnh, Settings, Reduced Motion, replay, thua và save/resume. Mở lại Editor để xác nhận pose và Replay cuối catalog khôi phục đúng. Kiểm tra thêm 19.5:9, 20:9, notch và tablet dọc. Chờ chủ dự án duyệt trước khi merge.
+
+### FIVE VISIBLE LEVEL BASKETS
+
+Level 1 hiển thị giỏ 1–5. Video Level 4 → 5 bắt đủ giỏ 4 rời về bên phải, giỏ 5–8 đổi vị trí và giỏ 9 vào từ xa. Kiểm tra mặt slat đứng yên khi chờ hoặc thua, chuyển đúng chiều khi bốn giỏ tiến, rồi dừng khi giỏ 5 mở khóa. So khoảng hở giữa xe và ray ở Idle, Win, Lose và Win Streak trên cùng khung. Dùng Production Layout và Full LiveOps Layout Preview để kiểm tra vị trí giỏ xa, quầy, số level, bóng tiếp xúc và glow ở 9:16, 19.5:9, 20:9 và Simulator.

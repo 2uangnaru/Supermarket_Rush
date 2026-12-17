@@ -10,7 +10,7 @@ Loading phủ toàn màn hình khi mở app, khi chọn level từ map và khi k
 
 Main Screen là điểm đến sau Loading. Băng chuyền cố định nằm trong nền phố chợ. Nhân vật, xe hàng và các nút giữ bố cục theo khung an toàn. Inspector **Main Visual Preview** hiện các slot LiveOps, kinh tế và navigation minh họa trong Editor hoặc Development Build.
 
-Current màu vàng nằm ở vị trí thấp nhất. Tối đa ba level có thật tiếp theo hiển thị bằng giỏ xám với ổ khóa. Số giỏ lấy từ thứ tự catalog. Giỏ hoàn thành chuyển xanh, xuất hiện dấu tích rồi rời bên phải. Các giỏ còn lại đi xuống theo băng chuyền sau một lần thắng progression. Khi đã thắng hết catalog, băng chuyền trống và **Replay** mở level cuối. Vượt màn cũ, thua hoặc Quit không tạo thêm bước progression.
+Current màu vàng nằm ở vị trí thấp nhất. Tối đa bốn level có thật tiếp theo hiển thị bằng giỏ xám với ổ khóa. Số giỏ lấy từ thứ tự catalog. Giỏ hoàn thành chuyển xanh, xuất hiện dấu tích rồi rời bên phải. Các giỏ còn lại đi xuống cùng mặt slat băng chuyền trong một lần thắng progression. Khi đã thắng hết catalog, băng chuyền trống và **Replay** mở level cuối. Vượt màn cũ, thua hoặc Quit không tạo thêm bước progression.
 
 Chạm Current hoặc **Play** để vào level thực tế. **Continue** và **Continue Level …** tiếp tục dùng hệ thống saved attempt. Play trong animation chuyển thẳng đến trạng thái đã lưu. Reduced Motion hiển thị kết quả ngay. Win vẫn dùng **Next Level** để vào tiếp và **Home** để về Main. Lose dùng **Retry** cho màn vừa thua.
 

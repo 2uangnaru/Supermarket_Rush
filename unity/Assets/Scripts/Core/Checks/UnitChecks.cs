@@ -424,8 +424,8 @@ namespace SupermarketRush.Checks
             Check(new ProgressFlow(15,99).Cleared==15&&new ProgressFlow(15,7).ContinueLevel==8,"Saved progress sanitization");
             var mapProgress=new ProgressFlow(catalog.levels.Length,0);
             Check(mapProgress.ConsecutiveWins==0&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
-                Enumerable.Range(1,3).All(i=>LevelMapLayout.State(mapProgress,i)==MapNodeState.Locked),
-                "Fresh map starts at one with zero consecutive wins and three locked nodes above it");
+                Enumerable.Range(1,4).All(i=>LevelMapLayout.State(mapProgress,i)==MapNodeState.Locked),
+                "Fresh map starts at one with zero consecutive wins and four locked baskets above it");
             Check(mapProgress.RecordResult(1,Outcome.Win)&&!mapProgress.RecordResult(1,Outcome.Win)&&
                 mapProgress.ConsecutiveWins==1&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Completed&&
                 LevelMapLayout.State(mapProgress,1)==MapNodeState.Current,"First win advances once");
@@ -460,15 +460,15 @@ namespace SupermarketRush.Checks
                 for(int current=0;current<count;current++)
                 {
                     int last=LevelMapLayout.LastIndex(count,current);
-                    Check(last==Math.Min(count-1,current+3)&&last>=current&&last-current<4,
-                        "Checkout window includes current and at most three real upcoming levels");
+                    Check(last==Math.Min(count-1,current+4)&&last>=current&&last-current<5,
+                        "Checkout window includes current and at most four real upcoming levels");
                 }
             }
             var mapFocus=LevelMapLayout.Placement(0);
             Check(Math.Abs(mapFocus.X-508.0/941)<1e-6&&Math.Abs(mapFocus.Y-(1-1260.0/1672))<1e-6&&
                 Math.Abs(mapFocus.Width*663/768-.265)<1e-6&&Math.Abs(LevelMapLayout.BasketPivotY-1.0/12)<1e-6,
                 "Current basket registers the visible silhouette and contact point at the bottom of the belt");
-            for(int slot=1;slot<=4;slot++)
+            for(int slot=1;slot<=5;slot++)
             {
                 var p0=LevelMapLayout.Placement(slot-1);
                 var p1=LevelMapLayout.Placement(slot-.5);
@@ -476,16 +476,18 @@ namespace SupermarketRush.Checks
                 Check(p0.Y<p1.Y&&p1.Y<p2.Y&&p0.Width>p1.Width&&p1.Width>p2.Width&&p1.X>.41&&p1.X<.70,
                     "Baskets move in order along the belt and scale continuously in perspective");
             }
-            const double bendSlot=1.8125;
+            const double bendSlot=2+60.0/159;
             var bend=LevelMapLayout.Placement(bendSlot);
-            double straightX=LevelMapLayout.Placement(1).X+
-                (LevelMapLayout.Placement(2).X-LevelMapLayout.Placement(1).X)*(bendSlot-1);
-            Check(Math.Abs(bend.X-488.0/941)<1e-6&&Math.Abs(bend.Y-(1-800.0/1672))<1e-6&&
+            double straightX=LevelMapLayout.Placement(2).X+
+                (LevelMapLayout.Placement(3).X-LevelMapLayout.Placement(2).X)*(bendSlot-2);
+            Check(Math.Abs(bend.X-491.0/941)<1e-6&&Math.Abs(bend.Y-(1-750.0/1672))<1e-6&&
                 Math.Abs(bend.X-straightX)>.012,"Basket turns through the measured bend instead of crossing the rail");
-            var dispatchStart=LevelMapLayout.Dispatch(0);
-            var dispatchMid=LevelMapLayout.Dispatch(.5);
-            var dispatchEnd=LevelMapLayout.Dispatch(1);
+            var dispatchStart=LevelMapLayout.Dispatch(0,0);
+            var dispatchWindup=LevelMapLayout.Dispatch(0,1);
+            var dispatchMid=LevelMapLayout.Dispatch(.5,0);
+            var dispatchEnd=LevelMapLayout.Dispatch(1,0);
             Check(dispatchStart.X==mapFocus.X&&dispatchStart.Y==mapFocus.Y&&dispatchMid.X>dispatchStart.X&&
+                dispatchWindup.X<dispatchStart.X&&dispatchWindup.Y>dispatchStart.Y&&dispatchWindup.Width<dispatchStart.Width&&
                 dispatchMid.Y<dispatchStart.Y&&dispatchEnd.X-dispatchEnd.Width/2>1,
                 "A completed basket approaches the bumper and dispatches fully to the right");
             double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};

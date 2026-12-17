@@ -8,17 +8,18 @@ namespace SupermarketRush.Mobile
     internal static class LevelMapLayout
     {
         internal const int ReferenceWidth = 941, ReferenceHeight = 1672;
-        internal const int LastSlot = 3;
+        internal const int LastSlot = 4;
         internal const float BasketPivotY = 1f - 704f / 768f;
+        internal const float ShopperX = -.0205f, ShopperY = .228f, ShopperWidth = .402f;
         private const double VisibleBasketRatio = 663.0 / 768;
 
         // Contact points on the slats of MAIN_CHECKOUT_BG, measured from its top edge.
-        // The last point is the entry approach, beyond the four resting positions.
-        private static readonly double[] SlotY = { 1260, 956, 764, 573, 473 };
-        private static readonly double[] SlotWidth = { .265, .202, .182, .155, .112 };
+        // The last point is the entry approach, beyond the five resting positions.
+        private static readonly double[] SlotY = { 1260, 995, 810, 651, 509, 467 };
+        private static readonly double[] SlotWidth = { .265, .196, .161, .139, .112, .084 };
         private static readonly (double Y, double X)[] Belt =
         {
-            (473, 543), (500, 548), (530, 596), (550, 617), (573, 626), (600, 625),
+            (467, 550), (480, 543), (500, 548), (530, 596), (550, 617), (573, 626), (600, 625),
             (650, 579), (700, 523), (750, 491), (764, 488), (800, 488), (855, 513),
             (920, 548), (956, 557), (1000, 562), (1080, 544), (1160, 519), (1260, 508)
         };
@@ -56,13 +57,14 @@ namespace SupermarketRush.Mobile
                 (-2 * t3 + 3 * t2) * b.X + (t3 - t2) * db;
         }
 
-        internal static MapPlacement Dispatch(double travel)
+        internal static MapPlacement Dispatch(double travel, double anticipation)
         {
             var start = Placement(0);
-            // Ease right late so the base first follows the belt toward the bumper.
-            double x = Lerp(start.X, 1.18, travel * travel * travel);
-            double y = Lerp(start.Y, .165, 1 - (1 - travel) * (1 - travel));
-            return new MapPlacement(x, y, start.Width * Lerp(1, 1.03, Math.Sin(travel * Math.PI)));
+            // From the belt to the bumper, then out to the right at checkout height.
+            double x = Lerp(start.X, 1.18, travel * travel) - anticipation * .005;
+            double approach = 1 - travel;
+            double y = Lerp(start.Y, .195, 1 - approach * approach * approach * approach) + anticipation * .003;
+            return new MapPlacement(x, y, start.Width * (1 - .018 * anticipation));
         }
 
         internal static int LastIndex(int count, int focus) =>

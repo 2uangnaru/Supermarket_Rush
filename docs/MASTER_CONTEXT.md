@@ -314,3 +314,8 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 ## Decision Log — Checkout Conveyor Final V2
 
 - 15/12/2026 — ĐÃ DUYỆT thiết kế Checkout Conveyor Final V2 thay Level Map đường kem. ĐÃ TRIỂN KHAI trên codex/main-screen-master bằng nguyên PNG của ZIP FinalPolish. Current ở thấp nhất, tối đa ba giỏ khóa ở phía trên, giỏ xanh chỉ xuất hiện trong nhịp hoàn thành rồi rời bên phải. Giữ luồng save, bốn pose nhân vật và chức năng Replay cuối catalog. Bản runtime chờ chủ dự án duyệt ảnh và video trước khi merge. [Chi tiết Main Screen](MAIN_SCREEN.md)
+
+### FIVE VISIBLE LEVEL BASKETS
+
+- 15/12/2026 — ĐÃ DUYỆT hiển thị một Current ở vị trí thấp nhất và tối đa bốn giỏ Locked phía trên. Giỏ xanh chỉ xuất hiện lúc thắng. Level 4 → 5 đưa giỏ 4 ra ngoài, giỏ 5–8 trượt một vị trí và giỏ 9 đi vào nếu còn trong catalog. Quyết định này thay cửa sổ bốn giỏ ban đầu.
+- ĐÃ TRIỂN KHAI trên codex/main-screen-master. Căn lại cụm xe và nhân vật cùng một transform cho cả bốn pose. Số level dùng Lilita One, glow hai lớp từ PNG Final Polish, bóng bám giỏ và mặt slat chỉ dịch khi hàng giỏ tiến. Chờ duyệt ảnh và video trước khi merge. [Chi tiết Main Screen](MAIN_SCREEN.md)

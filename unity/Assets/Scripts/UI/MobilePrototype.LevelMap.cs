@@ -17,8 +17,8 @@ namespace SupermarketRush.Mobile
         private const string DispatchTrail = "FX_DISPATCH_TRAIL";
         private const string MainLogo = "MAIN_LOGO_01", MainPlay = "MAIN_PLAY_01";
         private const string MainSettings = "MAIN_SETTINGS_01", MainNav = "MAIN_NAV_01";
-        private const float CompleteEnd = .35f, DispatchEnd = .90f, AdvanceEnd = 1.70f, UnlockEnd = 2.10f;
-        private const float CurrentGlowOpacity = .92f;
+        private const float CompleteEnd = .33f, DispatchEnd = .88f, AdvanceEnd = 1.71f, UnlockEnd = 2.10f;
+        private const float DispatchWindup = .095f;
         private static readonly Color MapPurple = new Color32(110, 53, 126, 255);
         private static readonly string[] MapCharacterArt =
             { "MAIN_CHAR_IDLE", "MAIN_CHAR_WIN", "MAIN_CHAR_LOSE", "MAIN_CHAR_WIN_STREAK" };
@@ -42,7 +42,10 @@ namespace SupermarketRush.Mobile
         private readonly List<MapNode> mapNodes = new List<MapNode>();
         private RectTransform mapBackdrop, mapView, mapFrame, mapViewport, mapChrome, mapNavBleed;
         private RawImage mapBackground;
+        private CheckoutBeltGraphic mapBeltSurface;
         private Image mapCharacter;
+        private Material mapLockedMaterial, mapRimMaterial, mapHaloMaterial;
+        private Font mapNumberFont;
         private Rect mapSafeRect;
         private Vector2 mapCanvasSize, mapSafeOrigin;
         private float mapWidth, mapUnlockElapsed;
@@ -58,8 +61,10 @@ namespace SupermarketRush.Mobile
             public RectTransform Rect;
             public CanvasGroup Group;
             public Button Button;
-            public Image Face, Glow, Badge, PreviousFace, Scan, Spark, Trail;
+            public Image Face, Glow, Halo, Badge, PreviousFace, Scan, Spark, Trail, Ground;
             public Text Number;
+            public Outline NumberStroke;
+            public Shadow NumberShadow;
             public MapNodeState? State;
         }
 
@@ -99,6 +104,11 @@ namespace SupermarketRush.Mobile
             Stretch(mapView, 0, 0, 1, 1);
             VisualSlot.Mark(mapView, "MAP_01");
             mapFrame = Panel(mapView, "MAP_FRAME", Color.clear, false);
+            var surface = Panel(mapFrame, "MAP_CHECKOUT_SLATS", Color.clear, false);
+            Stretch(surface, 0, 0, 1, 1);
+            mapBeltSurface = surface.gameObject.AddComponent<CheckoutBeltGraphic>();
+            mapBeltSurface.Bind(mapBackground.texture);
+            VisualSlot.Mark(mapBeltSurface, "MAP_CHECKOUT_SLATS");
             mapViewport = Panel(mapFrame, "MAP_VIEWPORT", Color.clear, false);
             Stretch(mapViewport, 0, 0, 1, 1);
             mapViewport.gameObject.AddComponent<RectMask2D>();
@@ -224,31 +234,43 @@ namespace SupermarketRush.Mobile
                 Button = rect.gameObject.AddComponent<Button>()
             };
             rect.pivot = new Vector2(.5f, LevelMapLayout.BasketPivotY);
-            var ground = SpriteSlot(rect, BasketShadow, .045f, -.035f, .955f, .20f);
-            ground.preserveAspect = false;
+            node.Ground = SpriteSlot(rect, BasketShadow, .123f, -.006f, .877f, .160f);
+            node.Ground.preserveAspect = false;
             bool dispatching = previousState == MapNodeState.Current;
             if (dispatching)
-                node.Trail = SpriteSlot(rect, DispatchTrail, -.97f, -.31f, .53f, 1.19f);
+            {
+                node.Trail = SpriteSlot(rect, DispatchTrail, -1.00f, -.34f, .64f, 1.30f);
+                node.Trail.rectTransform.pivot = new Vector2(1, .5f);
+            }
 
+            if (mapHaloMaterial == null) mapHaloMaterial = Resources.Load<Material>("Visuals/CheckoutBasketHalo");
+            if (mapRimMaterial == null) mapRimMaterial = Resources.Load<Material>("Visuals/CheckoutBasketRim");
+            if (mapLockedMaterial == null) mapLockedMaterial = Resources.Load<Material>("Visuals/CheckoutBasketLocked");
+            node.Halo = SpriteSlot(rect, CurrentGlow, 0, 0, 1, 1);
+            node.Halo.material = mapHaloMaterial;
+            VisualSlot.Mark(node.Halo, "MAP_CURRENT_HALO");
             node.Face = SpriteSlot(rect, "MAP_BASKET_FACE", 0, 0, 1, 1);
             if (previousState.HasValue)
+            {
                 node.PreviousFace = SpriteSlot(rect, BasketArt(previousState.Value), 0, 0, 1, 1);
+                if (previousState == MapNodeState.Locked) node.PreviousFace.material = mapLockedMaterial;
+            }
             node.Glow = SpriteSlot(rect, CurrentGlow, 0, 0, 1, 1);
-            node.Glow.rectTransform.pivot = rect.pivot;
-            node.Number = Label(rect, "MAP_LEVEL_NUMBER", new Color32(255, 251, 225, 255), 168);
+            node.Glow.material = mapRimMaterial;
+            if (mapNumberFont == null) mapNumberFont = Resources.Load<Font>("Fonts/LilitaOne-Regular");
+            node.Number = Label(rect, "MAP_LEVEL_NUMBER", new Color32(255, 249, 225, 255), 168);
+            if (mapNumberFont != null) node.Number.font = mapNumberFont;
             node.Number.text = (index + 1).ToString();
-            Stretch(node.Number.rectTransform, .215f, .228f, .785f, .622f);
-            node.Number.fontStyle = FontStyle.Bold;
-            var shadow = node.Number.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color32(52, 24, 49, 164);
-            shadow.effectDistance = new Vector2(1, -3);
-            OutlineType(node.Number);
-            node.Number.GetComponent<Outline>().effectDistance = new Vector2(3, -3);
-            node.Badge = SpriteSlot(rect, "MAP_LEVEL_BADGE", .672f, .062f, .964f, .354f);
+            Stretch(node.Number.rectTransform, .238f, .250f, .762f, .615f);
+            node.Number.fontStyle = mapNumberFont != null ? FontStyle.Normal : FontStyle.Bold;
+            node.NumberStroke = node.Number.gameObject.AddComponent<Outline>();
+            node.NumberShadow = node.Number.gameObject.AddComponent<Shadow>();
+            node.NumberShadow.effectColor = new Color32(43, 18, 39, 132);
+            node.Badge = SpriteSlot(rect, "MAP_LEVEL_BADGE", .705f, .079f, .977f, .351f);
             if (dispatching)
-                node.Scan = SpriteSlot(rect, CheckoutScan, -.02f, -.02f, 1.02f, 1.02f);
+                node.Scan = SpriteSlot(rect, CheckoutScan, -.08f, -.08f, 1.08f, 1.08f);
             if (previousState.HasValue)
-                node.Spark = SpriteSlot(rect, CheckoutSpark, .50f, .32f, 1.05f, .87f);
+                node.Spark = SpriteSlot(rect, CheckoutSpark, .54f, .38f, 1.05f, .89f);
             node.Button.transition = Selectable.Transition.None;
             node.Button.onClick.AddListener(() => SelectMapLevel(index));
 
@@ -258,7 +280,7 @@ namespace SupermarketRush.Mobile
         private static string BasketArt(MapNodeState state) =>
             state == MapNodeState.Current ? CurrentBasket : state == MapNodeState.Completed ? CompletedBasket : LockedBasket;
 
-        private static void ApplyMapNodeState(MapNode node, MapNodeState state)
+        private void ApplyMapNodeState(MapNode node, MapNodeState state)
         {
             if (node.State == state) return;
             node.State = state;
@@ -266,14 +288,13 @@ namespace SupermarketRush.Mobile
             bool completed = state == MapNodeState.Completed;
             string art = BasketArt(state);
             node.Face.sprite = VisualSlot.Find(art);
+            node.Face.material = state == MapNodeState.Locked ? mapLockedMaterial : null;
             node.Face.enabled = node.Face.sprite != null;
             VisualSlot.Mark(node.Face, art);
-            node.Glow.rectTransform.localScale = Vector3.one;
             node.Badge.sprite = VisualSlot.Find(completed ? CheckIcon : LockIcon);
             node.Badge.rectTransform.localScale = Vector3.one;
-            if (node.Number.TryGetComponent<Outline>(out var outline))
-                outline.effectColor = current ? new Color32(164, 63, 9, 255) :
-                    completed ? new Color32(34, 82, 48, 255) : new Color32(63, 55, 77, 255);
+            node.NumberStroke.effectColor = current ? new Color32(143, 49, 14, 255) :
+                completed ? new Color32(23, 74, 36, 255) : new Color32(53, 36, 75, 255);
         }
 
         private void SelectMapLevel(int index)
@@ -319,10 +340,10 @@ namespace SupermarketRush.Mobile
             mapChrome.offsetMax = new Vector2(mapWidth * .5f, 0);
 
             var character = mapCharacter.rectTransform;
-            character.anchorMin = character.anchorMax = new Vector2(.012f, .189f);
+            character.anchorMin = character.anchorMax = new Vector2(LevelMapLayout.ShopperX, LevelMapLayout.ShopperY);
             character.pivot = Vector2.zero;
             character.anchoredPosition = Vector2.zero;
-            float characterWidth = mapWidth * .450f;
+            float characterWidth = mapWidth * LevelMapLayout.ShopperWidth;
             character.sizeDelta = new Vector2(characterWidth, characterWidth * 425f / 360f);
 
             Stretch(mapNavBleed, 0, 0, 1, safe.anchorMin.y);
@@ -344,28 +365,38 @@ namespace SupermarketRush.Mobile
             bool animating = mapUnlockAnimating;
             float elapsed = mapUnlockElapsed;
             float advance = animating ? Ease(DispatchEnd, AdvanceEnd, elapsed) : 1;
+            float advanceOpacity = animating && !progress.Complete
+                ? Ease(DispatchEnd, 1.03f, elapsed) * (1 - Ease(1.58f, AdvanceEnd, elapsed))
+                : 0;
+            mapBeltSurface.Present(advance, advanceOpacity);
+            float launch = Mathf.InverseLerp(CompleteEnd + DispatchWindup, DispatchEnd, elapsed);
+            float travel = launch * (.72f + .28f * launch);
 
             foreach (var node in mapNodes)
             {
                 bool departing = node.Index == departingMapIndex;
                 bool arriving = animating && !departing && node.Index == current + LevelMapLayout.LastSlot;
-                float opacity = departing ? animating ? 1 - Ease(.82f, DispatchEnd, elapsed) : 0 :
-                    arriving ? Ease(.65f, .98f, advance) : 1;
+                float opacity = departing ? 1 - Ease(.77f, 1, travel) : arriving ? Ease(.74f, .98f, advance) : 1;
                 node.Rect.gameObject.SetActive(opacity > 0);
                 if (opacity <= 0) continue;
 
                 var placement = departing
-                    ? LevelMapLayout.Dispatch(Ease(CompleteEnd, DispatchEnd, elapsed))
+                    ? LevelMapLayout.Dispatch(travel, Mathf.Sin(Mathf.PI *
+                        Mathf.InverseLerp(CompleteEnd, CompleteEnd + DispatchWindup, elapsed)))
                     : LevelMapLayout.Placement(node.Index - current + 1 - advance);
                 node.Rect.anchorMin = node.Rect.anchorMax = new Vector2((float)placement.X, (float)placement.Y);
                 node.Rect.anchoredPosition = Vector2.zero;
                 float width = (float)placement.Width * mapWidth;
                 node.Rect.sizeDelta = Vector2.one * width;
                 node.Group.alpha = opacity;
+                float stroke = Mathf.Max(1.2f, width * .018f);
+                node.NumberStroke.effectDistance = new Vector2(stroke, -stroke);
+                node.NumberShadow.effectDistance = new Vector2(stroke * .40f, -stroke * 1.65f);
+                node.Ground.color = new Color(.77f, .65f, .90f, departing ? .94f * (1 - Ease(.25f, .62f, travel)) : .94f);
 
                 bool unlocking = animating && !departing && node.Index == current;
                 float reveal = departing ? Ease(.07f, .24f, elapsed) :
-                    unlocking ? Ease(AdvanceEnd, 1.93f, elapsed) : 1;
+                    unlocking ? Ease(AdvanceEnd, 1.96f, elapsed) : 1;
                 var state = departing ? (reveal > 0 ? MapNodeState.Completed : MapNodeState.Current) :
                     unlocking && reveal <= 0 ? MapNodeState.Locked : LevelMapLayout.State(progress, node.Index);
                 ApplyMapNodeState(node, state);
@@ -373,29 +404,38 @@ namespace SupermarketRush.Mobile
                 if (node.PreviousFace != null) SetMapOpacity(node.PreviousFace, 1 - reveal);
                 float badgeOpacity = state == MapNodeState.Locked ? 1 :
                     departing && state == MapNodeState.Completed ? Ease(.11f, .23f, elapsed) :
-                    unlocking ? 1 - Ease(AdvanceEnd, 1.86f, elapsed) : 0;
+                    unlocking ? 1 - Ease(AdvanceEnd, 1.89f, elapsed) : 0;
                 SetMapOpacity(node.Badge, badgeOpacity);
                 if (departing)
                 {
-                    float pop = Mathf.InverseLerp(.11f, .33f, elapsed);
-                    node.Badge.rectTransform.localScale = Vector3.one * (pop + .44f * Mathf.Sin(pop * Mathf.PI));
-                    float scan = Mathf.InverseLerp(0, CompleteEnd, elapsed);
-                    node.Scan.rectTransform.anchoredPosition = new Vector2(0, Mathf.Lerp(-.20f, .13f, scan) * width);
-                    SetMapOpacity(node.Scan, .90f * Mathf.Sin(scan * Mathf.PI));
-                    SetMapOpacity(node.Spark, .94f * MapFlash(.08f, .17f, CompleteEnd, elapsed));
-                    SetMapOpacity(node.Trail, .71f * MapFlash(.44f, .72f, DispatchEnd, elapsed));
+                    float pop = Mathf.InverseLerp(.10f, .28f, elapsed);
+                    node.Badge.rectTransform.localScale = Vector3.one * (pop + .46f * Mathf.Sin(pop * Mathf.PI));
+                    float scan = Mathf.InverseLerp(.015f, .30f, elapsed);
+                    node.Scan.rectTransform.anchoredPosition = new Vector2(0, Mathf.Lerp(-.21f, .20f, scan) * width);
+                    SetMapOpacity(node.Scan, Mathf.Pow(Mathf.Max(0, Mathf.Sin(scan * Mathf.PI)), .75f));
+                    float sparkle = MapFlash(.074f, .16f, .315f, elapsed);
+                    node.Spark.rectTransform.localScale = Vector3.one * Mathf.Lerp(.77f, 1f, sparkle);
+                    SetMapOpacity(node.Spark, sparkle);
+                    node.Trail.rectTransform.localScale = new Vector3(Mathf.Lerp(.57f, 1.12f, travel), 1, 1);
+                    SetMapOpacity(node.Trail, .94f * Ease(.25f, .55f, travel) * (1 - Ease(.79f, .99f, travel)));
                 }
                 else if (node.Spark != null)
                 {
-                    SetMapOpacity(node.Spark, unlocking ? .72f * MapFlash(AdvanceEnd, 1.81f, UnlockEnd, elapsed) : 0);
+                    SetMapOpacity(node.Spark, unlocking ? .75f * MapFlash(1.76f, 1.86f, UnlockEnd, elapsed) : 0);
                 }
 
                 float glow = unlocking ? Ease(1.76f, UnlockEnd, elapsed) :
                     departing ? 1 - Ease(.05f, .22f, elapsed) : state == MapNodeState.Current ? 1 : 0;
-                SetMapOpacity(node.Glow, CurrentGlowOpacity * glow);
+                SetMapGlow(node, glow, 1);
                 node.Button.interactable = !animating && state == MapNodeState.Current;
                 node.Group.blocksRaycasts = node.Button.interactable;
             }
+        }
+
+        private static void SetMapGlow(MapNode node, float intensity, float pulse)
+        {
+            SetMapOpacity(node.Glow, .96f * intensity * Mathf.Lerp(.93f, 1, pulse));
+            SetMapOpacity(node.Halo, .92f * intensity * pulse);
         }
 
         private static void SetMapOpacity(Image image, float opacity)
@@ -461,8 +501,8 @@ namespace SupermarketRush.Mobile
             foreach (var node in mapNodes)
             {
                 if (node.State != MapNodeState.Current) continue;
-                float pulse = feel.reducedMotion ? 1 : .94f + .06f * Mathf.Sin(now * 2.45f);
-                SetMapOpacity(node.Glow, CurrentGlowOpacity * pulse);
+                float pulse = feel.reducedMotion ? 1 : .92f + .08f * Mathf.Sin(now * 1.60f);
+                SetMapGlow(node, 1, pulse);
                 break;
             }
         }
@@ -477,6 +517,7 @@ namespace SupermarketRush.Mobile
             Destroy(mapView.gameObject);
             mapBackdrop = mapView = mapFrame = mapViewport = mapChrome = mapNavBleed = null;
             mapBackground = null;
+            mapBeltSurface = null;
             mapCharacter = null;
             mapNodes.Clear();
         }
