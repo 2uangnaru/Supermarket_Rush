@@ -18,10 +18,12 @@ namespace SupermarketRush.Mobile
         }
         // Production progression (Generator V5): Resources/ProductionLevels.json, played by default. Null when the file is
         // absent, so a build without it falls back to the approved prototype catalog.
-        public static LevelCatalog Production(out CatalogMeta meta)
+        public static LevelCatalog Production(out CatalogMeta meta)=>Generated(ProductionCatalog.Resource,out meta);
+        // Any generator catalog with the production layout (levels + progression + meta), e.g. the Balanced candidate.
+        public static LevelCatalog Generated(string resource,out CatalogMeta meta)
         {
             meta=null;
-            TextAsset file=Resources.Load<TextAsset>(ProductionCatalog.Resource);
+            TextAsset file=Resources.Load<TextAsset>(resource);
             if(file==null)return null;
             var raw=JsonUtility.FromJson<LevelCatalog>(file.text);
             if(raw==null||raw.schemaVersion!=LevelPacks.TimeRivalSchema)throw new InvalidOperationException("Invalid production level catalog");

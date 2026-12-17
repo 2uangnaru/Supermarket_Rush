@@ -1,0 +1,3377 @@
+{
+  "schemaVersion": 2,
+  "catalogVersion": "v5.2-scale-experimental",
+  "progression": [
+    721,
+    722,
+    723,
+    724,
+    725,
+    726,
+    727,
+    728,
+    729,
+    730,
+    731,
+    732,
+    733,
+    734,
+    735,
+    736,
+    737,
+    738,
+    739,
+    740,
+    741,
+    742,
+    743,
+    744,
+    745,
+    746,
+    747,
+    748,
+    749,
+    750
+  ],
+  "levels": [
+    {
+      "id": 721,
+      "name": "#21 Reward — Snack Shelf",
+      "designIntent": "V5 Easy Reward: casual 97% / skilled 100% win (bot proxy); near-loss 0% recoverable 59%; SALE 1 wave(s), landed 4.9 of 5, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        ".TM..",
+        "MME.E",
+        "TECTE",
+        "MCMMT",
+        "TEMET",
+        "TECMC"
+      ],
+      "goal": {
+        "C": 6,
+        "M": 5
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          1,
+          3,
+          2,
+          3
+        ],
+        [
+          6,
+          3,
+          6,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 240,
+        "winningTerminalStates": 39,
+        "minMoves": 2,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "CCCEC"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from fresh Direct. start: fresh Direct W1 T2 c3: forecast space mean 4.9 floor 0, drop 5 \"CCCCC\" -> landed 4.9, goal items 4.9, instant match 98% (reach 99%) goal Cx7: shelf 5 + 2 of the 5 restocked (expected landed 4.9), so every win needs real restock goal C->6 wave item headroom c1",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 21,
+        "target": "Easy",
+        "measured": "Easy",
+        "difficulty": 16.1,
+        "confidence": "High",
+        "quality": 70.7,
+        "tension": 0,
+        "intent": "Reward",
+        "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+        "seed": "fresh Direct",
+        "landed": [
+          4.87
+        ]
+      }
+    },
+    {
+      "id": 722,
+      "name": "#22 Competition — Fruit Stand",
+      "designIntent": "V5 Normal Competition: casual 59% / skilled 100% win (bot proxy); threat 37%, rescue 100% (0% gravity); near-loss 2% recoverable 2%; comeback 37% -> win 0%; SALE 1 wave(s), landed 2.9 of 3, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "TECM.",
+        "CETCT",
+        "ETEEC",
+        "TTEMT",
+        "EMMCT"
+      ],
+      "goal": {
+        "C": 6,
+        "E": 4
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          1,
+          3,
+          2
+        ],
+        [
+          3,
+          2,
+          3,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 94,
+        "winningTerminalStates": 4,
+        "minMoves": 2,
+        "validFirstMoves": 6,
+        "winningStealCounts": [
+          0,
+          1,
+          2,
+          4
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 2,
+              "items": "CCM"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L822. start: seed L822 W1 T1 c2: forecast space mean 1.9 floor 0, drop 2 \"CC\" -> landed 1.9, goal items 1.9, instant match 0% (reach 100%) W2 T2 c1: forecast space mean 3.9 floor 2, drop 4 \"CCCC\" -> landed 3.9, goal items 3.9, instant match 99% (reach 91%) goal Cx10: shelf 6 + 4 of the 6 restocked (expected landed 5.8), so every win needs real restock board cell change zone shift",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 22,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 63.7,
+        "confidence": "Low",
+        "quality": 52,
+        "tension": 13.9,
+        "intent": "Competition",
+        "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
+        "seed": "seed L822",
+        "landed": [
+          2.88
+        ]
+      }
+    },
+    {
+      "id": 723,
+      "name": "#23 GravityRescue — Snack Shelf",
+      "designIntent": "V5 Normal GravityRescue: casual 73% / skilled 100% win (bot proxy); threat 100%, rescue 100% (100% gravity); near-loss 100% recoverable 73%; comeback 2% -> win 0%; SALE 1 wave(s), landed 2.4 of 3, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MTCMM",
+        "TMEEM",
+        "ECMTC",
+        "CETEM",
+        "TMCTE"
+      ],
+      "goal": {
+        "E": 9
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "E",
+          "zone": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          4,
+          3,
+          4,
+          4
+        ],
+        [
+          3,
+          1,
+          4,
+          1
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 39,
+        "winningTerminalStates": 10,
+        "minMoves": 3,
+        "validFirstMoves": 2,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 4,
+              "items": "EEE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L809. start: seed L809 W1 T1 c4: forecast space mean 3.0 floor 3, drop 3 \"EEE\" -> landed 3.0, goal items 3.0, instant match 100% (reach 100%) goal Ex8: shelf 6 + 2 of the 3 restocked (expected landed 3.0), so every win needs real restock W1 T1 c4: forecast space mean 3.0 floor 3, drop 3 \"EEE\" -> landed 3.0, goal items 3.0, instant match 100% (reach 100%) goal Ex8: shelf 6 + 2 of the 3 restocked (expected landed 3.0), so every win needs real restock W1 T1 c4: forecast space mean 3.0 floor 3, drop 3 \"EEE\" -> landed 3.0, goal items 3.0, instant match 100% (reach 100%)",
+      "v5": {
+        "catalogVersion": "v5.2-scale-experimental",
+        "display": 23,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 64.1,
+        "confidence": "Low",
+        "quality": 73.9,
+        "tension": 62.5,
+        "intent": "GravityRescue",
+        "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
+        "seed": "seed L809",
+        "landed": [
+          2.4
+        ]
+      }
+    },
+    {
+      "id": 724,
+      "name": "#24 CriticalRescue — Snack Shelf",
+      "designIntent": "V5 Hard CriticalRescue: casual 51% / skilled 100% win (bot proxy); threat 100%, rescue 100% (2% gravity); near-loss 100% recoverable 51%; comeback 2% -> win 0%; SALE 1 wave(s), landed 5.5 of 6, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "EMTTC",
+        "MTEEC",
+        "TEMME",
+        "ETTMM",
+        "TEETE"
+      ],
+      "goal": {
+        "C": 5,
+        "M": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          3,
+          4,
+          3
+        ],
+        [
+          2,
+          1,
+          3,
+          1
+        ]
+      ],
+      "verification": {
+        "states": 95,
+        "winningTerminalStates": 27,
+        "minMoves": 2,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 3,
+              "items": "CMC"
+            },
+            {
+              "column": 4,
+              "items": "CCT"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L815. start: seed L815 W1 T1 c4: forecast space mean 2.8 floor 0, drop 3 \"CCC\" -> landed 2.8, goal items 2.8, instant match 91% (reach 100%) W1 T1 c3: forecast space mean 2.9 floor 0, drop 3 \"CCC\" -> landed 2.9, goal items 2.9, instant match 94% (reach 100%) goal Cx8: shelf 3 + 5 of the 6 restocked (expected landed 5.7), so every win needs real restock wave turn 1 board cell change",
+      "v5": {
+        "catalogVersion": "v5.2-scale-experimental",
+        "display": 24,
+        "target": "Hard",
+        "measured": "Hard",
+        "difficulty": 72.2,
+        "confidence": "Medium",
+        "quality": 67.5,
+        "tension": 66.3,
+        "intent": "CriticalRescue",
+        "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
+        "seed": "seed L815",
+        "landed": [
+          5.45
+        ]
+      }
+    },
+    {
+      "id": 725,
+      "name": "#25 Relief — Quick Restock",
+      "designIntent": "V5 Easy Relief: casual 89% / skilled 100% win (bot proxy); near-loss 0% recoverable 2%; comeback 0% -> win 0%; SALE 1 wave(s), landed 4.9 of 5, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "MMETM",
+        "TTCET",
+        "TECET",
+        "MCEME",
+        "ETECC",
+        "MMTMC"
+      ],
+      "goal": {
+        "E": 10
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          3,
+          1,
+          4
+        ],
+        [
+          3,
+          2,
+          3,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 1740,
+        "winningTerminalStates": 54,
+        "minMoves": 2,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "EEEE"
+            },
+            {
+              "column": 5,
+              "items": "E"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L111. start: seed L111 W1 T1 c3: forecast space mean 3.7 floor 0, drop 1 \"E\" -> landed 1.0, goal items 1.0, instant match 1% (reach 100%) goal Ex9: shelf 8 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c3: forecast space mean 3.7 floor 0, drop 1 \"E\" -> landed 1.0, goal items 1.0, instant match 1% (reach 100%) W1 T1 c4: forecast space mean 1.1 floor 0, drop 1 \"E\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Ex9: shelf 8 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 25,
+        "target": "Easy",
+        "measured": "Easy",
+        "difficulty": 30.7,
+        "confidence": "High",
+        "quality": 63.6,
+        "tension": 0.8,
+        "intent": "Relief",
+        "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+        "seed": "seed L111",
+        "landed": [
+          4.94
+        ]
+      }
+    },
+    {
+      "id": 726,
+      "name": "#26 Preparation — Deli Counter",
+      "designIntent": "V5 Normal Preparation: casual 65% / skilled 100% win (bot proxy); near-loss 4% recoverable 79%; comeback 29% -> win 11%; SALE 2 wave(s), landed 3.7 of 5/6.8 of 12, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "CEEMT",
+        "ECTET",
+        "CTMCM",
+        "CMCTM",
+        "TMCMC"
+      ],
+      "goal": {
+        "C": 14
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          1,
+          2,
+          2
+        ],
+        [
+          3,
+          3,
+          3,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 117,
+        "winningTerminalStates": 44,
+        "minMoves": 2,
+        "validFirstMoves": 6,
+        "winningStealCounts": [
+          0,
+          2,
+          4
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 1,
+              "items": "CCCCE"
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 1,
+              "items": "CCCCCE"
+            },
+            {
+              "column": 3,
+              "items": "TTECMC"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L805. start: seed L805 W1 T1 c1: forecast space mean 2.9 floor 0, drop 5 \"CCCCE\" -> landed 2.9, goal items 2.9, instant match 73% (reach 100%) W2 T3 c1: forecast space mean 3.9 floor 0, drop 6 \"CCCCCE\" -> landed 3.9, goal items 3.9, instant match 95% (reach 64%) W2 T3 c3: forecast space mean 3.9 floor 2, drop 6 \"TTCCMC\" -> landed 3.9, goal items 1.6, instant match 38% (reach 64%) goal Cx14: shelf 8 + 6 of the 12 restocked (expected landed 8.4), so every win needs real restock wave turn 1",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 26,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 48.7,
+        "confidence": "Low",
+        "quality": 52.1,
+        "tension": 2.2,
+        "intent": "Preparation",
+        "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
+        "seed": "seed L805",
+        "landed": [
+          3.73,
+          6.75
+        ]
+      }
+    },
+    {
+      "id": 727,
+      "name": "#27 Tension — Corner Shop",
+      "designIntent": "V5 Normal Tension: casual 63% / skilled 100% win (bot proxy); threat 100%, rescue 100% (2% gravity); near-loss 100% recoverable 63%; comeback 5% -> win 0%; SALE 1 wave(s), landed 2.0 of 2, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MEECM",
+        "TMCCM",
+        "TMMTT",
+        "ETTMM",
+        "TCETT"
+      ],
+      "goal": {
+        "C": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "C",
+          "mode": "time",
+          "timerSeconds": 10,
+          "expiry": "nextMove",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          1,
+          4,
+          1
+        ],
+        [
+          4,
+          2,
+          5,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 51,
+        "winningTerminalStates": 4,
+        "minMoves": 2,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 4,
+              "items": "CC"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L816. start: seed L816 W1 T1 c1: forecast space mean 3.7 floor 0, drop 4 \"CCCC\" -> landed 3.7, goal items 3.7, instant match 92% (reach 100%) goal Cx6: shelf 4 + 2 of the 4 restocked (expected landed 3.7), so every win needs real restock wave size 3 wave turn 2 rival countdown 1",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 27,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 72,
+        "confidence": "Medium",
+        "quality": 64.4,
+        "tension": 78.4,
+        "intent": "Tension",
+        "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
+        "seed": "seed L816",
+        "landed": [
+          2
+        ]
+      }
+    },
+    {
+      "id": 728,
+      "name": "#28 Satisfaction — Market Morning",
+      "designIntent": "V5 Easy Satisfaction: casual 86% / skilled 100% win (bot proxy); comeback 8% -> win 75%; SALE 1 wave(s), landed 4.9 of 5, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "C.MT.",
+        "TEMCE",
+        "CTEEM",
+        "MCEME",
+        "CMTCC"
+      ],
+      "goal": {
+        "M": 8
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 2,
+          "target": "M",
+          "zone": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          2,
+          2,
+          3
+        ],
+        [
+          3,
+          4,
+          3,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 31,
+        "winningTerminalStates": 13,
+        "minMoves": 2,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          2,
+          4
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "MMM"
+            },
+            {
+              "column": 4,
+              "items": "MM"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L808. start: seed L808 W1 T1 c5: forecast space mean 2.8 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c4: forecast space mean 1.0 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Mx7: shelf 6 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock rival countdown 1 second goal C",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 28,
+        "target": "Easy",
+        "measured": "Easy",
+        "difficulty": 34.6,
+        "confidence": "High",
+        "quality": 62.9,
+        "tension": 0.2,
+        "intent": "Satisfaction",
+        "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+        "seed": "seed L808",
+        "landed": [
+          4.86
+        ]
+      }
+    },
+    {
+      "id": 729,
+      "name": "#29 Territory — Deli Counter",
+      "designIntent": "V5 Normal Territory: casual 78% / skilled 100% win (bot proxy); threat 100%, rescue 100% (99% gravity); near-loss 100% recoverable 78%; comeback 20% -> win 15%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "CME.M",
+        "ECETT",
+        "ECMEE",
+        "MTCCM",
+        "EMMEC",
+        "MTCCE"
+      ],
+      "goal": {
+        "C": 8,
+        "M": 10
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 2,
+          "target": "M",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ]
+          ],
+          "zoneMode": "replenish"
+        }
+      ],
+      "expectedSolution": [
+        [
+          4,
+          1,
+          5,
+          1
+        ],
+        [
+          4,
+          4,
+          5,
+          4
+        ],
+        [
+          5,
+          1,
+          5,
+          2
+        ],
+        [
+          5,
+          2,
+          6,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 767,
+        "winningTerminalStates": 9,
+        "minMoves": 4,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0,
+          3,
+          4
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 4,
+              "items": "MMMM"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L315. start: seed L315 W1 T2 c3: forecast space mean 4.6 floor 0, drop 5 \"MMMMM\" -> landed 4.6, goal items 4.6, instant match 93% (reach 98%) W1 T2 c4: forecast space mean 4.5 floor 0, drop 5 \"MMMMM\" -> landed 4.5, goal items 4.5, instant match 87% (reach 98%) goal Mx14: shelf 8 + 6 of the 10 restocked (expected landed 9.1), so every win needs real restock headroom c4 rival countdown 3",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 29,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 60.8,
+        "confidence": "Low",
+        "quality": 72.1,
+        "tension": 62.8,
+        "intent": "Territory",
+        "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
+        "seed": "seed L315",
+        "landed": [
+          3.94
+        ]
+      }
+    },
+    {
+      "id": 730,
+      "name": "#30 CriticalRescue — Bakery Run",
+      "designIntent": "V5 Hard CriticalRescue: casual 40% / skilled 78% win (bot proxy); threat 55%, rescue 100% (0% gravity); near-loss 23% recoverable 81%; comeback 32% -> win 5%; SALE 2 wave(s), landed 3.1 of 4/6.0 of 6, every win restocked",
+      "rows": 6,
+      "columns": 6,
+      "board": [
+        "TE.MCT",
+        "ECEMMT",
+        "MMCECC",
+        "CTCECE",
+        "TMETME",
+        "TTEECC"
+      ],
+      "goal": {
+        "M": 12
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "M",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              1,
+              6
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          2,
+          2,
+          3
+        ],
+        [
+          3,
+          3,
+          4,
+          3
+        ],
+        [
+          3,
+          4,
+          3,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 6707,
+        "winningTerminalStates": 643,
+        "minMoves": 3,
+        "validFirstMoves": 13,
+        "winningStealCounts": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 3,
+              "items": "MTMM"
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 4,
+              "items": "MM"
+            },
+            {
+              "column": 5,
+              "items": "EMTM"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L830. start: seed L830 W1 T1 c3: forecast space mean 4.2 floor 0, drop 4 \"MCMM\" -> landed 3.7, goal items 2.8, instant match 45% (reach 100%) W2 T2 c5: forecast space mean 3.8 floor 2, drop 4 \"EMTM\" -> landed 3.8, goal items 1.9, instant match 63% (reach 86%) W2 T2 c4: forecast space mean 2.8 floor 2, drop 2 \"MM\" -> landed 2.0, goal items 2.0, instant match 9% (reach 86%) goal Mx12: shelf 7 + 5 of the 7 restocked (expected landed 6.7), so every win needs real restock headroom c3",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 30,
+        "target": "Hard",
+        "measured": "Hard",
+        "difficulty": 69.2,
+        "confidence": "High",
+        "quality": 59.5,
+        "tension": 40.1,
+        "intent": "CriticalRescue",
+        "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
+        "seed": "seed L830",
+        "landed": [
+          3.07,
+          5.97
+        ]
+      }
+    },
+    {
+      "id": 731,
+      "name": "#31 Release — Dairy Dash",
+      "designIntent": "V5 Easy Release: casual 95% / skilled 100% win (bot proxy); SALE 1 wave(s), landed 6.9 of 7, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "..TEE",
+        ".ETCT",
+        "ECEEC",
+        "MTECE",
+        "EMMCC"
+      ],
+      "goal": {
+        "M": 3,
+        "E": 12
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          3,
+          4,
+          3,
+          5
+        ],
+        [
+          1,
+          5,
+          2,
+          5
+        ],
+        [
+          4,
+          1,
+          5,
+          1
+        ]
+      ],
+      "verification": {
+        "states": 117,
+        "winningTerminalStates": 25,
+        "minMoves": 3,
+        "validFirstMoves": 9,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 4,
+              "items": "EEEE"
+            },
+            {
+              "column": 5,
+              "items": "EEE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from fresh Direct. start: fresh Direct W1 T2 c4: forecast space mean 3.9 floor 0, drop 4 \"EEEE\" -> landed 3.9, goal items 3.9, instant match 99% (reach 99%) goal Ex11: shelf 9 + 2 of the 4 restocked (expected landed 3.9), so every win needs real restock W1 T2 c4: forecast space mean 3.9 floor 0, drop 4 \"EEEE\" -> landed 3.9, goal items 3.9, instant match 99% (reach 99%) W1 T2 c5: forecast space mean 3.8 floor 0, drop 3 \"EEE\" -> landed 2.9, goal items 2.9, instant match 95% (reach 99%) goal Ex12: shelf 9 + 3 of the 7 restocked (expected landed 6.8), so every win needs real restock",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 31,
+        "target": "Easy",
+        "measured": "Easy",
+        "difficulty": 27.1,
+        "confidence": "High",
+        "quality": 65.1,
+        "tension": 0,
+        "intent": "Release",
+        "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+        "seed": "fresh Direct",
+        "landed": [
+          6.86
+        ]
+      }
+    },
+    {
+      "id": 732,
+      "name": "#32 Achievement — Dairy Dash",
+      "designIntent": "V5 Normal Achievement: casual 78% / skilled 100% win (bot proxy); threat 95%, rescue 100% (1% gravity); near-loss 94% recoverable 79%; comeback 0% -> win 0%; SALE 1 wave(s), landed 5.9 of 7, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "CMCME",
+        "CETCE",
+        "TCTCC",
+        "CTMME",
+        "MCTMC"
+      ],
+      "goal": {
+        "E": 9
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "E",
+          "zone": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "E",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          2,
+          3,
+          3
+        ],
+        [
+          2,
+          4,
+          3,
+          4
+        ],
+        [
+          3,
+          2,
+          3,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 275,
+        "winningTerminalStates": 62,
+        "minMoves": 3,
+        "validFirstMoves": 9,
+        "winningStealCounts": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "EEC"
+            },
+            {
+              "column": 5,
+              "items": "EEEE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L819. start: seed L819 W1 T2 c5: forecast space mean 3.9 floor 0, drop 4 \"EEEE\" -> landed 3.9, goal items 3.9, instant match 97% (reach 96%) W1 T2 c3: forecast space mean 3.4 floor 2, drop 3 \"EEE\" -> landed 3.0, goal items 3.0, instant match 99% (reach 96%) goal Ex8: shelf 4 + 4 of the 7 restocked (expected landed 6.9), so every win needs real restock board cell change wave item",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 32,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 48.2,
+        "confidence": "Low",
+        "quality": 73.3,
+        "tension": 61,
+        "intent": "Achievement",
+        "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
+        "seed": "seed L819",
+        "landed": [
+          5.94
+        ]
+      }
+    },
+    {
+      "id": 733,
+      "name": "#33 Rescue — Fruit Stand",
+      "designIntent": "V5 Normal Rescue: casual 74% / skilled 100% win (bot proxy); threat 32%, rescue 100% (2% gravity); near-loss 40% recoverable 69%; comeback 34% -> win 24%; SALE 1 wave(s), landed 2.0 of 3, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        ".E.TM",
+        "TMTMT",
+        "EMTEC",
+        "CEMMT",
+        "TCCTT"
+      ],
+      "goal": {
+        "M": 7
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "M",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "M",
+          "mode": "time",
+          "timerSeconds": 10,
+          "expiry": "nextMove",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          4,
+          2,
+          4
+        ],
+        [
+          3,
+          2,
+          4,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 453,
+        "winningTerminalStates": 14,
+        "minMoves": 2,
+        "validFirstMoves": 5,
+        "winningStealCounts": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 1,
+              "items": "MC"
+            },
+            {
+              "column": 3,
+              "items": "M"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L801. start: seed L801 W1 T1 c5: forecast space mean 2.0 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c3: forecast space mean 1.6 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Mx7: shelf 6 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock W1 T1 c5: forecast space mean 2.0 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c3: forecast space mean 1.6 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%)",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 33,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 51.6,
+        "confidence": "Medium",
+        "quality": 69.7,
+        "tension": 53.5,
+        "intent": "Rescue",
+        "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
+        "seed": "seed L801",
+        "landed": [
+          2.02
+        ]
+      }
+    },
+    {
+      "id": 734,
+      "name": "#34 CriticalRescue — Deli Counter",
+      "designIntent": "V5 Hard CriticalRescue: casual 52% / skilled 80% win (bot proxy); threat 100%, rescue 100% (61% gravity); near-loss 100% recoverable 52%; comeback 5% -> win 0%; SALE 2 wave(s), landed 3.7 of 5/6.6 of 7, every win restocked",
+      "rows": 6,
+      "columns": 6,
+      "board": [
+        "TC.CEE",
+        "MCTTCM",
+        "MECEEC",
+        "ECCMTE",
+        "ECMEET",
+        "MMETCC"
+      ],
+      "goal": {
+        "T": 12,
+        "C": 10
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          2,
+          3,
+          2
+        ],
+        [
+          5,
+          3,
+          6,
+          3
+        ],
+        [
+          5,
+          3,
+          5,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 9893,
+        "winningTerminalStates": 134,
+        "minMoves": 3,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 3,
+              "items": "TTMTM"
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "TTC"
+            },
+            {
+              "column": 4,
+              "items": "TTTE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L828. start: seed L828 W1 T1 c3: forecast space mean 3.7 floor 0, drop 4 \"TTMT\" -> landed 3.7, goal items 2.8, instant match 1% (reach 100%) W2 T2 c4: forecast space mean 3.5 floor 2, drop 4 \"TTTT\" -> landed 3.5, goal items 3.5, instant match 78% (reach 76%) W2 T2 c3: forecast space mean 3.0 floor 2, drop 3 \"TTC\" -> landed 2.9, goal items 2.0, instant match 15% (reach 76%) goal Tx12: shelf 6 + 6 of the 9 restocked (expected landed 8.3), so every win needs real restock second goal C",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 34,
+        "target": "Hard",
+        "measured": "Hard",
+        "difficulty": 63.8,
+        "confidence": "Low",
+        "quality": 67.4,
+        "tension": 62.6,
+        "intent": "CriticalRescue",
+        "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
+        "seed": "seed L828",
+        "landed": [
+          3.68,
+          6.56
+        ]
+      }
+    },
+    {
+      "id": 735,
+      "name": "#35 Relief — Bakery Run",
+      "designIntent": "V5 Easy Relief: casual 98% / skilled 100% win (bot proxy); comeback 4% -> win 45%; SALE 1 wave(s), landed 4.0 of 4, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "ECTCE",
+        "TTCTE",
+        "CEECT",
+        "CMTME",
+        "TTEEC"
+      ],
+      "goal": {
+        "C": 8,
+        "E": 3
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          3,
+          2,
+          3
+        ],
+        [
+          2,
+          1,
+          3,
+          1
+        ]
+      ],
+      "verification": {
+        "states": 88,
+        "winningTerminalStates": 38,
+        "minMoves": 2,
+        "validFirstMoves": 5,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "CC"
+            },
+            {
+              "column": 3,
+              "items": "CC"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L314. start: seed L314 W1 T1 c3: forecast space mean 2.8 floor 0, drop 2 \"CC\" -> landed 1.9, goal items 1.9, instant match 92% (reach 100%) goal Cx7: shelf 6 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock W1 T1 c3: forecast space mean 2.8 floor 0, drop 2 \"CC\" -> landed 1.9, goal items 1.9, instant match 92% (reach 100%) W1 T1 c2: forecast space mean 1.9 floor 0, drop 2 \"CC\" -> landed 1.9, goal items 1.9, instant match 92% (reach 100%) goal Cx8: shelf 6 + 2 of the 4 restocked (expected landed 3.8), so every win needs real restock",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 35,
+        "target": "Easy",
+        "measured": "Easy",
+        "difficulty": 13.8,
+        "confidence": "High",
+        "quality": 70.1,
+        "tension": 0.1,
+        "intent": "Relief",
+        "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+        "seed": "seed L314",
+        "landed": [
+          3.99
+        ]
+      }
+    },
+    {
+      "id": 736,
+      "name": "#36 Competition — Bakery Run",
+      "designIntent": "V5 Normal Competition: casual 71% / skilled 100% win (bot proxy); threat 18%, rescue 100% (1% gravity); near-loss 0% recoverable 20%; comeback 26% -> win 0%; SALE 1 wave(s), landed 4.8 of 5, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "E.CET",
+        "ETMMC",
+        "CCMTC",
+        "MECCE",
+        "ETETC",
+        "MMTEC"
+      ],
+      "goal": {
+        "C": 6,
+        "T": 9
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "C",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              5,
+              5
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "C",
+          "after": 2,
+          "rest": 0,
+          "zone": [
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          4,
+          5,
+          5,
+          5
+        ],
+        [
+          6,
+          3,
+          6,
+          4
+        ],
+        [
+          2,
+          5,
+          3,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 2362,
+        "winningTerminalStates": 511,
+        "minMoves": 3,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "TT"
+            },
+            {
+              "column": 5,
+              "items": "TMT"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L113. start: seed L113 W1 T1 c5: forecast space mean 2.8 floor 0, drop 3 \"TTT\" -> landed 2.8, goal items 2.8, instant match 93% (reach 100%) goal Tx8: shelf 6 + 2 of the 3 restocked (expected landed 2.8), so every win needs real restock W1 T1 c5: forecast space mean 2.8 floor 0, drop 3 \"TTT\" -> landed 2.8, goal items 2.8, instant match 93% (reach 100%) W1 T1 c4: forecast space mean 1.0 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Tx8: shelf 6 + 2 of the 4 restocked (expected landed 3.8), so every win needs real restock",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 36,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 51.7,
+        "confidence": "Medium",
+        "quality": 54.8,
+        "tension": 6.6,
+        "intent": "Competition",
+        "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
+        "seed": "seed L113",
+        "landed": [
+          4.82
+        ]
+      }
+    },
+    {
+      "id": 737,
+      "name": "#37 Satisfaction — Fruit Stand",
+      "designIntent": "V5 Easy Satisfaction: casual 93% / skilled 100% win (bot proxy); threat 1%, rescue 0% (0% gravity); near-loss 1% recoverable 19%; comeback 0% -> win 0%; SALE 1 wave(s), landed 5.7 of 6, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MCECE",
+        "CMTMT",
+        "EECCE",
+        "MMETM",
+        "ETTMC"
+      ],
+      "goal": {
+        "M": 10
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "M",
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          3,
+          4,
+          3
+        ],
+        [
+          2,
+          1,
+          3,
+          1
+        ]
+      ],
+      "verification": {
+        "states": 68,
+        "winningTerminalStates": 4,
+        "minMoves": 2,
+        "validFirstMoves": 2,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 1,
+              "items": "MM"
+            },
+            {
+              "column": 2,
+              "items": "MMMM"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L812. start: seed L812 W1 T1 c3: forecast space mean 1.0 floor 1, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Mx7: shelf 6 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock board cell change second goal T W1 T1 c3: forecast space mean 1.0 floor 1, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%)",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 37,
+        "target": "Easy",
+        "measured": "Easy",
+        "difficulty": 26.5,
+        "confidence": "High",
+        "quality": 63.2,
+        "tension": 0.8,
+        "intent": "Satisfaction",
+        "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+        "seed": "seed L812",
+        "landed": [
+          5.73
+        ]
+      }
+    },
+    {
+      "id": 738,
+      "name": "#38 Preparation — Dairy Dash",
+      "designIntent": "V5 Normal Preparation: casual 60% / skilled 100% win (bot proxy); threat 38%, rescue 100% (5% gravity); near-loss 4% recoverable 50%; comeback 13% -> win 0%; SALE 1 wave(s), landed 5.8 of 9, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        ".TC.T",
+        "MCCTE",
+        "TMMEE",
+        "TETMT",
+        "EECEE"
+      ],
+      "goal": {
+        "T": 9
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          4,
+          4,
+          4
+        ],
+        [
+          2,
+          1,
+          2,
+          2
+        ],
+        [
+          3,
+          4,
+          4,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 393,
+        "winningTerminalStates": 53,
+        "minMoves": 3,
+        "validFirstMoves": 5,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 1,
+              "items": "TTTTT"
+            },
+            {
+              "column": 3,
+              "items": "EMTC"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L823. start: seed L823 W1 T2 c1: forecast space mean 3.2 floor 2, drop 5 \"TTTTT\" -> landed 3.2, goal items 3.2, instant match 60% (reach 95%) W1 T2 c3: forecast space mean 2.0 floor 1, drop 4 \"EMTC\" -> landed 2.0, goal items 0.0, instant match 62% (reach 95%) goal Tx9: shelf 7 + 2 of the 6 restocked (expected landed 3.2), so every win needs real restock headroom c1 headroom c4",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 38,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 48.5,
+        "confidence": "Low",
+        "quality": 54.4,
+        "tension": 15.7,
+        "intent": "Preparation",
+        "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
+        "seed": "seed L823",
+        "landed": [
+          5.78
+        ]
+      }
+    },
+    {
+      "id": 739,
+      "name": "#39 Achievement — Dairy Dash",
+      "designIntent": "V5 SuperHard Achievement: casual 27% / skilled 60% win (bot proxy); threat 100%, rescue 100% (100% gravity); near-loss 100% recoverable 27%; comeback 5% -> win 0%; SALE 2 wave(s), landed 4.5 of 5/5.5 of 7, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "MTECT",
+        "CCETC",
+        "ECTEE",
+        "TEECM",
+        "TCMTM"
+      ],
+      "goal": {
+        "C": 14
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              1,
+              5
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          1,
+          4,
+          1
+        ],
+        [
+          3,
+          4,
+          3,
+          5
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ],
+        [
+          3,
+          2,
+          4,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 76,
+        "winningTerminalStates": 3,
+        "minMoves": 4,
+        "validFirstMoves": 6,
+        "winningStealCounts": [
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "ECMCC"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 1,
+              "items": "CC"
+            },
+            {
+              "column": 4,
+              "items": "EECCC"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L849. start: seed L849 W1 T2 c2: forecast space mean 4.1 floor 3, drop 5 \"CCMCC\" -> landed 4.1, goal items 3.1, instant match 0% (reach 86%) W2 T3 c4: forecast space mean 3.9 floor 0, drop 5 \"EECCC\" -> landed 3.9, goal items 1.9, instant match 20% (reach 88%) W2 T3 c1: forecast space mean 2.2 floor 2, drop 2 \"CC\" -> landed 2.0, goal items 2.0, instant match 95% (reach 88%) goal Cx14: shelf 8 + 6 of the 9 restocked (expected landed 7.1), so every win needs real restock board cell change",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 39,
+        "target": "SuperHard",
+        "measured": "SuperHard",
+        "difficulty": 87.5,
+        "confidence": "Medium",
+        "quality": 49.8,
+        "tension": 62.6,
+        "intent": "Achievement",
+        "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
+        "seed": "seed L849",
+        "landed": [
+          4.54,
+          5.49
+        ]
+      }
+    },
+    {
+      "id": 740,
+      "name": "#40 Relief — Quick Restock",
+      "designIntent": "V5 Easy Relief: casual 84% / skilled 100% win (bot proxy); SALE 1 wave(s), landed 3.9 of 4, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "MEM.C",
+        "EMCTC",
+        "ETETM",
+        "CTEMC",
+        "CETTM",
+        "MMTEM"
+      ],
+      "goal": {
+        "M": 11
+      },
+      "rivalEvents": [],
+      "expectedSolution": [
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          4,
+          4,
+          4,
+          5
+        ]
+      ],
+      "verification": {
+        "states": 354,
+        "winningTerminalStates": 123,
+        "minMoves": 2,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 5,
+              "items": "MMMM"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from fresh Direct. start: fresh Direct W1 T2 c5: forecast space mean 4.4 floor 0, drop 2 \"CM\" -> landed 1.9, goal items 0.9, instant match 64% (reach 100%) W1 T2 c3: forecast space mean 3.0 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Mx10: shelf 9 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock wave size 2 single goal",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 40,
+        "target": "Easy",
+        "measured": "Easy",
+        "difficulty": 18,
+        "confidence": "Medium",
+        "quality": 70.4,
+        "tension": 0,
+        "intent": "Relief",
+        "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+        "seed": "fresh Direct",
+        "landed": [
+          3.9
+        ]
+      }
+    },
+    {
+      "id": 741,
+      "name": "#41 Tension — Deli Counter",
+      "designIntent": "V5 Normal Tension: casual 75% / skilled 100% win (bot proxy); threat 100%, rescue 100% (50% gravity); near-loss 100% recoverable 75%; comeback 5% -> win 20%; SALE 1 wave(s), landed 7.9 of 8, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "CTCTC",
+        "CTEEM",
+        "EMMCE",
+        "CEMCE",
+        "ECETT",
+        "CMMEE"
+      ],
+      "goal": {
+        "T": 10
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "T",
+          "mode": "time",
+          "timerSeconds": 10,
+          "expiry": "nextMove",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          4,
+          2,
+          5,
+          2
+        ],
+        [
+          5,
+          1,
+          6,
+          1
+        ]
+      ],
+      "verification": {
+        "states": 85,
+        "winningTerminalStates": 9,
+        "minMoves": 2,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 1,
+              "items": "CT"
+            },
+            {
+              "column": 3,
+              "items": "TTTTTE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L309. start: seed L309 W1 T1 c3: forecast space mean 5.6 floor 0, drop 6 \"TTTTTT\" -> landed 5.6, goal items 5.6, instant match 93% (reach 100%) goal Tx10: shelf 6 + 4 of the 6 restocked (expected landed 5.6), so every win needs real restock board cell change board cell change W1 T2 c3: forecast space mean 5.9 floor 0, drop 6 \"TTTTTT\" -> landed 5.9, goal items 5.9, instant match 98% (reach 97%)",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 41,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 63.9,
+        "confidence": "Low",
+        "quality": 69.1,
+        "tension": 78,
+        "intent": "Tension",
+        "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
+        "seed": "seed L309",
+        "landed": [
+          7.86
+        ]
+      }
+    },
+    {
+      "id": 742,
+      "name": "#42 Territory — Bakery Run",
+      "designIntent": "V5 Normal Territory: casual 72% / skilled 100% win (bot proxy); threat 100%, rescue 100% (65% gravity); near-loss 1% recoverable 92%; comeback 15% -> win 0%; SALE 1 wave(s), landed 5.0 of 5, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "ECCTC",
+        "CETTE",
+        "TECME",
+        "CCTTM",
+        "TETEE"
+      ],
+      "goal": {
+        "T": 11,
+        "E": 5
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "T",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ],
+          "zoneMode": "replenish"
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          1,
+          1,
+          2
+        ],
+        [
+          5,
+          2,
+          5,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 107,
+        "winningTerminalStates": 4,
+        "minMoves": 2,
+        "validFirstMoves": 9,
+        "winningStealCounts": [
+          0,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "TTT"
+            },
+            {
+              "column": 4,
+              "items": "TT"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L817. start: seed L817 W1 T1 c3: forecast space mean 4.7 floor 0, drop 5 \"TTTTT\" -> landed 4.7, goal items 4.7, instant match 95% (reach 100%) W1 T1 c2: forecast space mean 2.8 floor 0, drop 3 \"TTT\" -> landed 2.8, goal items 2.8, instant match 92% (reach 100%) goal Tx12: shelf 7 + 5 of the 8 restocked (expected landed 7.5), so every win needs real restock W1 T1 c3: forecast space mean 4.7 floor 0, drop 5 \"TTTTT\" -> landed 4.7, goal items 4.7, instant match 95% (reach 100%) W1 T1 c2: forecast space mean 2.8 floor 0, drop 3 \"TTT\" -> landed 2.8, goal items 2.8, instant match 92% (reach 100%)",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 42,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 64.9,
+        "confidence": "Medium",
+        "quality": 60.1,
+        "tension": 34.1,
+        "intent": "Territory",
+        "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
+        "seed": "seed L817",
+        "landed": [
+          4.99
+        ]
+      }
+    },
+    {
+      "id": 743,
+      "name": "#43 GravityRescue — Fruit Stand",
+      "designIntent": "V5 Normal GravityRescue: casual 70% / skilled 100% win (bot proxy); threat 100%, rescue 100% (23% gravity); near-loss 100% recoverable 70%; comeback 33% -> win 10%; SALE 1 wave(s), landed 4.0 of 4, every win restocked",
+      "rows": 6,
+      "columns": 6,
+      "board": [
+        "TMCMEC",
+        "TTCMEE",
+        "EEMEMM",
+        "CMETCM",
+        "MCECMC",
+        "TTMEEC"
+      ],
+      "goal": {
+        "T": 9
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          3,
+          3,
+          4
+        ],
+        [
+          5,
+          3,
+          6,
+          3
+        ],
+        [
+          5,
+          1,
+          6,
+          1
+        ]
+      ],
+      "verification": {
+        "states": 2196,
+        "winningTerminalStates": 273,
+        "minMoves": 3,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "T"
+            },
+            {
+              "column": 4,
+              "items": "TTT"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L826. start: seed L826 W1 T1 c5: forecast space mean 4.4 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c4: forecast space mean 3.1 floor 0, drop 3 \"TTT\" -> landed 2.9, goal items 2.9, instant match 93% (reach 100%) goal Tx9: shelf 6 + 3 of the 4 restocked (expected landed 3.9), so every win needs real restock W1 T1 c5: forecast space mean 4.4 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c4: forecast space mean 3.1 floor 0, drop 3 \"TTT\" -> landed 2.9, goal items 2.9, instant match 93% (reach 100%)",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 43,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 57.6,
+        "confidence": "Medium",
+        "quality": 76.4,
+        "tension": 63.4,
+        "intent": "GravityRescue",
+        "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
+        "seed": "seed L826",
+        "landed": [
+          3.98
+        ]
+      }
+    },
+    {
+      "id": 744,
+      "name": "#44 CriticalRescue — Deli Counter",
+      "designIntent": "V5 Hard CriticalRescue: casual 52% / skilled 88% win (bot proxy); threat 37%, rescue 100% (4% gravity); near-loss 37% recoverable 27%; comeback 43% -> win 68%; SALE 1 wave(s), landed 5.7 of 7, every win restocked",
+      "rows": 6,
+      "columns": 6,
+      "board": [
+        "TMMTTM",
+        "MTCCEE",
+        "MCTTCM",
+        "TECETM",
+        "ETTECT",
+        "CMCTCT"
+      ],
+      "goal": {
+        "E": 10
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 2,
+          "target": "E",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              1,
+              6
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          2,
+          3,
+          2
+        ],
+        [
+          2,
+          4,
+          3,
+          4
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 936,
+        "winningTerminalStates": 121,
+        "minMoves": 3,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 3,
+              "items": "EECE"
+            },
+            {
+              "column": 4,
+              "items": "EEE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L824. start: seed L824 W1 T1 c3: forecast space mean 3.8 floor 0, drop 4 \"EEEE\" -> landed 3.8, goal items 3.8, instant match 93% (reach 100%) goal Ex9: shelf 6 + 3 of the 4 restocked (expected landed 3.8), so every win needs real restock wave item wave turn 2 W1 T1 c3: forecast space mean 3.8 floor 0, drop 4 \"EMEE\" -> landed 3.8, goal items 2.8, instant match 0% (reach 100%)",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 44,
+        "target": "Hard",
+        "measured": "Hard",
+        "difficulty": 65.3,
+        "confidence": "Medium",
+        "quality": 57.9,
+        "tension": 29.3,
+        "intent": "CriticalRescue",
+        "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
+        "seed": "seed L824",
+        "landed": [
+          5.66
+        ]
+      }
+    },
+    {
+      "id": 745,
+      "name": "#45 Relief — Market Morning",
+      "designIntent": "V5 Easy Relief: casual 85% / skilled 100% win (bot proxy); threat 100%, rescue 100% (2% gravity); near-loss 2% recoverable 3%; comeback 3% -> win 1%; SALE 1 wave(s), landed 3.0 of 3, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "ETTME",
+        "TMTEM",
+        "MCMEE",
+        "MMETM",
+        "TMMEE"
+      ],
+      "goal": {
+        "T": 7
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "T",
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          2,
+          3,
+          2
+        ],
+        [
+          3,
+          3,
+          4,
+          3
+        ]
+      ],
+      "verification": {
+        "states": 1465,
+        "winningTerminalStates": 158,
+        "minMoves": 2,
+        "validFirstMoves": 17,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 1,
+              "items": "T"
+            },
+            {
+              "column": 3,
+              "items": "TT"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L818. start: seed L818 W1 T1 c1: forecast space mean 2.2 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Tx7: shelf 6 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c1: forecast space mean 2.2 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c2: forecast space mean 1.9 floor 0, drop 2 \"TT\" -> landed 1.9, goal items 1.9, instant match 2% (reach 100%) goal Tx7: shelf 6 + 1 of the 3 restocked (expected landed 2.9), so every win needs real restock",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 45,
+        "target": "Easy",
+        "measured": "Easy",
+        "difficulty": 42.5,
+        "confidence": "Medium",
+        "quality": 74.1,
+        "tension": 33.6,
+        "intent": "Relief",
+        "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+        "seed": "seed L818",
+        "landed": [
+          2.99
+        ]
+      }
+    },
+    {
+      "id": 746,
+      "name": "#46 Preparation — Market Morning",
+      "designIntent": "V5 Normal Preparation: casual 57% / skilled 100% win (bot proxy); comeback 100% -> win 57%; SALE 2 wave(s), landed 4.4 of 6/9.5 of 12, every win restocked",
+      "rows": 6,
+      "columns": 6,
+      "board": [
+        "ETT.TC",
+        "MTCCMM",
+        "TEEMME",
+        "MTEMTM",
+        "EETCEE",
+        "MCTETE"
+      ],
+      "goal": {
+        "C": 11,
+        "T": 5,
+        "E": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 2,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          3,
+          1,
+          3,
+          2
+        ],
+        [
+          4,
+          4,
+          4,
+          5
+        ],
+        [
+          5,
+          4,
+          6,
+          4
+        ]
+      ],
+      "verification": {
+        "states": 6625,
+        "winningTerminalStates": 465,
+        "minMoves": 3,
+        "validFirstMoves": 17,
+        "winningStealCounts": [
+          1,
+          2,
+          3,
+          4,
+          6
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "MMCCCC"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 4,
+              "items": "CCCCCC"
+            },
+            {
+              "column": 5,
+              "items": "ETCCCM"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L827. start: seed L827 W1 T2 c2: forecast space mean 4.9 floor 2, drop 6 \"MCTCCT\" -> landed 4.9, goal items 2.9, instant match 27% (reach 94%) W1 T2 c3: forecast space mean 3.0 floor 2, drop 5 \"CCCCC\" -> landed 3.0, goal items 3.0, instant match 99% (reach 94%) W2 T3 c5: forecast space mean 4.2 floor 0, drop 6 \"TCMCMM\" -> landed 4.2, goal items 1.8, instant match 46% (reach 64%) goal Cx11: shelf 6 + 5 of the 10 restocked (expected landed 7.8), so every win needs real restock headroom c4",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 46,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 50.1,
+        "confidence": "Low",
+        "quality": 48.4,
+        "tension": 0.9,
+        "intent": "Preparation",
+        "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
+        "seed": "seed L827",
+        "landed": [
+          4.4,
+          9.51
+        ]
+      }
+    },
+    {
+      "id": 747,
+      "name": "#47 Satisfaction — Market Morning",
+      "designIntent": "V5 Easy Satisfaction: casual 96% / skilled 100% win (bot proxy); threat 0%, rescue 0% (0% gravity); near-loss 0% recoverable 28%; comeback 0% -> win 1%; SALE 1 wave(s), landed 5.9 of 6, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "TE.TM",
+        "MTCMT",
+        "CEMTT",
+        "CTCCE",
+        "TCTCM"
+      ],
+      "goal": {
+        "T": 12,
+        "C": 3
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "T",
+          "mode": "time",
+          "timerSeconds": 10,
+          "expiry": "nextMove",
+          "zone": [
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          4,
+          2,
+          4
+        ],
+        [
+          4,
+          2,
+          5,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 126,
+        "winningTerminalStates": 36,
+        "minMoves": 2,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "TTT"
+            },
+            {
+              "column": 4,
+              "items": "TTT"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L14. start: seed L14 W1 T1 c3: forecast space mean 1.8 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 78% (reach 100%) goal Tx10: shelf 9 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c3: forecast space mean 1.8 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 78% (reach 100%) goal Tx10: shelf 9 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock board cell change",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 47,
+        "target": "Easy",
+        "measured": "Easy",
+        "difficulty": 19.5,
+        "confidence": "High",
+        "quality": 70.6,
+        "tension": 15,
+        "intent": "Satisfaction",
+        "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+        "seed": "seed L14",
+        "landed": [
+          5.89
+        ]
+      }
+    },
+    {
+      "id": 748,
+      "name": "#48 Competition — Market Morning",
+      "designIntent": "V5 Normal Competition: casual 62% / skilled 100% win (bot proxy); threat 39%, rescue 99% (1% gravity); near-loss 3% recoverable 16%; comeback 23% -> win 1%; SALE 1 wave(s), landed 2.5 of 3, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "CEMCT",
+        "TCTTE",
+        "TTECM",
+        "ECEMM",
+        "CTMET"
+      ],
+      "goal": {
+        "C": 6
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "C",
+          "mode": "time",
+          "timerSeconds": 10,
+          "expiry": "nextMove",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              1,
+              5
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          2,
+          2,
+          3
+        ],
+        [
+          4,
+          1,
+          4,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 164,
+        "winningTerminalStates": 22,
+        "minMoves": 2,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 1,
+              "items": "C"
+            },
+            {
+              "column": 2,
+              "items": "CM"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L844. start: seed L844 W1 T1 c1: forecast space mean 1.9 floor 0, drop 1 \"C\" -> landed 1.0, goal items 1.0, instant match 46% (reach 100%) goal Cx7: shelf 6 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c1: forecast space mean 1.9 floor 0, drop 1 \"C\" -> landed 1.0, goal items 1.0, instant match 46% (reach 100%) W1 T1 c2: forecast space mean 1.9 floor 0, drop 1 \"C\" -> landed 1.0, goal items 1.0, instant match 46% (reach 100%) goal Cx7: shelf 6 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 48,
+        "target": "Normal",
+        "measured": "Normal",
+        "difficulty": 55.7,
+        "confidence": "High",
+        "quality": 61.1,
+        "tension": 29.9,
+        "intent": "Competition",
+        "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
+        "seed": "seed L844",
+        "landed": [
+          2.54
+        ]
+      }
+    },
+    {
+      "id": 749,
+      "name": "#49 CriticalRescue — Fruit Stand",
+      "designIntent": "V5 Hard CriticalRescue: casual 46% / skilled 100% win (bot proxy); threat 100%, rescue 100% (19% gravity); near-loss 100% recoverable 46%; comeback 4% -> win 0%; SALE 2 wave(s), landed 2.6 of 4/4.8 of 5, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "TMMCC",
+        "TTMTE",
+        "METCC",
+        "CCTEC",
+        "ECCET"
+      ],
+      "goal": {
+        "M": 10
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "M",
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          2,
+          2,
+          2,
+          3
+        ],
+        [
+          2,
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          1,
+          2,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 195,
+        "winningTerminalStates": 37,
+        "minMoves": 3,
+        "validFirstMoves": 6,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 2,
+              "items": "M"
+            },
+            {
+              "column": 3,
+              "items": "MTM"
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 1,
+              "items": "MM"
+            },
+            {
+              "column": 3,
+              "items": "MMM"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L840. start: seed L840 W1 T1 c3: forecast space mean 2.9 floor 0, drop 3 \"MTM\" -> landed 2.9, goal items 1.9, instant match 5% (reach 100%) W1 T1 c2: forecast space mean 1.0 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W2 T2 c3: forecast space mean 3.0 floor 2, drop 3 \"MMM\" -> landed 2.8, goal items 2.8, instant match 82% (reach 96%) W2 T2 c2: forecast space mean 2.0 floor 2, drop 2 \"MM\" -> landed 2.0, goal items 2.0, instant match 6% (reach 96%) goal Mx10: shelf 4 + 6 of the 8 restocked (expected landed 7.7), so every win needs real restock",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 49,
+        "target": "Hard",
+        "measured": "Hard",
+        "difficulty": 65,
+        "confidence": "Medium",
+        "quality": 67.8,
+        "tension": 65.6,
+        "intent": "CriticalRescue",
+        "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
+        "seed": "seed L840",
+        "landed": [
+          2.62,
+          4.8
+        ]
+      }
+    },
+    {
+      "id": 750,
+      "name": "#50 Achievement — Quick Restock",
+      "designIntent": "V5 SuperHard Achievement: casual 22% / skilled 68% win (bot proxy); threat 87%, rescue 99% (0% gravity); near-loss 28% recoverable 73%; comeback 18% -> win 0%; SALE 2 wave(s), landed 4.3 of 5/4.0 of 5, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "ETEMT",
+        "TETME",
+        "ECMET",
+        "TCCTE",
+        "MTMMT"
+      ],
+      "goal": {
+        "E": 13
+      },
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "E",
+          "zone": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "E",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        }
+      ],
+      "expectedSolution": [
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          3,
+          4,
+          3,
+          5
+        ],
+        [
+          5,
+          4,
+          5,
+          5
+        ],
+        [
+          3,
+          1,
+          3,
+          2
+        ]
+      ],
+      "verification": {
+        "states": 387,
+        "winningTerminalStates": 19,
+        "minMoves": 4,
+        "validFirstMoves": 6,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "EE"
+            },
+            {
+              "column": 5,
+              "items": "EET"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 4,
+              "items": "EECEE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from seed L850. start: seed L850 W1 T2 c5: forecast space mean 2.8 floor 2, drop 3 \"ETE\" -> landed 2.8, goal items 1.8, instant match 0% (reach 94%) W2 T3 c4: forecast space mean 3.1 floor 2, drop 4 \"CEET\" -> landed 3.1, goal items 1.6, instant match 47% (reach 66%) W2 T3 c5: forecast space mean 2.8 floor 0, drop 3 \"EME\" -> landed 2.5, goal items 1.7, instant match 42% (reach 66%) goal Ex11: shelf 7 + 4 of the 6 restocked (expected landed 5.1), so every win needs real restock W1 T2 c5: forecast space mean 2.8 floor 2, drop 3 \"EEM\" -> landed 2.8, goal items 2.0, instant match 24% (reach 94%)",
+      "v5": {
+        "catalogVersion": "v5.1-scale-experimental",
+        "display": 50,
+        "target": "SuperHard",
+        "measured": "SuperHard",
+        "difficulty": 82.6,
+        "confidence": "High",
+        "quality": 50.9,
+        "tension": 49.1,
+        "intent": "Achievement",
+        "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
+        "seed": "seed L850",
+        "landed": [
+          4.29,
+          4.03
+        ]
+      }
+    }
+  ]
+}

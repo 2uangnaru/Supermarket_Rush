@@ -43,8 +43,9 @@ bash tools/timed-rival/build.sh
 | `v5bench <seedFiles> <seed> <evals> <tsv> <md> [slots]` | Generator V5.1: benchmark độ khó trên pool và draft của các slot (thành phần, gate công bằng, hành vi bot) ra TSV/markdown. |
 | `v5calib <tsv> <md>` | Hiệu chỉnh classifier: trần khả thi (p99 nhóm công bằng), tương quan thành phần, band tối ưu kappa, confusion matrix. |
 | `v5audit <catalog.json> <out.md>` | Bảng metric V5.1 từng level: rescue stakes/critical, gravity/cascade, miss, relocation, sale comeback, contested restock, empty wave, strategy clusters. |
+| `v5rescue <a.json+b.json> <out.md>` | Generator V5.2: bảng Rescue/GravityRescue/CriticalRescue từng level (casual win, cơ hội cứu, stakes/critical/decisive, choice, readability, gravity moments/stakes/choice/readable/planned) và gate V5.2. |
 
-Mọi lệnh `v5*` nhận thêm `classifier=v5.0|v5.1` (mặc định v5.1). Plan flag V5.1: `cycles=N`, `multi`, `mixtimed`, `adaptive`, `fresh=x`, `motif=<RescueIntent>`.
+Mọi lệnh `v5*` nhận thêm `classifier=v5.0|v5.1|v5.2` (mặc định v5.2: V5.1 + gate Rescue/Gravity theo ý đồ và gate SALE dưới mọi timing của timer). Plan flag V5.1: `cycles=N`, `multi`, `mixtimed`, `adaptive`, `fresh=x`, `motif=<RescueIntent>`; V5.2: `casual=x` / `casualmax=x` (cửa sổ Casual win của slot, ví dụ Hard đầu tiên không chặn người chơi sớm).
 
 Tạo lại pack mẫu:
 ```

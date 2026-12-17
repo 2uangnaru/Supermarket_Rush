@@ -351,6 +351,31 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - ĐÃ TRIỂN KHAI trên codex/main-screen-master. Căn lại cụm xe và nhân vật cùng một transform cho cả bốn pose. Số level dùng Lilita One, glow hai lớp từ PNG Final Polish, bóng bám giỏ và mặt slat chỉ dịch khi hàng giỏ tiến. Chờ duyệt ảnh và video trước khi merge. [Chi tiết Main Screen](MAIN_SCREEN.md)
 - 17/12/2026 — Chủ dự án duyệt đưa Checkout Conveyor năm giỏ vào main cùng Generator V5.1. Giữ metadata catalog cho analytics khi vào level và kiểm tra luồng thắng Level 4 trên catalog production.
 
+## Decision Log — Generator V5.2
+
+- 17/12/2026 — ĐỀ XUẤT (nhánh feature/generator-v5.2): classifier `v5.2` = V5.1 + gate theo ý đồ.
+  - Rescue: choice / stakes / readability.
+  - CriticalRescue: choice / decisive.
+  - GravityRescue: moments / stakes / choice / readability / planned.
+  - Không dùng một ngưỡng chung. V5.0 và V5.1 vẫn tái lập được.
+- 17/12/2026 — ĐÃ KIỂM CHỨNG: `TimingPolicy.AnyTiming` đi mọi tổ hợp timer hết/chưa hết. Gate cứng cho SALE có timer: không có đường thắng thiếu refill hay có empty wave dưới bất kỳ timing nào. Test chính thức: C# GeneratorV5Checks §11 và JS production-v5.
+- 17/12/2026 — ĐÃ KIỂM CHỨNG (ghi nhận, không sửa): production V5.0 có L506, L508 và L517 trượt gate V5.2.
+- 17/12/2026 — ĐỀ XUẤT: Balanced V5.2 (`levels/production_v5_2_balanced.json`, phương án B), lớp E10 N6 H3 S1.
+  - Giữ L1–3.
+  - Tìm lại #6, #7, #8, #13, #19; Hard đầu (#8) Casual 47% thay vì 31%.
+  - #6 GravityRescue có stakes 98%.
+  - Turn/Time xen kẽ: time từ #11; trộn turn + time ở #13 và #18.
+  - SALE từ L4.
+- 17/12/2026 — ĐỀ XUẤT: Scale V5.2 (`levels/v5_2_scale_21_50_experimental.json`): chỉ tìm lại #23 và #24. Liền mạch 1–50 không có vi phạm cứng.
+- 17/12/2026 — ĐỀ XUẤT: owner chọn catalog chơi thử qua menu `Supermarket Rush > Playtest Catalog` (EditorPrefs) hoặc trường `playtestCatalog`.
+  - Catalog ứng viên dùng `Resources/CandidateBalancedLevels.json` và save slot riêng `.candidate.<catalogVersion>`.
+  - Production giữ slot và migration cũ.
+  - `Level.difficultyClass` là nguồn độ khó duy nhất cho badge. Analytics vẫn ghi lớp planned như schema 3.
+- CHƯA CHỐT:
+  - có thay production Forgiving bằng Balanced V5.2 hay không (chờ human playtest);
+  - ngưỡng gate V5.2;
+  - empty wave trên đường thua của #15 (adaptive).
+
 ## Decision Log — Checkout Difficulty Add-on V1
 
 - 17/12/2026 — ĐÃ DUYỆT thiết kế ba Level Type Normal, Hard và Super Hard cho Checkout. Level Tool dùng lại `difficultyClass`. Level thiếu class và class đo Easy hiển thị Normal. Class đã được đánh giá trong catalog cung cấp dữ liệu cho UI. Board, mục tiêu, Rival và luật thắng dùng dữ liệu gameplay hiện hành.

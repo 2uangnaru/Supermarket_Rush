@@ -26,6 +26,22 @@ namespace SupermarketRush.Mobile
         [SerializeField] private bool includeTimeRivalPack;
         // Experimental: Resources/FlashSaleLevels.json on top of the time pack (own progression and save slot). Off by default.
         [SerializeField] private bool includeFlashSalePack;
+        // Generator catalog of the default run (Production unless the owner picks the Balanced candidate for playtest).
+        // In the editor, "Supermarket Rush > Playtest Catalog" overrides it without touching the scene or level files.
+        [SerializeField] private CatalogChoice playtestCatalog=CatalogChoice.Production;
+        public const string PlaytestCatalogPref="rush.playtestCatalog";
+        private CatalogChoice ActiveCatalogChoice
+        {
+            get
+            {
+#if UNITY_EDITOR
+                int v=UnityEditor.EditorPrefs.GetInt(PlaytestCatalogPref,-1);
+                if(v>=0)return (CatalogChoice)v;
+#endif
+                return playtestCatalog;
+            }
+        }
+        private CatalogChoice loadedCatalogChoice=CatalogChoice.Production;
         private Text saleTracker;private Image saleTrackerPill;private RectTransform saleBanner;
         private RivalClock rivalClock;
         private bool appPaused, appFocused=true;
@@ -39,10 +55,11 @@ namespace SupermarketRush.Mobile
         // Production (Generator V5) progression is the default run with its own slots; the old default keys stay untouched.
         private CatalogMeta catalogMeta;
         private bool UseProduction=>!includeFlashSalePack&&!includeTimeRivalPack&&catalogMeta!=null;
-        private string ProgressKey=>includeFlashSalePack?SaveKey+".salepack":includeTimeRivalPack?SaveKey+".timepack":UseProduction?SaveKey+".production":SaveKey;
+        private string CatalogSlot=>ProductionCatalog.SlotSuffix(loadedCatalogChoice,catalogMeta?.catalogVersion);
+        private string ProgressKey=>includeFlashSalePack?SaveKey+".salepack":includeTimeRivalPack?SaveKey+".timepack":UseProduction?SaveKey+CatalogSlot:SaveKey;
         // Saved attempt per campaign: the time rival pack has its own progression, so its attempt is kept apart.
         private const string AttemptKeyBase="rush.attempt.v1";
-        private string AttemptKey=>includeFlashSalePack?AttemptKeyBase+".salepack":includeTimeRivalPack?AttemptKeyBase+".timepack":UseProduction?AttemptKeyBase+".production":AttemptKeyBase;
+        private string AttemptKey=>includeFlashSalePack?AttemptKeyBase+".salepack":includeTimeRivalPack?AttemptKeyBase+".timepack":UseProduction?AttemptKeyBase+CatalogSlot:AttemptKeyBase;
         private const string SoundKey="rush.sound.v1", HapticKey="rush.haptic.v1", MotionKey="rush.motion.v1";
         [SerializeField] private bool enableLocalTracking;
         private PlaytestTracker tracker;

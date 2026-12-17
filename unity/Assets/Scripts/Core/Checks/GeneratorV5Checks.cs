@@ -15,7 +15,7 @@ namespace SupermarketRush.Checks
             expectedSolution=Array.Empty<Move>()};
         static SaleWave W(int t,params (int c,string s)[] d)=>new SaleWave{turn=t,drops=d.Select(x=>new SaleDrop{column=x.c,items=x.s}).ToArray()};
 
-        public static int Run(LevelCatalog catalog,LevelCatalog salePack,LevelCatalog production,CatalogMeta meta,Action<string> log)
+        public static int Run(LevelCatalog catalog,LevelCatalog salePack,LevelCatalog production,CatalogMeta meta,Action<string> log,LevelCatalog timePack=null)
         {
             int n=0;
             void Check(bool ok,string message){n++;if(!ok)throw new InvalidOperationException("GeneratorV5: "+message);}
@@ -162,44 +162,60 @@ namespace SupermarketRush.Checks
             }
             V5Config.Classifier="v5.1";
             V51(catalog,salePack,needed,(ok,msg)=>Check(ok,msg));
+            V5Config.Classifier="v5.2";
+            V52(catalog,salePack,timePack,production,(ok,msg)=>Check(ok,msg));
             }
             finally{V5Config.Classifier=classifier;}
             log?.Invoke("Generator V5 PASS: "+n+" assertions");
             return n;
         }
-        // Fixture files of the V5.1 candidate catalogs (tests/fixtures/v5_1, written by tools/sync-unity-fixtures.mjs).
-        public static readonly (string file,string label,bool contiguous)[] V51Fixtures={("ProductionV51Balanced.json","balanced",true),("ScaleV51.json","scale",false)};
-        // read(file) returns the text or null when absent; parsers are the host's JSON reader (JsonUtility or System.Text.Json).
-        public static int RunV51Fixtures(Func<string,string> read,Func<string,LevelCatalog> catalog,Func<string,CatalogMeta> meta,Action<string> log)
+        // Generator candidate catalogs under tests/fixtures (written by tools/sync-unity-fixtures.mjs), each checked with the
+        // classifier and gates of its own version: V5.1 stays as a regression of the V5.1 method, V5.2 is the current
+        // candidate (its Balanced file is also Resources/CandidateBalancedLevels.json, the owner's playtest catalog).
+        public static readonly (string file,string label,bool contiguous,string classifier)[] GeneratorFixtures={
+            ("v5_1/ProductionV51Balanced.json","v5.1 balanced",true,"v5.1"),("v5_1/ScaleV51.json","v5.1 scale",false,"v5.1"),
+            ("v5_2/BalancedV52.json","v5.2 balanced",true,"v5.2"),("v5_2/ScaleV52.json","v5.2 scale",false,"v5.2")};
+        // read(relative path) returns the text or null when absent; parsers are the host's JSON reader (JsonUtility or System.Text.Json).
+        public static int RunGeneratorFixtures(Func<string,string> read,Func<string,LevelCatalog> catalog,Func<string,CatalogMeta> meta,Action<string> log)
         {
-            int n=0;var seen=new HashSet<DifficultyClass>();int found=0;var all=new List<ProgressionEntry>();
-            foreach(var f in V51Fixtures)
+            int n=0;
+            foreach(var group in GeneratorFixtures.GroupBy(f=>f.classifier))
             {
-                var text=read(f.file);if(text==null)continue;found++;
-                n+=RunV51Catalog(catalog(text),meta(text),f.label,f.contiguous,log,seen,all);
+                var seen=new HashSet<DifficultyClass>();int found=0;var all=new List<ProgressionEntry>();
+                foreach(var f in group)
+                {
+                    var text=read(f.file);if(text==null)continue;found++;
+                    n+=RunV51Catalog(catalog(text),meta(text),f.label,f.contiguous,log,seen,all,f.classifier);
+                }
+                // Balanced 1-20 followed by the scale pack 21-50 is one run: the hard progression rules hold across it
+                // (the scale pack alone re-introduces mechanics that 1-20 already taught).
+                string v=group.Key;
+                if(found==group.Count())
+                {
+                    string old=V5Config.Classifier;V5Config.Classifier=v;
+                    try
+                    {
+                        bool contiguous=all.Select((e,k)=>e.Display==all[0].Display+k).All(x=>x);
+                        var prog=ProgressionV5.Evaluate(v+" 1-"+all.Count,all);
+                        if(!contiguous||prog.Hard.Count>0)throw new InvalidOperationException("Generator "+v+" 1-"+all.Count+": "+(contiguous?string.Join("; ",prog.Hard):"display levels are not contiguous"));
+                    }
+                    finally{V5Config.Classifier=old;}
+                    n++;log?.Invoke("Generator "+v+" progression 1-"+all.Count+" PASS (hard rules)");
+                }
+                if(found>0&&seen.Count<4)throw new InvalidOperationException("Generator "+v+": candidate catalogs cover "+string.Join(",",seen)+", not the four classes");
             }
-            // Balanced 1-20 followed by the scale pack 21-50 is one run: the hard progression rules hold across it
-            // (the scale pack alone re-introduces mechanics that 1-20 already taught).
-            if(found==V51Fixtures.Length)
-            {
-                bool contiguous=all.Select((e,k)=>e.Display==all[0].Display+k).All(x=>x);
-                var prog=ProgressionV5.Evaluate("v5.1 1-"+all.Count,all);
-                if(!contiguous||prog.Hard.Count>0)throw new InvalidOperationException("GeneratorV5.1 1-"+all.Count+": "+(contiguous?string.Join("; ",prog.Hard):"display levels are not contiguous"));
-                n++;log?.Invoke("Generator V5.1 progression 1-"+all.Count+" PASS (hard rules)");
-            }
-            if(found>0&&seen.Count<4)throw new InvalidOperationException("GeneratorV5.1: candidate catalogs cover "+string.Join(",",seen)+", not the four classes");
             return n;
         }
         // V5.1 candidate catalogs (never the default run): every level passes every V5.1 gate with its planned intent, the
         // measured class equals the planned and recorded class, adaptive zones really move, and a contiguous progression
         // keeps the hard progression rules. Returns the measured classes seen (four-class coverage is checked by the caller).
-        public static int RunV51Catalog(LevelCatalog c,CatalogMeta meta,string label,bool contiguous,Action<string> log,HashSet<DifficultyClass> seen=null,List<ProgressionEntry> all=null)
+        public static int RunV51Catalog(LevelCatalog c,CatalogMeta meta,string label,bool contiguous,Action<string> log,HashSet<DifficultyClass> seen=null,List<ProgressionEntry> all=null,string version="v5.1")
         {
-            int n=0;void Check(bool ok,string message){n++;if(!ok)throw new InvalidOperationException("GeneratorV5.1 "+label+": "+message);}
-            string classifier=V5Config.Classifier;V5Config.Classifier="v5.1";
+            int n=0;void Check(bool ok,string message){n++;if(!ok)throw new InvalidOperationException("Generator "+label+": "+message);}
+            string classifier=V5Config.Classifier;V5Config.Classifier=version;
             try
             {
-                Check(meta!=null&&meta.catalogVersion!=null&&meta.catalogVersion.StartsWith("v5.1")&&meta.meta.Length==c.levels.Length,"meta and version");
+                Check(meta!=null&&meta.catalogVersion!=null&&meta.catalogVersion.StartsWith(version)&&meta.meta.Length==c.levels.Length,"meta and version");
                 var entries=new List<ProgressionEntry>();
                 for(int k=0;k<c.levels.Length;k++)
                 {
@@ -211,6 +227,7 @@ namespace SupermarketRush.Checks
                     var r=LevelEvaluator.Evaluate(x,intent,target,m.display,120000,false);
                     Check(r.Complete&&r.Solver=="solvable","L"+x.id+" solvable (exhaustive)");
                     Check(r.Measured==target&&m.measured==target.ToString(),"L"+x.id+" measured "+r.Measured+" = planned "+target);
+                    Check(x.difficultyClass==m.measured,"L"+x.id+" difficultyClass "+x.difficultyClass+" = official measured class (badge contract)");
                     Check(r.Pass,"L"+x.id+" passes every V5.1 gate: "+string.Join("; ",r.HardFails.Concat(r.IntentFails)));
                     if(m.display>=4)Check(RuleEngine.HasSale(x)&&r.AllWinsRefilled&&!r.EmptyWaveOnWinPath,"L"+x.id+" every win restocked, no empty wave on a winning path");
                     if(x.rivalEvents.Any(RuleEngine.IsAdaptive))Check(r.RelocationExposure>=.15,"L"+x.id+" adaptive zone moves in play");
@@ -225,7 +242,7 @@ namespace SupermarketRush.Checks
                 }
             }
             finally{V5Config.Classifier=classifier;}
-            log?.Invoke("Generator V5.1 "+label+" PASS: "+n+" assertions");
+            log?.Invoke("Generator "+label+" PASS: "+n+" assertions");
             return n;
         }
 
@@ -289,6 +306,42 @@ namespace SupermarketRush.Checks
                 Check(ge.Complete&&gn.Complete,"L"+timed.id+" both timer policies exhaustive");
                 var rt=LevelEvaluator.Evaluate(timed,V5Intent.Tension,DifficultyClass.Normal,10);
                 Check(rt.SlowTimingChecked,"L"+timed.id+" slow-timing refill gate checked");
+            }
+        }
+        // 11. V5.2: every timer expiry time (AnyTiming) contains both extreme policies and really explores mixed expiry;
+        // the every-timing restock gate is computed; rescue gates per intent (approved L3 passes, an automatic rescue fails).
+        static void V52(LevelCatalog catalog,LevelCatalog salePack,LevelCatalog timePack,LevelCatalog production,Action<bool,string> Check)
+        {
+            // Playtest catalog save slots: production keeps its old slot; each candidate catalog version gets its own.
+            Check(ProductionCatalog.SlotSuffix(CatalogChoice.Production,"v5.2-balanced")==".production"&&ProductionCatalog.SlotSuffix(CatalogChoice.Production,null)==".production","production save slot unchanged");
+            Check(ProductionCatalog.SlotSuffix(CatalogChoice.CandidateBalanced,"v5.2-balanced")==".candidate.v5.2-balanced","candidate save slot per catalog version");
+            Check(ProductionCatalog.SlotSuffix(CatalogChoice.CandidateBalanced,"v5.3-balanced")!=ProductionCatalog.SlotSuffix(CatalogChoice.CandidateBalanced,"v5.2-balanced"),"a regenerated candidate never reuses an old slot");
+            Check(ProductionCatalog.SlotSuffix(CatalogChoice.CandidateBalanced,"a b/c")==".candidate.a_b_c","slot suffix is a safe key");
+            Check(ProductionCatalog.ResourceFor(CatalogChoice.Production)=="ProductionLevels"&&ProductionCatalog.ResourceFor(CatalogChoice.CandidateBalanced)=="CandidateBalancedLevels","catalog resources");
+            int mixed=0,covered=0;
+            foreach(var l in (timePack?.levels??new Level[0]).Where(x=>x.rivalEvents.Any(RuleEngine.IsTimed)))
+            {
+                var a=ExperienceGraph.Build(l,300000,TimingPolicy.AnyTiming);var e=ExperienceGraph.Build(l,300000,TimingPolicy.Expired);var n=ExperienceGraph.Build(l,300000,TimingPolicy.NeverExpired);
+                if(!a.Complete||!e.Complete||!n.Complete)continue;covered++;
+                Check(e.Index.Keys.All(a.Index.ContainsKey)&&n.Index.Keys.All(a.Index.ContainsKey),"L"+l.id+" any-timing graph contains both extreme timings");
+                if(a.Index.Keys.Any(k=>!e.Index.ContainsKey(k)&&!n.Index.ContainsKey(k)))mixed++;
+            }
+            if(timePack!=null){Check(covered>=3,"timer regression covers "+covered+" timed pack levels");Check(mixed>=1,"mixed expiry reaches states neither extreme reaches");}
+            var timed=(salePack?.levels??new Level[0]).FirstOrDefault(x=>x.rivalEvents.Any(RuleEngine.IsTimed)&&RuleEngine.HasSale(x));
+            if(timed!=null)
+            {
+                var rt=LevelEvaluator.Evaluate(timed,V5Intent.Tension,DifficultyClass.Normal,10);
+                Check(rt.AnyTimingChecked&&rt.AnyTimingStates>0,"L"+timed.id+" every-timing restock gate computed");
+                Check(rt.AllWinsRefilledSlowTiming||!rt.SlowTimingChecked||!rt.AllWinsRefilledAnyTiming,"L"+timed.id+" every-timing gate is at least as strict as never-expired");
+            }
+            var l3=catalog.levels[2];var r3=LevelEvaluator.Evaluate(l3,V5Intent.Rescue,DifficultyClass.Easy,3);
+            Check(!r3.IntentFails.Any(f=>f.StartsWith("rescue-")),"approved L3 passes the V5.2 Rescue gate: "+string.Join("; ",r3.IntentFails));
+            Check(r3.RescueChoice>0&&r3.RescueChoice<=1&&r3.DecisiveCritical<=r3.CriticalRescueShare+1e-9,"rescue choice and decisive critical are bounded");
+            var l517=production?.levels.FirstOrDefault(x=>x.id==517);
+            if(l517!=null)
+            {
+                var r=LevelEvaluator.Evaluate(l517,V5Intent.CriticalRescue,DifficultyClass.Hard,17);
+                Check(r.CriticalRescueShare>.9&&r.RescueChoice<.05&&r.IntentFails.Any(f=>f.StartsWith("rescue-automatic")),"L517: every move rescues, so critical 100% is not a decision (rescue-automatic)");
             }
         }
         static V5Report Clone(V5Report r)

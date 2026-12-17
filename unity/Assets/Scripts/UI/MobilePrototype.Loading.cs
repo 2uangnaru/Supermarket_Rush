@@ -22,15 +22,25 @@ namespace SupermarketRush.Mobile
             else if(includeTimeRivalPack) catalog=LevelLoader.WithTimeRivalPack(catalog);
             else
             {
-                // Default run: the Generator V5 production progression (approved levels 1-3 unchanged).
-                var production=LevelLoader.Production(out catalogMeta);
+                // Default run: the Generator V5 production progression (approved levels 1-3 unchanged), or the Balanced
+                // candidate when the owner picked it for playtest (its own save slot). A missing candidate falls back to
+                // production, never to a mix of the two.
+                loadedCatalogChoice=ActiveCatalogChoice;
+                var production=LevelLoader.Generated(ProductionCatalog.ResourceFor(loadedCatalogChoice),out catalogMeta);
+                if(production==null&&loadedCatalogChoice!=CatalogChoice.Production)
+                {
+                    Debug.LogWarning("Playtest catalog "+loadedCatalogChoice+" missing; playing production.");
+                    loadedCatalogChoice=CatalogChoice.Production;
+                    production=LevelLoader.Production(out catalogMeta);
+                }
                 if(production!=null)catalog=production;
             }
         }
 
         private void ReadStartupPreferences()
         {
-            if(UseProduction&&!PlayerPrefs.HasKey(ProgressKey)&&PlayerPrefs.HasKey(SaveKey))
+            // Only the production slot inherits the old default progress; a candidate catalog starts fresh.
+            if(UseProduction&&loadedCatalogChoice==CatalogChoice.Production&&!PlayerPrefs.HasKey(ProgressKey)&&PlayerPrefs.HasKey(SaveKey))
             {
                 int cleared=ProductionCatalog.MigrateCleared(PlayerPrefs.GetInt(SaveKey,0),catalog.levels.Length);
                 PlayerPrefs.SetInt(ProgressKey,cleared);

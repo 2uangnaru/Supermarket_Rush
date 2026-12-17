@@ -22,8 +22,10 @@ namespace SupermarketRush.Core.Generation
         public int MinWaves=1,MaxWaves=1; public string Overflow;   // null = carry
         public RescueIntent Motif=RescueIntent.Direct; public int Rows=5,Cols=5,Colors=4;
         public int MinMoves=2,MaxMoves=10; public double QualityFloor=45;
+        // V5.2 pacing: Casual win window inside the class band (e.g. a gentle first Hard: casual=0.45). Default = the band.
+        public double CasualMin=0,CasualMax=1;
         public static double Centre(DifficultyClass c)=>(V5Config.V51?new[]{28.0,55,69,85}:new[]{14.0,42,67,88})[(int)c];
-        public string Signature=>(Rival?(MultiRival?"multi-rival":"rival"):"no-rival")+(Timed?"+timer":"")+(Adaptive?"+adaptive":"")+"+sale"+MinWaves+"-"+MaxWaves+(Cycles>1?"+cycles"+Cycles:"")+(MixTimed?"+mixtimed":"")+(FreshShare>0?"+fresh":"")+(Overflow==SaleRule.Discard?"+discard":"");
+        public string Signature=>(Rival?(MultiRival?"multi-rival":"rival"):"no-rival")+(Timed?"+timer":"")+(Adaptive?"+adaptive":"")+"+sale"+MinWaves+"-"+MaxWaves+(Cycles>1?"+cycles"+Cycles:"")+(MixTimed?"+mixtimed":"")+(FreshShare>0?"+fresh":"")+(Overflow==SaleRule.Discard?"+discard":"")+(CasualMin>0||CasualMax<1?"+casual"+CasualMin.ToString("0.00",CultureInfo.InvariantCulture)+"-"+CasualMax.ToString("0.00",CultureInfo.InvariantCulture):"");
     }
 
     public sealed class ColumnForecast { public int Column; public double Mean; public int Floor; public double[] Space=new double[9]; }
@@ -223,7 +225,7 @@ namespace SupermarketRush.Core.Generation
             p+=4*Math.Abs(r.Difficulty-SlotSpec.Centre(s.Target));
             if(r.Measured!=s.Target)p+=150;
             // V5.1: the behaviour band (Casual win) is half of the class, so steer it too.
-            if(V5Config.V51){int t=(int)s.Target;double lo=V5Config.CasualWinFloor[t],hi=t==0?1.01:V5Config.CasualWinFloor[t-1];p+=400*(Math.Max(0,lo-r.CasualWin)+Math.Max(0,r.CasualWin-hi));}
+            if(V5Config.V51){int t=(int)s.Target;double lo=Math.Max(s.CasualMin,V5Config.CasualWinFloor[t]),hi=Math.Min(s.CasualMax+.001,t==0?1.01:V5Config.CasualWinFloor[t-1]);p+=400*(Math.Max(0,lo-r.CasualWin)+Math.Max(0,r.CasualWin-hi));}
             if(r.MinMoves<s.MinMoves||r.MinMoves>s.MaxMoves)p+=200;
             p+=Math.Max(0,s.QualityFloor-r.Quality)*6;
             // V5.1: prefer refills that still land after a mistake (an announced wave landing nothing on a losing path).
@@ -231,7 +233,7 @@ namespace SupermarketRush.Core.Generation
             p-=r.Quality;
             return p;
         }
-        public static bool Accept(V5Report r,SlotSpec s)=>r.Pass&&r.Quality>=s.QualityFloor&&r.MinMoves>=s.MinMoves&&r.MinMoves<=s.MaxMoves;
+        public static bool Accept(V5Report r,SlotSpec s)=>r.Pass&&r.Quality>=s.QualityFloor&&r.MinMoves>=s.MinMoves&&r.MinMoves<=s.MaxMoves&&r.CasualWin>=s.CasualMin&&r.CasualWin<=s.CasualMax;
 
         // Mechanics of the slot applied to a seed (rival stripped, timer or adaptive zone set) before the sale design.
         public static Level Fit(Level seed,SlotSpec s)
@@ -433,6 +435,7 @@ namespace SupermarketRush.Core.Generation
                 }
                 foreach(var f in rep.HardFails.Concat(rep.IntentFails)){string key=f.Split(' ')[0];causes[key]=causes.TryGetValue(key,out int n)?n+1:1;}
                 if(rep.Quality<s.QualityFloor){causes["quality<"+s.QualityFloor]=causes.TryGetValue("quality<"+s.QualityFloor,out int q)?q+1:1;}
+                if(rep.Pass&&(rep.CasualWin<s.CasualMin||rep.CasualWin>s.CasualMax)){causes["casual-window"]=causes.TryGetValue("casual-window",out int cw)?cw+1:1;}
                 var cand=new V5Candidate{Level=cur,Report=rep,Fitness=pen,SeedName=name,Design=curWhy,Evaluations=evals,Slot=s};
                 if(closest==null||pen<closest.Fitness)closest=cand;
                 if(!Accept(rep,s))continue;

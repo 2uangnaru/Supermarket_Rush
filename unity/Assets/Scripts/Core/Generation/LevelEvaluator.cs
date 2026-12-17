@@ -31,7 +31,9 @@ namespace SupermarketRush.Core.Generation
         // V5.0 catalog with its own method. V5.1: each component is divided by its fair ceiling (p99 over 438 levels that
         // pass the Super Hard fairness gates), depth = solution length + skill gap (decorrelated from practical), bands
         // from agreement with behaviour anchors; the class is the lower of the structural band and the behaviour band.
-        public static string Classifier="v5.1";
+        // "v5.0" = V5 method; "v5.1" = feasible classifier and V5.1 gates; "v5.2" (default) = same classifier, V5.2 intent gates.
+        public static string Classifier="v5.2";
+        public static bool V52=>Classifier=="v5.2";
         public static bool V51=>Classifier!="v5.0";
         public static double[] FairCeiling={.76,.74,1,.80,.57,1,.90};
         public static double[] ClassFloorV51={0,48,62,76};
@@ -90,6 +92,18 @@ namespace SupermarketRush.Core.Generation
         // V5.1 (ĐỀ XUẤT): rescue stakes = Casual win after the best rescue minus after the best non-rescue move, at due
         // threats; CriticalRescueShare = share of those moments where every non-rescue move is already lost.
         public double RescueStakes, CriticalRescueShare, SavedByGravityShare, SavedByCascadeShare;
+        // V5.2 (ĐỀ XUẤT): the same questions for rescues that work through gravity (a rescue move whose frames moved a
+        // needed item out of the zone by falling, or by a later cascade), over the rescue moments where such a move keeps
+        // the win. GravityStakes = Casual win after the best gravity rescue minus after the best non-rescue move;
+        // GravityCritical = every non-rescue move is already lost; GravityChoice = a non-rescue move exists and is worse by
+        // >= 10 points (a real decision, not the only move); GravityReadability = probability that the simple
+        // (goal-greedy) policy picks a winning gravity rescue (the reason is visible on the board); GravityPlanned = share
+        // of the saved items moved by the first gravity frame rather than a later cascade (foreseeable, not chain luck).
+        public double GravityStakes, GravityCritical, GravityChoice, GravityReadability, GravityPlanned, GravityMoments;
+        // RescueChoice = rescue moments where a non-rescue move exists and the best rescue is >= 10 points better (when every
+        // move rescues, the rescue is automatic: CriticalRescueShare then reads 100% without any decision);
+        // DecisiveCritical = critical moments where a non-rescue move exists.
+        public double RescueChoice, DecisiveCritical;
         public double MissExposure, RelocationExposure, RelocationThreatRate, RelocationAfterMiss;
         public double SaleComebackExposure, SaleComebackWin, ComebackReadableWin, ContestedRestockRate;
         public int StrategyClusters;
@@ -103,6 +117,9 @@ namespace SupermarketRush.Core.Generation
         public double SaleReach, PreSaleDeadlockRate, PostSaleSolvability, EffectiveSupply, RefillEfficiency, MeaningfulWaves;
         public WaveReport[] Waves=Array.Empty<WaveReport>();
         public bool AllWinsRefilledSlowTiming=true; public bool SlowTimingChecked;
+        // V5.2: every expiry time of every timer (TimingPolicy.AnyTiming), with turn and chained events: no win without a
+        // landed restock and no win after an empty wave.
+        public bool AnyTimingChecked, AllWinsRefilledAnyTiming=true, NoEmptyWaveAnyTiming=true; public int AnyTimingStates;
         // Axes.
         public double[] DifficultyParts; public double Difficulty; public DifficultyClass Measured; public string Confidence;
         // V5.1: Difficulty is the active classifier's score; DifficultyRaw is always the V5.0 weighted sum.
@@ -117,6 +134,31 @@ namespace SupermarketRush.Core.Generation
     {
         static double Clamp(double x)=>double.IsNaN(x)?0:Math.Max(0,Math.Min(1,x));
         static string Pc(double x)=>(x*100).ToString("0",CultureInfo.InvariantCulture)+"%";
+        // V5.2 rescue gates (ĐỀ XUẤT): one question set, a threshold per intent. Rescue teaches (light stakes, must be
+        // readable), CriticalRescue must decide the game, GravityRescue must be a foreseeable gravity decision.
+        // Anchors: approved L3 (Rescue) choice 17% stakes 23% readable 79%; scale L743 (GravityRescue) gravity stakes 62%,
+        // choice 100%, readable 67%, planned 48%.
+        public static readonly double[] RescueChoiceFloor={.15,.30};   // Rescue, CriticalRescue
+        public const double GravityMomentsFloor=.3,GravityChoiceFloor=.3,GravityStakesFloor=.2,GravityCriticalFloor=.3,GravityReadableFloor=.4,GravityPlannedFloor=.4;
+        static void RescueGate(V5Report r,List<string> g)
+        {
+            bool critical=r.Intent==V5Intent.CriticalRescue;
+            if(r.RescueChoice<RescueChoiceFloor[critical?1:0])g.Add("rescue-automatic "+Pc(r.RescueChoice));   // every move rescues: no decision
+            if(!critical&&r.RescueStakes<.10&&r.DecisiveCritical<.15)g.Add("rescue-no-stakes "+Pc(r.RescueStakes));
+            if(critical&&r.RescueStakes<.25&&r.DecisiveCritical<.3)g.Add("rescue-not-decisive "+Pc(r.DecisiveCritical));
+            if(!critical&&r.RescueReadability<.5)g.Add("rescue-unreadable "+Pc(r.RescueReadability));
+        }
+        static void GravityGate(V5Report r,List<string> g)
+        {
+            if(r.GravityMoments<GravityMomentsFloor)g.Add("gravity-rescue-rare "+Pc(r.GravityMoments));
+            else
+            {
+                if(r.GravityStakes<GravityStakesFloor&&r.GravityCritical<GravityCriticalFloor)g.Add("gravity-no-stakes "+Pc(r.GravityStakes));
+                if(r.GravityChoice<GravityChoiceFloor)g.Add("gravity-no-choice "+Pc(r.GravityChoice));
+                if(r.GravityReadability<GravityReadableFloor)g.Add("gravity-unreadable "+Pc(r.GravityReadability));
+                if(r.GravityPlanned<GravityPlannedFloor)g.Add("gravity-chain-luck "+Pc(r.GravityPlanned));
+            }
+        }
 
         public static V5Report Evaluate(Level l,V5Intent intent,DifficultyClass target,int displayLevel,int budget=120000,bool timelines=true)
         {
@@ -143,6 +185,7 @@ namespace SupermarketRush.Core.Generation
 
             double sumW=0,forg=0,crit=0,critW=0,mistakes=0,recov=0,moves=0,cascade=0,collect=0,turns=0;
             double threatW=0,rescueStates=0,rescueOk=0,rescueSucc=0,readable=0,direct=0,gravity=0,cas=0,stakes=0,critical=0,savedG=0,savedC=0,savedAll=0;
+            double gOk=0,gStakes=0,gCrit=0,gChoice=0,gRead=0,rChoice=0,dCrit=0;
             var simple=g.Policies(new double[]{0,.5,.5,0,0});
             for(int k=0;k<g.Nodes.Count;k++)
             {
@@ -158,7 +201,7 @@ namespace SupermarketRush.Core.Generation
                 if(n.NeededInZone>0&&n.Shortfall>0)
                 {
                     rescueStates+=o;
-                    bool any=false;double p=0,ps=0,bestR=0,bestN=-1;bool allLost=true;
+                    bool any=false;double p=0,ps=0,bestR=0,bestN=-1,bestG=-1,psG=0;bool allLost=true;
                     for(int i=0;i<n.Out.Count;i++)
                     {
                         var e=n.Out[i];var c=g.Nodes[e.To];
@@ -166,12 +209,15 @@ namespace SupermarketRush.Core.Generation
                         bestR=Math.Max(bestR,wC[e.To]);
                         if(c.Val!=GraphValue.Win)continue;
                         any=true;p+=casual[k][i];ps+=simple[k][i];
+                        if(e.SavedGravity+e.SavedCascade>0){bestG=Math.Max(bestG,wC[e.To]);psG+=simple[k][i];}
                         // Rescue type from the frames that really moved needed items out of the zone.
                         double t=e.SavedTotal;double q=o*casual[k][i];
                         direct+=q*(e.SavedSwap+e.SavedMatch)/t;gravity+=q*e.SavedGravity/t;cas+=q*e.SavedCascade/t;
                         savedG+=q*e.SavedGravity;savedC+=q*e.SavedCascade;savedAll+=q*t;
                     }
-                    if(any){rescueOk+=o;rescueSucc+=o*p;readable+=o*ps;stakes+=o*(bestR-Math.Max(0,bestN));if(allLost)critical+=o;}
+                    if(any){rescueOk+=o;rescueSucc+=o*p;readable+=o*ps;stakes+=o*(bestR-Math.Max(0,bestN));if(allLost)critical+=o;
+                        if(bestN>=0&&bestR>=bestN+.1)rChoice+=o;if(bestN>=0&&allLost)dCrit+=o;}
+                    if(bestG>=0){gOk+=o;gStakes+=o*(bestG-Math.Max(0,bestN));if(allLost)gCrit+=o;if(bestN>=0&&bestG>=bestN+.1)gChoice+=o;gRead+=o*psG;}
                 }
             }
             r.Forgiveness=sumW==0?0:forg/sumW;r.CriticalDecisionRate=critW==0?0:crit/critW;
@@ -183,6 +229,9 @@ namespace SupermarketRush.Core.Generation
             r.RescueReadability=rescueOk==0?0:readable/rescueOk;
             r.RescueStakes=rescueOk==0?0:stakes/rescueOk;r.CriticalRescueShare=rescueOk==0?0:critical/rescueOk;
             r.SavedByGravityShare=savedAll==0?0:savedG/savedAll;r.SavedByCascadeShare=savedAll==0?0:savedC/savedAll;
+            r.GravityMoments=rescueStates==0?0:gOk/rescueStates;r.RescueChoice=rescueOk==0?0:rChoice/rescueOk;r.DecisiveCritical=rescueOk==0?0:dCrit/rescueOk;
+            r.GravityStakes=gOk==0?0:gStakes/gOk;r.GravityCritical=gOk==0?0:gCrit/gOk;r.GravityChoice=gOk==0?0:gChoice/gOk;
+            r.GravityReadability=gOk==0?0:gRead/gOk;r.GravityPlanned=savedG+savedC==0?0:savedG/(savedG+savedC);
             double rs=direct+gravity+cas;r.DirectRescueShare=rs==0?0:direct/rs;r.GravityRescueShare=rs==0?0:gravity/rs;r.CascadeRescueShare=rs==0?0:cas/rs;
 
             // Near-loss: still winnable, a consequential threat or no stock margin, and at most half of the moves keep the win.
@@ -235,6 +284,12 @@ namespace SupermarketRush.Core.Generation
                 var slow=ExperienceGraph.Build(l,budget,TimingPolicy.NeverExpired);
                 r.SlowTimingChecked=slow.Complete;
                 r.AllWinsRefilledSlowTiming=slow.Complete&&!slow.Nodes.Any(n=>n.S.Outcome==Outcome.Win&&(n.Hist&0b0101)!=0);
+                if(V5Config.V52)
+                {
+                    var any=ExperienceGraph.Build(l,budget*2,TimingPolicy.AnyTiming);
+                    r.AnyTimingChecked=any.Complete;r.AnyTimingStates=any.Nodes.Count;
+                    r.AllWinsRefilledAnyTiming=any.Complete&&!any.WinWithoutRefill;r.NoEmptyWaveAnyTiming=any.Complete&&!any.WinAfterEmptyWave;
+                }
             }
             Axes(l,r);
             Gates(l,r);
@@ -397,6 +452,11 @@ namespace SupermarketRush.Core.Generation
                     if(r.EmptyWaveOnWinPath)f.Add("empty-wave-on-win-path ("+r.WinsAfterEmptyWave+" win states)");
                     if(r.SlowTimingChecked&&!r.AllWinsRefilledSlowTiming)f.Add("win-without-refill-slow-timing");
                     if((l.rivalEvents??Array.Empty<RivalEvent>()).Any(RuleEngine.IsTimed)&&!r.SlowTimingChecked)f.Add("slow-timing-incomplete");
+                    if(V5Config.V52&&(l.rivalEvents??Array.Empty<RivalEvent>()).Any(RuleEngine.IsTimed))
+                    {
+                        if(!r.AnyTimingChecked)f.Add("any-timing-incomplete");
+                        else{if(!r.AllWinsRefilledAnyTiming)f.Add("win-without-refill-some-timing");if(!r.NoEmptyWaveAnyTiming)f.Add("empty-wave-on-win-some-timing");}
+                    }
                     if(r.PreSaleDeadlockRate>V5Config.PreSaleDeadlockMax)f.Add("pre-sale-deadlock "+Pc(r.PreSaleDeadlockRate));
                     if(r.SaleReach<.9)f.Add("sale-rarely-reached "+Pc(r.SaleReach));
                     // Intelligent refill: a wave the Casual player usually reaches must land most of what the HUD announces
@@ -437,11 +497,13 @@ namespace SupermarketRush.Core.Generation
                     if(r.RefillEfficiency<.75)g.Add("refill-efficiency "+Pc(r.RefillEfficiency));break;
                 case V5Intent.GravityRescue:
                     if(r.RescueOpportunityRate<.3)g.Add("rescue-rare");
-                    if(r.GravityRescueShare+r.CascadeRescueShare<.2)g.Add("no-gravity-rescue");break;
+                    if(r.GravityRescueShare+r.CascadeRescueShare<.2)g.Add("no-gravity-rescue");
+                    else if(V5Config.V52)GravityGate(r,g);break;
                 case V5Intent.Surprise:if(!rival)g.Add("no-rival");break;
                 case V5Intent.Rescue:case V5Intent.CriticalRescue:
                     if(!rival)g.Add("no-rival");else if(r.RescueOpportunityRate<.3)g.Add("rescue-rare");
-                    if(rival&&r.Intent==V5Intent.CriticalRescue&&r.RescueStakes<.25&&r.CriticalRescueShare<.3)g.Add("rescue-low-stakes "+Pc(r.RescueStakes));break;
+                    if(rival&&r.Intent==V5Intent.CriticalRescue&&r.RescueStakes<.25&&r.CriticalRescueShare<.3)g.Add("rescue-low-stakes "+Pc(r.RescueStakes));
+                    if(rival&&V5Config.V52&&r.RescueOpportunityRate>=.3)RescueGate(r,g);break;
                 case V5Intent.Tension:
                     if(r.NearLossExposure<.1)g.Add("near-loss-rare "+Pc(r.NearLossExposure));
                     if(r.NearLossRecoverability<.5)g.Add("near-loss-unrecoverable");break;
