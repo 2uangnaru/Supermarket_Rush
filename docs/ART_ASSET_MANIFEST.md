@@ -210,7 +210,7 @@ Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) im
 | `VFX_SALE_REFILL_STREAK` | `VFX_SALE_REFILL_STREAK.png` | 192×768 | Art V2 | Vệt sáng dọc cột khi hàng FLASH SALE rơi xuống | Đã bind |
 | `VFX_SALE_SPARKLE` | `VFX_SALE_SPARKLE.png` | 256×256 | Art V2 | Hạt lấp lánh đi theo quỹ đạo kích hoạt FLASH SALE | Đã bind |
 | `VFX_SALE_SWEEP_TEXT` | `VFX_SALE_SWEEP_TEXT.png` | 499×229 | Art V2 | Chữ nghệ thuật `FLASH SALE!` vụt ngang board (`ANIM_17`) | Đã bind |
-| `BOOSTER_SHELF_WOOD` | `BOOSTER_SHELF_WOOD.png` | 952×176 | `Glossy Wooden Booster Shelf.webp` (recolored pastel strawberry-pink & cream matching Hướng B) | Kệ siêu thị kem–hồng pastel ở footer đồng bộ Board `PastelPinkTray` & Shopping List | Đã bind |
+| `BOOSTER_SHELF_WOOD` | `BOOSTER_SHELF_WOOD.png` | 1024×240 | Solid full-width pastel strawberry-pink & blush-cream supermarket counter (no legs) | Bàn quầy thu ngân đặc toàn chiều rộng sát đáy ở footer đồng bộ Board `PastelPinkTray` & Shopping List | Đã bind |
 | `BOOSTER_CONTACT_SHADOW` | `BOOSTER_CONTACT_SHADOW.png` | 287×103 | `Three Soft Oval Contact Shadows.webp` (tách 1 oval giữa) | Bóng tiếp xúc tái sử dụng dưới cả 3 booster `HUD_14/15/16` | Đã bind |
 
 ### Bóng, đường và hiệu ứng bản polish
