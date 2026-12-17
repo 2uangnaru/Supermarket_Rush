@@ -23,6 +23,8 @@ namespace SupermarketRush.EditorTools
             UnitChecks.Run(LevelLoader.Load(),pack,salePack,productionCatalog,productionMeta,message=>Debug.Log(message));
             // Generator V5.1/V5.2 candidate catalogs (never the default run): fixtures outside Assets, read from the repository.
             var fixtures=System.IO.Path.Combine(Application.dataPath,"../../tests/fixtures");
+            foreach(var fx in GeneratorV5Checks.GeneratorFixtures)
+                if(!System.IO.File.Exists(System.IO.Path.Combine(fixtures,fx.file)))throw new System.IO.FileNotFoundException("Generator fixture missing: "+fx.file);
             GeneratorV5Checks.RunGeneratorFixtures(f=>{var p=System.IO.Path.Combine(fixtures,f);return System.IO.File.Exists(p)?System.IO.File.ReadAllText(p):null;},
                 t=>JsonUtility.FromJson<LevelCatalog>(t),t=>JsonUtility.FromJson<CatalogMeta>(t),message=>Debug.Log(message));
         }

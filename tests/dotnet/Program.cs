@@ -18,5 +18,8 @@ var production=File.Exists(productionFile)?JsonSerializer.Deserialize<LevelCatal
 var productionMeta=File.Exists(productionFile)?JsonSerializer.Deserialize<CatalogMeta>(File.ReadAllText(productionFile),options):null;
 UnitChecks.Run(catalog,pack,salePack,production,productionMeta,Console.WriteLine);
 // Generator V5.1/V5.2 candidate catalogs (ĐỀ XUẤT, never the default run): mirrors in tests/fixtures/v5_1 and v5_2.
+// CI must really check every committed fixture: a missing copy is a failure, never a silent skip.
+foreach(var fx in GeneratorV5Checks.GeneratorFixtures)
+    if(!File.Exists(Path.Combine(AppContext.BaseDirectory,fx.file)))throw new FileNotFoundException("Generator fixture not copied to the test output: "+fx.file);
 GeneratorV5Checks.RunGeneratorFixtures(f=>{var p=Path.Combine(AppContext.BaseDirectory,f);return File.Exists(p)?File.ReadAllText(p):null;},
     t=>JsonSerializer.Deserialize<LevelCatalog>(t,options),t=>JsonSerializer.Deserialize<CatalogMeta>(t,options),Console.WriteLine);
