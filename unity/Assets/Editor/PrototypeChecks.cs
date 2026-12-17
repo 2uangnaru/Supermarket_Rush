@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using SupermarketRush.Core;
 using SupermarketRush.Mobile;
+using SupermarketRush.Presentation;
 
 namespace SupermarketRush.EditorTools
 {
@@ -45,17 +46,52 @@ namespace SupermarketRush.EditorTools
                     report.WinningStealCounts.SequenceEqual(v.winningStealCounts),"Reference parity L"+l.id);
                 total+=report.States;Debug.Log("L"+l.id+" PASS: "+report.States+" states, min "+report.MinMoves);
             }
-            double[,] screens={{320,568},{360,592},{360,752},{390,763},{412,861},{768,980},{834,1150},{342,744}};
-            int checks=0;
+            double[,] screens={{320,568},{360,592},{360,640},{360,752},{390,763},{390,844},{412,861},{412,915},{1080,1920},{1080,2400},{768,980},{768,1024},{834,1150},{342,744}};
+            int checks=0,hudChecks=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
             {
                 var w=screens[i,0];var h=screens[i,1];var g=MobileGeometry.Fit(w,h,r,c);
                 Require(g.Cell>0&&g.Board.X>=0&&g.Board.X+g.Board.W<=w+1e-6&&
-                    g.Board.Y>=g.Footer.Y+g.Footer.H&&g.Board.Y+g.Board.H<=g.Header.Y+1e-6,"Layout bounds");
+                    g.Board.Y>=g.Footer.Y+g.Footer.H-1e-6&&g.Board.Y+g.Board.H<=g.Header.Y+1e-6,"Layout bounds");
                 Require(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cells");
                 checks++;
+
+                // HUD rendered-sprite regression checks (parity with UnitChecks.CheckHudLayout)
+                var setR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SettingsBox),GameplayHudLayout.SettingsAspect);
+                var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListBox),GameplayHudLayout.ShoppingListAspect);
+                var shopCenteredR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListCenteredBox),GameplayHudLayout.ShoppingListAspect);
+                var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SaleTagBox),GameplayHudLayout.SaleTagAspect);
+                var vsRow=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.VersusRowBox);
+                var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,new GameplayHudLayout.AnchorBox(0.416f,0.08f,0.584f,0.92f)),GameplayHudLayout.VsBadgeAspect);
+                var cdR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.RivalCountdownBox),GameplayHudLayout.CountdownAspect);
+                var tutR=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.TutorialSplitBox);
+                var boostR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Footer,GameplayHudLayout.BoosterClusterBox),GameplayHudLayout.BoosterClusterAspect);
+                var shopInk=GameplayHudLayout.InkBounds(shopR,0.925,0.879);
+                var saleInk=GameplayHudLayout.InkBounds(saleR,0.870,0.915);
+                var cdInk=GameplayHudLayout.InkBounds(cdR,0.908,0.880);
+                double centerAxis=g.Header.X+g.Header.W*0.5;
+
+                Require(shopR.X>=g.Header.X-1e-4&&shopR.X+shopR.W<=g.Header.X+g.Header.W+1e-4,"Wide Shopping List within header");
+                Require(Math.Abs((shopCenteredR.X+shopCenteredR.W*0.5)-centerAxis)<1e-4,"Centered Shopping List (L1-3) centered");
+                Require(Math.Abs((boostR.X+boostR.W*0.5)-centerAxis)<1e-4,"Booster Cluster centered");
+                Require(!GameplayHudLayout.Overlaps(shopInk,saleInk,0.0),"Shopping List must not overlap FLASH SALE");
+                Require(!GameplayHudLayout.Overlaps(setR,saleInk,0.0),"Settings must not overlap FLASH SALE");
+                Require(!GameplayHudLayout.Overlaps(shopInk,vsR,0.0),"Shopping List must not overlap VS");
+                Require(!GameplayHudLayout.Overlaps(tutR,cdR,0.0),"Tutorial must not overlap Rival Countdown");
+                Require(cdInk.Y>=g.Board.Y+g.Board.H-1e-4,"Rival Countdown must not overlap Board");
+                Require(boostR.Y+boostR.H<=g.Board.Y+1e-4,"Booster Cluster must not overlap Board");
+                foreach(LevelDifficultyClass d in Enum.GetValues(typeof(LevelDifficultyClass)))
+                {
+                    var bR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.LevelBadgeBox(d)),GameplayHudLayout.LevelBadgeAspect(d));
+                    var bInk=GameplayHudLayout.InkBounds(bR,0.905,0.820);
+                    Require(Math.Abs((bR.X+bR.W*0.5)-centerAxis)<1e-4,"Level Badge centered "+d);
+                    Require(bR.Y+bR.H<=h+1e-4,"Level Badge inside Safe Area "+d);
+                    Require(!GameplayHudLayout.Overlaps(bR,setR,0.0),"Level Badge must not overlap Settings "+d);
+                    Require(!GameplayHudLayout.Overlaps(bInk,shopInk,0.0),"Level Badge must not overlap Shopping List "+d);
+                }
+                hudChecks++;
             }
-            Debug.Log("ALL PASS: "+total+" core states; "+checks+" C# layout cases. Device QA still required.");
+            Debug.Log("ALL PASS: "+total+" core states; "+checks+" board layout cases; "+hudChecks+" HUD rendered-bounds checks. Device QA still required.");
         }
     }
 }

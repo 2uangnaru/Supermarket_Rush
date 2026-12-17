@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using SupermarketRush.Core;
@@ -174,10 +175,10 @@ namespace SupermarketRush.Mobile
             string action = progress.Complete ? "Replay" : saved == current ? "Continue" : "Play";
             string playArt = action == "Play" && VisualSlot.Find(MainPlay) != null ? MainPlay : "UI_BUTTON_PRIMARY";
             ModalButton(mapChrome, "MAP_PLAY", action, .017f, .126f, () => SelectMapLevel(current),
-                .284f, .716f, playArt, playArt == MainPlay);
+                .284f, .716f, playArt, playArt == MainPlay, TypographyPresetId.PrimaryButton);
             if (saved >= 0 && saved != current)
                 ModalButton(mapChrome, "MAP_CONTINUE", "Continue Level " + (saved + 1), .125f, .168f,
-                    () => SelectMapLevel(saved), .292f, .708f);
+                    () => SelectMapLevel(saved), .292f, .708f, preset: TypographyPresetId.SecondaryButton);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (mainVisualPreview) BuildMainVisualPreview();
@@ -267,7 +268,7 @@ namespace SupermarketRush.Mobile
             node.Glow = SpriteSlot(rect, CurrentGlow, 0, 0, 1, 1);
             node.Glow.material = mapRimMaterial;
             if (mapNumberFont == null) mapNumberFont = Resources.Load<Font>("Fonts/LilitaOne-Regular");
-            node.Number = Label(rect, "MAP_LEVEL_NUMBER", new Color32(78, 14, 110, 255), 168);
+            node.Number = CheckoutNumberLabel(rect, "MAP_LEVEL_NUMBER", new Color32(78, 14, 110, 255), 168);
             if (mapNumberFont != null) node.Number.font = mapNumberFont;
             node.Number.text = (index + 1).ToString();
             Stretch(node.Number.rectTransform, .234f, .281f, .766f, .613f);
@@ -286,6 +287,19 @@ namespace SupermarketRush.Mobile
             node.Button.onClick.AddListener(() => SelectMapLevel(index));
 
             mapNodes.Add(node);
+        }
+
+        // Checkout basket number (approved Checkout Conveyor: Lilita One purple on the cream plate, legacy Text with
+        // Outline and Shadow). Kept as on main when the Gameplay UI typography moved other labels to TMP presets; moving
+        // this number to the TMP MapLevelNumber preset is a separate visual change for the UI owner to review.
+        private Text CheckoutNumberLabel(RectTransform parent, string name, Color color, int maxSize)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
+            var text = go.GetComponent<Text>(); text.rectTransform.SetParent(parent, false);
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); text.color = color; text.alignment = TextAnchor.MiddleCenter;
+            text.resizeTextForBestFit = true; text.resizeTextMinSize = 10; text.resizeTextMaxSize = maxSize;
+            text.fontSize = maxSize; text.raycastTarget = false;
+            return text;
         }
 
         private static string BasketArt(LevelDifficulty difficulty, MapNodeState state)
@@ -322,12 +336,22 @@ namespace SupermarketRush.Mobile
 
             screen = "confirm";
             var panel = OpenModal("MAP_DISCARD_01", 1.16f, .24f);
-            SkinPanel(panel.GetComponent<Image>(), "SET_01_PANEL", Cream);
-            ModalText(panel, "MAP_DISCARD_TITLE", "Leave saved level?", .80f, .96f, Color.white, 47);
-            ModalText(panel, "MAP_DISCARD_TEXT", "Starting another level will discard your saved attempt.", .35f, .70f, Ink, 45);
-            ModalButton(panel, "MAP_DISCARD_CANCEL", "Keep Save", .12f, .29f, NavigateBack, .11f, .48f);
+            var panelImg = panel.GetComponent<Image>();
+            SkinPanel(panelImg, "SET_01_PANEL", Cream);
+            if (panelImg.sprite != null)
+                ModalText(panel, "MAP_DISCARD_TITLE", "Leave saved level?", .80f, .96f,
+                    TypographyPresetId.ScreenTitle, 48f, outline: TypographyPalette.OutlineRed);
+            else
+                ModalText(panel, "MAP_DISCARD_TITLE", "Leave saved level?", .80f, .96f,
+                    TypographyPresetId.ScreenTitle, 48f, color: TypographyPalette.TextDarkBrown,
+                    useOutline: false, useShadow: false);
+            ModalText(panel, "MAP_DISCARD_TEXT", "Starting another level will discard your saved attempt.", .35f, .70f,
+                TypographyPresetId.BodyText, 36f);
+            ModalButton(panel, "MAP_DISCARD_CANCEL", "Keep Save", .12f, .29f, NavigateBack, .11f, .48f,
+                preset: TypographyPresetId.SecondaryButton);
             ModalButton(panel, "MAP_DISCARD_CONFIRM", "Start Level " + (index + 1), .12f, .29f,
-                () => StartMapLevel(index), .52f, .89f, VisualIds.Turn);
+                () => StartMapLevel(index), .52f, .89f, VisualIds.Turn,
+                preset: TypographyPresetId.SecondaryButton, outlineOverride: TypographyPalette.OutlineRed);
         }
 
         private void ResizeLevelMap()

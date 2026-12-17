@@ -31,9 +31,9 @@ Sprite trong `unity/Assets/Resources/Visuals` dùng pivot (.5, .5) và import Sp
 | `HUD_12_FILL` | `HUD_12_FILL.png` | Stage6 UI Assets · `HUD_VS_PLAYER.png` (tách) | Sprite Resources | Gameplay | Fill trong HUD_12 | Giữa | Goals / total, trái sang phải | Đã bind |
 | `HUD_13` | `HUD_13.png` | Stage6 UI Assets · `HUD_VS_RIVAL.png` (tách) | Sprite Resources | Gameplay | Track rỗng phía Rival | Giữa | Mở màn | Đã bind |
 | `HUD_13_FILL` | `HUD_13_FILL.png` | Stage6 UI Assets · `HUD_VS_RIVAL.png` (tách) | Sprite Resources | Gameplay | Fill trong HUD_13 | Giữa | Stolen / capacity, phải sang trái | Đã bind |
-| `HUD_14` | `HUD_14.png` | Stage6 UI Assets · `BOOSTER_HAMMER.png` | Sprite Resources | Gameplay | Booster Hammer inactive | Giữa | Mở màn | Inactive |
-| `HUD_15` | `HUD_15.png` | Stage6 UI Assets · `BOOSTER_SHUFFLE.png` | Sprite Resources | Gameplay | Booster Shuffle inactive | Giữa | Mở màn | Inactive |
-| `HUD_16` | `HUD_16.png` | Stage6 UI Assets · `BOOSTER_BOMB.png` | Sprite Resources | Gameplay | Booster Bomb inactive | Giữa | Mở màn | Inactive |
+| `HUD_14` | `HUD_14.png` | Stage6 UI Assets · `BOOSTER_HAMMER.png` (recolored soft pastel-pink pad, clean pearl rim) | Sprite Resources | Gameplay | Booster Hammer inactive | Giữa | Mở màn | Inactive |
+| `HUD_15` | `HUD_15.png` | Stage6 UI Assets · `BOOSTER_SHUFFLE.png` (recolored soft pastel-pink pad, clean pearl rim) | Sprite Resources | Gameplay | Booster Shuffle inactive | Giữa | Mở màn | Inactive |
+| `HUD_16` | `HUD_16.png` | Stage6 UI Assets · `BOOSTER_BOMB.png` (recolored soft pastel-pink pad, clean pearl rim) | Sprite Resources | Gameplay | Booster Bomb inactive | Giữa | Mở màn | Inactive |
 | `CHAR_01` | `CHAR_01.png` | Avatar sheet · ô P01 | Sprite Resources | Gameplay | Composite 2.5D trong CHAR_01 | Giữa | Happy / mặc định và match | Đã bind |
 | `CHAR_02` | `CHAR_02.png` | Avatar sheet · ô R01 | Sprite Resources | Gameplay | Composite 2.5D trong CHAR_02 | Giữa | Default / mặc định và match | Đã bind |
 | `CHAR_01_P02` | `CHAR_01_P02.png` | Avatar sheet · ô P02 | Sprite Resources | Gameplay | Composite 2.5D trong CHAR_01 | Giữa | Cheer / combo và rival miss | Đã bind |
@@ -173,6 +173,45 @@ Các dòng của Level Map ngày 11–12/12 ghi lại art cũ. Bảng dưới á
 | MAP_NODE_SHADOW | MAP_NODE_SHADOW.png | Asset Pack Preview, bóng riêng trong panel D | Resources/Visuals | Image | Dưới node | Giữa | Tất cả | Đã tách alpha, scale theo node |
 
 Bộ nhân vật trong hai sheet là hình tham khảo. Các sprite MAIN_CHAR vẫn dùng bốn pose đã duyệt. Bậc năm giữ trống ở Level 1 và đường cream đi dưới nút Play. MAP_FIXED_PATH_01 là sprite lịch sử của vòng trước.
+
+## Global Typography & TMP SDF Assets (15/12/2026)
+
+Nhánh `codex/typography-ui-polish` import `TMP Essential Resources` (`unity/Assets/TextMesh Pro/`) và 5 file TTF thương mại kèm SIL OFL 1.1 tại `unity/Assets/Resources/Fonts/`. `TypographySystem` dựng động SDF 90pt/9px-padding/1024×1024 (`SDFAA`) hoặc nạp bản bake từ `Assets/Resources/Typography/` (tạo qua menu `Supermarket Rush → Typography → Build SDF Font Assets & Config`).
+
+| Asset / Script | File | Nguồn / Giấy phép | Unity Path | Mục đích | Trạng thái |
+|---|---|---|---|---|---|
+| `FONT_LILITA_ONE` | `LilitaOne-Regular.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/LilitaOne-OFL.txt`) | `Resources/Fonts` | Primary Display (`YOU WIN!`, `YOU LOSE!`, CTA, Moves, Map Number, Feedback) | Đã import, chờ Unity Play Mode QA |
+| `FONT_BALOO2_EXTRABOLD` | `Baloo2-ExtraBold.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/Baloo2-OFL.txt`) | `Resources/Fonts` | Vietnamese Display Fallback (0 missing VN glyphs) | Đã import, chờ Unity Play Mode QA |
+| `FONT_NUNITO_BOLD` | `Nunito-Bold.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/Nunito-OFL.txt`) | `Resources/Fonts` | Secondary 700 (Tutorial, Settings labels, Body, Tips) | Đã import, chờ Unity Play Mode QA |
+| `FONT_NUNITO_EXTRABOLD` | `Nunito-ExtraBold.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/Nunito-OFL.txt`) | `Resources/Fonts` | Secondary 800 (Shopping List heading, Warning, Secondary CTA, Small labels) | Đã import, chờ Unity Play Mode QA |
+| `FONT_NUNITO_BLACK` | `Nunito-Black.ttf` | Google Fonts · SIL OFL 1.1 (`Licenses/Nunito-OFL.txt`) | `Resources/Fonts` | Secondary 900 (Item Quantities `1/3`, `0/6`) | Đã import, chờ Unity Play Mode QA |
+| `TMP Essential Resources` | `TMP Settings.asset`, `TMP_SDF.shader`, … | `com.unity.ugui@2.0.0` chính thức | `Assets/TextMesh Pro` | Shader SDF & cấu hình TextMeshPro | Đã import |
+| `TypographyConfig` / `TypographySystem` | `TypographyConfig.cs`, `TypographySystem.cs` | Nội bộ | `Scripts/UI` | 20 preset, palette, shared SDF material cache, VN fallback | Đã compile-check (0 errors) |
+| `TypographyShowcase` / `TypographyTools` | `TypographyShowcase.cs`, `TypographyTools.cs` | Nội bộ | `Scripts/UI`, `Editor` | QA Showcase trên sprite thật + menu bake SDF | Đã compile-check (0 errors) |
+
+## Final Gameplay UI Redesign Assets (16/12/2026)
+
+Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) import 15 PNG RGBA native từ `Supermarket_Rush_Antigravity_Art_V2/Assets/` cùng 2 sprite cắt sạch alpha từ `Glossy Wooden Booster Shelf.webp` và `Three Soft Oval Contact Shadows.webp` vào `unity/Assets/Resources/Visuals/` (Sprite Single, FullRect, Uncompressed, `alphaIsTransparency: 1`, `enableMipMap: 0`, `maxTextureSize: 1024`, pivot `.5, .5`).
+
+| Asset ID | File | Kích thước | Nguồn | Lớp / Mục đích | Trạng thái |
+|---|---|---:|---|---|---|
+| `LEVEL_BADGE_EASY` | `LEVEL_BADGE_EASY.png` | 405×193 | Art V2 | Badge giữa trên cùng — Easy (xanh lá, không lửa) | Đã bind |
+| `LEVEL_BADGE_NORMAL` | `LEVEL_BADGE_NORMAL.png` | 408×194 | Art V2 | Badge giữa trên cùng — Normal (xanh dương, không lửa) | Đã bind |
+| `LEVEL_BADGE_HARD` | `LEVEL_BADGE_HARD.png` | 477×204 | Art V2 | Badge giữa trên cùng — Hard (cam đỏ, lửa hai bên) | Đã bind |
+| `LEVEL_BADGE_SUPER_HARD` | `LEVEL_BADGE_SUPER_HARD.png` | 418×223 | Art V2 | Badge giữa trên cùng — Super Hard (đỏ tím, lửa mạnh) | Đã bind |
+| `SHOPPING_LIST_PANEL` | `SHOPPING_LIST_PANEL.png` | 840×315 | Art V2 (widened 2.67:1 demo ratio + luminous pastel strawberry-pink border/tab matching `PastelPinkTray` board) | Khung Shopping List kéo dài chuẩn demo (căn trái-sát-SALE ở L4+, căn giữa ở L1–3), viền hồng pastel sáng đồng bộ Board & Bàn | Đã bind |
+| `FLASH_SALE_BODY_GRAY` | `FLASH_SALE_BODY_GRAY.png` | 316×447 | Art V2 | Nền tem treo FLASH SALE (0% / xám tối khi hết SALE `0`) | Đã bind |
+| `FLASH_SALE_BODY_GOLD` | `FLASH_SALE_BODY_GOLD.png` | 316×447 | Art V2 | Lớp năng lượng vàng `Filled Vertical Bottom` cùng canvas/pivot | Đã bind |
+| `FLASH_SALE_MASK` | `FLASH_SALE_MASK.png` | 316×447 | Art V2 | Silhouette mask cho vệt highlight ranh giới fill (không chạm dây) | Đã bind |
+| `FLASH_SALE_FILL_EDGE` | `FLASH_SALE_FILL_EDGE.png` | 512×48 | Art V2 | Highlight mỏng tại ranh giới vàng đang dâng lên | Đã bind |
+| `RIVAL_COUNTDOWN_BG` | `RIVAL_COUNTDOWN_BG.png` | 560×195 | Art V2 (widened single-line pill) | Badge đỏ đếm ngược Rival dưới khu vực Rival Avatar (1 dòng gọn `2 MOVES` / `8s`) | Đã bind |
+| `VFX_SALE_ACTIVATION_BURST` | `VFX_SALE_ACTIVATION_BURST.png` | 768×768 | Art V2 | Hào quang vàng quanh tem FLASH SALE khi đầy 100% | Đã bind |
+| `VFX_SALE_ENERGY_TRAIL` | `VFX_SALE_ENERGY_TRAIL.png` | 1024×256 | Art V2 | Vệt năng lượng bay cong từ tem FLASH SALE xuống board | Đã bind |
+| `VFX_SALE_REFILL_STREAK` | `VFX_SALE_REFILL_STREAK.png` | 192×768 | Art V2 | Vệt sáng dọc cột khi hàng FLASH SALE rơi xuống | Đã bind |
+| `VFX_SALE_SPARKLE` | `VFX_SALE_SPARKLE.png` | 256×256 | Art V2 | Hạt lấp lánh đi theo quỹ đạo kích hoạt FLASH SALE | Đã bind |
+| `VFX_SALE_SWEEP_TEXT` | `VFX_SALE_SWEEP_TEXT.png` | 499×229 | Art V2 | Chữ nghệ thuật `FLASH SALE!` vụt ngang board (`ANIM_17`) | Đã bind |
+| `BOOSTER_SHELF_WOOD` | `BOOSTER_SHELF_WOOD.png` | 1024×240 | Solid full-width pastel strawberry-pink & blush-cream supermarket counter (no legs) | Bàn quầy thu ngân đặc toàn chiều rộng sát đáy ở footer đồng bộ Board `PastelPinkTray` & Shopping List | Đã bind |
+| `BOOSTER_CONTACT_SHADOW` | `BOOSTER_CONTACT_SHADOW.png` | 287×103 | `Three Soft Oval Contact Shadows.webp` (tách 1 oval giữa) | Bóng tiếp xúc tái sử dụng dưới cả 3 booster `HUD_14/15/16` | Đã bind |
 
 ### Bóng, đường và hiệu ứng bản polish
 

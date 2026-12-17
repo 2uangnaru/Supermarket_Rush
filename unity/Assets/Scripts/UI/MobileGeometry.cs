@@ -13,6 +13,8 @@ namespace SupermarketRush.Mobile
 
     public readonly struct MobileGeometry
     {
+        public const double MinVerticalGapRatio = 0.020;
+
         public readonly LayoutRect Content, Header, Board, Footer, Reaction;
         public readonly double Cell, Gap;
         public readonly bool CanPopIn;
@@ -27,27 +29,53 @@ namespace SupermarketRush.Mobile
                 || double.IsInfinity(safeWidth) || double.IsInfinity(safeHeight)
                 || rows < 4 || rows > 8 || columns < 4 || columns > 8)
                 throw new ArgumentOutOfRangeException("Invalid safe area or board size.");
+
             double w = Math.Min(safeWidth, safeHeight * 0.72);
             double h = safeHeight;
             double x = (safeWidth - w) / 2;
-            double header = h * 0.24, footer = h * 0.15, verticalGap = h * 0.02;
-            double playBottom = footer + verticalGap, playTop = h - header - verticalGap;
-            double playHeight = playTop - playBottom;
+
+            // Baseline allocation preserves maximum board size on compact (320x568) and tablet (768x1024) screens.
+            double baseHeader = h * 0.24;
+            double baseFooter = Math.Max(h * 0.135, Math.Min(h * 0.155, w * 0.30));
+            double verticalGap = h * MinVerticalGapRatio;
+            double basePlayHeight = h - baseHeader - baseFooter - 2 * verticalGap;
             double gridGap = w * 0.008;
             double cell = Math.Min((w * 0.94 - (columns - 1) * gridGap) / columns,
-                (playHeight - (rows - 1) * gridGap) / rows);
+                (basePlayHeight - (rows - 1) * gridGap) / rows);
             if (cell <= 0) throw new ArgumentOutOfRangeException("Board cannot fit.");
+
             double bw = columns * cell + (columns - 1) * gridGap;
             double bh = rows * cell + (rows - 1) * gridGap;
-            double by = playTop - bh;
+
+            // On tall portrait screens where the board is width-limited, invest surplus height into
+            // HUD readability (header) and balanced vertical spacing without ever shrinking the board.
+            double surplus = Math.Max(0, basePlayHeight - bh);
+            double desiredHeader = Math.Min(w * 0.72, h * 0.332);
+            double headerGrow = Math.Max(0, Math.Min(desiredHeader - baseHeader, surplus * 0.66));
+            double header = baseHeader + headerGrow;
+            double remaining = Math.Max(0, surplus - headerGrow);
+
+            // Lift the unified footer cluster gently on tall screens while preserving Character Reaction room.
+            double footerY = Math.Min(remaining * 0.18, h * 0.022);
+            double footer = baseFooter;
+            double playBottom = footerY + footer + verticalGap;
+            double playTop = h - header - verticalGap;
+            double playSlack = Math.Max(0, (playTop - playBottom) - bh);
+            double minReaction = w * 0.12;
+            double boardDrop = playSlack > minReaction
+                ? Math.Min((playSlack - minReaction) * 0.35, h * 0.028)
+                : Math.Min(playSlack * 0.15, h * 0.015);
+            double by = playTop - bh - boardDrop;
+            if (by < playBottom) by = playBottom;
             double reactionH = Math.Max(0, by - playBottom);
+
             return new MobileGeometry(
                 new LayoutRect(x, 0, w, h),
                 new LayoutRect(x, h - header, w, header),
                 new LayoutRect(x + (w - bw) / 2, by, bw, bh),
-                new LayoutRect(x, 0, w, footer),
+                new LayoutRect(x, footerY, w, footer),
                 new LayoutRect(x, playBottom, w, reactionH),
-                cell, gridGap, reactionH >= w * 0.12);
+                cell, gridGap, reactionH >= minReaction);
         }
     }
 }

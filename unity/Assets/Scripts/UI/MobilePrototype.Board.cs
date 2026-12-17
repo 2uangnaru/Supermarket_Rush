@@ -64,7 +64,8 @@ namespace SupermarketRush.Mobile
                 tileWarps[i].SetCorners(bl/bounds,tl/bounds,tr/bounds,br/bounds);
                 float side = Mathf.Min(tr.x - tl.x,tl.y - bl.y);
                 itemVisuals[i].sizeDelta = Vector2.one * side;
-                itemShadows[i].color = new Color(.40f,.21f,.13f,boardLook.itemShadowStrength);
+                Color sh = wood.ItemShadow;
+                itemShadows[i].color = new Color(sh.r, sh.g, sh.b, boardLook.itemShadowStrength);
                 soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side,stampTrayTop);
             }
             stampWave.RefreshTravelDistance();
@@ -83,8 +84,24 @@ namespace SupermarketRush.Mobile
             boardWoodMaterial.SetVector("_WoodShadow",(Color)wood.TileShadow);
             boardWoodMaterial.SetVector("_WoodSurface",(Color)wood.TileSurface);
             boardWoodMaterial.SetVector("_WoodHighlight",(Color)wood.TileHighlight);
-            foreach (var tile in tileFaces)
+            for (int i = 0; i < tileFaces.Count; i++)
+            {
+                var tile = tileFaces[i];
                 if (tile.material != boardWoodMaterial) tile.material = boardWoodMaterial;
+                if (level != null && state != null && i < state.Board.Length && i != selected)
+                {
+                    bool soldOut = state.Board[i] == '.' && state.IsSoldOut(i);
+                    tile.color = TileBaseColor(i, state.Board[i] == '.', soldOut, wood);
+                }
+            }
+        }
+
+        private Color TileBaseColor(int cell, bool isEmpty, bool isSoldOut, BoardWoodColors wood)
+        {
+            if (isEmpty && !isSoldOut) return wood.TileEmptyTint;
+            if (level == null || level.columns <= 0) return Color.white;
+            bool alt = ((cell / level.columns) + (cell % level.columns)) % 2 == 1;
+            return alt ? (Color)wood.TileCheckerTint : Color.white;
         }
 
         private Vector2 Project(double x, double y)

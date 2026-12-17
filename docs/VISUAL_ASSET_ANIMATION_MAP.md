@@ -151,3 +151,26 @@ Các ID đường kem và node tròn được giữ trong lịch sử asset.
 | MAP_BASKET_LOCKED_NORMAL / MAP_BASKET_LOCKED_HARD / MAP_BASKET_LOCKED_SUPER_HARD | Ba sprite Locked đã lên màu, ghép với MAP_LOCK_ICON |
 | MAP_BASKET_COMPLETED_SHARED | Sprite xanh chung trong pha hoàn thành và dispatch |
 | MAP_DIFFICULTY_BADGE_NORMAL / MAP_DIFFICULTY_BADGE_HARD / MAP_DIFFICULTY_BADGE_SUPER_HARD | Nhãn theo Level Type từ lúc Locked đến hết dispatch |
+
+## Hệ thống Typography (TMP SDF — `codex/typography-ui-polish`)
+
+Giữ nguyên toàn bộ Visual ID hiện có (`HUD_*`, `MAP_*`, `WIN_*`, `LOSE_*`, `SET_*`, `LOADING_*`, `REACT_*`, `BOARD_SOLD_OUT_*`). Toàn bộ text runtime gắn vào các slot này đã chuyển sang `TMP_Text` (`TextMeshProUGUI`) qua `TypographySystem` và `TypographyConfig` (xem [TYPOGRAPHY_SYSTEM.md](TYPOGRAPHY_SYSTEM.md)).
+
+| ID mới | Mục đích |
+|---|---|
+| `TYPOGRAPHY_SHOWCASE` | Màn QA runtime (`TypographyShowcase.cs`) hiển thị toàn bộ 16 mục showcase §23, node Level Map 1–4 chữ số và dòng kiểm thử dấu tiếng Việt trên đúng UI sprite thật của game. |
+
+**Bảo vệ SOLD OUT:** Font, mực, vết hằn, Stamp Tool, atlas 11 frame và `ANIM_13` (`SoldOutStamp.cs`, `SoldOutWave.cs`, `BOARD_SOLD_OUT_*`) được giữ nguyên hoàn toàn, không chịu tác động của hệ thống typography UI.
+
+## Final Gameplay UI Redesign (`codex/gameplay-ui-redesign`)
+
+Giữ nguyên toàn bộ Visual ID cũ (`BG_01`, `HUD_01..18`, `BOARD_01..04`, `CHAR_01..04`, `ITEM_01..06`, `HAND_01..03`, `ANIM_01..18`, `BOARD_SOLD_OUT_*`). Bổ sung các slot ID mới:
+
+| ID mới | Mục đích |
+|---|---|
+| `HUD_LEVEL_BADGE` / `LEVEL_BADGE_EASY` / `NORMAL` / `HARD` / `SUPER_HARD` | Level Badge căn giữa trên cùng; đọc độ khó thực tế từ metadata qua `LevelDifficultyResolver` (không hardcode theo số level, không hiển thị nhãn chữ `EASY/HARD`). Nguồn ưu tiên là `level.difficultyClass` của chính level đang chơi (cùng trường giỏ Checkout đọc qua `GetDifficulty()`); lookup theo id và heuristic chỉ dùng cho level không có lớp. Easy hiện badge Easy, giỏ Checkout hiện Normal. |
+| `SHOPPING_LIST_PANEL` | Khung Shopping List căn giữa trục `x = 0.50` trong `HUD_03`, phân bố đều 1–4+ goal với icon trên / số dưới. |
+| `FLASH_SALE_BODY_GRAY` / `FLASH_SALE_BODY_GOLD` / `FLASH_SALE_MASK` / `FLASH_SALE_FILL_EDGE` | Tem treo FLASH SALE trong `HUD_18` tích vàng từ đáy lên đỉnh thân tem theo số lượt thực tế của `RuleEngine`, chỉ hiện chữ baked + số nguyên động `2/1/0`. |
+| `VFX_SALE_ACTIVATION_BURST` / `VFX_SALE_ENERGY_TRAIL` / `VFX_SALE_SWEEP_TEXT` / `VFX_SALE_REFILL_STREAK` / `VFX_SALE_SPARKLE` | Chuỗi 6 pha FLASH SALE (`MobilePrototype.SaleVfx.cs`): Charging → Full Charge bounce/glow → Energy Trail cong từ tem xuống board → `FLASH SALE!` sweep (`ANIM_17`) → Refill drop + streaks (`ANIM_18`) → Reset về xám / `0` xám tối. |
+| `RIVAL_COUNTDOWN_BG` / `RIVAL_COUNTDOWN_BG_URGENT` / `RIVAL_COUNTDOWN_ICON_WARN` / `RIVAL_COUNTDOWN_ICON_TIMER` | Thẻ sổ xuống Option B2 (hồng dâu glossy đồng bộ `SHOPPING_LIST_PANEL` & Booster, viền vàng ở trạng thái gấp `1 MOVE` / `≤ 3s`) gắn trực tiếp ngay dưới thanh tiến trình Rival `HUD_13`, tách icon cảnh báo (Turn-Based) và đồng hồ (Timed), giữ `HUD_17` ở đáy thẻ khi timed rival chạy. |
+| `BOOSTER_SHELF_WOOD` / `BOOSTER_CONTACT_SHADOW` | Kệ gỗ siêu thị và bóng tiếp xúc oval dưới 3 booster `HUD_14/15/16` trong footer (bỏ nền hồng `HUD_06`). |

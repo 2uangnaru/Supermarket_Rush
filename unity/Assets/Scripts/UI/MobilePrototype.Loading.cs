@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using SupermarketRush.Core;
@@ -11,7 +12,7 @@ namespace SupermarketRush.Mobile
     {
         private RectTransform loadingView,loadingOverlay;
         private Image loadingFill;
-        private Text loadingStatus,loadingTip;
+        private TMP_Text loadingStatus,loadingTip;
         private RectTransform[] gameplayLayers;
 
         private void ReadStartupCatalog()
@@ -106,7 +107,7 @@ namespace SupermarketRush.Mobile
                 int nextPercent=Mathf.FloorToInt(displayed*100);
                 if(nextPercent==percent)continue;
                 percent=nextPercent;
-                loadingStatus.text=$"Loading… {percent}%";
+                typography.FormatLoadingStatus(loadingStatus,percent);
             }
 
             yield return new WaitForSecondsRealtime(.20f);
@@ -156,16 +157,22 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(loadingView,"LOADING_01");
             var logo=SpriteSlot(loadingView,"LOADING_LOGO",.095f,.755f,.905f,.98f);
             VisualSlot.Optional(logo,VisualIds.Logo);
-            if(!logo.enabled) ModalText(loadingView,"LOADING_TITLE","Supermarket Rush",.76f,.96f,Color.white,76);
+            if(!logo.enabled) ModalText(loadingView,"LOADING_TITLE","Supermarket Rush",.76f,.96f,TypographyPresetId.DisplayTitle,76f);
 
             SpriteSlot(loadingView,"LOADING_CART_SHADOW",.065f,.270f,.94f,.357f);
             var character=SpriteSlot(loadingView,"LOADING_CHAR_01",.07f,.285f,.93f,.78f);
             if(!character.enabled) VisualSlot.Optional(character,"HOME_PLAYER_CART");
-            loadingStatus=Label(loadingView,"LOADING_TEXT",Color.white,86);
-            loadingStatus.text="Loading… 0%";
+            loadingStatus=Label(loadingView,"LOADING_TEXT",TypographyPresetId.GameplayLabel,"",
+                outline:TypographyPalette.OutlinePurple,color:TypographyPalette.TextCream,maxSize:54f);
+            typography.Apply(loadingStatus,TypographyPresetId.GameplayLabel,
+                outlineOverride:TypographyPalette.OutlinePurple,
+                colorOverride:TypographyPalette.TextCream,
+                shadowOverride:TypographyPalette.ShadowPurple,
+                outlineWidthOverride:0.14f,
+                faceDilateOverride:0.03f,
+                maxSizeOverride:54f);
+            typography.FormatLoadingStatus(loadingStatus,0);
             Stretch(loadingStatus.rectTransform,.10f,.223f,.90f,.285f);
-            OutlineType(loadingStatus);
-            loadingStatus.fontStyle=FontStyle.BoldAndItalic;
 
             var track=Panel(loadingView,"LOADING_BAR_TRACK",Cream);
             Stretch(track,.085f,.145f,.915f,.202f);
@@ -186,11 +193,8 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(tip,"LOADING_TIP_PANEL");
             SkinPanel(tip.GetComponent<Image>(),VisualSlot.Find("LOADING_TIP_PANEL")!=null?"LOADING_TIP_PANEL":VisualIds.Turn,Pink);
             var icon=SpriteSlot(tip,"LOADING_TIP_ICON",.035f,.04f,.18f,.96f);
-            loadingTip=Label(tip,"LOADING_TIP_TEXT",Color.white,52);
-            loadingTip.text="Get ready to beat your rival!";
+            loadingTip=Label(tip,"LOADING_TIP_TEXT",TypographyPresetId.LoadingTip,"Get ready to beat your rival!");
             Stretch(loadingTip.rectTransform,icon.enabled?.19f:.06f,.10f,.94f,.90f);
-            OutlineType(loadingTip);
-            loadingTip.fontStyle=FontStyle.BoldAndItalic;
         }
 
         private void CloseLoadingView()
