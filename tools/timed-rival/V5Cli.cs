@@ -32,6 +32,7 @@ namespace SupermarketRush.Tools
                 case "v5report":return Report(a);
                 case "v5bench":return V5Bench.Run(a);
                 case "v5audit":return V5Bench.Audit(a);
+                case "v5rescue":return V5Bench.Rescue(a);
                 case "v5calib":return V5Calib.Run(a);
                 default:return -1;
             }
@@ -91,6 +92,8 @@ namespace SupermarketRush.Tools
                     case "mixtimed":s.MixTimed=true;break;
                     case "cycles":s.Cycles=int.Parse(kv[1]);break;
                     case "fresh":s.FreshShare=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
+                    case "casual":s.CasualMin=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
+                    case "casualmax":s.CasualMax=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
                     case "discard":s.Overflow=SaleRule.Discard;break;
                     case "motif":s.Motif=(RescueIntent)Enum.Parse(typeof(RescueIntent),kv[1]);break;
                     case "rows":s.Rows=int.Parse(kv[1]);break;

@@ -506,7 +506,7 @@ namespace SupermarketRush.Checks
             }
             assertions+=TimedRivalChecks.Run(catalog,timePack,log);
             assertions+=FlashSaleChecks.Run(catalog,timePack,salePack,log);
-            assertions+=GeneratorV5Checks.Run(catalog,salePack,production,productionMeta,log);
+            assertions+=GeneratorV5Checks.Run(catalog,salePack,production,productionMeta,log,timePack);
             log("PASS: "+assertions+" assertions, "+total+" BFS states, "+cases+" layout cases");
         }
 

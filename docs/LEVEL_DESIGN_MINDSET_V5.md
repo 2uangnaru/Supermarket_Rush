@@ -227,3 +227,30 @@ V5.1 thay đổi:
   - Goal cần phần lớn hàng của các wave trước cộng một phần của wave cuối, để wave nào cũng có vai trò trên đường thắng.
   - Trước khi sửa, slot Preparation hai wave thất bại ở thiết kế SALE trong 247/250 lần; sau khi sửa đạt 2/2 candidate.
 - Mọi thay đổi tìm kiếm chỉ bật với classifier V5.1. Build V5.0 vẫn tái lập được.
+
+## 11. Generator V5.2 (ĐỀ XUẤT 17/12/2026)
+
+Chi tiết và số đo: [GENERATOR_V5_2_REPORT.md](GENERATOR_V5_2_REPORT.md).
+
+### 11.1 Cứu hàng phải là một quyết định
+
+- Một level Rescue chỉ hay khi cứu **làm đổi cơ hội thắng** và người chơi **nhìn ra** nước cứu. Nếu nước nào cũng cứu được (choice ≈ 0) thì chỉ là hoạt cảnh; nếu cứu hay không cũng thắng (stakes ≈ 0) thì không có lý do để cứu.
+- GravityRescue còn phải trả lời thêm hai câu:
+  - gravity có tốt hơn cách cứu khác không;
+  - món được cứu do người chơi tính trước (gravity trực tiếp) hay do may mắn của cascade.
+- Ngưỡng **khác nhau theo ý đồ**:
+  - level dạy (L3) chỉ cần đọc được và có cơ hội cứu;
+  - CriticalRescue cần khoảnh khắc quyết định;
+  - GravityRescue cần cả stakes, choice, readability và planned.
+
+  Không áp một threshold cho mọi intent.
+
+### 11.2 Timer: kiểm mọi thứ tự hết giờ
+
+Với nhiều timer, người chơi thật có thể để một timer hết rồi mới chạm timer kia. Hai cực "tất cả hết" và "không cái nào hết" không đủ. Generator V5.2 đi mọi tổ hợp; đường thắng không được bỏ qua SALE hay có empty wave **dưới bất kỳ timing nào**.
+
+### 11.3 Nhịp 1–10 cho retention
+
+- Hard đầu tiên là thử thách, không phải bức tường. Balanced V5.2 giữ Hard ở #8 nhưng nới Casual từ 31% lên ≥ 45% bằng flag slot `casual=`/`casualmax=`. Không dời Hard ra sau vì điều đó tạo spike +56 ở #10.
+- Sau mỗi level căng (Normal/Hard có near-loss) là một level nghỉ. Timer chỉ xuất hiện từ #11, trên level dễ trước, rồi mới trộn turn + time (#13, #18).
+- Bot thắng ≠ người thắng ≠ retention. Mọi con số là proxy; quyết định cuối cùng sau human playtest.

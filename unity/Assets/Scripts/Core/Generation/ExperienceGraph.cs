@@ -11,7 +11,11 @@ namespace SupermarketRush.Core.Generation
     //   reach it. The board key alone would merge histories, so the mask is propagated along every edge (exact);
     // - exact values (win / lose / unknown) and exact per-move mixtures of the five bot profiles (player models).
     // Nothing here is a human win rate. Incomplete graphs are reported as such and never pass a gate.
-    public enum TimingPolicy { Expired, NeverExpired }
+    // Expired: every timer has run out (worst case, = turn mode at the floor). NeverExpired: no timer ever runs out.
+    // AnyTiming (V5.2): at every move, every combination of "expired / not yet" for the timed events already past their
+    // countdown floor. A timer that expires at move t is "not yet" before t and "expired" at t, so the graph holds every
+    // real expiry time of every timed event, mixed with turn events and chained events (and both policies above).
+    public enum TimingPolicy { Expired, NeverExpired, AnyTiming }
 
     public sealed class XWave { public int Wave, Planned, Queued, Landed, CarryOut, Discarded, GoalRelevant, Space; public bool Cascade, IntoZone, FreshTargetIntoZone; }
     // V5.1: FreshTargetIntoZone is judged on the settled board after the wave and its cascade (a needed item still in an
@@ -74,16 +78,23 @@ namespace SupermarketRush.Core.Generation
                 if(n.S.Turn>=maxTurn)continue;   // depth-limited prediction graph: frontier left unexpanded
                 var warnings=RuleEngine.Warnings(l,n.S);
                 bool stop=false;
+                var timings=policy==TimingPolicy.AnyTiming?g.Timings(n.S):new[]{g.timers};
                 foreach(var m in RuleEngine.ValidMoves(l,n.S.Board))
                 {
-                    var res=RuleEngine.Play(l,n.S,m,g.timers);
-                    if(!res.Valid)throw new InvalidOperationException("ValidMoves and Play disagree.");
-                    if(!g.Index.TryGetValue(res.State.Key,out int to))
+                    var seen=timings.Length>1?new HashSet<string>():null;
+                    foreach(var timing in timings)
                     {
-                        if(g.Nodes.Count>=budget){g.Complete=false;stop=true;break;}
-                        to=g.Add(res.State);
+                        var res=RuleEngine.Play(l,n.S,m,timing);
+                        if(!res.Valid)throw new InvalidOperationException("ValidMoves and Play disagree.");
+                        if(seen!=null&&!seen.Add(res.State.Key))continue;   // this timing changed nothing for this move
+                        if(!g.Index.TryGetValue(res.State.Key,out int to))
+                        {
+                            if(g.Nodes.Count>=budget){g.Complete=false;stop=true;break;}
+                            to=g.Add(res.State);
+                        }
+                        n.Out.Add(g.Edge(n,m,to,res,warnings));
                     }
-                    n.Out.Add(g.Edge(n,m,to,res,warnings));
+                    if(stop)break;
                 }
                 if(stop){n.Out.Clear();break;}
                 n.Expanded=true;
@@ -93,6 +104,30 @@ namespace SupermarketRush.Core.Generation
             return g;
         }
         int Add(State s){Nodes.Add(new XNode{S=s});Index[s.Key]=Nodes.Count-1;return Nodes.Count-1;}
+
+        // AnyTiming: the expiry flags to try for the next move. Only timed events that are active, not done, and past their
+        // countdown floor after this move can grab, so only they branch (2^p combinations, p is 0-2 in practice).
+        IReadOnlyList<bool>[] Timings(State s)
+        {
+            var ev=L.rivalEvents??Array.Empty<RivalEvent>();var open=new List<int>();
+            for(int k=0;k<ev.Length;k++)
+            {
+                if(!RuleEngine.IsTimed(ev[k]))continue;
+                int at=s.TimedStatus==null?-1:s.TimedStatus[k];
+                if(at>=0&&s.Turn+1-at>=ev[k].countdown)open.Add(k);
+            }
+            var list=new IReadOnlyList<bool>[1<<open.Count];
+            for(int mask=0;mask<list.Length;mask++)
+            {
+                var f=new bool[ev.Length];
+                for(int b=0;b<open.Count;b++)f[open[b]]=(mask&(1<<b))!=0;
+                list[mask]=f;
+            }
+            return list;
+        }
+        // V5.2 timing facts on a graph: no win without a landed restock, no win after an empty wave.
+        public bool WinWithoutRefill=>Nodes.Any(n=>n.S.Outcome==Outcome.Win&&(n.Hist&0b0101)!=0);
+        public bool WinAfterEmptyWave=>Nodes.Any(n=>n.S.Outcome==Outcome.Win&&(n.Hist&0b1100)!=0);
 
         // Threat view of a settled state: only zones already announced (what the player can see).
         void Annotate(XNode n)

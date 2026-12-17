@@ -20,9 +20,23 @@ namespace SupermarketRush.Core
         public LevelMeta For(int id)=>meta?.FirstOrDefault(m=>m.id==id);
     }
 
+    // Which generator catalog the default run plays. Production stays the default until the owner approves a replacement;
+    // CandidateBalanced is the Generator V5.2 Balanced candidate (Resources/CandidateBalancedLevels.json), for playtest.
+    public enum CatalogChoice { Production=0, CandidateBalanced=1 }
+
     public static class ProductionCatalog
     {
         public const string Resource="ProductionLevels";
+        public const string CandidateResource="CandidateBalancedLevels";
+        public static string ResourceFor(CatalogChoice c)=>c==CatalogChoice.CandidateBalanced?CandidateResource:Resource;
+        // Save slot suffix: production keeps ".production" (old saves still valid); a candidate catalog gets a slot per
+        // catalog version, so progress and a saved attempt never carry over to a regenerated or different catalog.
+        public static string SlotSuffix(CatalogChoice c,string catalogVersion)
+        {
+            if(c==CatalogChoice.Production)return ".production";
+            var v=new string((catalogVersion??"unknown").Select(ch=>char.IsLetterOrDigit(ch)||ch=='.'||ch=='-'?ch:'_').ToArray());
+            return ".candidate."+v;
+        }
         // The production run keeps its own save slot. A player coming from the previous default catalog keeps the number
         // of levels already cleared (levels 1-3 are identical; later positions continue in the new progression). The old
         // keys are left untouched, and an in-progress attempt of the old catalog is never replayed on a different level.

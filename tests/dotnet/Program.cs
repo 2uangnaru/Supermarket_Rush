@@ -17,6 +17,6 @@ var productionFile=Path.Combine(AppContext.BaseDirectory,"ProductionLevels.json"
 var production=File.Exists(productionFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(productionFile),options):null;
 var productionMeta=File.Exists(productionFile)?JsonSerializer.Deserialize<CatalogMeta>(File.ReadAllText(productionFile),options):null;
 UnitChecks.Run(catalog,pack,salePack,production,productionMeta,Console.WriteLine);
-// Generator V5.1 candidate catalogs (ĐỀ XUẤT, never the default run): mirrors in tests/fixtures/v5_1.
-GeneratorV5Checks.RunV51Fixtures(f=>{var p=Path.Combine(AppContext.BaseDirectory,f);return File.Exists(p)?File.ReadAllText(p):null;},
+// Generator V5.1/V5.2 candidate catalogs (ĐỀ XUẤT, never the default run): mirrors in tests/fixtures/v5_1 and v5_2.
+GeneratorV5Checks.RunGeneratorFixtures(f=>{var p=Path.Combine(AppContext.BaseDirectory,f);return File.Exists(p)?File.ReadAllText(p):null;},
     t=>JsonSerializer.Deserialize<LevelCatalog>(t,options),t=>JsonSerializer.Deserialize<CatalogMeta>(t,options),Console.WriteLine);

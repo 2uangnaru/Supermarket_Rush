@@ -47,3 +47,17 @@ const v5Mirror=p=>{
     writeFileSync(new URL(dst,fx),v5Mirror(JSON.parse(readFileSync(u,'utf8'))));
   }
 }
+// Generator V5.2 candidate (ĐỀ XUẤT, not the default run): fixtures for the checks, and the Balanced candidate also as
+// Resources/CandidateBalancedLevels.json so the owner can pick it in Unity (Supermarket Rush > Playtest Catalog) with its
+// own save slot. ProductionLevels.json is never replaced by a candidate.
+{
+  const fx=new URL('../tests/fixtures/v5_2/',import.meta.url);
+  for(const [src,dst,resource] of [['production_v5_2_balanced.json','BalancedV52.json','CandidateBalancedLevels.json'],['v5_2_scale_21_50_experimental.json','ScaleV52.json',null]]){
+    const u=new URL('../levels/'+src,import.meta.url);
+    if(!existsSync(u))continue;
+    mkdirSync(fx,{recursive:true});
+    const text=v5Mirror(JSON.parse(readFileSync(u,'utf8')));
+    writeFileSync(new URL(dst,fx),text);
+    if(resource)writeFileSync(new URL(resource,url),text);
+  }
+}

@@ -84,6 +84,23 @@ namespace SupermarketRush.Tools
             File.WriteAllText(a[2],md.ToString());Console.Write(md.ToString());
             return 0;
         }
+        // v5rescue <a.json+b.json...> <out.md>: every rescue-type level (Rescue, GravityRescue, CriticalRescue) with the V5.2
+        // rescue questions: does rescuing change the outcome, is it a decision, is the reason readable, is it planned
+        // gravity rather than chain luck.
+        public static int Rescue(string[] a)
+        {
+            var md=new StringBuilder();
+            md.AppendLine("| Catalog | # | ID | Intent | Class | Casual win | Rescue opp. | Stakes / critical / decisive | Choice | Readable | Gravity moments | Gravity stakes / critical | Gravity choice | Gravity readable | Gravity planned | Gate |");
+            md.AppendLine("|---|---:|---:|---|---|---:|---:|---|---:|---:|---:|---|---:|---:|---:|---|");
+            foreach(var path in a[1].Split('+'))
+                foreach(var e in V5Cli.Entries(path).Where(x=>x.Intent==V5Intent.Rescue||x.Intent==V5Intent.GravityRescue||x.Intent==V5Intent.CriticalRescue))
+                {
+                    var r=e.Report;
+                    md.AppendLine($"| {Path.GetFileNameWithoutExtension(path)} | {e.Display} | {e.Level.id} | {e.Intent} | {r.Measured} | {P(r.CasualWin)} | {P(r.RescueOpportunityRate)} | {P(r.RescueStakes)} / {P(r.CriticalRescueShare)} / {P(r.DecisiveCritical)} | {P(r.RescueChoice)} | {P(r.RescueReadability)} | {P(r.GravityMoments)} | {P(r.GravityStakes)} / {P(r.GravityCritical)} | {P(r.GravityChoice)} | {P(r.GravityReadability)} | {P(r.GravityPlanned)} | {(r.Pass?"PASS":string.Join("; ",r.HardFails.Concat(r.IntentFails)))} |");
+                }
+            File.WriteAllText(a[2],md.ToString());Console.Write(md.ToString());
+            return 0;
+        }
         static string P(double x)=>(x*100).ToString("0",CultureInfo.InvariantCulture)+"%";
 
         static double Pct(IList<double> xs,double q){if(xs.Count==0)return double.NaN;var s=xs.OrderBy(x=>x).ToList();return s[Math.Min(s.Count-1,(int)Math.Floor(q*(s.Count-1)+.5))];}

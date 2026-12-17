@@ -44,7 +44,10 @@ namespace SupermarketRush.Core
     [Serializable] public class SaleWave { public int turn; public SaleDrop[] drops; }
     [Serializable] public class Verification { public int states,winningTerminalStates,minMoves,validFirstMoves; public int[] winningStealCounts; }
     [Serializable] public class Level { public int id,rows,columns; public string name,designIntent; public string[] board; public Goal[] goals; public RivalEvent[] rivalEvents; public Move[] expectedSolution; public Verification verification;
-        public SaleWave[] saleWaves; public string saleOverflow,saleVisibility,saleRescue; }
+        public SaleWave[] saleWaves; public string saleOverflow,saleVisibility,saleRescue;
+        // Official measured difficulty class of this level in the catalog that ships it (Generator V5 "meta.measured",
+        // written by tools/sync-unity-fixtures.mjs). Presentation contract for the HUD badge only; never read by rules.
+        public string difficultyClass; }
     // progression (optional, level packs): play order by level id, mixing packs; empty = file order.
     [Serializable] public class LevelCatalog { public int schemaVersion; public Level[] levels; public int[] progression; }
     public enum Outcome { Playing, Win, Lose }
