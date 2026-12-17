@@ -222,6 +222,12 @@ namespace SupermarketRush.Mobile
             bool showSaleTag = level != null && state != null && displayLevel >= SaleTagFirstDisplayLevel;
             bool hasSale = level != null && state != null && RuleEngine.HasSale(level);
 
+            if (goals != null)
+            {
+                var shopBox = showSaleTag ? GameplayHudLayout.ShoppingListBox : GameplayHudLayout.ShoppingListCenteredBox;
+                Stretch(goals, shopBox.X0, shopBox.Y0, shopBox.X1, shopBox.Y1);
+            }
+
             if (!showSaleTag)
             {
                 ResetSaleVfxState();

@@ -59,6 +59,7 @@ namespace SupermarketRush.EditorTools
                 // HUD rendered-sprite regression checks (parity with UnitChecks.CheckHudLayout)
                 var setR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SettingsBox),GameplayHudLayout.SettingsAspect);
                 var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListBox),GameplayHudLayout.ShoppingListAspect);
+                var shopCenteredR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListCenteredBox),GameplayHudLayout.ShoppingListAspect);
                 var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SaleTagBox),GameplayHudLayout.SaleTagAspect);
                 var vsRow=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.VersusRowBox);
                 var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,new GameplayHudLayout.AnchorBox(0.422f,0.04f,0.578f,0.96f)),GameplayHudLayout.VsBadgeAspect);
@@ -67,10 +68,11 @@ namespace SupermarketRush.EditorTools
                 var boostR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Footer,GameplayHudLayout.BoosterClusterBox),GameplayHudLayout.BoosterClusterAspect);
                 var shopInk=GameplayHudLayout.InkBounds(shopR,0.925,0.879);
                 var saleInk=GameplayHudLayout.InkBounds(saleR,0.870,0.915);
-                var cdInk=GameplayHudLayout.InkBounds(cdR,0.909,0.810);
+                var cdInk=GameplayHudLayout.InkBounds(cdR,0.908,0.880);
                 double centerAxis=g.Header.X+g.Header.W*0.5;
 
-                Require(Math.Abs((shopR.X+shopR.W*0.5)-centerAxis)<1e-4,"Shopping List centered");
+                Require(shopR.X>=g.Header.X-1e-4&&shopR.X+shopR.W<=g.Header.X+g.Header.W+1e-4,"Wide Shopping List within header");
+                Require(Math.Abs((shopCenteredR.X+shopCenteredR.W*0.5)-centerAxis)<1e-4,"Centered Shopping List (L1-3) centered");
                 Require(Math.Abs((boostR.X+boostR.W*0.5)-centerAxis)<1e-4,"Booster Cluster centered");
                 Require(!GameplayHudLayout.Overlaps(shopInk,saleInk,0.0),"Shopping List must not overlap FLASH SALE");
                 Require(!GameplayHudLayout.Overlaps(setR,saleInk,0.0),"Settings must not overlap FLASH SALE");

@@ -199,7 +199,7 @@ Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) im
 | `LEVEL_BADGE_NORMAL` | `LEVEL_BADGE_NORMAL.png` | 408×194 | Art V2 | Badge giữa trên cùng — Normal (xanh dương, không lửa) | Đã bind |
 | `LEVEL_BADGE_HARD` | `LEVEL_BADGE_HARD.png` | 477×204 | Art V2 | Badge giữa trên cùng — Hard (cam đỏ, lửa hai bên) | Đã bind |
 | `LEVEL_BADGE_SUPER_HARD` | `LEVEL_BADGE_SUPER_HARD.png` | 418×223 | Art V2 | Badge giữa trên cùng — Super Hard (đỏ tím, lửa mạnh) | Đã bind |
-| `SHOPPING_LIST_PANEL` | `SHOPPING_LIST_PANEL.png` | 710×315 | Art V2 (widened 2.25:1 + softer pastel strawberry-pink border/tab matching Hướng B) | Khung Shopping List rộng chuẩn demo, viền hồng pastel dịu, giữ nguyên nền kem & tab căn giữa | Đã bind |
+| `SHOPPING_LIST_PANEL` | `SHOPPING_LIST_PANEL.png` | 840×315 | Art V2 (widened 2.67:1 demo ratio + luminous pastel strawberry-pink border/tab matching `PastelPinkTray` board) | Khung Shopping List kéo dài chuẩn demo (căn trái-sát-SALE ở L4+, căn giữa ở L1–3), viền hồng pastel sáng đồng bộ Board & Bàn | Đã bind |
 | `FLASH_SALE_BODY_GRAY` | `FLASH_SALE_BODY_GRAY.png` | 316×447 | Art V2 | Nền tem treo FLASH SALE (0% / xám tối khi hết SALE `0`) | Đã bind |
 | `FLASH_SALE_BODY_GOLD` | `FLASH_SALE_BODY_GOLD.png` | 316×447 | Art V2 | Lớp năng lượng vàng `Filled Vertical Bottom` cùng canvas/pivot | Đã bind |
 | `FLASH_SALE_MASK` | `FLASH_SALE_MASK.png` | 316×447 | Art V2 | Silhouette mask cho vệt highlight ranh giới fill (không chạm dây) | Đã bind |
