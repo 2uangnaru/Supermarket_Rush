@@ -159,6 +159,32 @@ namespace SupermarketRush.Checks
             Check(a4.MinSafeMoves==1&&a4.RescueMargin==1,"Gravity rescue margin");
             var source=L(4);
             var editor=new LevelDraft(source);
+            var legacyType=source.GetDifficulty();
+            Check(legacyType==LevelDifficulty.Normal&&new Level{difficultyClass="Easy"}.GetDifficulty()==LevelDifficulty.Normal,
+                "Legacy levels and measured Easy both use the Normal Checkout type");
+            foreach(var type in new[]{LevelDifficulty.Hard,LevelDifficulty.SuperHard})
+            {
+                editor.SetDifficulty(type);
+                var labeled=editor.Snapshot();
+                Check(labeled.GetDifficulty()==type&&labeled.verification.minMoves==source.verification.minMoves&&
+                    labeled.expectedSolution.Length==source.expectedSolution.Length,"Editing Level Type retains its verified solution");
+                var originalTurn=RuleEngine.Play(source,RuleEngine.Start(source),source.expectedSolution[0]);
+                var labeledTurn=RuleEngine.Play(labeled,RuleEngine.Start(labeled),labeled.expectedSolution[0]);
+                Check(labeledTurn.State.Key==originalTurn.State.Key&&
+                    labeledTurn.Frames.Select(f=>f.Kind).SequenceEqual(originalTurn.Frames.Select(f=>f.Kind)),
+                    "Changing Level Type leaves the rule result and frame sequence unchanged");
+                var typeEvents=new List<PlaytestEvent>();
+                var tracking=new PlaytestTracker("level-type",typeEvents.Add,()=>0);
+                tracking.Begin(labeled,RuleEngine.Start(labeled));
+                tracking.Quit("home");
+                var start=typeEvents.Single(e=>e.name=="level_start");
+                var end=typeEvents.Single(e=>e.name=="level_end");
+                Check(start.level==labeled.id&&end.level==labeled.id&&start.levelType==type.ToString()&&end.levelType==type.ToString(),
+                    "Level start and outcome retain the same authored Level Type");
+                editor.UndoEdit();
+                Check(editor.Snapshot().GetDifficulty()==legacyType&&source.GetDifficulty()==legacyType,
+                    "Undo restores the Level Type without changing the catalog");
+            }
             var copy=editor.Snapshot();
             copy.board[0]="TTTTT";copy.goals[0].count=99;copy.rivalEvents[0].zone[0].row=99;
             Check(editor.Snapshot().board[0]==source.board[0]&&editor.Snapshot().goals[0].count==source.goals[0].count&&editor.Snapshot().rivalEvents[0].zone[0].row==source.rivalEvents[0].zone[0].row,"Snapshot isolation");

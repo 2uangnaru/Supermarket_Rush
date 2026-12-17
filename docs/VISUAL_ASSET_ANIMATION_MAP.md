@@ -142,3 +142,12 @@ HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nà
 | ANIM_15 / ANIM_16 | Scan, check pop, nhún rồi dispatch, tiến hàng cùng slat và mở khóa / viền sáng cùng halo pulse nhẹ |
 
 Các ID đường kem và node tròn được giữ trong lịch sử asset.
+
+## Checkout Conveyor Difficulty Add-on V1
+
+| ID | Runtime |
+|---|---|
+| MAP_BASKET_CURRENT_NORMAL / MAP_BASKET_CURRENT_HARD / MAP_BASKET_CURRENT_SUPER_HARD | Ba sprite màu Current vàng, đỏ và tím, chung pivot |
+| MAP_BASKET_LOCKED_NORMAL / MAP_BASKET_LOCKED_HARD / MAP_BASKET_LOCKED_SUPER_HARD | Ba sprite Locked đã lên màu, ghép với MAP_LOCK_ICON |
+| MAP_BASKET_COMPLETED_SHARED | Sprite xanh chung trong pha hoàn thành và dispatch |
+| MAP_DIFFICULTY_BADGE_NORMAL / MAP_DIFFICULTY_BADGE_HARD / MAP_DIFFICULTY_BADGE_SUPER_HARD | Nhãn theo Level Type từ lúc Locked đến hết dispatch |

@@ -23,14 +23,14 @@ for(const [src,dst] of [['time_rival_levels.json','TimeRivalLevels.json'],['flas
 }
 // Generator V5 production progression (default run, ĐỀ XUẤT 16/12/2026): levels in progression order plus a "meta"
 // array (display level, planned/measured class, intent, scores) read by analytics and the Level Tool, never by rules.
-// Verification kept, as in the pack mirrors; difficultyClass = official measured V5 class (read by the HUD badge,
-// which must prefer it over any heuristic).
+// Keep an authored presentation class when present; legacy production entries use their measured V5 class.
+// The original measured result remains in the meta array independently of the authored class.
 const v5Mirror=p=>{
   const byId=new Map(p.levels.map(l=>[l.id,l]));
   const ordered=p.progression.map(id=>byId.get(id));
   const meta=ordered.map(l=>({id:l.id,display:l.v5.display,target:l.v5.target,measured:l.v5.measured,intent:l.v5.intent,arc:l.v5.arc,
     confidence:l.v5.confidence,difficulty:l.v5.difficulty,quality:l.v5.quality,tension:l.v5.tension}));
-  const levels=mirror(ordered.map(({v5,...l})=>({...l,difficultyClass:v5.measured})));
+  const levels=mirror(ordered.map(({v5,difficultyClass,...l})=>({...l,difficultyClass:difficultyClass??v5.measured})));
   return JSON.stringify({schemaVersion:p.schemaVersion,catalogVersion:p.catalogVersion,progression:p.progression,levels,meta},null,2)+'\n';
 };
 {

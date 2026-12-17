@@ -10,7 +10,7 @@ namespace SupermarketRush.Analytics
         public string session, name, reason, item, source, outcome, mode;
         // Schema 3 (Generator V5): where the level sits and what it was designed to be. level = Internal ID.
         public int display;
-        public string catalogVersion, difficultyClass, designIntent, rivalConfig, saleConfig;
+        public string catalogVersion, difficultyClass, designIntent, rivalConfig, saleConfig, levelType;
         public bool debug;
         public long activeMs, decisionMs, animationMs, timerMs;
     }
@@ -25,7 +25,7 @@ namespace SupermarketRush.Analytics
         private int sequence, attempt;
         private Level level;
         private State state;
-        private int display;private string catalogVersion,difficultyClass,designIntent;
+        private int display;private string catalogVersion,difficultyClass,designIntent,levelType;
         // Catalog context stamped on every following event (display level, catalog version, planned class, intent).
         public void Context(int displayLevel,string version,string difficulty,string intent)
         {display=displayLevel;catalogVersion=version;difficultyClass=difficulty;designIntent=intent;}
@@ -42,6 +42,7 @@ namespace SupermarketRush.Analytics
         {
             if(started&&!ended)Quit("level_change");
             level=l;state=s;attempt++;origin=clock();pausedTotal=0;paused=false;
+            levelType=l.GetDifficulty().ToString();
             readyAt=0;started=true;ended=false;debug=source=="debug_undo"||source=="debug_navigation";
             Emit("level_start",s.Turn,source:source);
             Warn(s,null);
@@ -56,6 +57,7 @@ namespace SupermarketRush.Analytics
                 source=source,outcome=outcome,debug=debug,activeMs=Now,decisionMs=decision,
                 animationMs=animation,remaining=state.Remaining.Values.Sum(),mode=mode,timerMs=timerMs,
                 display=display,catalogVersion=catalogVersion,difficultyClass=difficultyClass,designIntent=designIntent,
+                levelType=levelType,
                 rivalConfig=RivalConfig(level),saleConfig=SaleConfig(level)};
             // Failure to write telemetry must never break gameplay.
             try{sink(ev);}catch(Exception){}

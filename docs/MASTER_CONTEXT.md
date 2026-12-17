@@ -350,3 +350,8 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 15/12/2026 — ĐÃ DUYỆT hiển thị một Current ở vị trí thấp nhất và tối đa bốn giỏ Locked phía trên. Giỏ xanh chỉ xuất hiện lúc thắng. Level 4 → 5 đưa giỏ 4 ra ngoài, giỏ 5–8 trượt một vị trí và giỏ 9 đi vào nếu còn trong catalog. Quyết định này thay cửa sổ bốn giỏ ban đầu.
 - ĐÃ TRIỂN KHAI trên codex/main-screen-master. Căn lại cụm xe và nhân vật cùng một transform cho cả bốn pose. Số level dùng Lilita One, glow hai lớp từ PNG Final Polish, bóng bám giỏ và mặt slat chỉ dịch khi hàng giỏ tiến. Chờ duyệt ảnh và video trước khi merge. [Chi tiết Main Screen](MAIN_SCREEN.md)
 - 17/12/2026 — Chủ dự án duyệt đưa Checkout Conveyor năm giỏ vào main cùng Generator V5.1. Giữ metadata catalog cho analytics khi vào level và kiểm tra luồng thắng Level 4 trên catalog production.
+
+## Decision Log — Checkout Difficulty Add-on V1
+
+- 17/12/2026 — ĐÃ DUYỆT thiết kế ba Level Type Normal, Hard và Super Hard cho Checkout. Level Tool dùng lại `difficultyClass`. Level thiếu class và class đo Easy hiển thị Normal. Class đã được đánh giá trong catalog cung cấp dữ liệu cho UI. Board, mục tiêu, Rival và luật thắng dùng dữ liệu gameplay hiện hành.
+- ĐÃ TRIỂN KHAI trên nhánh `codex/checkout-difficulty-addon` với mười PNG tách sẵn, một sprite Completed xanh dùng chung và nhãn riêng theo loại. [Chi tiết Main Screen](MAIN_SCREEN.md)
