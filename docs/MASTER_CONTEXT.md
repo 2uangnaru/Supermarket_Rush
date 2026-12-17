@@ -334,3 +334,19 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 17/12/2026 — ĐỀ XUẤT: catalog ứng viên `levels/production_v5_1_balanced.json` (1–20, E10 N7 H2 S1, 0 vi phạm cứng theo V5.1) và `levels/v5_1_scale_21_50_experimental.json` (21–50, đủ 30 slot). Liền mạch 1–50: 0 vi phạm cứng. Hai catalog chỉ được mirror vào `tests/fixtures/v5_1`, không vào Resources. **Run mặc định vẫn là production Forgiving (V5.0)** đến khi human playtest.
 - 17/12/2026 — ĐỀ XUẤT: mirror `ProductionLevels.json` có `difficultyClass` = lớp V5 đo được. Badge của Codex đọc trường này qua nhánh `integration/v5.1-difficulty-badge`; nhánh của Codex không bị push đè.
 - CHƯA CHỐT: trọng số và ngưỡng V5.1; gate stakes cho GravityRescue; có chuyển run mặc định sang Balanced V5.1 hay không. Xem GENERATOR_V5_1_REPORT.md.
+
+## Decision Log — Main Screen Visual Polish và Persistent Character State
+
+- 15/12/2026 — ĐÃ TRIỂN KHAI trên codex/main-screen-master theo brief polish. Hạ cụm node, giữ Current ở slot hai từ dưới, kết thúc đường sát Completed và dùng bản đường ngắn cho Level 1. Bỏ tia trên Current, giữ glow và dùng một lớp contact shadow mềm. Nền, Play, xe hàng và bốn pose giữ đúng art đã duyệt.
+- 15/12/2026 — State được lưu theo kết quả gameplay hợp lệ trong cùng profile progression. Giữ WIN, LOSE hoặc WIN_STREAK đến kết quả mới, kể cả khi mở lại ứng dụng. Hồ sơ cũ chưa có khóa pose bắt đầu ở IDLE đến kết quả tiếp theo. Chờ chủ dự án duyệt ảnh và video trước khi merge.
+- 15/12/2026 — ĐÃ KIỂM CHỨNG trên Unity 6000.0.80f1. WIN giữ 15,5 giây trong clip, WIN_STREAK và LOSE vượt thời lượng cũ. Settings, pause/resume, Quit, replay, Next Level, Continue và resize pass. Mở một tiến trình Unity mới với cùng save xác nhận khôi phục WIN, progression và streak. Expanded Unit Checks pass 16.064, sáu bộ JavaScript và fixture mirror pass. Đã chụp 9:16, 19.5:9, 20:9 và 1080×2340. Chờ chủ dự án duyệt visual.
+
+## Decision Log — Checkout Conveyor Final V2
+
+- 15/12/2026 — ĐÃ DUYỆT thiết kế Checkout Conveyor Final V2 thay Level Map đường kem. ĐÃ TRIỂN KHAI trên codex/main-screen-master bằng nguyên PNG của ZIP FinalPolish. Current ở thấp nhất, tối đa ba giỏ khóa ở phía trên, giỏ xanh chỉ xuất hiện trong nhịp hoàn thành rồi rời bên phải. Giữ luồng save, bốn pose nhân vật và chức năng Replay cuối catalog. Bản runtime chờ chủ dự án duyệt ảnh và video trước khi merge. [Chi tiết Main Screen](MAIN_SCREEN.md)
+
+### FIVE VISIBLE LEVEL BASKETS
+
+- 15/12/2026 — ĐÃ DUYỆT hiển thị một Current ở vị trí thấp nhất và tối đa bốn giỏ Locked phía trên. Giỏ xanh chỉ xuất hiện lúc thắng. Level 4 → 5 đưa giỏ 4 ra ngoài, giỏ 5–8 trượt một vị trí và giỏ 9 đi vào nếu còn trong catalog. Quyết định này thay cửa sổ bốn giỏ ban đầu.
+- ĐÃ TRIỂN KHAI trên codex/main-screen-master. Căn lại cụm xe và nhân vật cùng một transform cho cả bốn pose. Số level dùng Lilita One, glow hai lớp từ PNG Final Polish, bóng bám giỏ và mặt slat chỉ dịch khi hàng giỏ tiến. Chờ duyệt ảnh và video trước khi merge. [Chi tiết Main Screen](MAIN_SCREEN.md)
+- 17/12/2026 — Chủ dự án duyệt đưa Checkout Conveyor năm giỏ vào main cùng Generator V5.1. Giữ metadata catalog cho analytics khi vào level và kiểm tra luồng thắng Level 4 trên catalog production.

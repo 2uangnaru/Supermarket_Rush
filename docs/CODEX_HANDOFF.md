@@ -81,10 +81,20 @@ Nếu có bước fail, giữ nhánh và ghi lỗi. Lỗi thuộc phần FLASH S
 - Đã kiểm tra ảnh Play Mode trên Unity `6000.0.80f1` ở 320×568, 390×844, 412×915 và 768×1024. HUD và khung ngoài giữ khoảng cách với board, các ô vẫn vuông, footer có ba vị trí booster placeholder. Các kích thước có inset nằm trong 200 ca geometry reference.
 - Play Mode pass replay của 15 level, lượt thắng/thua và Retry, thanh VS cập nhật theo hàng đã gom/chộp, cùng Settings, Back, Restart và Home. Unity Expanded Checks pass 2.569 assertion. Bố cục dùng placeholder và hỗ trợ sprite qua Visual ID. Cần thiết bị thật để kiểm tra thao tác và Safe Area ở cấp hệ điều hành.
 
-## Nghiệm thu Main Screen Pot-Free
+## Nghiệm thu Main Screen Pot-Free (lịch sử)
 
 Checkout nhánh codex/main-screen-master để mở Unity 6000.0.80f1. Dùng scene MobilePrototype ở chế độ normal. Bật Main Visual Preview trong Inspector để đối chiếu đủ slot với Pot-Free. Tắt cờ cho ảnh Production. Kiểm tra ảnh cùng 9:16, thêm 19.5:9, 20:9, notch và tablet. Kiểm tra các phiên tách biệt cho Fresh, lưu/restore cùng timer và SOLD OUT, Win, Lose, replay, debug và cả hai pack. Dùng một bộ save QA tách riêng nếu cần seed progression. Chạy Expanded Unit Checks và sáu bộ JS. Owner duyệt asset, bố cục và video trước khi merge.
 
-## Kiểm lại Fixed Progression Map
+## Kiểm lại Fixed Progression Map (lịch sử)
 
 Dùng Level 1, 2, 3, 10 và cuối catalog. Khi quay về sau Win, đối chiếu vị trí nền, đường, nhân vật và Play trước/sau. Node mới phải đi đúng spline, tăng kích thước theo phối cảnh, đổi từ xám sang vàng và bỏ khóa ở slot Current. Vuốt và kéo trên map giữ nguyên bố cục. Thử Play trong unlock, Reduced Motion, replay, thua, Win Streak và Continue. Capture thêm preview 941×1672, 19.5:9, 20:9 và notch. Art phải giữ hai chậu cần thấy ở mép trái/phải. Dùng nhánh Main Screen riêng cho đến khi chủ dự án duyệt.
+
+## Nghiệm thu Checkout Conveyor Final V2
+
+Master Checkout Final V2 và GIF trong ZIP là chuẩn review của nhánh codex/main-screen-master. Mở scene MobilePrototype trong Unity 6000.0.80f1. Bật Main Visual Preview để so cùng khung 941×1672 và tắt cờ khi chụp Production.
+
+Kiểm tra Level 1, 4 → 5, 10 và màn cuối. Sau thắng, xác nhận đã lưu progression, giỏ xanh rời hẳn rồi hàng giỏ mới tiến xuống. Nền, ray, nhân vật và Play cố định. Thử vuốt, Play giữa chuyển cảnh, Settings, Reduced Motion, replay, thua và save/resume. Mở lại Editor để xác nhận pose và Replay cuối catalog khôi phục đúng. Kiểm tra thêm 19.5:9, 20:9, notch và tablet dọc. Chờ chủ dự án duyệt trước khi merge.
+
+### FIVE VISIBLE LEVEL BASKETS
+
+Level 1 hiển thị giỏ 1–5. Video Level 4 → 5 bắt đủ giỏ 4 rời về bên phải, giỏ 5–8 đổi vị trí và giỏ 9 vào từ xa. Kiểm tra mặt slat đứng yên khi chờ hoặc thua, chuyển đúng chiều khi bốn giỏ tiến, rồi dừng khi giỏ 5 mở khóa. So khoảng hở giữa xe và ray ở Idle, Win, Lose và Win Streak trên cùng khung. Dùng Production Layout và Full LiveOps Layout Preview để kiểm tra vị trí giỏ xa, quầy, số level, bóng tiếp xúc và glow ở 9:16, 19.5:9, 20:9 và Simulator.

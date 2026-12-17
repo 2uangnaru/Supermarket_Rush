@@ -418,8 +418,7 @@ namespace SupermarketRush.Mobile
             if(!debugPlayMode&&!resume)ClearAttempt();
             state=attempt;
             mapResultRecorded=state.Outcome!=Outcome.Playing;
-            pendingMapPose=MapPose.Idle;
-            pendingUnlock=-1;
+            ClearPendingCheckout();
             var meta=catalogMeta?.For(level.id);
             tracker?.Context(levelIndex+1,catalogMeta?.catalogVersion,meta?.target,meta?.intent);
             if(!resume||state.Outcome==Outcome.Playing)tracker?.Begin(level,state,source);

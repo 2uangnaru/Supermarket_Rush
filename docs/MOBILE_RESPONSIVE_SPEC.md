@@ -24,7 +24,7 @@ Board Visual Rework giữ hình vuông trong lưới logical. `BoardProjection` 
 ## Loading và Level Map
 
 - Loading dùng ảnh nền phủ viewport. Logo, nhân vật, tiến trình và tip nằm trong Safe Area. Sprite nhân vật giữ tỷ lệ gốc.
-- Nền Pot-Free, đường, nhân vật và LiveOps dùng chung khung tham chiếu 941×1672 đặt vừa trong Safe Area. Header và bottom navigation bám hai đầu Safe Area. Vùng dư được phủ từ mép tranh nền. Cả chiều rộng của tranh gốc và các chậu ở mép đều nằm trong khung.
+- Nền Checkout, băng chuyền, nhân vật và LiveOps dùng chung khung tham chiếu 941×1672 đặt vừa trong Safe Area. Header và bottom navigation bám hai đầu Safe Area. Vùng dư được phủ từ mép tranh nền. Cả chiều rộng của tranh gốc và các chậu ở mép đều nằm trong khung.
 - Đường đứng yên trong khung tham chiếu. Node dùng năm vị trí và thay đổi scale theo phối cảnh trên cùng đường cong. Current luôn ở vị trí thứ hai từ dưới lên. Đổi thiết bị hoặc Safe Area giữ các vị trí tương đối.
 
 ## Device QA matrix (logical layout examples, not device measurements)
