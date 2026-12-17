@@ -24,7 +24,7 @@ namespace SupermarketRush.Core
         public static Level Clone(Level l)
         {
             return new Level{
-                id=l.id,name=l.name,designIntent=l.designIntent,rows=l.rows,columns=l.columns,
+                id=l.id,name=l.name,designIntent=l.designIntent,rows=l.rows,columns=l.columns,difficultyClass=l.difficultyClass,
                 board=(string[])l.board.Clone(),
                 goals=(l.goals??Array.Empty<Goal>()).Select(g=>new Goal{item=g.item,count=g.count}).ToArray(),
                 rivalEvents=(l.rivalEvents??Array.Empty<RivalEvent>()).Select(RuleEngine.CloneEvent).ToArray(),
@@ -78,6 +78,16 @@ namespace SupermarketRush.Core
             if(id<1)throw new ArgumentException("ID must be positive.");
             if(id==draft.id&&name==draft.name&&intent==draft.designIntent)return;
             Edit(()=>{draft.id=id;draft.name=name;draft.designIntent=intent;});
+        }
+
+        public void SetDifficulty(LevelDifficulty difficulty)
+        {
+            if(IsPlaying)throw new InvalidOperationException("Stop simulation before editing.");
+            if(!Enum.IsDefined(typeof(LevelDifficulty),difficulty))throw new ArgumentOutOfRangeException(nameof(difficulty));
+            if(draft.GetDifficulty()==difficulty)return;
+            // An authoring label leaves the approved solution and verification valid.
+            edits.Push(Clone(draft));
+            draft.difficultyClass=difficulty.ToString();
         }
         // ---- Rival events (any number; each one independent) ------------------------------------------------------
         public int EventCount=>draft.rivalEvents.Length;

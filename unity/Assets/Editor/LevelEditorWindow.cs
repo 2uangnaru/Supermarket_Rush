@@ -183,6 +183,9 @@ namespace SupermarketRush.EditorTools
                 string name=EditorGUILayout.TextField("Name",l.name);
                 string intent=EditorGUILayout.TextField("Design intent",l.designIntent);
                 if(EditorGUI.EndChangeCheck())Edit(()=>draft.SetIdentity(id,name,intent));
+                var difficulty=(LevelDifficulty)EditorGUILayout.EnumPopup(
+                    new GUIContent("Level Type","Checkout label. V5 measured difficulty and gameplay rules are independent of this field."),l.GetDifficulty());
+                if(difficulty!=l.GetDifficulty())Edit(()=>draft.SetDifficulty(difficulty));
                 EditorGUI.BeginChangeCheck();
                 int rows=EditorGUILayout.IntSlider("Rows",l.rows,4,8),cols=EditorGUILayout.IntSlider("Columns",l.columns,4,8);
                 if(EditorGUI.EndChangeCheck())Edit(()=>draft.Resize(rows,cols));

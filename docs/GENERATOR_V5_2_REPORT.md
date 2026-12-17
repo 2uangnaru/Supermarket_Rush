@@ -191,15 +191,17 @@ Seed 93 cũng cho kết quả hợp lệ, nhưng #24 của seed đó có decisiv
 
 **Contract độ khó (một nguồn duy nhất):** generator ghi `meta.measured`; mirror ghi `difficultyClass` lên từng level; UI đọc lớp đó trước. Heuristic của resolver chỉ dùng cho level không có lớp chính thức (pack thử nghiệm).
 
+Khi merge main (17/12/2026) đã có commit `4b86303` của Codex (Checkout Difficulty Add-on V1, ĐÃ DUYỆT). Commit này thêm **cùng trường** `Level.difficultyClass` với `GetDifficulty()` (Normal/Hard/SuperHard; Easy hiển thị Normal). Level Tool cũng có thể ghi đè nhãn đó. Hai bên hội tụ về một contract. Conflict ở `RuleEngine.cs` được giải bằng cách giữ nguyên bản của Codex và bỏ khai báo trùng của V5.2. Sync script giữ quy tắc của Codex (`difficultyClass` do tác giả ghi, nếu không có thì lấy `meta.measured`). Catalog do generator sinh không có lớp tác giả, nên check V5.1/V5.2 khẳng định `difficultyClass` = lớp đo được. Giỏ Checkout của catalog Balanced vì vậy hiện đúng Hard ở #8 và #16, Super Hard ở #20.
+
 Resolver hiện tra theo **id**. Với catalog ứng viên, L1–3 có cùng id với production, nên nếu tra theo id thì L3 có thể hiện lớp của production thay vì lớp của Balanced. Vì vậy resolver phải ưu tiên `level.difficultyClass` của chính level đang chơi.
 
 Theo brief, nhánh Generator **không** merge nhánh UI. Bước ưu tiên `level.difficultyClass` được làm trên `integration/v5.1-difficulty-badge` sau khi V5.2 vào main. Không push lên nhánh của Codex.
 
-## 7. Test đã chạy (17/12/2026, worktree feature/generator-v5.2, trước khi merge main)
+## 7. Test đã chạy (17/12/2026, worktree feature/generator-v5.2; chạy lại toàn bộ sau khi merge main 4b86303)
 
 | Check | Kết quả |
 |---|---|
-| Mono UnitChecks đầy đủ (prototype, timed, FLASH SALE, Generator V5 §1–11, layout) | PASS 16.014 assertions (timed 478, FLASH SALE 10.567, Generator V5 496 gồm check save slot) |
+| Mono UnitChecks đầy đủ (prototype, timed, FLASH SALE, Generator V5 §1–11, layout) | PASS 16.014 assertions trước merge; **16.023 sau khi merge main** (thêm check Level Type của Codex). Timed 478, FLASH SALE 10.567, Generator V5 496 (gồm check save slot) |
 | Fixture V5.1 (classifier v5.1): balanced / scale / progression 1–50 | PASS 140 / 213 / hard rules |
 | Fixture V5.2 (classifier v5.2): balanced / scale / progression 1–50 | PASS 140 / 213 / hard rules |
 | JS: production-v5, expanded-reference, bot-reference, mobile-layout, timed-rival, flash-sale | Đều thoát 0 (production-v5 2.434 assertions, timer regression 7/7 pack level có mixed-only state, 20 level SALE có timer; flash-sale 9.564; timed-rival 236; bot 75; layout 200) |

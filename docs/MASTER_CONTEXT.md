@@ -375,3 +375,8 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - có thay production Forgiving bằng Balanced V5.2 hay không (chờ human playtest);
   - ngưỡng gate V5.2;
   - empty wave trên đường thua của #15 (adaptive).
+
+## Decision Log — Checkout Difficulty Add-on V1
+
+- 17/12/2026 — ĐÃ DUYỆT thiết kế ba Level Type Normal, Hard và Super Hard cho Checkout. Level Tool dùng lại `difficultyClass`. Level thiếu class và class đo Easy hiển thị Normal. Class đã được đánh giá trong catalog cung cấp dữ liệu cho UI. Board, mục tiêu, Rival và luật thắng dùng dữ liệu gameplay hiện hành.
+- ĐÃ TRIỂN KHAI trên nhánh `codex/checkout-difficulty-addon` với mười PNG tách sẵn, một sprite Completed xanh dùng chung và nhãn riêng theo loại. [Chi tiết Main Screen](MAIN_SCREEN.md)

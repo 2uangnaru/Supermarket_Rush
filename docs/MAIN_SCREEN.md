@@ -19,12 +19,24 @@ Pose mới nhất giữ qua Settings, resize, dựng lại Main, pause/resume, Q
 
 ## Checkout Conveyor
 
-Năm vị trí cố định trên băng chuyền dành cho Current ở thấp nhất và tối đa bốn level có thật phía trên. Level 1 hiện 1 vàng và 2–5 xám nếu catalog có đủ. Sau khi thắng Level 4, giỏ 4 rời đi, 5–8 tiến về phía trước và giỏ 9 đi vào từ xa. Giỏ xanh chỉ có trong animation hoàn thành. Khi hết catalog, giỏ cuối rời băng chuyền và nút Replay mở lại màn cuối. Băng chuyền không nhận thao tác kéo, vuốt hay cuộn.
+Năm vị trí cố định trên băng chuyền dành cho Current ở thấp nhất và tối đa bốn level có thật phía trên. Sau khi thắng Level 4, giỏ 4 rời đi, 5–8 tiến về phía trước và giỏ 9 đi vào từ xa. Giỏ xanh chỉ có trong animation hoàn thành. Khi hết catalog, giỏ cuối rời băng chuyền và nút Replay mở lại màn cuối. Băng chuyền không nhận thao tác kéo, vuốt hay cuộn.
 
-LevelMapLayout căn tâm đáy theo mặt băng chuyền của MAIN_CHECKOUT_BG ở khung 941×1672. Ba mặt giỏ dùng cùng canvas 768×768 và pivot tại điểm chạm đất. Số level dùng Lilita One với viền và bóng scale theo phối cảnh. Glow lấy từ silhouette Final Polish, có lõi sáng và lớp tán sáng riêng. Bóng tiếp xúc bám đáy và có sắc tím nhẹ theo lòng băng. Nền, ray, kiosk và bumper nằm chung một PNG cố định. MainBackdropBleed phủ lề ngoài khung và UI bám Safe Area. Preview tiếp tục dùng các sprite Lives, Coin, LiveOps, Shop và Challenge minh họa. Production chỉ hiển thị các nút có chức năng.
+LevelMapLayout căn tâm đáy theo mặt băng chuyền của MAIN_CHECKOUT_BG ở khung 941×1672. Các mặt giỏ dùng cùng canvas 768×768 và pivot tại điểm chạm đất. Số level dùng Lilita One với viền và bóng scale theo phối cảnh. Glow lấy từ silhouette Final Polish, có lõi sáng và lớp tán sáng riêng. Bóng tiếp xúc bám đáy và có sắc tím nhẹ theo lòng băng. Nền, ray, kiosk và bumper nằm chung một PNG cố định. MainBackdropBleed phủ lề ngoài khung và UI bám Safe Area. Preview tiếp tục dùng các sprite Lives, Coin, LiveOps, Shop và Challenge minh họa. Production chỉ hiển thị các nút có chức năng.
 
-ProgressFlow lưu kết quả trước khi Main phát animation. Một lần thắng progression lưu một sự kiện trình diễn trong bộ nhớ, gắn với vị trí level vừa thắng và catalog đang chạy. Về Main tiêu thụ sự kiện một lần. Giỏ vàng chuyển xanh với dấu tích, scan và spark, nhún nhẹ rồi tăng tốc về phía phải với trail. Hàng giỏ sau đó tiến dọc spline và tăng kích thước theo phối cảnh. Trong pha này, mesh UI lấy mẫu mặt slat trực tiếp từ nền gốc, dịch theo chiều tiến trên băng và hòa ở mép trong của ray. Giỏ kế tiếp bỏ khóa, chuyển vàng và hiện glow. Settings, pause, Play và Reduced Motion có thể đưa hình ảnh về trạng thái đã lưu ngay. Khi mở ứng dụng lại, Main dựng trực tiếp progression đã lưu.
+ProgressFlow lưu kết quả trước khi Main phát animation. Một lần thắng progression lưu một sự kiện trình diễn trong bộ nhớ, gắn với vị trí level vừa thắng và catalog đang chạy. Về Main tiêu thụ sự kiện một lần. Giỏ Current chuyển xanh với dấu tích, scan và spark, nhún nhẹ rồi tăng tốc về phía phải với trail. Hàng giỏ sau đó tiến dọc spline và tăng kích thước theo phối cảnh. Trong pha này, mesh UI lấy mẫu mặt slat trực tiếp từ nền gốc, dịch theo chiều tiến trên băng và hòa ở mép trong của ray. Giỏ kế tiếp bỏ khóa, nhận màu Current của loại level và hiện glow. Settings, pause, Play và Reduced Motion có thể đưa hình ảnh về trạng thái đã lưu ngay. Khi mở ứng dụng lại, Main dựng trực tiếp progression đã lưu.
+
+## Difficulty Add-on V1
+
+Level Tool có mục **Level Type** với Normal, Hard và Super Hard. Draft JSON dùng trường `difficultyClass` đã có của catalog. Khi thiếu trường, Level Type là Normal. Class `Easy` của Generator V5 hiển thị nhãn Normal. Kết quả đo của Generator tiếp tục nằm trong `meta`. Production mirror giữ class đã khai báo, hoặc dùng class đo được khi entry chưa khai báo. Analytics thêm trường `levelType` cho cùng sự kiện theo level ID.
+
+| Level Type | Current | Locked | Completed |
+|---|---|---|---|
+| Normal | Vàng | Xám tím nhạt | Xanh lá và nhãn NORMAL |
+| Hard | Đỏ | Xám ánh hồng | Xanh lá và nhãn HARD |
+| Super Hard | Tím viền vàng | Xám tím sâu | Xanh lá và nhãn SUPER HARD |
+
+Loại level giữ nguyên trên từng giỏ từ Locked qua Current đến Completed. Số level dùng Lilita One tím trên bảng kem. Badge độ khó nằm dưới bảng số và dấu tích nằm ở góc phải khi hoàn thành. Quỹ đạo, phối cảnh và điểm chạm của năm giỏ dùng chung trên mọi loại.
 
 ## Review art
 
-MASTER_CHECKOUT_FINAL_V2.png là chuẩn bố cục và APPROVED_LEVEL_UP_MOTION.gif là chuẩn chuyển động. Runtime lấy nguyên 11 PNG trong thư mục Assets của ZIP FinalPolish. Giỏ khóa giữ bộ rau củ và biểu tượng xe của ZIP, còn Master vẽ hộp hàng. Nền sạch có đoạn uốn của băng chuyền khác nhẹ so với Master. Mesh bám vào lòng băng của PNG đang dùng; mask và mẫu mặt băng bản thử chỉ dùng để tham chiếu.
+MASTER_CHECKOUT_FINAL_V2.png là chuẩn bố cục, APPROVED_LEVEL_UP_MOTION.gif là chuẩn chuyển động và APPROVED_DIFFICULTY_DEMO.png là chuẩn phối màu ba loại. Checkout dùng PNG tách sẵn trong Difficulty Add-on và lấy glow, bóng, khóa, dấu tích, scan, spark và trail từ Final Polish. Badge đi kèm là raster 512×192. Hai vị trí xa là điểm kiểm tra độ nét trên màn hình nhỏ.
