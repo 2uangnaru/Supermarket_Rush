@@ -40,11 +40,11 @@ namespace SupermarketRush.Mobile
         // Centered Shopping List span when FLASH SALE tag is hidden (Display Level 1-3).
         public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.132f, 0.315f, 0.868f, 0.775f);
         public static readonly AnchorBox SaleTagBox = new AnchorBox(0.798f, 0.310f, 0.988f, 0.805f);
-        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.008f, 0.095f, 0.992f, 0.320f);
-        // Option B2 attached tab: centered directly under Rival Progress Bar (HUD_13), top tucked cleanly behind bar bottom rim.
-        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.575f, -0.018f, 0.845f, 0.162f);
-        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.016f, -0.032f, 0.562f, 0.118f);
-        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.032f, 0.955f, 0.118f);
+        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.008f, 0.088f, 0.992f, 0.344f);
+        // Option B2 attached tab: centered directly under slimmer Rival Progress Bar (HUD_13), top tucked cleanly behind bar bottom rim.
+        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.562f, 0.002f, 0.824f, 0.192f);
+        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.016f, -0.058f, 0.548f, 0.078f);
+        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.058f, 0.955f, 0.078f);
 
         // Footer-relative unified booster cluster anchor (shelf + shadows + 3 boosters move as ONE unit)
         public static readonly AnchorBox BoosterClusterBox = new AnchorBox(0.065f, 0.030f, 0.935f, 0.960f);
