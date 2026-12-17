@@ -362,7 +362,15 @@ namespace SupermarketRush.Mobile
         }
         private void BuildBoosterShelf()
         {
-            // Unified aspect-locked cluster so the wooden shelf, contact shadows, and 3 boosters always move together.
+            // Full-width solid supermarket counter anchored flush across the bottom of the screen (no floating gaps/legs),
+            // sitting cleanly behind the centered aspect-locked booster cluster.
+            var shelf=Panel(footer,VisualIds.BoosterShelf,new Color32(238,118,158,255));
+            Stretch(shelf,-0.04f,-0.25f,1.04f,.60f);
+            var img=shelf.GetComponent<Image>();
+            VisualSlot.Mark(img,VisualIds.BoosterShelf);
+            VisualSlot.Skin(img,VisualIds.BoosterShelf,img.color,false);
+
+            // Unified aspect-locked cluster so contact shadows and 3 boosters stay centered and evenly spaced on the countertop.
             var clBox=GameplayHudLayout.BoosterClusterBox;
             var outer=Panel(footer,"BoosterClusterOuter",Color.clear,false);
             Stretch(outer,clBox.X0,clBox.Y0,clBox.X1,clBox.Y1);
@@ -371,12 +379,6 @@ namespace SupermarketRush.Mobile
             var fitter=boosterCluster.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
             fitter.aspectRatio=GameplayHudLayout.BoosterClusterAspect;
-
-            var shelf=Panel(boosterCluster,VisualIds.BoosterShelf,new Color32(236,184,96,255));
-            Stretch(shelf,0f,0f,1f,.60f);
-            var img=shelf.GetComponent<Image>();
-            VisualSlot.Mark(img,VisualIds.BoosterShelf);
-            VisualSlot.Skin(img,VisualIds.BoosterShelf,img.color,true);
         }
         private Image AddAvatar(RectTransform row,string id,string initial,Color fallback,float left,float right)
         {
