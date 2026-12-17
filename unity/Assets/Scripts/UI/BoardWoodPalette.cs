@@ -4,18 +4,19 @@ namespace SupermarketRush.Mobile
 {
     public enum BoardWoodPalette
     {
-        PeachCream = 0,
-        VelvetCocoa = 1,
-        RichChocolate = 2,
-        SupermarketLavender = 3,
-        FreshMartMint = 4,
-        CheckoutSilver = 5,
-        HoneyShelf = 6,
-        SupermarketBiscuit = 7,
-        CreamPinkTray = 8,
-        WarmCaramel = 9,
-        HoneyWood = 10,
-        PeachCaramel = 11
+        PastelPinkTray = 0,
+        PeachCream = 1,
+        VelvetCocoa = 2,
+        RichChocolate = 3,
+        SupermarketLavender = 4,
+        FreshMartMint = 5,
+        CheckoutSilver = 6,
+        HoneyShelf = 7,
+        SupermarketBiscuit = 8,
+        CreamPinkTray = 9,
+        WarmCaramel = 10,
+        HoneyWood = 11,
+        PeachCaramel = 12
     }
 
     internal readonly struct BoardWoodColors
@@ -44,8 +45,13 @@ namespace SupermarketRush.Mobile
 
         public static BoardWoodColors For(BoardWoodPalette palette) => palette switch
         {
-            // Default (Pair 1 Peach-Cream): unified warm rose-peach frame & soft apricot-cream 2-tone checker tiles
-            // matching the exact hue of the Peach-Cream Booster Shelf and bridging pink Shopping List & BG_01 purple aisle.
+            // Default (Direction B PastelPinkTray): brand-consistent glossy pastel strawberry-pink frame & blush-cream
+            // 2-tone checker tiles harmonized across Shopping List, Booster Shelf, Boosters, Main Map, and Loading Screen.
+            BoardWoodPalette.PastelPinkTray => new BoardWoodColors(
+                0xDFBAC7, 0xF9E6EC, 0xFFFBFD, 0xB83268, 0xDF5B8E, 0xDC5589, 0xFA96BA,
+                0xFFD2E3, 0xFFF7FA, 0xF38CB2, 0xFFC7DC, 0xDC8BA8, 0xC77593, 0xD69FB2, 0xC48B9F,
+                checkerTint: 0xF3E7EC, emptyTint: 0xE0CCD4, itemShadow: 0x6E2A48),
+            // Pair 1 Peach-Cream: unified warm rose-peach frame & soft apricot-cream 2-tone checker tiles.
             BoardWoodPalette.PeachCream => new BoardWoodColors(
                 0xCE9F86, 0xF0D2BD, 0xFFF5ED, 0xA84E3C, 0xCE6E59, 0xC96954, 0xEC9B86,
                 0xFAD0BF, 0xFFF2EC, 0xE69982, 0xF8C9B8, 0xC7816A, 0xB26C56, 0xBF816B, 0xAE705B,

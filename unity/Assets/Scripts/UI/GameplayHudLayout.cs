@@ -23,8 +23,8 @@ namespace SupermarketRush.Mobile
         public const float BadgeHardAspect = 477f / 204f;
         public const float BadgeSuperHardAspect = 418f / 223f;
         public const float SettingsAspect = 213f / 210f;
-        // Slight horizontal widening (1.96 vs native 1.832 = +7%) improves Shopping List presence without distorting title
-        public const float ShoppingListAspect = 1.96f;
+        // Native aspect of the widened sleek Shopping List panel (710x315 = 2.254) matching the approved demo proportions
+        public const float ShoppingListAspect = 710f / 315f;
         public const float SaleTagAspect = 316f / 447f;
         public const float AvatarAspect = 1.0f;
         public const float VsBadgeAspect = 240f / 220f;
@@ -35,8 +35,8 @@ namespace SupermarketRush.Mobile
 
         // Header-relative anchors (Round 2 polish: strictly inside Safe Area top Y1 <= 0.996; centered on x = 0.50)
         public static readonly AnchorBox SettingsBox = new AnchorBox(0.880f, 0.828f, 0.988f, 0.986f);
-        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.160f, 0.305f, 0.840f, 0.770f);
-        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.816f, 0.310f, 0.996f, 0.805f);
+        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.140f, 0.315f, 0.860f, 0.770f);
+        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.828f, 0.310f, 0.996f, 0.805f);
         public static readonly AnchorBox VersusRowBox = new AnchorBox(0.008f, 0.095f, 0.992f, 0.320f);
         public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.618f, -0.068f, 0.992f, 0.120f);
         public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.066f, 0.606f, 0.106f);
