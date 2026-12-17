@@ -128,7 +128,7 @@ Casual/Skilled = tỷ lệ thắng của bot, không phải người chơi.
 | 19 | 619 | Normal (64) | Tension | Time (hybrid) | 1 | 74 / 100 | 100% | **Mới**; confidence Low |
 | 20 | 620 | SuperHard (86) | Climax | Turn ×2 | 2 | 23 / 80 | 26% | Giữ; wave 2 Casual-empty 7% trên đường thua |
 
-Phân bố: 10 Easy, 6 Normal, 3 Hard, 1 Super Hard trên 20 level.
+Phân bố: 10 Easy, 7 Normal, 2 Hard, 1 Super Hard trên 20 level (Easy: 1–5, 7, 9, 11, 14, 17; Normal: 6, 10, 12, 13, 15, 18, 19; Hard: 8, 16; Super Hard: 20).
 
 - **AI:** Turn từ L2; Time từ L11. Có hai level trộn turn + time (L13, L18) và một level hybrid đơn (L19). Timer luôn là Hybrid: có sàn số nước, chỉ lấy hàng sau nước kế tiếp. True timing không dùng.
 - **FLASH SALE:** không có ở L1–3. Mọi level từ L4 đều có SALE; multi-wave ở L9, L12, L16, L20. Mọi đường thắng đều có refill thật và không có empty wave, kể cả dưới mọi timing (§2).

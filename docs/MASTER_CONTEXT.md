@@ -360,7 +360,7 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Không dùng một ngưỡng chung. V5.0 và V5.1 vẫn tái lập được.
 - 17/12/2026 — ĐÃ KIỂM CHỨNG: `TimingPolicy.AnyTiming` đi mọi tổ hợp timer hết/chưa hết. Gate cứng cho SALE có timer: không có đường thắng thiếu refill hay có empty wave dưới bất kỳ timing nào. Test chính thức: C# GeneratorV5Checks §11 và JS production-v5.
 - 17/12/2026 — ĐÃ KIỂM CHỨNG (ghi nhận, không sửa): production V5.0 có L506, L508 và L517 trượt gate V5.2.
-- 17/12/2026 — ĐỀ XUẤT: Balanced V5.2 (`levels/production_v5_2_balanced.json`, phương án B), lớp E10 N6 H3 S1.
+- 17/12/2026 — ĐỀ XUẤT: Balanced V5.2 (`levels/production_v5_2_balanced.json`, phương án B), lớp E10 N7 H2 S1.
   - Giữ L1–3.
   - Tìm lại #6, #7, #8, #13, #19; Hard đầu (#8) Casual 47% thay vì 31%.
   - #6 GravityRescue có stakes 98%.
