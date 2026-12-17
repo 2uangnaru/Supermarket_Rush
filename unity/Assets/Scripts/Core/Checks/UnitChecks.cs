@@ -13,7 +13,8 @@ namespace SupermarketRush.Checks
     {
         public static void Run(LevelCatalog catalog, Action<string> log) => Run(catalog,null,log);
         public static void Run(LevelCatalog catalog, LevelCatalog timePack, Action<string> log) => Run(catalog,timePack,null,log);
-        public static void Run(LevelCatalog catalog, LevelCatalog timePack, LevelCatalog salePack, Action<string> log)
+        public static void Run(LevelCatalog catalog, LevelCatalog timePack, LevelCatalog salePack, Action<string> log) => Run(catalog,timePack,salePack,null,null,log);
+        public static void Run(LevelCatalog catalog, LevelCatalog timePack, LevelCatalog salePack, LevelCatalog production, CatalogMeta productionMeta, Action<string> log)
         {
             int assertions=0;
             void Check(bool ok,string message){assertions++;if(!ok)throw new InvalidOperationException(message);}
@@ -158,6 +159,32 @@ namespace SupermarketRush.Checks
             Check(a4.MinSafeMoves==1&&a4.RescueMargin==1,"Gravity rescue margin");
             var source=L(4);
             var editor=new LevelDraft(source);
+            var legacyType=source.GetDifficulty();
+            Check(legacyType==LevelDifficulty.Normal&&new Level{difficultyClass="Easy"}.GetDifficulty()==LevelDifficulty.Normal,
+                "Legacy levels and measured Easy both use the Normal Checkout type");
+            foreach(var type in new[]{LevelDifficulty.Hard,LevelDifficulty.SuperHard})
+            {
+                editor.SetDifficulty(type);
+                var labeled=editor.Snapshot();
+                Check(labeled.GetDifficulty()==type&&labeled.verification.minMoves==source.verification.minMoves&&
+                    labeled.expectedSolution.Length==source.expectedSolution.Length,"Editing Level Type retains its verified solution");
+                var originalTurn=RuleEngine.Play(source,RuleEngine.Start(source),source.expectedSolution[0]);
+                var labeledTurn=RuleEngine.Play(labeled,RuleEngine.Start(labeled),labeled.expectedSolution[0]);
+                Check(labeledTurn.State.Key==originalTurn.State.Key&&
+                    labeledTurn.Frames.Select(f=>f.Kind).SequenceEqual(originalTurn.Frames.Select(f=>f.Kind)),
+                    "Changing Level Type leaves the rule result and frame sequence unchanged");
+                var typeEvents=new List<PlaytestEvent>();
+                var tracking=new PlaytestTracker("level-type",typeEvents.Add,()=>0);
+                tracking.Begin(labeled,RuleEngine.Start(labeled));
+                tracking.Quit("home");
+                var start=typeEvents.Single(e=>e.name=="level_start");
+                var end=typeEvents.Single(e=>e.name=="level_end");
+                Check(start.level==labeled.id&&end.level==labeled.id&&start.levelType==type.ToString()&&end.levelType==type.ToString(),
+                    "Level start and outcome retain the same authored Level Type");
+                editor.UndoEdit();
+                Check(editor.Snapshot().GetDifficulty()==legacyType&&source.GetDifficulty()==legacyType,
+                    "Undo restores the Level Type without changing the catalog");
+            }
             var copy=editor.Snapshot();
             copy.board[0]="TTTTT";copy.goals[0].count=99;copy.rivalEvents[0].zone[0].row=99;
             Check(editor.Snapshot().board[0]==source.board[0]&&editor.Snapshot().goals[0].count==source.goals[0].count&&editor.Snapshot().rivalEvents[0].zone[0].row==source.rivalEvents[0].zone[0].row,"Snapshot isolation");
@@ -424,8 +451,8 @@ namespace SupermarketRush.Checks
             Check(new ProgressFlow(15,99).Cleared==15&&new ProgressFlow(15,7).ContinueLevel==8,"Saved progress sanitization");
             var mapProgress=new ProgressFlow(catalog.levels.Length,0);
             Check(mapProgress.ConsecutiveWins==0&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Current&&
-                Enumerable.Range(1,3).All(i=>LevelMapLayout.State(mapProgress,i)==MapNodeState.Locked),
-                "Fresh map starts at one with zero consecutive wins and three locked nodes above it");
+                Enumerable.Range(1,4).All(i=>LevelMapLayout.State(mapProgress,i)==MapNodeState.Locked),
+                "Fresh map starts at one with zero consecutive wins and four locked baskets above it");
             Check(mapProgress.RecordResult(1,Outcome.Win)&&!mapProgress.RecordResult(1,Outcome.Win)&&
                 mapProgress.ConsecutiveWins==1&&LevelMapLayout.State(mapProgress,0)==MapNodeState.Completed&&
                 LevelMapLayout.State(mapProgress,1)==MapNodeState.Current,"First win advances once");
@@ -459,33 +486,37 @@ namespace SupermarketRush.Checks
             {
                 for(int current=0;current<count;current++)
                 {
-                    int first=LevelMapLayout.FirstIndex(current), last=LevelMapLayout.LastIndex(count,current);
-                    Check(first==Math.Max(0,current-1)&&last==Math.Min(count-1,current+3)&&
-                        first<=current&&last>=current&&last-first<5,
-                        "Fixed map displays only the five real catalog positions around current");
-                    int withDeparting=LevelMapLayout.FirstIndex(current,true);
-                    Check(withDeparting==Math.Max(0,current-2)&&last-withDeparting<6,
-                        "Progression temporarily includes only one departing completed node");
+                    int last=LevelMapLayout.LastIndex(count,current);
+                    Check(last==Math.Min(count-1,current+4)&&last>=current&&last-current<5,
+                        "Checkout window includes current and at most four real upcoming levels");
                 }
             }
             var mapFocus=LevelMapLayout.Placement(0);
-            Check(Math.Abs(mapFocus.X-544.0/941)<1e-6&&Math.Abs(mapFocus.Y-(1-1048.0/1672))<1e-6,
-                "Map current remains on the second-lowest measured Pot-Free position");
-            for(int slot=-1;slot<=3;slot++)
+            Check(Math.Abs(mapFocus.X-508.0/941)<1e-6&&Math.Abs(mapFocus.Y-(1-1260.0/1672))<1e-6&&
+                Math.Abs(mapFocus.Width*663/768-.265)<1e-6&&Math.Abs(LevelMapLayout.BasketPivotY-1.0/12)<1e-6,
+                "Current basket registers the visible silhouette and contact point at the bottom of the belt");
+            for(int slot=1;slot<=5;slot++)
             {
                 var p0=LevelMapLayout.Placement(slot-1);
                 var p1=LevelMapLayout.Placement(slot-.5);
                 var p2=LevelMapLayout.Placement(slot);
-                Check(p0.Y<p1.Y&&p1.Y<p2.Y&&p0.X>.34&&p2.X<.69,
-                    "Nodes visit the fixed path in order without leaving its corridor");
+                Check(p0.Y<p1.Y&&p1.Y<p2.Y&&p0.Width>p1.Width&&p1.Width>p2.Width&&p1.X>.41&&p1.X<.70,
+                    "Baskets move in order along the belt and scale continuously in perspective");
             }
-            Check(Math.Abs(LevelMapLayout.Placement(-.5).X-
-                          (LevelMapLayout.Placement(-1).X+mapFocus.X)*.5)>.025,
-                "Unlock travels along the curve instead of interpolating a straight line");
-            Check(LevelMapLayout.Placement(3).Width<LevelMapLayout.Placement(2).Width&&
-                  LevelMapLayout.Placement(2).Width<LevelMapLayout.Placement(1).Width&&
-                  LevelMapLayout.Placement(1).Width<mapFocus.Width,
-                "Farther nodes become smaller in perspective");
+            const double bendSlot=2+60.0/159;
+            var bend=LevelMapLayout.Placement(bendSlot);
+            double straightX=LevelMapLayout.Placement(2).X+
+                (LevelMapLayout.Placement(3).X-LevelMapLayout.Placement(2).X)*(bendSlot-2);
+            Check(Math.Abs(bend.X-491.0/941)<1e-6&&Math.Abs(bend.Y-(1-750.0/1672))<1e-6&&
+                Math.Abs(bend.X-straightX)>.012,"Basket turns through the measured bend instead of crossing the rail");
+            var dispatchStart=LevelMapLayout.Dispatch(0,0);
+            var dispatchWindup=LevelMapLayout.Dispatch(0,1);
+            var dispatchMid=LevelMapLayout.Dispatch(.5,0);
+            var dispatchEnd=LevelMapLayout.Dispatch(1,0);
+            Check(dispatchStart.X==mapFocus.X&&dispatchStart.Y==mapFocus.Y&&dispatchMid.X>dispatchStart.X&&
+                dispatchWindup.X<dispatchStart.X&&dispatchWindup.Y>dispatchStart.Y&&dispatchWindup.Width<dispatchStart.Width&&
+                dispatchMid.Y<dispatchStart.Y&&dispatchEnd.X-dispatchEnd.Width/2>1,
+                "A completed basket approaches the bumper and dispatches fully to the right");
             double[,] screens={{320,568},{360,592},{360,640},{360,752},{390,763},{390,844},{412,861},{412,915},{1080,1920},{1080,2400},{768,980},{768,1024},{834,1150},{342,744}};
             int cases=0;
             for(int i=0;i<screens.GetLength(0);i++)for(int r=4;r<=8;r++)for(int c=4;c<=8;c++)
@@ -511,6 +542,7 @@ namespace SupermarketRush.Checks
             }
             assertions+=TimedRivalChecks.Run(catalog,timePack,log);
             assertions+=FlashSaleChecks.Run(catalog,timePack,salePack,log);
+            assertions+=GeneratorV5Checks.Run(catalog,salePack,production,productionMeta,log,timePack);
             log("PASS: "+assertions+" assertions, "+total+" BFS states, "+cases+" layout cases");
         }
 

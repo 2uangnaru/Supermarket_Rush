@@ -355,3 +355,79 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - **Quầy Booster (`BOOSTER_SHELF_WOOD.png`, `952×176`) & 3 Nút Booster (`HUD_14/15/16.png`):** đồng bộ hồng dâu pastel sáng + viền trắng ngọc sạch 100%.
   - ĐÃ KIỂM CHỨNG: 350 tổ hợp layout CI (`14` độ phân giải × `5` cỡ bàn × `4` badge) đều **PASS (0 overlap)** và biên dịch 3 assembly **0 errors, 0 warnings**; 0 thay đổi vào Core / Generator / Level Catalog.
 - CHƯA KIỂM CHỨNG: Unity Play Mode smoke test & chụp ảnh thực tế (L3 ẩn tem, L5 catalog cũ tem xám `0`, level 2 đợt SALE tích màu + hết SALE `0`, Shopping List viền hồng, Restart/Continue/chuyển level) trên các tỷ lệ 320×568..tablet/notch (Unity Editor đang mở ở phiên người dùng; batchmode CLI bị license exit `198`). Chờ CI GitHub Actions pass và Owner kiểm tra trực tiếp trên Unity trước khi merge `main`.
+
+## Decision Log — Master Level Generator V5
+
+- 16/12/2026 — ĐÃ KIỂM CHỨNG (audit main 0d4b208): trên expected solution của pack FLASH SALE, món thực rơi xuống board là 47/57 món cấu hình (82%). L307 thắng sau một wave nhập 0 món. Trong progression pack, 13/17 level hiển thị 4–20 không có SALE. Khi chấm theo V5, chỉ 4/20 level của progression đó qua gate.
+- 16/12/2026 — ĐỀ XUẤT (nhánh feature/generator-v5): Level Generator V5.
+  - Ba trục độc lập: Difficulty (4 lớp: Easy 0–29, Normal 30–54, Hard 55–79, Super Hard 80–100; Target, Measured và Confidence tách riêng), Quality và Tension.
+  - Phân tích Near-Loss, Rescue, Comeback, Clutch và Hidden Trap trên state graph chính xác, với hỗn hợp bot Beginner/Casual/Skilled.
+  - Predictive FLASH SALE: dự báo board tại turn của wave rồi chọn cột, số lượng và món.
+  - Gate exhaustive: từ Level 4, mọi trạng thái thắng phải đi qua ít nhất một wave thực nhập ≥ 1 món, và không trạng thái thắng nào đi qua wave nhập 0 món. Thêm gate `refill-waste` cho efficiency ≥ 60%.
+  - Progression Director V5 so sánh ba phương án A/B/C.
+  - Có Level Tool V5 và analytics schema 3.
+  - Không thêm luật chơi, UI, art hay badge độ khó. Trọng số và ngưỡng là giả thuyết; bot win không phải human win. Xem LEVEL_DESIGN_MINDSET_V5.md và GENERATOR_V5_REPORT.md.
+- 16/12/2026 — ĐỀ XUẤT: run mặc định chơi `ProductionLevels.json`.
+  - Phương án A — Forgiving: 20 level, Level 1–3 là level đã duyệt và giữ nguyên, 17 level SALE, cả 20 level qua mọi gate. B và C thiếu slot 20 vì Super Hard không tìm được.
+  - Save slot riêng `.production`, migrate số level đã qua; key cũ và các cờ pack giữ nguyên.
+  - Pack Scale 21–50 chỉ là thử nghiệm, không nằm trong run mặc định.
+- 16/12/2026 — CHƯA CHỐT: hiệu chỉnh band hoặc trọng số Super Hard; A có quá nhẹ không (11 Easy); tên hiển thị level. Tất cả chờ human playtest dùng analytics schema 3.
+
+## Decision Log — Generator V5.1
+
+- 17/12/2026 — ĐÃ KIỂM CHỨNG (benchmark 2.832 level, 438 level công bằng): với công thức V5.0, Super Hard ≥ 80 gần như không đạt được nếu giữ gate công bằng (điểm cao nhất 74,1; trần p99 80,0). Practical và Depth tương quan 0,82. Band V5.0 chỉ khớp anchor 46%.
+- 17/12/2026 — ĐỀ XUẤT (nhánh feature/generator-v5.1): classifier V5.1.
+  - Thành phần chuẩn hoá theo trần khả thi. Depth = độ dài lời giải + skill gap.
+  - Lớp = lớp thấp hơn của band cấu trúc 48/62/76 và band hành vi theo Casual win (80/55/30%).
+  - Super Hard cần gate chiều sâu. Gate công bằng giữ nguyên, không hạ.
+  - V5.0 vẫn chạy được bằng `classifier=v5.0`.
+- 17/12/2026 — ĐỀ XUẤT: metric V5.1 có kiểm chứng bằng frame: rescue, stakes/critical, gravity/cascade, relocation, miss→relocate, contested restock sau cascade, sale comeback, strategy clusters, empty wave trên đường thua. Thêm intent gate `rescue-low-stakes`, `comeback-without-sale`, `adaptive-zone-static`, `adaptive-story-rare`.
+- 17/12/2026 — ĐỀ XUẤT: catalog ứng viên `levels/production_v5_1_balanced.json` (1–20, E10 N7 H2 S1, 0 vi phạm cứng theo V5.1) và `levels/v5_1_scale_21_50_experimental.json` (21–50, đủ 30 slot). Liền mạch 1–50: 0 vi phạm cứng. Hai catalog chỉ được mirror vào `tests/fixtures/v5_1`, không vào Resources. **Run mặc định vẫn là production Forgiving (V5.0)** đến khi human playtest.
+- 17/12/2026 — ĐỀ XUẤT: mirror `ProductionLevels.json` có `difficultyClass` = lớp V5 đo được. Badge của Codex đọc trường này qua nhánh `integration/v5.1-difficulty-badge`; nhánh của Codex không bị push đè.
+- CHƯA CHỐT: trọng số và ngưỡng V5.1; gate stakes cho GravityRescue; có chuyển run mặc định sang Balanced V5.1 hay không. Xem GENERATOR_V5_1_REPORT.md.
+
+## Decision Log — Main Screen Visual Polish và Persistent Character State
+
+- 15/12/2026 — ĐÃ TRIỂN KHAI trên codex/main-screen-master theo brief polish. Hạ cụm node, giữ Current ở slot hai từ dưới, kết thúc đường sát Completed và dùng bản đường ngắn cho Level 1. Bỏ tia trên Current, giữ glow và dùng một lớp contact shadow mềm. Nền, Play, xe hàng và bốn pose giữ đúng art đã duyệt.
+- 15/12/2026 — State được lưu theo kết quả gameplay hợp lệ trong cùng profile progression. Giữ WIN, LOSE hoặc WIN_STREAK đến kết quả mới, kể cả khi mở lại ứng dụng. Hồ sơ cũ chưa có khóa pose bắt đầu ở IDLE đến kết quả tiếp theo. Chờ chủ dự án duyệt ảnh và video trước khi merge.
+- 15/12/2026 — ĐÃ KIỂM CHỨNG trên Unity 6000.0.80f1. WIN giữ 15,5 giây trong clip, WIN_STREAK và LOSE vượt thời lượng cũ. Settings, pause/resume, Quit, replay, Next Level, Continue và resize pass. Mở một tiến trình Unity mới với cùng save xác nhận khôi phục WIN, progression và streak. Expanded Unit Checks pass 16.064, sáu bộ JavaScript và fixture mirror pass. Đã chụp 9:16, 19.5:9, 20:9 và 1080×2340. Chờ chủ dự án duyệt visual.
+
+## Decision Log — Checkout Conveyor Final V2
+
+- 15/12/2026 — ĐÃ DUYỆT thiết kế Checkout Conveyor Final V2 thay Level Map đường kem. ĐÃ TRIỂN KHAI trên codex/main-screen-master bằng nguyên PNG của ZIP FinalPolish. Current ở thấp nhất, tối đa ba giỏ khóa ở phía trên, giỏ xanh chỉ xuất hiện trong nhịp hoàn thành rồi rời bên phải. Giữ luồng save, bốn pose nhân vật và chức năng Replay cuối catalog. Bản runtime chờ chủ dự án duyệt ảnh và video trước khi merge. [Chi tiết Main Screen](MAIN_SCREEN.md)
+
+### FIVE VISIBLE LEVEL BASKETS
+
+- 15/12/2026 — ĐÃ DUYỆT hiển thị một Current ở vị trí thấp nhất và tối đa bốn giỏ Locked phía trên. Giỏ xanh chỉ xuất hiện lúc thắng. Level 4 → 5 đưa giỏ 4 ra ngoài, giỏ 5–8 trượt một vị trí và giỏ 9 đi vào nếu còn trong catalog. Quyết định này thay cửa sổ bốn giỏ ban đầu.
+- ĐÃ TRIỂN KHAI trên codex/main-screen-master. Căn lại cụm xe và nhân vật cùng một transform cho cả bốn pose. Số level dùng Lilita One, glow hai lớp từ PNG Final Polish, bóng bám giỏ và mặt slat chỉ dịch khi hàng giỏ tiến. Chờ duyệt ảnh và video trước khi merge. [Chi tiết Main Screen](MAIN_SCREEN.md)
+- 17/12/2026 — Chủ dự án duyệt đưa Checkout Conveyor năm giỏ vào main cùng Generator V5.1. Giữ metadata catalog cho analytics khi vào level và kiểm tra luồng thắng Level 4 trên catalog production.
+
+## Decision Log — Generator V5.2
+
+- 17/12/2026 — ĐỀ XUẤT (nhánh feature/generator-v5.2): classifier `v5.2` = V5.1 + gate theo ý đồ.
+  - Rescue: choice / stakes / readability.
+  - CriticalRescue: choice / decisive.
+  - GravityRescue: moments / stakes / choice / readability / planned.
+  - Không dùng một ngưỡng chung. V5.0 và V5.1 vẫn tái lập được.
+- 17/12/2026 — ĐÃ KIỂM CHỨNG: `TimingPolicy.AnyTiming` đi mọi tổ hợp timer hết/chưa hết. Gate cứng cho SALE có timer: không có đường thắng thiếu refill hay có empty wave dưới bất kỳ timing nào. Test chính thức: C# GeneratorV5Checks §11 và JS production-v5.
+- 17/12/2026 — ĐÃ KIỂM CHỨNG (ghi nhận, không sửa): production V5.0 có L506, L508 và L517 trượt gate V5.2.
+- 17/12/2026 — ĐỀ XUẤT: Balanced V5.2 (`levels/production_v5_2_balanced.json`, phương án B), lớp E10 N6 H3 S1.
+  - Giữ L1–3.
+  - Tìm lại #6, #7, #8, #13, #19; Hard đầu (#8) Casual 47% thay vì 31%.
+  - #6 GravityRescue có stakes 98%.
+  - Turn/Time xen kẽ: time từ #11; trộn turn + time ở #13 và #18.
+  - SALE từ L4.
+- 17/12/2026 — ĐỀ XUẤT: Scale V5.2 (`levels/v5_2_scale_21_50_experimental.json`): chỉ tìm lại #23 và #24. Liền mạch 1–50 không có vi phạm cứng.
+- 17/12/2026 — ĐỀ XUẤT: owner chọn catalog chơi thử qua menu `Supermarket Rush > Playtest Catalog` (EditorPrefs) hoặc trường `playtestCatalog`.
+  - Catalog ứng viên dùng `Resources/CandidateBalancedLevels.json` và save slot riêng `.candidate.<catalogVersion>`.
+  - Production giữ slot và migration cũ.
+  - `Level.difficultyClass` là nguồn độ khó duy nhất cho badge. Analytics vẫn ghi lớp planned như schema 3.
+- CHƯA CHỐT:
+  - có thay production Forgiving bằng Balanced V5.2 hay không (chờ human playtest);
+  - ngưỡng gate V5.2;
+  - empty wave trên đường thua của #15 (adaptive).
+
+## Decision Log — Checkout Difficulty Add-on V1
+
+- 17/12/2026 — ĐÃ DUYỆT thiết kế ba Level Type Normal, Hard và Super Hard cho Checkout. Level Tool dùng lại `difficultyClass`. Level thiếu class và class đo Easy hiển thị Normal. Class đã được đánh giá trong catalog cung cấp dữ liệu cho UI. Board, mục tiêu, Rival và luật thắng dùng dữ liệu gameplay hiện hành.
+- ĐÃ TRIỂN KHAI trên nhánh `codex/checkout-difficulty-addon` với mười PNG tách sẵn, một sprite Completed xanh dùng chung và nhãn riêng theo loại. [Chi tiết Main Screen](MAIN_SCREEN.md)

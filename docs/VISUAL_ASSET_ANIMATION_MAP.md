@@ -106,7 +106,7 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 ## FLASH SALE (ĐỀ XUẤT 12/12/2026)
 HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nào trước đó (ANIM_13 SOLD OUT, ANIM_14 timer, ANIM_15/16 map, HUD_17 timer, SFX_10 SOLD OUT). SFX_11 được giữ chỗ cho âm thanh FLASH SALE, chưa có file và chưa phát. Luật và smoke test: [FLASH_SALE.md](FLASH_SALE.md).
 
-## Pot-Free Main Screen
+## Pot-Free Main Screen (lịch sử)
 
 | ID | Thành phần |
 |---|---|
@@ -121,8 +121,36 @@ HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nà
 | ANIM_15 / ANIM_16 | Hoàn thành và chuyển node dọc đường cố định / pulse nhẹ của glow Current |
 | MAP_PATH_01 | Sprite alpha đường cream từ Asset Pack Preview, căn theo phối cảnh Pot-Free và gắn ID runtime MAP_PATH_01. |
 | MAP_FIXED_PATH_01 | Sprite render của vòng trước, giữ làm bản đối chiếu. |
-| MAP_CURRENT_GLOW / MAP_CURRENT_HIGHLIGHT | Halo và tia vàng tách từ Asset Guide, gắn vào node Current và xuất hiện cùng lúc bỏ khóa. |
-| MAP_NODE_SHADOW | Bóng riêng từ Asset Pack Preview, tỷ lệ theo từng node. |
+| MAP_CURRENT_GLOW | Halo của Asset Guide ở node Current, xuất hiện khi bỏ khóa. |
+| MAP_CURRENT_HIGHLIGHT | ID lịch sử của tia vàng trên node, đã dừng render. Tia trong sprite nhân vật Win vẫn giữ. |
+| MAP_PATH_FIRST_01 | Sprite đường ngắn dành cho profile chưa có Completed Node. Dùng chung spline với MAP_PATH_01. |
+| MAP_NODE_SHADOW | Contact shadow nâu hồng, bám đáy node và đổi tỷ lệ theo phối cảnh. |
+
+## Checkout Conveyor Final V2
+
+| ID | Runtime |
+|---|---|
+| MAIN_CHECKOUT_BG | Tranh nền tĩnh, gồm ray và mặt băng. Dùng chung khung 941×1672 với tọa độ giỏ |
+| MAP_CHECKOUT_SLATS | Mesh UI lấy UV trên lòng băng của MAIN_CHECKOUT_BG và chỉ bật khi năm vị trí dịch chuyển sau thắng |
+| MAP_BASKET_COMPLETED / MAP_BASKET_CURRENT / MAP_BASKET_LOCKED | Canvas 768×768, pivot runtime (.5, .0833). Xanh, vàng và xám tím |
+| MAP_COMPLETED_ICON / MAP_LOCK_ICON / MAP_CURRENT_GLOW | Ảnh nguồn FinalPolish, giữ GUID hiện có |
+| MAP_CURRENT_HALO | Lớp tán sáng nền lấy cùng silhouette MAP_CURRENT_GLOW. Viền sáng ôm giỏ dùng lớp MAP_CURRENT_GLOW |
+| MAP_BASKET_SHADOW | Một bóng mềm bám điểm chạm dưới mỗi giỏ |
+| FX_CHECKOUT_SCAN / FX_CHECKOUT_SPARK / FX_DISPATCH_TRAIL | Một lần quét và lóe khi thắng, trail theo giỏ rời bên phải, spark lúc mở khóa |
+| MAP_LEVEL_{NN} | Level và điểm chạm của giỏ. FIVE VISIBLE LEVEL BASKETS gồm một Current và tối đa bốn Locked |
+| MAP_LEVEL_NUMBER | Lilita One, fill kem, viền theo trạng thái và bóng scale theo khung giỏ |
+| ANIM_15 / ANIM_16 | Scan, check pop, nhún rồi dispatch, tiến hàng cùng slat và mở khóa / viền sáng cùng halo pulse nhẹ |
+
+Các ID đường kem và node tròn được giữ trong lịch sử asset.
+
+## Checkout Conveyor Difficulty Add-on V1
+
+| ID | Runtime |
+|---|---|
+| MAP_BASKET_CURRENT_NORMAL / MAP_BASKET_CURRENT_HARD / MAP_BASKET_CURRENT_SUPER_HARD | Ba sprite màu Current vàng, đỏ và tím, chung pivot |
+| MAP_BASKET_LOCKED_NORMAL / MAP_BASKET_LOCKED_HARD / MAP_BASKET_LOCKED_SUPER_HARD | Ba sprite Locked đã lên màu, ghép với MAP_LOCK_ICON |
+| MAP_BASKET_COMPLETED_SHARED | Sprite xanh chung trong pha hoàn thành và dispatch |
+| MAP_DIFFICULTY_BADGE_NORMAL / MAP_DIFFICULTY_BADGE_HARD / MAP_DIFFICULTY_BADGE_SUPER_HARD | Nhãn theo Level Type từ lúc Locked đến hết dispatch |
 
 ## Hệ thống Typography (TMP SDF — `codex/typography-ui-polish`)
 

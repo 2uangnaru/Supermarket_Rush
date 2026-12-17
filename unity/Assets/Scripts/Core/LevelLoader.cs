@@ -16,6 +16,20 @@ namespace SupermarketRush.Mobile
             foreach(var l in catalog.levels)RuleEngine.Validate(l);
             return catalog;
         }
+        // Production progression (Generator V5): Resources/ProductionLevels.json, played by default. Null when the file is
+        // absent, so a build without it falls back to the approved prototype catalog.
+        public static LevelCatalog Production(out CatalogMeta meta)=>Generated(ProductionCatalog.Resource,out meta);
+        // Any generator catalog with the production layout (levels + progression + meta), e.g. the Balanced candidate.
+        public static LevelCatalog Generated(string resource,out CatalogMeta meta)
+        {
+            meta=null;
+            TextAsset file=Resources.Load<TextAsset>(resource);
+            if(file==null)return null;
+            var raw=JsonUtility.FromJson<LevelCatalog>(file.text);
+            if(raw==null||raw.schemaVersion!=LevelPacks.TimeRivalSchema)throw new InvalidOperationException("Invalid production level catalog");
+            meta=JsonUtility.FromJson<CatalogMeta>(file.text);
+            return ProductionCatalog.Order(raw);
+        }
         // Experimental timed-rival pack (Resources/TimeRivalLevels.json). The 15 approved levels are untouched;
         // the pack's progression decides where its levels are inserted.
         public static LevelCatalog WithTimeRivalPack(LevelCatalog baseCatalog)

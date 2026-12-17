@@ -1,0 +1,31 @@
+# Generator V5 scalability pack 21-50 (30% Easy, 45% Normal, 20% Hard, 5% Super Hard). Not production until every gate passes.
+21	Easy	Reward|Relief	norival,w1-2
+22	Normal	Competition|Tension	w1-2
+23	Normal	GravityRescue|Rescue	motif=Gravity
+24	Hard	CriticalRescue|Tension	motif=Critical,w1-2
+25	Easy	Relief|Satisfaction	
+26	Normal	Preparation|Achievement	w2
+27	Normal	Tension|Rescue	timed
+28	Easy	Satisfaction|Relief	w1-2
+29	Normal	Territory	adaptive
+30	Hard	Comeback|CriticalRescue|Tension	w1-2
+31	Easy	Release|Relief	norival
+32	Normal	Competition|Tension	
+33	Normal	Rescue|GravityRescue	timed
+34	Hard	Clutch|CriticalRescue	w2
+35	Easy	Relief|Satisfaction	
+36	Normal	Preparation|Achievement	w1-2
+37	Normal	Achievement|Tension	
+38	Easy	Satisfaction|Relief	
+39	Hard	Climax|CriticalRescue	w2-3
+40	Normal	Tension|Rescue	
+41	Easy	Reward|Relief	norival
+42	Normal	Competition|Tension	adaptive,w1-2
+43	Normal	GravityRescue|Rescue	motif=Gravity
+44	Hard	Comeback|CriticalRescue|Tension	w1-2
+45	Easy	Relief|Satisfaction	
+46	Normal	Preparation|Achievement	w2
+47	Easy	Satisfaction|Relief	timed,w1-2
+48	Normal	Tension|Rescue	
+49	Hard	Clutch|CriticalRescue	w2
+50	SuperHard	Climax|Achievement	w2-3

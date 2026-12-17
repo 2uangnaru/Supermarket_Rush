@@ -142,3 +142,6 @@ Nhận xét:
 - Lý do loại nhiều nhất là **too hard for bots**: event phụ đẩy Average/Casual xuống dưới sàn của intent. Đây là gate chủ đích ("game hay hơn, không phải mechanic nhiều hơn"), không nới.
 - Cascade + Hybrid và Swap + 3 event (True, Turn) chưa ra level ở 4 seed. Cần nhiều attempt hoặc seed hơn. Đây là giới hạn đã biết, không phải lỗi.
 - Tái lập: chạy lại seed đầu của mỗi cấu hình cho fingerprint và JSON giống hệt (cột Repro).
+
+## Generator V5 (16/12/2026, nhánh `feature/generator-v5`)
+Benchmark trước/sau, A/B/C, FLASH SALE từng wave, pack Scale 21–50 và thời gian chạy: [GENERATOR_V5_REPORT.md](GENERATOR_V5_REPORT.md). Không dùng lại các chỉ số Greedy win ở trên làm thước đo độ khó V5, vì V5 dùng classifier 7 thành phần (LEVEL_DESIGN_MINDSET_V5.md).

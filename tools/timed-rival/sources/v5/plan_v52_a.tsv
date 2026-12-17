@@ -1,0 +1,21 @@
+# Generator V5.2 plan Balanced (ĐỀ XUẤT 17/12/2026): display	class (V5.1 classifier)	intent|fallback	flags	pin — phương án A: Hard đầu tiên ở #8 (giữ L608)
+1	Easy	Teaching	norival	pin=1
+2	Easy	Surprise		pin=2
+3	Easy	Rescue		pin=3
+4	Easy	IntroSale	norival,w1
+5	Easy	Satisfaction|Relief	norival,w1
+6	Normal	GravityRescue|Rescue	motif=Gravity
+7	Easy	Tension|Rescue	
+8	Hard	CriticalRescue|Tension	motif=Critical,w1-2
+9	Easy	Relief|Satisfaction	norival,w1-2
+10	Normal	Achievement|Tension	w1-2
+11	Easy	Novelty|Rescue	timed
+12	Normal	Preparation|Achievement	w2
+13	Normal	Achievement|Tension	cycles=2,mixtimed
+14	Easy	Relief|Release	norival,w1-2
+15	Normal	Territory	adaptive,cycles=2
+16	Hard	Comeback|CriticalRescue	w2
+17	Easy	Release|Relief	norival,w1-2
+18	Normal	Competition|Tension	multi,mixtimed
+19	Normal	Tension|Rescue	timed
+20	SuperHard	Climax|Achievement	multi,w2-3

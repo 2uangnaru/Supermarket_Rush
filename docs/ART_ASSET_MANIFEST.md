@@ -212,3 +212,37 @@ Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) im
 | `VFX_SALE_SWEEP_TEXT` | `VFX_SALE_SWEEP_TEXT.png` | 499×229 | Art V2 | Chữ nghệ thuật `FLASH SALE!` vụt ngang board (`ANIM_17`) | Đã bind |
 | `BOOSTER_SHELF_WOOD` | `BOOSTER_SHELF_WOOD.png` | 952×176 | `Glossy Wooden Booster Shelf.webp` (recolored pastel strawberry-pink & cream matching Hướng B) | Kệ siêu thị kem–hồng pastel ở footer đồng bộ Board `PastelPinkTray` & Shopping List | Đã bind |
 | `BOOSTER_CONTACT_SHADOW` | `BOOSTER_CONTACT_SHADOW.png` | 287×103 | `Three Soft Oval Contact Shadows.webp` (tách 1 oval giữa) | Bóng tiếp xúc tái sử dụng dưới cả 3 booster `HUD_14/15/16` | Đã bind |
+
+### Bóng, đường và hiệu ứng bản polish
+
+- MAP_PATH_01 kết thúc phía sau Completed. MAP_PATH_FIRST_01 kết thúc gần Current ở Level 1. Cả hai là sprite alpha 941×1672 dựng lại theo spline mới từ chất liệu đường đã duyệt.
+- MAP_NODE_SHADOW là sprite contact shadow mềm màu nâu hồng 256×48. Matte bán trong của ba mặt node được làm sạch để giảm bóng chồng.
+- MAP_CURRENT_HIGHLIGHT là ID lịch sử và không còn file runtime. MAP_CURRENT_GLOW tiếp tục dùng ở node vàng. Nhân vật Win giữ nguyên tia trong sprite.
+
+## Main Screen Checkout Conveyor Final V2
+
+Art runtime lấy nguyên tệp từ SR_Checkout_Conveyor_V2_FinalPolish_Assets.zip. Cả 11 file PNG giữ đúng bytes của ZIP. Unity import dạng Sprite (Single), mipmaps tắt, giữ độ phân giải nguồn và alpha của layer trong suốt.
+
+| PNG | Kích thước nguồn | Vai trò |
+|---|---|---|
+| MAIN_CHECKOUT_BG | 941×1672 | Nền sạch và băng chuyền tĩnh |
+| MAP_BASKET_COMPLETED / CURRENT / LOCKED | 768×768 | Ba trạng thái trên cùng silhouette, không bake số |
+| MAP_CURRENT_GLOW | 768×768 | Viền ánh vàng theo silhouette |
+| MAP_BASKET_SHADOW | 512×256 | Bóng tiếp xúc |
+| MAP_COMPLETED_ICON / MAP_LOCK_ICON | 512×512 | Huy hiệu ghép một lần ở góc trước bên phải |
+| FX_CHECKOUT_SCAN / FX_CHECKOUT_SPARK / FX_DISPATCH_TRAIL | 1024×1024 | VFX dùng straight alpha |
+
+Master, GIF, hình QA và bản thử mask chỉ dùng để đối chiếu. Sai khác art nguồn được ghi trong [Main Screen](MAIN_SCREEN.md).
+
+## Checkout Difficulty Add-on V1
+
+Mười PNG trong `SR_Checkout_Difficulty_Addon_V1.zip` được đưa nguyên bản vào `Resources/Visuals`. Các sprite giỏ 768×768 có chung canvas và điểm tiếp xúc. Unity import Sprite Single, Full Rect, bilinear, alpha transparency, tắt mipmap và giữ màu ở độ phân giải gốc.
+
+| Nhóm | Asset |
+|---|---|
+| Giỏ Current | MAP_BASKET_CURRENT_NORMAL, MAP_BASKET_CURRENT_HARD, MAP_BASKET_CURRENT_SUPER_HARD |
+| Giỏ Locked | MAP_BASKET_LOCKED_NORMAL, MAP_BASKET_LOCKED_HARD, MAP_BASKET_LOCKED_SUPER_HARD |
+| Giỏ sắp rời băng | MAP_BASKET_COMPLETED_SHARED |
+| Nhãn 512×192 | MAP_DIFFICULTY_BADGE_NORMAL, MAP_DIFFICULTY_BADGE_HARD, MAP_DIFFICULTY_BADGE_SUPER_HARD |
+
+Demo và ảnh ghép QA trong ZIP dùng để đối chiếu. Runtime ghép nhãn, số, khóa và dấu tích từ các lớp độc lập.
