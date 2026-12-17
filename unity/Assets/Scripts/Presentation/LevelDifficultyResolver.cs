@@ -8,8 +8,11 @@ namespace SupermarketRush.Presentation
 {
     /// <summary>
     /// Resolves LevelDifficultyClass from real level metadata (never hardcoded by level number).
-    /// Priority 1: Explicit "difficulty" / "difficultyClass" metadata in level JSON catalogs (Generator V4 compatible).
-    /// Priority 2: Deterministic classification from verification & mechanic metadata on the Level object
+    /// Priority 1: the difficultyClass of the level being played (DifficultyContract): Generator V5 measured class from the
+    ///             catalog mirror or the authored Level Type. The Checkout basket reads the same field, so both agree.
+    /// Priority 2: legacy "difficulty" / "difficultyClass" metadata looked up by id in the pack JSON (Generator V4).
+    ///             Only for levels without their own class: ids repeat across catalogs (Level 3 in V5.0 and V5.2).
+    /// Priority 3: Deterministic classification from verification & mechanic metadata on the Level object
     ///             (winningTerminalStates / states, minMoves, rivalEvents, timed/adaptive/sale complexity).
     /// </summary>
     public static class LevelDifficultyResolver
@@ -19,6 +22,8 @@ namespace SupermarketRush.Presentation
         public static LevelDifficultyClass Resolve(Level level)
         {
             if (level == null) return LevelDifficultyClass.Normal;
+            if (DifficultyContract.TryOfficial(level, out var official))
+                return official;
             EnsureExplicitMetadataLoaded();
             if (explicitById != null && explicitById.TryGetValue(level.id, out var explicitClass))
                 return explicitClass;
@@ -105,33 +110,8 @@ namespace SupermarketRush.Presentation
             }
         }
 
-        public static bool TryParse(string raw, out LevelDifficultyClass difficulty)
-        {
-            difficulty = LevelDifficultyClass.Normal;
-            if (string.IsNullOrWhiteSpace(raw)) return false;
-            string norm = raw.Trim().ToLowerInvariant().Replace("-", "_").Replace(" ", "_");
-            switch (norm)
-            {
-                case "easy":
-                    difficulty = LevelDifficultyClass.Easy;
-                    return true;
-                case "normal":
-                case "medium":
-                    difficulty = LevelDifficultyClass.Normal;
-                    return true;
-                case "hard":
-                    difficulty = LevelDifficultyClass.Hard;
-                    return true;
-                case "super_hard":
-                case "superhard":
-                case "very_hard":
-                case "extreme":
-                    difficulty = LevelDifficultyClass.SuperHard;
-                    return true;
-                default:
-                    return false;
-            }
-        }
+        public static bool TryParse(string raw, out LevelDifficultyClass difficulty) =>
+            DifficultyContract.TryParse(raw, out difficulty);
 
         private static void EnsureExplicitMetadataLoaded()
         {

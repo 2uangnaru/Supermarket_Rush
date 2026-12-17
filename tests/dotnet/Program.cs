@@ -23,3 +23,7 @@ foreach(var fx in GeneratorV5Checks.GeneratorFixtures)
     if(!File.Exists(Path.Combine(AppContext.BaseDirectory,fx.file)))throw new FileNotFoundException("Generator fixture not copied to the test output: "+fx.file);
 GeneratorV5Checks.RunGeneratorFixtures(f=>{var p=Path.Combine(AppContext.BaseDirectory,f);return File.Exists(p)?File.ReadAllText(p):null;},
     t=>JsonSerializer.Deserialize<LevelCatalog>(t,options),t=>JsonSerializer.Deserialize<CatalogMeta>(t,options),Console.WriteLine);
+// Difficulty badge contract: Production V5.0 and the Balanced V5.2 candidate (same ids 1-3, different measured classes).
+var candidateText=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"v5_2/BalancedV52.json"));
+DifficultyBadgeChecks.Run(production,productionMeta,JsonSerializer.Deserialize<LevelCatalog>(candidateText,options),
+    JsonSerializer.Deserialize<CatalogMeta>(candidateText,options),Console.WriteLine);

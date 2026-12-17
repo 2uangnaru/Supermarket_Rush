@@ -431,3 +431,15 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 
 - 17/12/2026 — ĐÃ DUYỆT thiết kế ba Level Type Normal, Hard và Super Hard cho Checkout. Level Tool dùng lại `difficultyClass`. Level thiếu class và class đo Easy hiển thị Normal. Class đã được đánh giá trong catalog cung cấp dữ liệu cho UI. Board, mục tiêu, Rival và luật thắng dùng dữ liệu gameplay hiện hành.
 - ĐÃ TRIỂN KHAI trên nhánh `codex/checkout-difficulty-addon` với mười PNG tách sẵn, một sprite Completed xanh dùng chung và nhãn riêng theo loại. [Chi tiết Main Screen](MAIN_SCREEN.md)
+
+## Decision Log — Difficulty Badge V5.2 (nhánh integration/difficulty-badge-v52)
+
+- 17/12/2026 — ĐÃ TRIỂN KHAI trên nhánh mới `integration/difficulty-badge-v52`, tách từ `codex/gameplay-ui-redesign` 8425840 (không dùng nhánh `integration/v5.1-difficulty-badge` cũ) và merge `main` (Generator V5.2, Checkout Conveyor, Difficulty Add-on).
+  - `LevelDifficultyResolver` ưu tiên `level.difficultyClass` của level đang chơi (`DifficultyContract`). Lookup theo id (metadata V4) và heuristic chỉ dùng khi level không có lớp. Production V5.0 và Balanced V5.2 dùng chung id 1–3: Level 3 là Normal ở V5.0 và Easy ở V5.2, nên lookup theo id sẽ hiện sai badge.
+  - Gameplay Badge và giỏ Checkout đọc cùng một trường. Giỏ Checkout = lớp badge, riêng Easy hiển thị Normal (Checkout Difficulty Add-on V1).
+  - Merge giữ nguyên Checkout Conveyor của main (số Lilita One dùng `Text` như trên main) và typography TMP của nhánh UI cho nút và modal trên map. Không đổi asset, palette hay layout của hai bên.
+- 17/12/2026 — ĐÃ KIỂM CHỨNG:
+  - `DifficultyBadgeChecks` (CI .NET và Unity): 40 level của hai catalog.
+  - Unity Expanded Checks: `LevelDifficultyResolver` trên 40 level.
+  - Play Mode smoke: badge thật và giỏ Checkout trên map. Production Level 3 hiện badge Normal / giỏ Normal; Balanced Level 3 hiện badge Easy / giỏ Normal.
+- CHƯA KIỂM CHỨNG: nhìn bằng mắt trên thiết bị. Chưa merge vào `main`, vì merge nhánh này sẽ đưa toàn bộ Gameplay UI Redesign (typography, HUD, palette) vào `main` và cần owner duyệt.

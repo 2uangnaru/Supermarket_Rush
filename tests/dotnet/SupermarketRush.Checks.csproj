@@ -9,6 +9,7 @@
     <Compile Include="../../unity/Assets/Scripts/Analytics/PlaytestTracker.cs" Link="PlaytestTracker.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/FeedbackPlanner.cs" Link="FeedbackPlanner.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/FeelPlanner.cs" Link="FeelPlanner.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Presentation/DifficultyContract.cs" Link="DifficultyContract.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/SoldOutWaveTiming.cs" Link="SoldOutWaveTiming.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/ProgressFlow.cs" Link="ProgressFlow.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/AttemptReplay.cs" Link="AttemptReplay.cs" />
@@ -34,6 +35,7 @@
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/TimedRivalChecks.cs" Link="TimedRivalChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/FlashSaleChecks.cs" Link="FlashSaleChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/GeneratorV5Checks.cs" Link="GeneratorV5Checks.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/Checks/DifficultyBadgeChecks.cs" Link="DifficultyBadgeChecks.cs" />
     <None Include="../../unity/Assets/Resources/PrototypeLevels.json" Link="PrototypeLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/TimeRivalLevels.json" Link="TimeRivalLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/FlashSaleLevels.json" Link="FlashSaleLevels.json" CopyToOutputDirectory="PreserveNewest" />

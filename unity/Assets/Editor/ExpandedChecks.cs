@@ -27,6 +27,22 @@ namespace SupermarketRush.EditorTools
                 if(!System.IO.File.Exists(System.IO.Path.Combine(fixtures,fx.file)))throw new System.IO.FileNotFoundException("Generator fixture missing: "+fx.file);
             GeneratorV5Checks.RunGeneratorFixtures(f=>{var p=System.IO.Path.Combine(fixtures,f);return System.IO.File.Exists(p)?System.IO.File.ReadAllText(p):null;},
                 t=>JsonUtility.FromJson<LevelCatalog>(t),t=>JsonUtility.FromJson<CatalogMeta>(t),message=>Debug.Log(message));
+            // Difficulty badge contract on the catalogs Unity really ships (Resources), plus the runtime resolver itself.
+            var candidateAsset=Resources.Load<TextAsset>(ProductionCatalog.CandidateResource);
+            var candidateCatalog=candidateAsset==null?null:JsonUtility.FromJson<LevelCatalog>(candidateAsset.text);
+            var candidateMeta=candidateAsset==null?null:JsonUtility.FromJson<CatalogMeta>(candidateAsset.text);
+            if(productionCatalog==null||candidateCatalog==null)throw new System.InvalidOperationException("Difficulty badge: production or candidate catalog missing");
+            DifficultyBadgeChecks.Run(productionCatalog,productionMeta,candidateCatalog,candidateMeta,message=>Debug.Log(message));
+            foreach(var (cat,catMeta) in new[]{(productionCatalog,productionMeta),(candidateCatalog,candidateMeta)})
+            foreach(var l in cat.levels)
+            {
+                var meta=catMeta.For(l.id);
+                SupermarketRush.Presentation.DifficultyContract.TryParse(meta.measured,out var expected);
+                var shown=SupermarketRush.Presentation.LevelDifficultyResolver.Resolve(l);
+                if(shown!=expected||SupermarketRush.Presentation.DifficultyContract.CheckoutType(shown)!=l.GetDifficulty())
+                    throw new System.InvalidOperationException("LevelDifficultyResolver L"+l.id+" shows "+shown+", measured "+meta.measured+", basket "+l.GetDifficulty());
+            }
+            Debug.Log("LevelDifficultyResolver PASS: "+(productionCatalog.levels.Length+candidateCatalog.levels.Length)+" levels (Production V5.0 + Balanced V5.2)");
         }
     }
 }

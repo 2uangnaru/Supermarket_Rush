@@ -168,7 +168,7 @@ Giữ nguyên toàn bộ Visual ID cũ (`BG_01`, `HUD_01..18`, `BOARD_01..04`, `
 
 | ID mới | Mục đích |
 |---|---|
-| `HUD_LEVEL_BADGE` / `LEVEL_BADGE_EASY` / `NORMAL` / `HARD` / `SUPER_HARD` | Level Badge căn giữa trên cùng; đọc độ khó thực tế từ metadata qua `LevelDifficultyResolver` (không hardcode theo số level, không hiển thị nhãn chữ `EASY/HARD`). |
+| `HUD_LEVEL_BADGE` / `LEVEL_BADGE_EASY` / `NORMAL` / `HARD` / `SUPER_HARD` | Level Badge căn giữa trên cùng; đọc độ khó thực tế từ metadata qua `LevelDifficultyResolver` (không hardcode theo số level, không hiển thị nhãn chữ `EASY/HARD`). Nguồn ưu tiên là `level.difficultyClass` của chính level đang chơi (cùng trường giỏ Checkout đọc qua `GetDifficulty()`); lookup theo id và heuristic chỉ dùng cho level không có lớp. Easy hiện badge Easy, giỏ Checkout hiện Normal. |
 | `SHOPPING_LIST_PANEL` | Khung Shopping List căn giữa trục `x = 0.50` trong `HUD_03`, phân bố đều 1–4+ goal với icon trên / số dưới. |
 | `FLASH_SALE_BODY_GRAY` / `FLASH_SALE_BODY_GOLD` / `FLASH_SALE_MASK` / `FLASH_SALE_FILL_EDGE` | Tem treo FLASH SALE trong `HUD_18` tích vàng từ đáy lên đỉnh thân tem theo số lượt thực tế của `RuleEngine`, chỉ hiện chữ baked + số nguyên động `2/1/0`. |
 | `VFX_SALE_ACTIVATION_BURST` / `VFX_SALE_ENERGY_TRAIL` / `VFX_SALE_SWEEP_TEXT` / `VFX_SALE_REFILL_STREAK` / `VFX_SALE_SPARKLE` | Chuỗi 6 pha FLASH SALE (`MobilePrototype.SaleVfx.cs`): Charging → Full Charge bounce/glow → Energy Trail cong từ tem xuống board → `FLASH SALE!` sweep (`ANIM_17`) → Refill drop + streaks (`ANIM_18`) → Reset về xám / `0` xám tối. |

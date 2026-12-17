@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using SupermarketRush.Core;
+using SupermarketRush.Presentation;
 using SupermarketRush.Mobile;
 
 namespace SupermarketRush.EditorTools
@@ -73,6 +74,8 @@ namespace SupermarketRush.EditorTools
                         else if(PlayerPrefs.GetInt("rush.progress.v1.production",-1)!=3)Fail("save migration: production progress "+PlayerPrefs.GetInt("rush.progress.v1.production",-1)+" != 3");
                         else if(PlayerPrefs.GetInt("rush.progress.v1",-1)!=3)Fail("legacy progress key modified");
                         Log("catalog "+meta?.catalogVersion+" "+catalog.levels.Length+" levels, screen "+screen+", migrated progress 3");
+                        var mapError=DifficultySmoke.CheckMap(app,out int baskets);
+                        if(mapError!=null)Fail(mapError);else Log(baskets+" Checkout basket(s) follow the measured class");
                         Call(app,"Load",3,"normal",false);
                         stage=1;return;
                     }
@@ -80,7 +83,12 @@ namespace SupermarketRush.EditorTools
                     {
                         if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="game")return;
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
-                        if(moveIndex==0)Log("playing L"+level.id+" ("+level.name+"), "+level.expectedSolution.Length+" moves, "+level.saleWaves.Length+" wave(s)");
+                        if(moveIndex==0)
+                        {
+                            Log("playing L"+level.id+" ("+level.name+"), "+level.expectedSolution.Length+" moves, "+level.saleWaves.Length+" wave(s)");
+                            var badgeError=DifficultySmoke.CheckBadge(app,out var badge);
+                            if(badgeError!=null)Fail(badgeError);else Log("L"+level.id+" gameplay badge "+badge+" = measured class");
+                        }
                         if(state.Outcome!=Outcome.Playing||moveIndex>=level.expectedSolution.Length){stage=2;return;}
                         var move=level.expectedSolution[moveIndex++];
                         var preview=RuleEngine.Play(level,state,move);
@@ -97,7 +105,19 @@ namespace SupermarketRush.EditorTools
                         else if(PlayerPrefs.GetInt("rush.progress.v1.production",-1)!=4)Fail("win not saved: production progress "+PlayerPrefs.GetInt("rush.progress.v1.production",-1));
                         else if(PlayerPrefs.GetInt("rush.progress.v1",-1)!=3)Fail("legacy progress key modified by the production run");
                         Log("L"+level.id+" won in Play Mode, "+landed+" restocked item(s) landed, progress saved 4");
-                        stage=3;EditorApplication.isPlaying=false;return;
+                        // Production Level 3 (id 3, measured Normal; the Balanced V5.2 candidate has id 3 as Easy).
+                        Call(app,"Load",2,"normal",false);stage=3;return;
+                    }
+                    case 3:
+                    {
+                        if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="game")return;
+                        var level=Get<Level>(app,"level");
+                        var badgeError=DifficultySmoke.CheckBadge(app,out var badge);
+                        if(level.id!=3)Fail("expected Level 3, got L"+level.id);
+                        else if(badgeError!=null)Fail(badgeError);
+                        else if(badge!=LevelDifficultyClass.Normal||level.GetDifficulty()!=LevelDifficulty.Normal)Fail("production Level 3 should show Normal, shows "+badge);
+                        Log("production Level 3: gameplay badge "+badge+", Checkout basket "+level.GetDifficulty());
+                        stage=4;EditorApplication.isPlaying=false;return;
                     }
                 }
             }
@@ -115,7 +135,7 @@ namespace SupermarketRush.EditorTools
                 else PlayerPrefs.SetInt(p[0],int.Parse(p[1].Substring(2)));
             }
             PlayerPrefs.Save();
-            bool ok=failure==null&&stage==3;string why=failure??"stopped at stage "+stage;
+            bool ok=failure==null&&stage==4;string why=failure??"stopped at stage "+stage;
             SessionState.EraseBool(Flag);SessionState.EraseString(Backup);SessionState.EraseInt(Flag+".stage");SessionState.EraseInt(Flag+".landed");SessionState.EraseString(Flag+".failure");
             Debug.Log(ok?"[V5 smoke] PASS":"[V5 smoke] FAIL: "+why);
             if(Application.isBatchMode)EditorApplication.Exit(ok?0:1);

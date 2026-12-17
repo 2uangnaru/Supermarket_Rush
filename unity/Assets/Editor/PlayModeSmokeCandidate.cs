@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using SupermarketRush.Core;
+using SupermarketRush.Presentation;
 using SupermarketRush.Mobile;
 
 namespace SupermarketRush.EditorTools
@@ -107,6 +108,8 @@ namespace SupermarketRush.EditorTools
                         else if(Progress>0||Get<ProgressFlow>(app,"progress").Cleared!=0)Fail("candidate slot inherited progress: key "+Progress+", cleared "+Get<ProgressFlow>(app,"progress").Cleared);
                         else if(!Untouched)Fail("legacy/production keys changed at boot");
                         Log("catalog "+meta?.catalogVersion+", slot "+slot+", new game (progress 0), legacy 7 and production 5 untouched");
+                        var mapError=DifficultySmoke.CheckMap(app,out int baskets);
+                        if(mapError!=null)Fail(mapError);else Log(baskets+" Checkout basket(s) follow the measured class");
                         Call(app,"Load",0,"normal",false);moveIndex=0;stage=1;return;
                     }
                     case 1:   // Level 1 win
@@ -165,6 +168,14 @@ namespace SupermarketRush.EditorTools
                     {
                         if(!Ready(app))return;
                         var state=Get<State>(app,"state");
+                        if(moveIndex==0)
+                        {
+                            // Same id 3 as production Level 3 (Normal), but measured Easy in Balanced V5.2.
+                            var l3=Get<Level>(app,"level");var badgeError=DifficultySmoke.CheckBadge(app,out var badge);
+                            if(badgeError!=null)Fail(badgeError);
+                            else if(l3.id!=3||badge!=LevelDifficultyClass.Easy||l3.GetDifficulty()!=LevelDifficulty.Normal)Fail("candidate Level 3 should show the Easy badge and the Normal basket, shows "+badge+" / "+l3.GetDifficulty());
+                            Log("candidate Level 3: gameplay badge "+badge+", Checkout basket "+l3.GetDifficulty());
+                        }
                         if(state.Outcome!=Outcome.Playing||moveIndex>=losing.Count){stage=7;return;}
                         Call(app,"TryMove",losing[moveIndex++]);return;
                     }
@@ -183,7 +194,12 @@ namespace SupermarketRush.EditorTools
                     {
                         if(!Ready(app))return;
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
-                        if(moveIndex==0)Log("playing L"+level.id+" ("+level.name+", "+level.difficultyClass+"), "+level.saleWaves.Length+" wave(s)");
+                        if(moveIndex==0)
+                        {
+                            Log("playing L"+level.id+" ("+level.name+", "+level.difficultyClass+"), "+level.saleWaves.Length+" wave(s)");
+                            var badgeError=DifficultySmoke.CheckBadge(app,out var badge);
+                            if(badgeError!=null)Fail(badgeError);else Log("L"+level.id+" gameplay badge "+badge+" = measured class");
+                        }
                         if(state.Outcome!=Outcome.Playing||moveIndex>=level.expectedSolution.Length){stage=9;return;}
                         var move=level.expectedSolution[moveIndex++];
                         landed+=RuleEngine.Play(level,state,move).Frames.Where(f=>f.Kind==FrameKind.Sale).Sum(f=>f.Cells.Length);
