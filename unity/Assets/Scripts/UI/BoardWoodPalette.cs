@@ -4,17 +4,18 @@ namespace SupermarketRush.Mobile
 {
     public enum BoardWoodPalette
     {
-        VelvetCocoa = 0,
-        RichChocolate = 1,
-        SupermarketLavender = 2,
-        FreshMartMint = 3,
-        CheckoutSilver = 4,
-        HoneyShelf = 5,
-        SupermarketBiscuit = 6,
-        CreamPinkTray = 7,
-        WarmCaramel = 8,
-        HoneyWood = 9,
-        PeachCaramel = 10
+        PeachCream = 0,
+        VelvetCocoa = 1,
+        RichChocolate = 2,
+        SupermarketLavender = 3,
+        FreshMartMint = 4,
+        CheckoutSilver = 5,
+        HoneyShelf = 6,
+        SupermarketBiscuit = 7,
+        CreamPinkTray = 8,
+        WarmCaramel = 9,
+        HoneyWood = 10,
+        PeachCaramel = 11
     }
 
     internal readonly struct BoardWoodColors
@@ -43,8 +44,13 @@ namespace SupermarketRush.Mobile
 
         public static BoardWoodColors For(BoardWoodPalette palette) => palette switch
         {
-            // Default (1A+ Velvet Cocoa): soft rose-peach wood frame bridging pink Shopping List, BG_01 purple aisle,
-            // and wooden Booster Shelf, with lifted warm milk-cocoa 2-tone checker tiles for crisp items, Red Zone & SOLD OUT.
+            // Default (Pair 1 Peach-Cream): unified warm rose-peach frame & soft apricot-cream 2-tone checker tiles
+            // matching the exact hue of the Peach-Cream Booster Shelf and bridging pink Shopping List & BG_01 purple aisle.
+            BoardWoodPalette.PeachCream => new BoardWoodColors(
+                0xCE9F86, 0xF0D2BD, 0xFFF5ED, 0xA84E3C, 0xCE6E59, 0xC96954, 0xEC9B86,
+                0xFAD0BF, 0xFFF2EC, 0xE69982, 0xF8C9B8, 0xC7816A, 0xB26C56, 0xBF816B, 0xAE705B,
+                checkerTint: 0xF2E5DC, emptyTint: 0xD8C0B0, itemShadow: 0x7A3E2E),
+            // 1A+ Velvet Cocoa: soft rose-peach wood frame with warm milk-cocoa 2-tone checker tiles.
             BoardWoodPalette.VelvetCocoa => new BoardWoodColors(
                 0x804A32, 0xB47452, 0xD89B7A, 0x873E2A, 0xB25D44, 0xB6654B, 0xDF967B,
                 0xF5C2AA, 0xFFEDE2, 0xDC8B6D, 0xF3B99E, 0x9A5A3E, 0x81472E, 0x824B33, 0x72402A,

@@ -31,9 +31,9 @@ Sprite trong `unity/Assets/Resources/Visuals` dùng pivot (.5, .5) và import Sp
 | `HUD_12_FILL` | `HUD_12_FILL.png` | Stage6 UI Assets · `HUD_VS_PLAYER.png` (tách) | Sprite Resources | Gameplay | Fill trong HUD_12 | Giữa | Goals / total, trái sang phải | Đã bind |
 | `HUD_13` | `HUD_13.png` | Stage6 UI Assets · `HUD_VS_RIVAL.png` (tách) | Sprite Resources | Gameplay | Track rỗng phía Rival | Giữa | Mở màn | Đã bind |
 | `HUD_13_FILL` | `HUD_13_FILL.png` | Stage6 UI Assets · `HUD_VS_RIVAL.png` (tách) | Sprite Resources | Gameplay | Fill trong HUD_13 | Giữa | Stolen / capacity, phải sang trái | Đã bind |
-| `HUD_14` | `HUD_14.png` | Stage6 UI Assets · `BOOSTER_HAMMER.png` | Sprite Resources | Gameplay | Booster Hammer inactive | Giữa | Mở màn | Inactive |
-| `HUD_15` | `HUD_15.png` | Stage6 UI Assets · `BOOSTER_SHUFFLE.png` | Sprite Resources | Gameplay | Booster Shuffle inactive | Giữa | Mở màn | Inactive |
-| `HUD_16` | `HUD_16.png` | Stage6 UI Assets · `BOOSTER_BOMB.png` | Sprite Resources | Gameplay | Booster Bomb inactive | Giữa | Mở màn | Inactive |
+| `HUD_14` | `HUD_14.png` | Stage6 UI Assets · `BOOSTER_HAMMER.png` (recolored soft pastel-pink pad, clean pearl rim) | Sprite Resources | Gameplay | Booster Hammer inactive | Giữa | Mở màn | Inactive |
+| `HUD_15` | `HUD_15.png` | Stage6 UI Assets · `BOOSTER_SHUFFLE.png` (recolored soft pastel-pink pad, clean pearl rim) | Sprite Resources | Gameplay | Booster Shuffle inactive | Giữa | Mở màn | Inactive |
+| `HUD_16` | `HUD_16.png` | Stage6 UI Assets · `BOOSTER_BOMB.png` (recolored soft pastel-pink pad, clean pearl rim) | Sprite Resources | Gameplay | Booster Bomb inactive | Giữa | Mở màn | Inactive |
 | `CHAR_01` | `CHAR_01.png` | Avatar sheet · ô P01 | Sprite Resources | Gameplay | Composite 2.5D trong CHAR_01 | Giữa | Happy / mặc định và match | Đã bind |
 | `CHAR_02` | `CHAR_02.png` | Avatar sheet · ô R01 | Sprite Resources | Gameplay | Composite 2.5D trong CHAR_02 | Giữa | Default / mặc định và match | Đã bind |
 | `CHAR_01_P02` | `CHAR_01_P02.png` | Avatar sheet · ô P02 | Sprite Resources | Gameplay | Composite 2.5D trong CHAR_01 | Giữa | Cheer / combo và rival miss | Đã bind |
@@ -210,5 +210,5 @@ Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) im
 | `VFX_SALE_REFILL_STREAK` | `VFX_SALE_REFILL_STREAK.png` | 192×768 | Art V2 | Vệt sáng dọc cột khi hàng FLASH SALE rơi xuống | Đã bind |
 | `VFX_SALE_SPARKLE` | `VFX_SALE_SPARKLE.png` | 256×256 | Art V2 | Hạt lấp lánh đi theo quỹ đạo kích hoạt FLASH SALE | Đã bind |
 | `VFX_SALE_SWEEP_TEXT` | `VFX_SALE_SWEEP_TEXT.png` | 499×229 | Art V2 | Chữ nghệ thuật `FLASH SALE!` vụt ngang board (`ANIM_17`) | Đã bind |
-| `BOOSTER_SHELF_WOOD` | `BOOSTER_SHELF_WOOD.png` | 952×176 | `Glossy Wooden Booster Shelf.webp` (crop + 8px pad) | Kệ gỗ siêu thị ở footer thay thế thanh hồng `HUD_06` | Đã bind |
+| `BOOSTER_SHELF_WOOD` | `BOOSTER_SHELF_WOOD.png` | 952×176 | `Glossy Wooden Booster Shelf.webp` (recolored warm peach-cream matching `PeachCream` board) | Kệ siêu thị kem–đào hồng ở footer đồng bộ khung Board `PeachCream` | Đã bind |
 | `BOOSTER_CONTACT_SHADOW` | `BOOSTER_CONTACT_SHADOW.png` | 287×103 | `Three Soft Oval Contact Shadows.webp` (tách 1 oval giữa) | Bóng tiếp xúc tái sử dụng dưới cả 3 booster `HUD_14/15/16` | Đã bind |
