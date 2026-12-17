@@ -563,6 +563,7 @@ namespace SupermarketRush.Checks
             double centerAxis=g.Header.X+g.Header.W*0.5;
             var setR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SettingsBox),GameplayHudLayout.SettingsAspect);
             var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListBox),GameplayHudLayout.ShoppingListAspect);
+            var shopCenteredR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListCenteredBox),GameplayHudLayout.ShoppingListAspect);
             var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SaleTagBox),GameplayHudLayout.SaleTagAspect);
             var vsRow=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.VersusRowBox);
             var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,new GameplayHudLayout.AnchorBox(0.422f,0.04f,0.578f,0.96f)),GameplayHudLayout.VsBadgeAspect);
@@ -572,10 +573,12 @@ namespace SupermarketRush.Checks
 
             var shopInk=GameplayHudLayout.InkBounds(shopR,0.925,0.879);
             var saleInk=GameplayHudLayout.InkBounds(saleR,0.870,0.915);
-            var cdInk=GameplayHudLayout.InkBounds(cdR,0.909,0.810);
+            var cdInk=GameplayHudLayout.InkBounds(cdR,0.908,0.880);
 
-            check(Math.Abs((shopR.X+shopR.W*0.5)-centerAxis)<1e-4&&Math.Abs((boostR.X+boostR.W*0.5)-centerAxis)<1e-4,
-                "Shopping List and Booster Cluster stay centered on board axis");
+            check(shopR.X>=g.Header.X-1e-4&&shopR.X+shopR.W<=g.Header.X+g.Header.W+1e-4,
+                "Wide Shopping List stays cleanly within Safe Area header");
+            check(Math.Abs((shopCenteredR.X+shopCenteredR.W*0.5)-centerAxis)<1e-4&&Math.Abs((boostR.X+boostR.W*0.5)-centerAxis)<1e-4,
+                "Centered Shopping List (L1-3) and Booster Cluster stay centered on board axis");
             check(!GameplayHudLayout.Overlaps(shopInk,saleInk,0.0),"Shopping List ink does not overlap FLASH SALE tag");
             check(!GameplayHudLayout.Overlaps(setR,saleInk,0.0),"Settings does not overlap FLASH SALE tag");
             check(!GameplayHudLayout.Overlaps(shopInk,vsR,0.0),"Shopping List ink does not overlap VS badge");

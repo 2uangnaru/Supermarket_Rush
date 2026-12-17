@@ -23,24 +23,28 @@ namespace SupermarketRush.Mobile
         public const float BadgeHardAspect = 477f / 204f;
         public const float BadgeSuperHardAspect = 418f / 223f;
         public const float SettingsAspect = 213f / 210f;
-        // Native aspect of the widened sleek Shopping List panel (710x315 = 2.254) matching the approved demo proportions
-        public const float ShoppingListAspect = 710f / 315f;
+        // Native aspect of the widened sleek Shopping List panel (840x315 = 2.667) matching the approved demo proportions
+        public const float ShoppingListAspect = 840f / 315f;
         public const float SaleTagAspect = 316f / 447f;
         public const float AvatarAspect = 1.0f;
         public const float VsBadgeAspect = 240f / 220f;
-        public const float CountdownAspect = 560f / 195f;
+        public const float CountdownAspect = 480f / 192f;
         public const float BoosterClusterAspect = 3.25f;
         public const float BoosterShelfAspect = 952f / 176f;
         public const float BoosterIconAspect = 297f / 268f;
 
         // Header-relative anchors (Round 2 polish: strictly inside Safe Area top Y1 <= 0.996; centered on x = 0.50)
         public static readonly AnchorBox SettingsBox = new AnchorBox(0.880f, 0.828f, 0.988f, 0.986f);
-        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.140f, 0.315f, 0.860f, 0.770f);
-        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.828f, 0.310f, 0.996f, 0.805f);
+        // Demo wide Shopping List span alongside FLASH SALE (Display Level 4+): aligns flush with Board left edge to beside FLASH SALE.
+        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.048f, 0.315f, 0.785f, 0.775f);
+        // Centered Shopping List span when FLASH SALE tag is hidden (Display Level 1-3).
+        public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.132f, 0.315f, 0.868f, 0.775f);
+        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.798f, 0.310f, 0.988f, 0.805f);
         public static readonly AnchorBox VersusRowBox = new AnchorBox(0.008f, 0.095f, 0.992f, 0.320f);
-        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.618f, -0.068f, 0.992f, 0.120f);
-        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.066f, 0.606f, 0.106f);
-        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.066f, 0.955f, 0.106f);
+        // Option B2 attached tab: centered directly under Rival Progress Bar (HUD_13), top tucked cleanly behind bar bottom rim.
+        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.575f, -0.018f, 0.845f, 0.162f);
+        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.016f, -0.032f, 0.562f, 0.118f);
+        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.032f, 0.955f, 0.118f);
 
         // Footer-relative unified booster cluster anchor (shelf + shadows + 3 boosters move as ONE unit)
         public static readonly AnchorBox BoosterClusterBox = new AnchorBox(0.065f, 0.030f, 0.935f, 0.960f);
