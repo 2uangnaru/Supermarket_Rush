@@ -62,7 +62,7 @@ namespace SupermarketRush.EditorTools
                 var shopCenteredR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListCenteredBox),GameplayHudLayout.ShoppingListAspect);
                 var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SaleTagBox),GameplayHudLayout.SaleTagAspect);
                 var vsRow=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.VersusRowBox);
-                var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,new GameplayHudLayout.AnchorBox(0.416f,0.08f,0.584f,0.92f)),GameplayHudLayout.VsBadgeAspect);
+                var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,new GameplayHudLayout.AnchorBox(0.428f,0.16f,0.572f,0.84f)),GameplayHudLayout.VsBadgeAspect);
                 var cdR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.RivalCountdownBox),GameplayHudLayout.CountdownAspect);
                 var tutR=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.TutorialSplitBox);
                 var boostR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Footer,GameplayHudLayout.BoosterClusterBox),GameplayHudLayout.BoosterClusterAspect);

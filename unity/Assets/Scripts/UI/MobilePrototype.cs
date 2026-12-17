@@ -284,19 +284,19 @@ namespace SupermarketRush.Mobile
             // FLASH SALE hanging tag (HUD_18): right of Shopping List, cleanly below Settings.
             BuildSaleTag(header);
 
-            // Row 3 (Bottom of Header): Demo-matched bold 2.5D Avatar medallions (~2.15x bar height) seamlessly overlapping
-            // both outer bar ends and VS badge overlapping both inner bar ends so Player-Bar-VS-Bar-Rival read as one unit.
+            // Row 3 (Bottom of Header): Bold 2.5D Avatar medallions (~2.5x bar height) fused seamlessly on outer bar ends,
+            // while inner bar ends stop cleanly beside VS so both glossy rounded end-caps remain 100% visible.
             var vsBox=GameplayHudLayout.VersusRowBox;
             var versus=Panel(header,VisualIds.Versus,Color.clear,false);
             Stretch(versus,vsBox.X0,vsBox.Y0,vsBox.X1,vsBox.Y1);
             VisualSlot.Mark(versus,VisualIds.Versus);
-            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.095f,.482f,isRival:false);
-            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.518f,.905f,isRival:true);
-            var versusBadge=SpriteSlot(versus,"HUD_11_BADGE",.416f,.08f,.584f,.92f);
-            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,versusBadge.enabled?"":"VS",maxSize:54f);
-            Stretch(badge.rectTransform,.416f,.08f,.584f,.92f);
-            playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.205f);
-            rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.795f,1.000f);
+            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.448f,isRival:false);
+            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.552f,.890f,isRival:true);
+            var versusBadge=SpriteSlot(versus,"HUD_11_BADGE",.428f,.16f,.572f,.84f);
+            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,versusBadge.enabled?"":"VS",maxSize:44f);
+            Stretch(badge.rectTransform,.428f,.16f,.572f,.84f);
+            playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.220f);
+            rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.780f,1.000f);
             if(debugPlayMode)
             {
                 playerFace=Label(versus,"Player",TypographyPresetId.SmallLabel,"",color:TypographyPalette.TextDarkBrown,maxSize:24f);
@@ -370,10 +370,10 @@ namespace SupermarketRush.Mobile
         }
         private void BuildBoosterShelf()
         {
-            // Full-width solid supermarket counter anchored flush across the bottom of the screen (no floating gaps/legs),
-            // sitting cleanly behind the centered aspect-locked booster cluster.
+            // Elevated Option 1 solid 2.5D supermarket counter with sculpted rounded side ends and tall lower fascia
+            // (provides ~54-60dp safe Ad Banner clearance below the front pink rim without touching shadows or boosters).
             var shelf=Panel(footer,VisualIds.BoosterShelf,new Color32(238,118,158,255));
-            Stretch(shelf,-0.04f,-0.22f,1.04f,.63f);
+            Stretch(shelf,0.015f,-0.06f,0.985f,.84f);
             var img=shelf.GetComponent<Image>();
             VisualSlot.Mark(img,VisualIds.BoosterShelf);
             VisualSlot.Skin(img,VisualIds.BoosterShelf,img.color,false);
@@ -401,14 +401,14 @@ namespace SupermarketRush.Mobile
         private RectTransform AddProgress(RectTransform row,string id,Color color,float left,float right,bool isRival)
         {
             var track=Panel(row,id,Purple);
-            // Slimmer bar centered vertically (0.27..0.73) so Avatar medallions tower cleanly ~2.15x taller like approved demo.
-            Stretch(track,left,.27f,right,.73f);
+            // Slimmer bar centered vertically (0.30..0.70) so Avatar medallions tower cleanly ~2.5x taller like approved demo.
+            Stretch(track,left,.30f,right,.70f);
             VisualSlot.Mark(track,id);
             var image=track.GetComponent<Image>();
             SkinPanel(image,id,Purple);
             var interior=Panel(track,"TrackInterior",Color.clear,false);
-            // Start fill right where the bar emerges from behind the Avatar medallion so even 1 collected/stolen item is clearly visible.
-            if(image.sprite!=null)Stretch(interior,isRival?.085f:.210f,.26f,isRival?.790f:.915f,.76f);
+            // Start fill right where the bar emerges from behind the Avatar medallion and end cleanly inside the visible VS-side cap.
+            if(image.sprite!=null)Stretch(interior,isRival?.080f:.285f,.26f,isRival?.715f:.920f,.76f);
             else Stretch(interior,0,0,1,1);
             var fill=Panel(interior,id+"_FILL",color);
             VisualSlot.Mark(fill,id+"_FILL");
@@ -419,15 +419,16 @@ namespace SupermarketRush.Mobile
         private void AddBoosterSlot(string id,float left,float right)
         {
             var host=boosterCluster!=null?boosterCluster:footer;
-            // Grounded warm oval contact shadow centered right on the booster bottom contact edge (y=0.20) on the cream countertop.
+            // Grounded warm oval contact shadow centered right beneath the booster bottom contact edge (y=0.22)
+            // deep on the cream countertop, well clear of the glossy pink front overhang rim.
             var shadow=Panel(host,id+"_SHADOW",new Color(0.55f,0.22f,0.38f,0.72f));
-            Stretch(shadow,left-.016f,.115f,right+.016f,.295f);
+            Stretch(shadow,left-.016f,.135f,right+.016f,.365f);
             var shadowImg=shadow.GetComponent<Image>();
             VisualSlot.Skin(shadowImg,VisualIds.BoosterShadow,new Color(0.55f,0.22f,0.38f,0.72f),true);
             if(shadowImg.sprite!=null)shadowImg.color=new Color(0.55f,0.22f,0.38f,0.72f);
 
             var slot=Panel(host,id,new Color32(238,134,170,255));
-            Stretch(slot,left,.20f,right,.90f);
+            Stretch(slot,left,.22f,right,1.00f);
             VisualSlot.Mark(slot,id);
             var image=slot.GetComponent<Image>();
             VisualSlot.Skin(image,id,image.color,true);
@@ -810,10 +811,8 @@ namespace SupermarketRush.Mobile
         }
         private void RenderTutorial()
         {
-            // Keep tutorial ONLY on mechanic-introduction lessons or explicit Hint / repeated invalid attempts.
-            bool showCue=!busy&&tutorialCue!=null&&!string.IsNullOrEmpty(tutorialCue.Text)&&
-                (tutorialCue.Lesson!=Lesson.None&&tutorialCue.Lesson!=Lesson.Collect&&tutorialCue.Lesson!=Lesson.Retry
-                 ||invalidAttempts>=2||showHintResult);
+            // Owner approved removing the floating tutorial banner from normal gameplay HUD (HUD_05 stays reserved for Debug Hint only).
+            bool showCue=debugPlayMode&&!busy&&showHintResult&&tutorialCue!=null&&!string.IsNullOrEmpty(tutorialCue.Text);
             tutorialText.text=showCue?FormatTutorialDisplay(tutorialCue):"";
             bool hasTutorial=showCue;
             bool hasCountdown=rivalCountdownRoot!=null&&rivalCountdownRoot.gameObject.activeSelf;
@@ -822,7 +821,7 @@ namespace SupermarketRush.Mobile
             Stretch(tutorialBackdrop.rectTransform,box.X0,box.Y0,box.X1,box.Y1);
             Stretch(tutorialText.rectTransform,box.X0+.028f,box.Y0+.018f,box.X1-.028f,box.Y1-.018f);
             for(int j=0;j<tutorialOutlines.Count;j++)
-                tutorialOutlines[j].enabled=!busy&&tutorialCue!=null&&Array.IndexOf(tutorialCue.Cells,j)>=0;
+                tutorialOutlines[j].enabled=debugPlayMode&&showHintResult&&!busy&&tutorialCue!=null&&Array.IndexOf(tutorialCue.Cells,j)>=0;
         }
         private void Render(string b,IReadOnlyDictionary<char,int> remaining) => RenderFrame(b,remaining,true);
 
