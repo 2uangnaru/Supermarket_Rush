@@ -294,7 +294,7 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(versus,VisualIds.Versus);
             playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.442f,isRival:false);
             rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.558f,.890f,isRival:true);
-            // V1 Fiery Dual-Clash FX layer (Blue Player <-> Rose Rival energy + sparks) animated behind bold VS badge.
+            // V1 Fiery Dual-Clash FX layer (F1 compact translucent Player Pink Left <-> Rival Purple Right) behind bold VS badge.
             vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.372f,-.06f,.628f,1.06f);
             vsClashFx.preserveAspect=true;
             vsBadgeImage=SpriteSlot(versus,"HUD_11_BADGE",.414f,.09f,.586f,.91f);
@@ -1577,8 +1577,8 @@ namespace SupermarketRush.Mobile
             if(vsClashFx!=null&&vsClashFx.enabled)
             {
                 // Keep orientation fixed (zero rotation) so Player Pink aura always stays Left and Rival Purple aura always stays Right.
-                float fxScale=(.96f+.08f*Mathf.Sin(now*(speed*1.15f)+1.1f))*fxFlare;
-                float alpha=Mathf.Clamp01((rivalUrgent?.88f:.78f)+.16f*Mathf.Sin(now*speed)+(fxFlare-1f)*.6f);
+                float fxScale=(.96f+.065f*Mathf.Sin(now*(speed*1.15f)+1.1f))*fxFlare;
+                float alpha=Mathf.Clamp01((rivalUrgent?.94f:.86f)+.12f*Mathf.Sin(now*speed)+(fxFlare-1f)*.55f);
                 vsClashFx.rectTransform.localScale=Vector3.one*fxScale;
                 vsClashFx.rectTransform.localRotation=Quaternion.identity;
                 vsClashFx.color=new Color(1f,1f,1f,alpha);
