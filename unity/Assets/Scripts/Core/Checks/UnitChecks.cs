@@ -621,11 +621,17 @@ namespace SupermarketRush.Checks
             foreach(LevelDifficultyClass d in Enum.GetValues(typeof(LevelDifficultyClass)))
             {
                 var bR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.LevelBadgeBox(d)),GameplayHudLayout.LevelBadgeAspect(d));
-                var bInk=GameplayHudLayout.InkBounds(bR,0.905,0.820);
+                var bInk=GameplayHudLayout.InkBounds(bR,GameplayHudLayout.BadgeInkWidth,GameplayHudLayout.BadgeInkHeight);
                 check(Math.Abs((bR.X+bR.W*0.5)-centerAxis)<1e-4,"Level Badge stays centered");
                 check(bR.Y+bR.H<=safeHeight+1e-4,"Level Badge stays strictly inside Safe Area");
                 check(!GameplayHudLayout.Overlaps(bR,setR,0.0),"Level Badge does not overlap Settings");
-                check(!GameplayHudLayout.Overlaps(bInk,shopInk,0.0),"Level Badge ink does not overlap Shopping List");
+                check(!GameplayHudLayout.Overlaps(bInk,shopInk,0.0)&&
+                    !GameplayHudLayout.Overlaps(bInk,GameplayHudLayout.InkBounds(shopCenteredR,0.925,0.879),0.0),
+                    "Level Badge ink does not overlap Shopping List in either position");
+                var textBox=GameplayHudLayout.LevelBadgeTextBounds(d);
+                bool hasIcon=d==LevelDifficultyClass.Hard||d==LevelDifficultyClass.SuperHard;
+                check(hasIcon?textBox.X0>=0.32f:Math.Abs(textBox.CenterX-0.5f)<1e-4,
+                    "Level title is centered in its cream face or clears the difficulty icon");
             }
         }
 

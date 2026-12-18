@@ -83,11 +83,13 @@ namespace SupermarketRush.EditorTools
                 foreach(LevelDifficultyClass d in Enum.GetValues(typeof(LevelDifficultyClass)))
                 {
                     var bR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.LevelBadgeBox(d)),GameplayHudLayout.LevelBadgeAspect(d));
-                    var bInk=GameplayHudLayout.InkBounds(bR,0.905,0.820);
+                    var bInk=GameplayHudLayout.InkBounds(bR,GameplayHudLayout.BadgeInkWidth,GameplayHudLayout.BadgeInkHeight);
                     Require(Math.Abs((bR.X+bR.W*0.5)-centerAxis)<1e-4,"Level Badge centered "+d);
                     Require(bR.Y+bR.H<=h+1e-4,"Level Badge inside Safe Area "+d);
                     Require(!GameplayHudLayout.Overlaps(bR,setR,0.0),"Level Badge must not overlap Settings "+d);
-                    Require(!GameplayHudLayout.Overlaps(bInk,shopInk,0.0),"Level Badge must not overlap Shopping List "+d);
+                    Require(!GameplayHudLayout.Overlaps(bInk,shopInk,0.0)&&
+                        !GameplayHudLayout.Overlaps(bInk,GameplayHudLayout.InkBounds(shopCenteredR,0.925,0.879),0.0),
+                        "Level Badge must not overlap Shopping List in either position "+d);
                 }
                 hudChecks++;
             }

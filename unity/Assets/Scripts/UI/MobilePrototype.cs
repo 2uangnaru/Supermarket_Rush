@@ -238,15 +238,16 @@ namespace SupermarketRush.Mobile
             levelBadgeOuter=Panel(header,VisualIds.LevelBadge,Color.clear,false);
             Stretch(levelBadgeOuter,badgeBox.X0,badgeBox.Y0,badgeBox.X1,badgeBox.Y1);
             VisualSlot.Mark(levelBadgeOuter,VisualIds.LevelBadge);
-            var badgeInner=Panel(levelBadgeOuter,"LevelBadgeAspect",Blue);
+            var badgeInner=Panel(levelBadgeOuter,"LevelBadgeAspect",Cream);
             Stretch(badgeInner,0,0,1,1);
             levelBadgeFitter=badgeInner.gameObject.AddComponent<AspectRatioFitter>();
             levelBadgeFitter.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
-            levelBadgeFitter.aspectRatio=GameplayHudLayout.BadgeNormalAspect;
+            levelBadgeFitter.aspectRatio=GameplayHudLayout.BadgeAspect;
             levelBadgeImage=badgeInner.GetComponent<Image>();
-            VisualSlot.Skin(levelBadgeImage,VisualIds.LevelBadgeNormal,Blue,false);
+            VisualSlot.Skin(levelBadgeImage,VisualIds.LevelBadgeNormal,Cream,false);
             title=Label(badgeInner,VisualIds.Title,TypographyPresetId.LevelTitle,"LEVEL 1",
-                outline:TypographyPalette.OutlineBlue,maxSize:46f);
+                color:new Color32(113,13,62,255),alignment:TextAlignmentOptions.MidlineGeoAligned,maxSize:70f);
+            title.textWrappingMode=TextWrappingModes.NoWrap;
             var txtBox=GameplayHudLayout.LevelBadgeTextBounds(LevelDifficultyClass.Normal);
             Stretch(title.rectTransform,txtBox.X0,txtBox.Y0,txtBox.X1,txtBox.Y1);
             VisualSlot.Mark(title,VisualIds.Title);
@@ -619,24 +620,22 @@ namespace SupermarketRush.Mobile
                 levelBadgeFitter.aspectRatio=GameplayHudLayout.LevelBadgeAspect(diff);
             var txtBox=GameplayHudLayout.LevelBadgeTextBounds(diff);
             Stretch(title.rectTransform,txtBox.X0,txtBox.Y0,txtBox.X1,txtBox.Y1);
-            Color fallback=diff==LevelDifficultyClass.Easy?new Color32(82,178,56,255):
-                diff==LevelDifficultyClass.Hard?new Color32(232,96,34,255):
-                diff==LevelDifficultyClass.SuperHard?new Color32(168,36,118,255):Blue;
-            Color outline=diff==LevelDifficultyClass.Easy?TypographyPalette.OutlineGreen:
-                diff==LevelDifficultyClass.Hard?TypographyPalette.OutlineRed:
-                diff==LevelDifficultyClass.SuperHard?TypographyPalette.OutlinePurple:TypographyPalette.OutlineBlue;
-            Color shadow=ResolveButtonShadow(outline);
-            VisualSlot.Skin(levelBadgeImage,badgeId,fallback,false);
+            Color textColor=diff==LevelDifficultyClass.Hard?new Color32(154,13,19,255):
+                diff==LevelDifficultyClass.SuperHard?new Color32(83,13,132,255):new Color32(113,13,62,255);
+            VisualSlot.Skin(levelBadgeImage,badgeId,Cream,false);
             VisualSlot.Mark(levelBadgeImage,badgeId);
             int displayNum=debugPlayMode||showVisualIds?level.id:levelIndex+1;
             string caption="LEVEL "+displayNum;
             if(showVisualIds&&!string.IsNullOrEmpty(activeAnimationId))caption+="\n"+activeAnimationId;
             typography.Apply(title,TypographyPresetId.LevelTitle,
-                outlineOverride:outline,
-                colorOverride:TypographyPalette.TextWhite,
-                shadowOverride:shadow,
-                maxSizeOverride:52f,
+                colorOverride:textColor,
+                alignmentOverride:TextAlignmentOptions.MidlineGeoAligned,
+                useOutlineOverride:false,
+                useShadowOverride:false,
+                faceDilateOverride:0f,
+                maxSizeOverride:70f,
                 contentHint:caption);
+            title.fontSizeMin=18f;
             title.text=caption;
         }
         // Compact Rival Countdown displayed in the red pill directly under the Rival avatar area.

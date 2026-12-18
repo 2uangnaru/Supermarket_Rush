@@ -195,10 +195,10 @@ Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) im
 
 | Asset ID | File | Kích thước | Nguồn | Lớp / Mục đích | Trạng thái |
 |---|---|---:|---|---|---|
-| `LEVEL_BADGE_EASY` | `LEVEL_BADGE_EASY.png` | 405×193 | Art V2 | Badge giữa trên cùng — Easy (xanh lá, không lửa) | Đã bind |
-| `LEVEL_BADGE_NORMAL` | `LEVEL_BADGE_NORMAL.png` | 408×194 | Art V2 | Badge giữa trên cùng — Normal (xanh dương, không lửa) | Đã bind |
-| `LEVEL_BADGE_HARD` | `LEVEL_BADGE_HARD.png` | 477×204 | Art V2 | Badge giữa trên cùng — Hard (cam đỏ, lửa hai bên) | Đã bind |
-| `LEVEL_BADGE_SUPER_HARD` | `LEVEL_BADGE_SUPER_HARD.png` | 418×223 | Art V2 | Badge giữa trên cùng — Super Hard (đỏ tím, lửa mạnh) | Đã bind |
+| `LEVEL_BADGE_EASY` | `LEVEL_BADGE_EASY.png` | 980×352 | A2 (18/12/2026) | Capsule nền kem, viền hồng dâu, chung hình với Normal | Đã bind |
+| `LEVEL_BADGE_NORMAL` | `LEVEL_BADGE_NORMAL.png` | 980×352 | A2 (18/12/2026) | Capsule nền kem, viền hồng dâu, chữ tím dâu động | Đã bind |
+| `LEVEL_BADGE_HARD` | `LEVEL_BADGE_HARD.png` | 980×352 | A2 (18/12/2026) | Capsule nền kem, viền đỏ, icon lửa vàng ở trái, chữ đỏ động | Đã bind |
+| `LEVEL_BADGE_SUPER_HARD` | `LEVEL_BADGE_SUPER_HARD.png` | 980×352 | A2 (18/12/2026) | Capsule nền kem, viền tím toàn bộ, icon vương miện vàng ở trái, chữ tím động | Đã bind |
 | `SHOPPING_LIST_PANEL` | `SHOPPING_LIST_PANEL.png` | 840×315 | Art V2 (widened 2.67:1 demo ratio + luminous pastel strawberry-pink border/tab matching `PastelPinkTray` board) | Khung Shopping List kéo dài chuẩn demo (căn trái-sát-SALE ở L4+, căn giữa ở L1–3), viền hồng pastel sáng đồng bộ Board & Bàn | Đã bind |
 | `FLASH_SALE_BODY_GRAY` | `FLASH_SALE_BODY_GRAY.png` | 316×447 | Art V2 | Nền tem treo FLASH SALE (0% / xám tối khi hết SALE `0`) | Đã bind |
 | `FLASH_SALE_BODY_GOLD` | `FLASH_SALE_BODY_GOLD.png` | 316×447 | Art V2 | Lớp năng lượng vàng `Filled Vertical Bottom` cùng canvas/pivot | Đã bind |

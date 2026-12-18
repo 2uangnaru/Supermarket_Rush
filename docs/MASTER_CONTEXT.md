@@ -451,3 +451,8 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Unity Expanded Checks: `LevelDifficultyResolver` trên 40 level.
   - Play Mode smoke: badge thật và giỏ Checkout trên map. Production Level 3 hiện badge Normal / giỏ Normal; Balanced Level 3 hiện badge Easy / giỏ Normal.
 - CHƯA KIỂM CHỨNG: nhìn bằng mắt trên thiết bị. Chưa merge vào `main`, vì merge nhánh này sẽ đưa toàn bộ Gameplay UI Redesign (typography, HUD, palette) vào `main` và cần owner duyệt.
+
+## Decision Log — Gameplay Level Badge A2
+
+- 18/12/2026 — ĐÃ DUYỆT: Capsule A2 nền kem, viền glossy hồng dâu cho Easy và Normal, không icon. Hard dùng viền đỏ và ngọn lửa vàng. Super Hard dùng viền tím toàn bộ và vương miện vàng. Hai icon lấy ngôn ngữ hình ảnh từ Checkout Conveyor. Các lớp dùng cùng tỷ lệ, chữ `LEVEL N` theo màu lớp và căn giữa vùng kem, có chỗ cho icon và số nhiều chữ số.
+- ĐÃ TRIỂN KHAI: thay bốn sprite trong Resources với kích thước 980×352, giữ Visual ID/GUID và lớp đo hiện tại. Typography căn theo hình học glyph. Layout và kiểm tra rendered bounds dùng chung kích thước badge mới.

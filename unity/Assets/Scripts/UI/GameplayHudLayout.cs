@@ -18,10 +18,9 @@ namespace SupermarketRush.Mobile
         }
 
         // Native sprite aspect ratios (width / height) measured from Resources/Visuals PNGs
-        public const float BadgeEasyAspect = 405f / 193f;
-        public const float BadgeNormalAspect = 408f / 194f;
-        public const float BadgeHardAspect = 477f / 204f;
-        public const float BadgeSuperHardAspect = 418f / 223f;
+        public const float BadgeAspect = 980f / 352f;
+        public const double BadgeInkWidth = 0.975;
+        public const double BadgeInkHeight = 0.956;
         public const float SettingsAspect = 213f / 210f;
         // Native aspect of the widened sleek Shopping List panel (840x315 = 2.667) matching the approved demo proportions
         public const float ShoppingListAspect = 840f / 315f;
@@ -51,36 +50,20 @@ namespace SupermarketRush.Mobile
 
         public static AnchorBox LevelBadgeBox(LevelDifficultyClass diff)
         {
-            // All 4 badges stay strictly inside Safe Area (Y1 <= 0.996) and clear of Shopping List (Y0 >= 0.742)
-            switch (diff)
-            {
-                case LevelDifficultyClass.Hard:
-                    return new AnchorBox(0.285f, 0.748f, 0.715f, 0.996f);
-                case LevelDifficultyClass.SuperHard:
-                    return new AnchorBox(0.290f, 0.740f, 0.710f, 0.996f);
-                default:
-                    return new AnchorBox(0.295f, 0.748f, 0.705f, 0.996f);
-            }
+            // Same A2 capsule and center axis across the four measured classes.
+            return new AnchorBox(0.235f, 0.759f, 0.765f, 0.996f);
         }
 
-        public static float LevelBadgeAspect(LevelDifficultyClass diff)
-        {
-            switch (diff)
-            {
-                case LevelDifficultyClass.Easy: return BadgeEasyAspect;
-                case LevelDifficultyClass.Hard: return BadgeHardAspect;
-                case LevelDifficultyClass.SuperHard: return BadgeSuperHardAspect;
-                default: return BadgeNormalAspect;
-            }
-        }
+        public static float LevelBadgeAspect(LevelDifficultyClass diff) => BadgeAspect;
 
         public static AnchorBox LevelBadgeTextBounds(LevelDifficultyClass diff)
         {
-            // Keep LEVEL N strictly inside the central pill, clear of side flames on Hard & Super Hard.
-            bool hasFlames = diff == LevelDifficultyClass.Hard || diff == LevelDifficultyClass.SuperHard;
-            return hasFlames
-                ? new AnchorBox(0.235f, 0.16f, 0.765f, 0.79f)
-                : new AnchorBox(0.125f, 0.16f, 0.875f, 0.80f);
+            // The cream face is slightly above the full sprite center. Hard and Super Hard
+            // reserve the left part of that face for the baked flame or crown.
+            bool hasIcon = diff == LevelDifficultyClass.Hard || diff == LevelDifficultyClass.SuperHard;
+            return hasIcon
+                ? new AnchorBox(0.32f, 0.23f, 0.90f, 0.80f)
+                : new AnchorBox(0.12f, 0.23f, 0.88f, 0.80f);
         }
 
         public static LayoutRect ResolveAnchor(LayoutRect parent, AnchorBox box)
