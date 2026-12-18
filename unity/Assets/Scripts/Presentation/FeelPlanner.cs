@@ -38,6 +38,7 @@ namespace SupermarketRush.Presentation
             RivalCountdownBgUrgent="RIVAL_COUNTDOWN_BG_URGENT",
             RivalCountdownIconWarn="RIVAL_COUNTDOWN_ICON_WARN",
             RivalCountdownIconTimer="RIVAL_COUNTDOWN_ICON_TIMER",
+            VsClashFx="HUD_11_CLASH_FX",
             BoosterShelf="BOOSTER_SHELF_WOOD", BoosterShadow="BOOSTER_CONTACT_SHADOW",
             SaleBodyGray="FLASH_SALE_BODY_GRAY", SaleBodyGold="FLASH_SALE_BODY_GOLD",
             SaleMask="FLASH_SALE_MASK", SaleFillEdge="FLASH_SALE_FILL_EDGE",

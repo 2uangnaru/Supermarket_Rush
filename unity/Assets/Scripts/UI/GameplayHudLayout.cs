@@ -28,7 +28,7 @@ namespace SupermarketRush.Mobile
         public const float SaleTagAspect = 316f / 447f;
         public const float AvatarAspect = 1.0f;
         public const float VsBadgeAspect = 240f / 220f;
-        public const float CountdownAspect = 480f / 192f;
+        public const float CountdownAspect = 640f / 176f;
         public const float BoosterClusterAspect = 3.55f;
         public const float BoosterShelfAspect = 1024f / 400f;
         public const float BoosterIconAspect = 297f / 268f;
@@ -40,10 +40,10 @@ namespace SupermarketRush.Mobile
         // Centered Shopping List span when FLASH SALE tag is hidden (Display Level 1-3).
         public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.132f, 0.315f, 0.868f, 0.775f);
         public static readonly AnchorBox SaleTagBox = new AnchorBox(0.798f, 0.310f, 0.988f, 0.805f);
-        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.012f, 0.042f, 0.988f, 0.342f);
-        // Option B2 attached tab: tucked cleanly behind Rival Progress Bar (HUD_13) between VS cap and Rival Avatar.
-        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.558f, -0.012f, 0.806f, 0.168f);
-        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.016f, -0.058f, 0.548f, 0.040f);
+        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.012f, 0.068f, 0.988f, 0.358f);
+        // Wide airy S2 Pastel-Pink + Pearl-White capsule under VS on center axis x = 0.50 (40% width = generous padding for 2 MOVES).
+        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.300f, -0.036f, 0.700f, 0.104f);
+        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.058f, 0.285f, 0.040f);
         public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.058f, 0.955f, 0.040f);
 
         // Footer-relative unified booster cluster anchor (height-locked to cream countertop of Option 1 elevated counter)

@@ -32,9 +32,11 @@ namespace SupermarketRush.Mobile
         private AspectRatioFitter levelBadgeFitter;
         private Image levelBadgeImage;
         private RectTransform rivalCountdownRoot;
-        private Image rivalCountdownIcon;
+        private Image rivalCountdownIcon, vsBadgeImage, vsClashFx;
         private bool rivalUrgent;
         private bool? rivalUrgentVisual, rivalTimedVisual;
+        private float vsClashTime=-10f;
+        private long lastVsCollected=-1, lastVsStolen=-1;
         private readonly List<RectTransform> goalDividers=new List<RectTransform>();
         private RivalClock rivalClock;
         private bool appPaused, appFocused=true;
@@ -290,11 +292,14 @@ namespace SupermarketRush.Mobile
             var versus=Panel(header,VisualIds.Versus,Color.clear,false);
             Stretch(versus,vsBox.X0,vsBox.Y0,vsBox.X1,vsBox.Y1);
             VisualSlot.Mark(versus,VisualIds.Versus);
-            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.448f,isRival:false);
-            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.552f,.890f,isRival:true);
-            var versusBadge=SpriteSlot(versus,"HUD_11_BADGE",.428f,.16f,.572f,.84f);
-            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,versusBadge.enabled?"":"VS",maxSize:44f);
-            Stretch(badge.rectTransform,.428f,.16f,.572f,.84f);
+            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.442f,isRival:false);
+            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.558f,.890f,isRival:true);
+            // V1 Fiery Dual-Clash FX layer (Blue Player <-> Rose Rival energy + sparks) animated behind bold VS badge.
+            vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.372f,-.06f,.628f,1.06f);
+            vsClashFx.preserveAspect=true;
+            vsBadgeImage=SpriteSlot(versus,"HUD_11_BADGE",.414f,.09f,.586f,.91f);
+            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,vsBadgeImage.enabled?"":"VS",maxSize:48f);
+            Stretch(badge.rectTransform,.414f,.09f,.586f,.91f);
             playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.220f);
             rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.780f,1.000f);
             if(debugPlayMode)
@@ -307,42 +312,40 @@ namespace SupermarketRush.Mobile
             reactionFx=SpriteSlot(versus,"REACT_FX",.09f,.57f,.18f,1);
             reactionFx.enabled=false;
 
-            // Option B2 attached dropdown tab directly beneath the Rival Progress Bar (HUD_13):
-            // sits behind VersusRow so its flat top edge tucks seamlessly underneath HUD_13's bottom rim.
+            // Wide airy S2 Pastel-Pink + Pearl-White capsule centered under VS on axis x = 0.50 (matches HUD_14/15/16 boosters).
             var cdBox=GameplayHudLayout.RivalCountdownBox;
             rivalCountdownRoot=Panel(header,VisualIds.RivalCountdownBg,Color.clear,false);
-            rivalCountdownRoot.SetSiblingIndex(versus.GetSiblingIndex());
             Stretch(rivalCountdownRoot,cdBox.X0,cdBox.Y0,cdBox.X1,cdBox.Y1);
-            rivalCountdownRoot.pivot=new Vector2(.5f,1f);
+            rivalCountdownRoot.pivot=new Vector2(.5f,.5f);
             VisualSlot.Mark(rivalCountdownRoot,VisualIds.RivalCountdownBg);
-            var cdInner=Panel(rivalCountdownRoot,"CountdownAspect",new Color32(196,50,106,255));
+            var cdInner=Panel(rivalCountdownRoot,"CountdownAspect",new Color32(236,102,150,255));
             Stretch(cdInner,0,0,1,1);
             var cdFitter=cdInner.gameObject.AddComponent<AspectRatioFitter>();
             cdFitter.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
             cdFitter.aspectRatio=GameplayHudLayout.CountdownAspect;
             warningBackdrop=cdInner.GetComponent<Image>();
-            VisualSlot.Skin(warningBackdrop,VisualIds.RivalCountdownBg,new Color32(196,50,106,255),false);
-            rivalCountdownIcon=SpriteSlot(cdInner,VisualIds.RivalCountdownIconWarn,.088f,.25f,.275f,.77f);
+            VisualSlot.Skin(warningBackdrop,VisualIds.RivalCountdownBg,new Color32(236,102,150,255),false);
+            rivalCountdownIcon=SpriteSlot(cdInner,VisualIds.RivalCountdownIconWarn,.088f,.20f,.232f,.80f);
             rivalCountdownIcon.preserveAspect=true;
             warning=Label(cdInner,VisualIds.Warning,TypographyPresetId.Timer,"",
-                outline:new Color32(114,18,56,255),color:TypographyPalette.TextWhite,maxSize:48f);
+                outline:new Color32(138,22,68,255),color:TypographyPalette.TextWhite,maxSize:44f);
             typography.Apply(warning,TypographyPresetId.Timer,
-                outlineOverride:new Color32(114,18,56,255),
+                outlineOverride:new Color32(138,22,68,255),
                 colorOverride:TypographyPalette.TextWhite,
-                shadowOverride:new Color32(72,10,38,175),
+                shadowOverride:new Color32(88,12,44,175),
                 outlineWidthOverride:0.17f,
                 faceDilateOverride:0.05f,
-                maxSizeOverride:48f);
+                maxSizeOverride:44f);
             // Strictly single-line countdown ("2 MOVES", "1 MOVE", "NEXT MOVE", "8s · 2M") — never wraps onto 2 lines.
             warning.textWrappingMode=TextWrappingModes.NoWrap;
             warning.overflowMode=TextOverflowModes.Overflow;
             warning.fontSizeMin=12f;
-            warning.characterSpacing=0.25f;
+            warning.characterSpacing=0.35f;
             VisualSlot.Mark(warning,VisualIds.Warning);
-            Stretch(warning.rectTransform,rivalCountdownIcon.enabled?.270f:.09f,.20f,.915f,.80f);
-            // HUD_17: timed-rival countdown strip inside the bottom inner rim of the B2 tab (never over board).
-            timerTrack=Panel(cdInner,VisualIds.RivalTimer,new Color32(78,10,40,145));
-            Stretch(timerTrack,.15f,.125f,.85f,.205f);VisualSlot.Mark(timerTrack,VisualIds.RivalTimer);
+            Stretch(warning.rectTransform,rivalCountdownIcon.enabled?.235f:.09f,.18f,.915f,.82f);
+            // HUD_17: timed-rival countdown strip inside the bottom inner rim of the wide S2 capsule (never over board).
+            timerTrack=Panel(cdInner,VisualIds.RivalTimer,new Color32(98,16,52,145));
+            Stretch(timerTrack,.16f,.12f,.84f,.195f);VisualSlot.Mark(timerTrack,VisualIds.RivalTimer);
             VisualSlot.Skin(timerTrack.GetComponent<Image>(),VisualIds.RivalTimer,new Color32(78,10,40,145));
             timerFill=Panel(timerTrack,VisualIds.RivalTimer+"_FILL",Gold);Stretch(timerFill,0,0,1,1);
             VisualSlot.Mark(timerFill,VisualIds.RivalTimer+"_FILL");
@@ -552,6 +555,7 @@ namespace SupermarketRush.Mobile
             }
             goalDividers.Clear();
             UpdateLevelBadgeVisual();
+            lastVsCollected=-1;lastVsStolen=-1;vsClashTime=-10f;
             goalTotal=level.goals.Sum(g=>(long)g.count);
             rivalCapacity=(level.rivalEvents??Array.Empty<RivalEvent>()).Sum(e=>(long)e.zone.Length);
             var goalHost=goalsInner!=null?goalsInner:goals;
@@ -568,19 +572,20 @@ namespace SupermarketRush.Mobile
                 var slot=Panel(goalHost,id,Color.clear,false);
                 VisualSlot.Mark(slot,id);
                 int column=j%goalColumns,row=j/goalColumns;
-                float bodyBottom=.095f,bodyTop=.705f,rowHeight=(bodyTop-bodyBottom)/goalRows;
+                // Stay strictly inside SHOPPING_LIST_PANEL cream interior (0.143..0.683) with clean breathing room around icons & counts.
+                float bodyBottom=.155f,bodyTop=.678f,rowHeight=(bodyTop-bodyBottom)/goalRows;
                 float slotBottom=bodyTop-(row+1)*rowHeight;
                 float slotTop=bodyTop-row*rowHeight;
                 float x0=goalStart+goalWidth*column,x1=x0+goalWidth;
                 Stretch(slot,x0,slotBottom,x1,slotTop);
-                var icon=SpriteSlot(slot,VisualIds.Grocery(item),.04f,.38f,.96f,1.00f);
+                var icon=SpriteSlot(slot,VisualIds.Grocery(item),.14f,.42f,.86f,.96f);
                 var label=Label(slot,"Count",TypographyPresetId.ItemQuantity,"");
-                Stretch(label.rectTransform,.02f,.00f,.98f,icon.enabled?.41f:.94f);
+                Stretch(label.rectTransform,.04f,.02f,.96f,icon.enabled?.39f:.92f);
                 goalSlots.Add(item,(slot,label,icon.enabled));
                 if(goalRows==1&&column>0)
                 {
                     var div=Panel(goalHost,"GoalDivider_"+column,new Color32(208,166,126,125));
-                    Stretch(div,x0-.003f,bodyBottom+.06f,x0+.003f,bodyTop-.06f);
+                    Stretch(div,x0-.003f,bodyBottom+.04f,x0+.003f,bodyTop-.04f);
                     goalDividers.Add(div);
                 }
             }
@@ -703,7 +708,9 @@ namespace SupermarketRush.Mobile
         private void SetWarningDisplay(RivalEvent[] warnings,string raw)
         {
             bool active=!string.IsNullOrEmpty(raw);
+            bool prevUrgent=rivalUrgent;
             rivalUrgent=active&&IsWarningUrgent(warnings);
+            if(rivalUrgent&&!prevUrgent&&lastVsCollected>=0)vsClashTime=Time.unscaledTime;
             bool isTimed=active&&warnings!=null&&Array.Exists(warnings,e=>RuleEngine.IsTimed(e));
             if(rivalCountdownRoot!=null)
             {
@@ -715,7 +722,7 @@ namespace SupermarketRush.Mobile
                 rivalUrgentVisual=rivalUrgent;
                 string bgId=rivalUrgent&&VisualSlot.Find(VisualIds.RivalCountdownBgUrgent)!=null
                     ?VisualIds.RivalCountdownBgUrgent:VisualIds.RivalCountdownBg;
-                Color fallback=rivalUrgent?new Color32(214,34,86,255):new Color32(196,50,106,255);
+                Color fallback=rivalUrgent?new Color32(234,62,114,255):new Color32(236,102,150,255);
                 VisualSlot.Skin(warningBackdrop,bgId,fallback,false);
             }
             if(active&&rivalCountdownIcon!=null&&(!rivalTimedVisual.HasValue||rivalTimedVisual.Value!=isTimed))
@@ -725,7 +732,7 @@ namespace SupermarketRush.Mobile
                 var iconSprite=VisualSlot.Find(iconId);
                 rivalCountdownIcon.sprite=iconSprite;
                 rivalCountdownIcon.enabled=iconSprite!=null;
-                Stretch(warning.rectTransform,rivalCountdownIcon.enabled?.270f:.09f,.20f,.915f,.80f);
+                Stretch(warning.rectTransform,rivalCountdownIcon.enabled?.235f:.09f,.18f,.915f,.82f);
             }
             warning.text=active?FormatCountdownRichText(raw):"";
         }
@@ -842,6 +849,8 @@ namespace SupermarketRush.Mobile
             }
             Stretch(playerFill,0,0,Mathf.Clamp01((float)collected/goalTotal),1);
             Stretch(rivalFill,1-(rivalCapacity==0?0:Mathf.Clamp01((float)state.Stolen/rivalCapacity)),0,1,1);
+            if(lastVsCollected>=0&&(collected>lastVsCollected||state.Stolen>lastVsStolen))vsClashTime=Time.unscaledTime;
+            lastVsCollected=collected;lastVsStolen=state.Stolen;
             SetWarningDisplay(warnings,WarningText(warnings));RenderTimerBar();
             if(updateSaleTracker)RenderSaleTracker(false);
             RenderRedZone(warnings);
@@ -1533,8 +1542,47 @@ namespace SupermarketRush.Mobile
                 else
                     rivalCountdownRoot.localScale=Vector3.one;
             }
+            TickVsClashFx();
             if(debugPlayMode||busy||loadingView!=null||!Input.GetKeyDown(KeyCode.Escape))return;
             NavigateBack();
+        }
+        private void TickVsClashFx()
+        {
+            if(vsBadgeImage==null&&vsClashFx==null)return;
+            bool animate=!feel.reducedMotion&&screen=="game"&&modal==null&&loadingView==null;
+            if(!animate)
+            {
+                if(vsBadgeImage!=null){vsBadgeImage.rectTransform.localScale=Vector3.one;vsBadgeImage.rectTransform.localRotation=Quaternion.identity;}
+                if(vsClashFx!=null){vsClashFx.rectTransform.localScale=Vector3.one;vsClashFx.rectTransform.localRotation=Quaternion.identity;vsClashFx.color=new Color(1f,1f,1f,.88f);}
+                return;
+            }
+            float now=Time.unscaledTime;
+            float speed=rivalUrgent?5.2f:3.1f;
+            float breath=1f+(rivalUrgent?.058f:.036f)*Mathf.Sin(now*speed);
+            float dt=now-vsClashTime;
+            float clashScale=1f, clashTilt=0f, fxFlare=1f;
+            if(dt>=0f&&dt<.38f)
+            {
+                float p=dt/.38f;
+                float kick=Mathf.Sin(p*Mathf.PI);
+                clashScale=1f+.22f*kick*Mathf.Cos(p*Mathf.PI*.85f);
+                clashTilt=-5.5f*Mathf.Sin(p*Mathf.PI*2f)*(1f-p);
+                fxFlare=1f+.32f*kick;
+            }
+            if(vsBadgeImage!=null)
+            {
+                vsBadgeImage.rectTransform.localScale=Vector3.one*(breath*clashScale);
+                vsBadgeImage.rectTransform.localRotation=Quaternion.Euler(0,0,clashTilt);
+            }
+            if(vsClashFx!=null&&vsClashFx.enabled)
+            {
+                float rot=(now*(rivalUrgent?34f:16f))%360f;
+                float fxScale=(.96f+.08f*Mathf.Sin(now*(speed*1.15f)+1.1f))*fxFlare;
+                float alpha=Mathf.Clamp01((rivalUrgent?.86f:.76f)+.16f*Mathf.Sin(now*speed)+(fxFlare-1f)*.6f);
+                vsClashFx.rectTransform.localScale=Vector3.one*fxScale;
+                vsClashFx.rectTransform.localRotation=Quaternion.Euler(0,0,-rot);
+                vsClashFx.color=new Color(1f,1f,1f,alpha);
+            }
         }
         private void NavigateBack()
         {

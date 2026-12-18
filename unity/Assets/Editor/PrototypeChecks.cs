@@ -62,13 +62,13 @@ namespace SupermarketRush.EditorTools
                 var shopCenteredR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListCenteredBox),GameplayHudLayout.ShoppingListAspect);
                 var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SaleTagBox),GameplayHudLayout.SaleTagAspect);
                 var vsRow=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.VersusRowBox);
-                var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,new GameplayHudLayout.AnchorBox(0.428f,0.16f,0.572f,0.84f)),GameplayHudLayout.VsBadgeAspect);
+                var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,new GameplayHudLayout.AnchorBox(0.414f,0.09f,0.586f,0.91f)),GameplayHudLayout.VsBadgeAspect);
                 var cdR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.RivalCountdownBox),GameplayHudLayout.CountdownAspect);
                 var tutR=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.TutorialSplitBox);
                 var boostR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Footer,GameplayHudLayout.BoosterClusterBox),GameplayHudLayout.BoosterClusterAspect);
                 var shopInk=GameplayHudLayout.InkBounds(shopR,0.925,0.879);
                 var saleInk=GameplayHudLayout.InkBounds(saleR,0.870,0.915);
-                var cdInk=GameplayHudLayout.InkBounds(cdR,0.908,0.880);
+                var cdInk=GameplayHudLayout.InkBounds(cdR,0.908,0.800);
                 double centerAxis=g.Header.X+g.Header.W*0.5;
 
                 Require(shopR.X>=g.Header.X-1e-4&&shopR.X+shopR.W<=g.Header.X+g.Header.W+1e-4,"Wide Shopping List within header");
