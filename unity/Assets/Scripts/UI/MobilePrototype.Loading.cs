@@ -65,10 +65,10 @@ namespace SupermarketRush.Mobile
         }
 
         private IEnumerator Boot() => PresentLoading(.85f,"Could not load the game","Retry",
-            ()=>StartCoroutine(Boot()),ReadStartupCatalog,ReadStartupPreferences,ReadAttempt,
+            ()=>StartCoroutine(Boot()),ReadStartupCatalog,ReadStartupPreferences,DiscardLegacyAttempt,
             PrepareMapArt,InitializeSession,ShowLevelMap);
 
-        private void StartMapLevel(int index,bool resume=false)
+        private void StartMapLevel(int index)
         {
             if(loadingView!=null||busy||!progress.CanPlay(index+1))return;
             var nextLevel=catalog.levels[index];
@@ -76,11 +76,8 @@ namespace SupermarketRush.Mobile
             CloseModal();
             screen="loading";
             StartCoroutine(PresentLoading(.68f,"Could not load the level","Back to map",ShowLevelMap,
-                ()=>{
-                    attempt=PrepareAttempt(nextLevel,resume);
-                    if(attempt==null)throw new InvalidOperationException("Saved attempt could not be restored.");
-                },
-                ()=>ShowAttempt(index,nextLevel,attempt,resume?"resume":"normal",resume),
+                ()=>attempt=RuleEngine.Start(nextLevel),
+                ()=>ShowAttempt(index,nextLevel,attempt,"normal"),
                 Canvas.ForceUpdateCanvases));
         }
 

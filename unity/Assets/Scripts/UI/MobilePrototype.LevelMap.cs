@@ -127,8 +127,6 @@ namespace SupermarketRush.Mobile
             mapViewport.gameObject.AddComponent<RectMask2D>();
 
             int current = progress.ContinueLevel - 1;
-            int saved = savedAttempt == null ? -1 : IndexOfLevel(savedAttempt.levelId);
-            if (!progress.CanPlay(saved + 1)) saved = -1;
             int completedIndex = progress.Complete ? current : current - 1;
             mapUnlockAnimating = !feel.reducedMotion && completedIndex >= 0 && pendingCheckoutCatalog == catalog &&
                 pendingCheckoutIndex == completedIndex;
@@ -150,14 +148,14 @@ namespace SupermarketRush.Mobile
                 ? (MapPose)savedPose : MapPose.Idle);
 
             mapChrome = Panel(mapView, "MAP_CHROME", Color.clear, false);
-            BuildFixedMapChrome(saved, current);
+            BuildFixedMapChrome(current);
             mapCanvasSize = Vector2.zero;
             Canvas.ForceUpdateCanvases();
             ResizeLevelMap();
             if (mapUnlockAnimating) mapMotion = StartCoroutine(AnimateMapUnlock());
         }
 
-        private void BuildFixedMapChrome(int saved, int current)
+        private void BuildFixedMapChrome(int current)
         {
             var header = Panel(mapChrome, "MAP_HEADER", Color.clear, false);
             Stretch(header, 0, 0, 1, 1);
@@ -172,13 +170,10 @@ namespace SupermarketRush.Mobile
             nav.enabled = true;
             nav.preserveAspect = false;
             if (nav.sprite == null) nav.color = MapPurple;
-            string action = progress.Complete ? "Replay" : saved == current ? "Continue" : "Play";
+            string action = progress.Complete ? "Replay" : "Play";
             string playArt = action == "Play" && VisualSlot.Find(MainPlay) != null ? MainPlay : "UI_BUTTON_PRIMARY";
             ModalButton(mapChrome, "MAP_PLAY", action, .017f, .126f, () => SelectMapLevel(current),
                 .284f, .716f, playArt, playArt == MainPlay, TypographyPresetId.PrimaryButton);
-            if (saved >= 0 && saved != current)
-                ModalButton(mapChrome, "MAP_CONTINUE", "Continue Level " + (saved + 1), .125f, .168f,
-                    () => SelectMapLevel(saved), .292f, .708f, preset: TypographyPresetId.SecondaryButton);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (mainVisualPreview) BuildMainVisualPreview();
@@ -224,6 +219,7 @@ namespace SupermarketRush.Mobile
             var pose = outcome == Outcome.Lose ? MapPose.Lose :
                 progress.ConsecutiveWins >= 3 ? MapPose.WinStreak : MapPose.Win;
             PlayerPrefs.SetInt(MainCharacterStateKey, (int)pose);
+            PlayerPrefs.Save();
         }
 
         private void ClearPendingCheckout()
@@ -328,30 +324,7 @@ namespace SupermarketRush.Mobile
         {
             if (screen != "map" || busy || loadingView != null || !progress.CanPlay(index + 1)) return;
             StopMapMotion();
-            if (savedAttempt == null || savedAttempt.levelId == catalog.levels[index].id)
-            {
-                StartMapLevel(index, savedAttempt != null);
-                return;
-            }
-
-            screen = "confirm";
-            var panel = OpenModal("MAP_DISCARD_01", 1.16f, .24f);
-            var panelImg = panel.GetComponent<Image>();
-            SkinPanel(panelImg, "SET_01_PANEL", Cream);
-            if (panelImg.sprite != null)
-                ModalText(panel, "MAP_DISCARD_TITLE", "Leave saved level?", .80f, .96f,
-                    TypographyPresetId.ScreenTitle, 48f, outline: TypographyPalette.OutlineRed);
-            else
-                ModalText(panel, "MAP_DISCARD_TITLE", "Leave saved level?", .80f, .96f,
-                    TypographyPresetId.ScreenTitle, 48f, color: TypographyPalette.TextDarkBrown,
-                    useOutline: false, useShadow: false);
-            ModalText(panel, "MAP_DISCARD_TEXT", "Starting another level will discard your saved attempt.", .35f, .70f,
-                TypographyPresetId.BodyText, 36f);
-            ModalButton(panel, "MAP_DISCARD_CANCEL", "Keep Save", .12f, .29f, NavigateBack, .11f, .48f,
-                preset: TypographyPresetId.SecondaryButton);
-            ModalButton(panel, "MAP_DISCARD_CONFIRM", "Start Level " + (index + 1), .12f, .29f,
-                () => StartMapLevel(index), .52f, .89f, VisualIds.Turn,
-                preset: TypographyPresetId.SecondaryButton, outlineOverride: TypographyPalette.OutlineRed);
+            StartMapLevel(index);
         }
 
         private void ResizeLevelMap()

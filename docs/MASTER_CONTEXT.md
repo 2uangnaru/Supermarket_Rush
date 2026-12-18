@@ -44,6 +44,8 @@ Refill hữu hạn theo cột hay không refill; dead-board (lose/shuffle); move
 - Tracking: level start/end/quit, valid/invalid move, cascade depth, threat warning/rescue/steal, stock deficit, next move time, input during lock, quit after steal, retry, D1, reach L5/L10. A/B reaction intensity giữ nguyên level và AI. Mục tiêu tham khảo D1 40–45%+, L1 completion 90%+, reach L5 65%+, L10 40%+, CPI so benchmark studio; chưa có data.
 
 ## Decision log
+- 18/12/2026 — ĐÃ DUYỆT: bỏ Continue cho ván đang chơi dở. Khi rời level về Main hoặc mở lại game sau khi thoát ứng dụng, Play bắt đầu level hiện tại từ lượt 0 với board, mục tiêu, Rival và FLASH SALE ban đầu. Tiến độ level đã thắng, Win Streak và Settings vẫn được lưu theo catalog. App tạm vào nền vẫn pause ván đang mở. Save attempt cũ được dọn khi mở catalog.
+  - ĐÃ KIỂM CHỨNG trong Unity 6000.0.80f1 trên bản sao QA từ source `main`: Production Level 4 dọn save cũ lúc boot, thoát qua Settings/Map, vào lại từ lượt 0 và thắng qua FLASH SALE; Balanced Level 2 thoát qua Back, chơi lại từ đầu và thắng, Level 3 thua không tăng progression. Cả hai Play Mode smoke test pass.
 - 18/12/2026 — ĐÃ DUYỆT: bỏ cả hai bàn tay Player (`HAND_01`, `HAND_03`) khi match, bao gồm cascade sau FLASH SALE. Giữ hiệu ứng match và hàng bay vào Shopping List. `HAND_02` chỉ xuất hiện khi Rival thực sự lấy hàng, countdown vẫn theo Rival Event.
 - V1: concept Supermarket Showdown, Shopping List Battle + Supermarket Rush, tap collect/group, Cart Clash dự phòng.
 - V2: bỏ tap group/drag connect làm core; chọn swap match + square, gravity, cascade và Red Zone.

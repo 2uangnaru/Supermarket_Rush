@@ -95,7 +95,8 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `MAP_BACKDROP` | Solid backdrop covers viewport outside the map Safe Area |
 | `MAP_BG_01` / `MAP_PATH_01` | Legacy floor sprite and the fixed cream route sprite MAP_PATH_01 |
 | `MAP_LEVEL_{NN}` | Live catalog position. Completed is green, Current is gold, and Locked is gray with a lock. The fixed window has up to three locked nodes above Current and one completed below |
-| `MAP_HEADER` / `MAP_SETTINGS` / `MAP_CONTINUE` | Fixed header, Settings access and saved-attempt action |
+| `MAP_HEADER` / `MAP_SETTINGS` | Fixed header and Settings access |
+| `MAP_CONTINUE` / `MAP_DISCARD_01` | ID lịch sử của luồng saved attempt đã bỏ ngày 18/12/2026. |
 | `ANIM_15` | Completion, movement along the fixed path, and reveal after the latest unlock. Settings can finish the transition immediately |
 | `HUD_05_BG` | Cream panel behind tutorial copy, drawn using `HOME_STATUS_CARD` with 9-sliced edges |
 | `WIN_STARS` | Fixed decorative stars at the top of the Win card |
@@ -117,7 +118,7 @@ HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nà
 | MAIN_LOGO_01 / MAIN_SETTINGS_01 / MAIN_NAV_01 / MAIN_PLAY_01 | Art cố định tách từ Pot-Free |
 | MAIN_LIVES_01 / MAIN_COIN_01 / MAIN_SHOP_01 / MAIN_CHALLENGE_01 | Slot preview, ẩn trong Production |
 | MAIN_DAILY_REWARD / MAIN_EVENTS / MAIN_SPECIAL_OFFER / MAIN_SEASON_PASS / MAIN_STARTER_PACK / MAIN_DAILY_CHALLENGE | Slot LiveOps cố định trong preview |
-| MAP_PLAY | Nút chính trỏ tới Current hoặc replay màn cuối. Đổi nhãn Continue khi Current có save. |
+| MAP_PLAY | Nút chính Play mở ván mới của Current, hoặc Replay màn cuối khi đã hoàn thành catalog. |
 | ANIM_15 / ANIM_16 | Hoàn thành và chuyển node dọc đường cố định / pulse nhẹ của glow Current |
 | MAP_PATH_01 | Sprite alpha đường cream từ Asset Pack Preview, căn theo phối cảnh Pot-Free và gắn ID runtime MAP_PATH_01. |
 | MAP_FIXED_PATH_01 | Sprite render của vòng trước, giữ làm bản đối chiếu. |

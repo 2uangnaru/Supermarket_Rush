@@ -7,7 +7,7 @@ Target: Android/iOS portrait. Initial editor pin 6000.0.80f1 (Unity 6.0); offici
 2. If necessary, set Project Settings > Player > Active Input Handling = Input Manager (Old) or Both (the placeholder uses StandaloneInputModule). Restart Editor if prompted. Set Android target with Build Profiles for APK. Set a package ID unique to your team before distribution.
 3. Menu Supermarket Rush > Run Core and Layout Checks, then Run Expanded Unit Checks. The current catalog covers 10,147 unique BFS states and 200 responsive geometry cases.
 4. Menu Supermarket Rush > Create Mobile Prototype Scene. It opens the included scene at `Assets/Scenes/MobilePrototype.unity`, registers it in the global build scene list and sets portrait. Press Play.
-5. Game View / Device Simulator: try portrait 16:9, 19.5:9 and 20:9 plus a small phone and a tablet. Normal mode opens Loading, then Level Map with sequential progress and saved-attempt Continue. To select any level and use Undo or Hint, enable Debug Play Mode in the inspector before Play. Test map drag vs tap, safe area, swipe, Red Zone, rival reactions and pause/resume.
+5. Game View / Device Simulator: try portrait 16:9, 19.5:9 and 20:9 plus a small phone and a tablet. Normal mode opens Loading, then Level Map with saved sequential progress. Play starts a fresh attempt of the current level. To select any level and use Undo or Hint, enable Debug Play Mode in the inspector before Play. Test map drag vs tap, safe area, swipe, Red Zone, rival reactions and pause/resume.
 6. Build Android from Build Profiles only after compile/play checks. Commit generated .meta, scene, package lock and ProjectSettings after review. Never commit Library or local SDK/secrets.
 
 ## Data

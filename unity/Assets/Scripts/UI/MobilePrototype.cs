@@ -59,7 +59,6 @@ namespace SupermarketRush.Mobile
         private RectTransform timerTrack, timerFill;
         private string timerText="";
         private ProgressFlow progress;
-        private AttemptReplay savedAttempt;
         private RectTransform modal;
         private string screen="loading", settingsReturn="map";
         private const string SaveKey="rush.progress.v1";
@@ -68,7 +67,7 @@ namespace SupermarketRush.Mobile
         private bool UseProduction=>!includeFlashSalePack&&!includeTimeRivalPack&&catalogMeta!=null;
         private string CatalogSlot=>ProductionCatalog.SlotSuffix(loadedCatalogChoice,catalogMeta?.catalogVersion);
         private string ProgressKey=>includeFlashSalePack?SaveKey+".salepack":includeTimeRivalPack?SaveKey+".timepack":UseProduction?SaveKey+CatalogSlot:SaveKey;
-        // Saved attempt per campaign: the time rival pack has its own progression, so its attempt is kept apart.
+        // Legacy attempt keys are discarded when their campaign is opened.
         private const string AttemptKeyBase="rush.attempt.v1";
         private string AttemptKey=>includeFlashSalePack?AttemptKeyBase+".salepack":includeTimeRivalPack?AttemptKeyBase+".timepack":UseProduction?AttemptKeyBase+CatalogSlot:AttemptKeyBase;
         private const string SoundKey="rush.sound.v1", HapticKey="rush.haptic.v1", MotionKey="rush.motion.v1";
@@ -499,17 +498,13 @@ namespace SupermarketRush.Mobile
             controls.Add(b);
             return b;
         }
-        private void Load(int i,string source="normal",bool resume=false)
+        private void Load(int i,string source="normal")
         {
             if(busy||!progress.CanPlay(i+1,debugPlayMode))return;
             var nextLevel=catalog.levels[i];
-            var attempt=PrepareAttempt(nextLevel,resume);
-            if(attempt!=null)ShowAttempt(i,nextLevel,attempt,source,resume);
+            ShowAttempt(i,nextLevel,RuleEngine.Start(nextLevel),source);
         }
-        private State PrepareAttempt(Level nextLevel,bool resume) =>
-            resume?savedAttempt?.Restore(nextLevel):RuleEngine.Start(nextLevel);
-
-        private void ShowAttempt(int i,Level nextLevel,State attempt,string source,bool resume)
+        private void ShowAttempt(int i,Level nextLevel,State attempt,string source)
         {
             FinishSoldOutStamps();
             CloseModal();screen="game";
@@ -520,16 +515,14 @@ namespace SupermarketRush.Mobile
             tracker?.Quit(source=="restart"?"restart":"level_change");
             activeAnimationId="";ResetVisualTransforms();
             levelIndex=i;level=nextLevel;
-            if(!debugPlayMode&&!resume)ClearAttempt();
             state=attempt;
             mapResultRecorded=state.Outcome!=Outcome.Playing;
             ClearPendingCheckout();
             var meta=catalogMeta?.For(level.id);
             tracker?.Context(levelIndex+1,catalogMeta?.catalogVersion,meta?.target,meta?.intent);
-            if(!resume||state.Outcome==Outcome.Playing)tracker?.Begin(level,state,source);
-            // Timed rival: a resumed attempt also gets back the elapsed active time saved with it.
+            tracker?.Begin(level,state,source);
             rivalClock=level.rivalEvents!=null&&level.rivalEvents.Any(RuleEngine.IsTimed)?new RivalClock(level):null;
-            rivalClock?.Restore(state,resume?savedAttempt.ClockSnapshot(level):null);timerText="";
+            rivalClock?.Restore(state,null);timerText="";
             undoClock.Clear();undoIdleGrab.Clear();
             undo.Clear();selected=-1;CancelGesture();
             foreach(var old in tileImages){old.gameObject.SetActive(false);Destroy(old.gameObject);}
@@ -605,13 +598,12 @@ namespace SupermarketRush.Mobile
                     goalDividers.Add(div);
                 }
             }
-            SyncSaleWaveStartTurn(!resume);
+            SyncSaleWaveStartTurn(true);
             layout.SetBoardSize(level.rows,level.columns);
             ProjectBoard();
             SetFaces("Ready","Watching");result.text=debugPlayMode?"Tap adjacent items or swipe":"";
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
             RefreshTutorial();Render(state.Board,state.Remaining);
-            if(resume&&state.Outcome!=Outcome.Playing)ShowResult();
         }
         private void UpdateLevelBadgeVisual()
         {
@@ -706,14 +698,14 @@ namespace SupermarketRush.Mobile
                 SetAvatarSprite(rivalAvatar,VisualIds.Rival,"R04");
                 if(!feel.reducedMotion)StartCoroutine(PulseTimer());
             }
-            // Level-triggered, not edge-triggered: a clock restored at or past zero (Undo, resumed attempt)
+            // Level-triggered, not edge-triggered: a clock restored at or past zero (Undo)
             // grabs exactly like the live expiry did. Only on a stable, interactive board.
             if(running)
                 for(int k=0;k<level.rivalEvents.Length;k++)
                     if(rivalClock.Expired(k)&&RuleEngine.CanExpire(level,state,k))
                     {
                         var grab=RuleEngine.Expire(level,state,k);
-                        if(debugPlayMode)PushUndo(true);else SaveExpire(k,grab.State);
+                        if(debugPlayMode)PushUndo(true);else RecordMapResult(grab.State.Outcome);
                         CancelTutorialSearch();busy=true;StartCoroutine(Animate(grab,0,true));return;
                     }
             var warnings=RuleEngine.Warnings(level,state);
@@ -951,7 +943,7 @@ namespace SupermarketRush.Mobile
         {
             appPaused=paused;
             if(paused&&screen=="map")StopMapMotion();
-            if(paused){CancelGesture();tracker?.Pause();PersistClock();}else tracker?.Resume();
+            if(paused){CancelGesture();tracker?.Pause();}else tracker?.Resume();
         }
         private void OnDestroy()
         {
@@ -972,7 +964,7 @@ namespace SupermarketRush.Mobile
             invalidAttempts=0;
             CancelTutorialSearch();
             if(debugPlayMode)PushUndo(false);
-            else SaveTurn(move,next.State,expiredAtInput);
+            else RecordMapResult(next.State.Outcome);
             StartCoroutine(Animate(next,inputAt,false,expiredAtInput));
         }
         // GD Undo keeps the clock with the state: undoing returns the exact remaining time of that moment.
@@ -1257,7 +1249,6 @@ namespace SupermarketRush.Mobile
             state=next.State;
             if(rivalOnly)tracker?.CommitRival(next);else tracker?.Commit(next,inputAt,expiredAtInput);
             rivalClock?.Sync(state);timerText="";busy=false;activeAnimationId="";
-            PersistClock();
             var plan=FeelPlanner.Reaction(next,lastMajorTurn);
             if(plan.Intensity>=2)lastMajorTurn=state.Turn;
             SetFaces(plan.Player,plan.Rival,plan.Kind);
@@ -1387,59 +1378,10 @@ namespace SupermarketRush.Mobile
         private void ShowHome()
         {
             if(busy)return;
-            ClearAttempt();
             ShowLevelMap();
         }
-        private void ReadAttempt()
+        private void DiscardLegacyAttempt()
         {
-            if(!PlayerPrefs.HasKey(AttemptKey))return;
-            try
-            {
-                var attempt=JsonUtility.FromJson<AttemptReplay>(PlayerPrefs.GetString(AttemptKey));
-                int index=attempt!=null?IndexOfLevel(attempt.levelId):-1;
-                if(index>=0&&progress.CanPlay(index+1,false)&&
-                    attempt.Restore(catalog.levels[index])!=null)
-                {
-                    savedAttempt=attempt;
-                    return;
-                }
-            }
-            catch(ArgumentException) { }
-            ClearAttempt();
-        }
-        private int IndexOfLevel(int id)=>Array.FindIndex(catalog.levels,l=>l.id==id);
-        private void SaveTurn(Move move,State settled,bool[] expiredAtInput=null)
-        {
-            if(savedAttempt==null)savedAttempt=new AttemptReplay{levelId=level.id};
-            savedAttempt.AddMove(move,expiredAtInput);
-            WriteAttempt(settled);
-        }
-        // Idle timed grab (True timing): stored so a resumed attempt replays the same grab, then the same stamps.
-        private void SaveExpire(int eventIndex,State settled)
-        {
-            if(savedAttempt==null)savedAttempt=new AttemptReplay{levelId=level.id};
-            savedAttempt.AddExpire(eventIndex);
-            WriteAttempt(settled);
-        }
-        private void WriteAttempt(State settled)
-        {
-            savedAttempt.SaveClock(rivalClock);
-            PlayerPrefs.SetString(AttemptKey,JsonUtility.ToJson(savedAttempt));
-            RecordMapResult(settled.Outcome);
-            PlayerPrefs.Save();
-        }
-        // Elapsed active time is saved after each resolved turn and when the app leaves the foreground.
-        private void PersistClock()
-        {
-            if(debugPlayMode||savedAttempt==null||rivalClock==null||level==null||savedAttempt.levelId!=level.id)return;
-            savedAttempt.SaveClock(rivalClock);
-            PlayerPrefs.SetString(AttemptKey,JsonUtility.ToJson(savedAttempt));
-            PlayerPrefs.Save();
-        }
-        private void OnApplicationQuit()=>PersistClock();
-        private void ClearAttempt()
-        {
-            savedAttempt=null;
             if(!PlayerPrefs.HasKey(AttemptKey))return;
             PlayerPrefs.DeleteKey(AttemptKey);
             PlayerPrefs.Save();
@@ -1570,7 +1512,6 @@ namespace SupermarketRush.Mobile
         private void NavigateBack()
         {
             if(screen=="settings")BackFromSettings();
-            else if(screen=="confirm")ReturnToOpenMap();
             else if(screen=="game"||screen=="result")ShowHome();
         }
         private void ReturnToOpenMap()

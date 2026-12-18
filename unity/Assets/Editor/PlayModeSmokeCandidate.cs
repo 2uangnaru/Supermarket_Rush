@@ -15,7 +15,7 @@ namespace SupermarketRush.EditorTools
     // runnable in batchmode (no -quit; exit 0 = PASS):
     //   Unity -batchmode -projectPath <unity> -executeMethod SupermarketRush.EditorTools.PlayModeSmokeCandidate.Run -logFile <log>
     // Through the real input path (TryMove → Animate): New Game on a fresh candidate slot (no migration from the old or
-    // production saves), Level 1 win and saved progress, Level 2 one move then Continue from the saved attempt and win,
+    // production saves), Level 1 win and saved progress, Level 2 one move then exit, restart and win,
     // Level 3 lose (progress unchanged), then the first FLASH SALE level with a landed restock. The production and
     // legacy keys must stay untouched. Touched PlayerPrefs and the EditorPrefs switch are restored afterwards.
     [InitializeOnLoad]
@@ -24,8 +24,8 @@ namespace SupermarketRush.EditorTools
         const string Flag="rush.smoke.v52", Backup="rush.smoke.v52.backup", PrefBackup="rush.smoke.v52.pref";
         static string slot{get=>SessionState.GetString(Flag+".slot","");set=>SessionState.SetString(Flag+".slot",value);}
         static string[] Keys=>new[]{"rush.progress.v1","rush.progress.v1.streak","rush.progress.v1.production","rush.progress.v1.production.streak",
-            "rush.attempt.v1","rush.attempt.v1.production","rush.progress.v1"+slot,"rush.progress.v1"+slot+".streak","rush.attempt.v1"+slot};
-        static double started;static int moveIndex;static List<Move> losing;static string boardAfterFirst;
+            "rush.attempt.v1","rush.attempt.v1.production","rush.progress.v1"+slot,"rush.progress.v1"+slot+".streak","rush.progress.v1"+slot+".character-state","rush.attempt.v1"+slot};
+        static double started;static int moveIndex;static List<Move> losing;
         static int stage{get=>SessionState.GetInt(Flag+".stage",0);set=>SessionState.SetInt(Flag+".stage",value);}
         static int landed{get=>SessionState.GetInt(Flag+".landed",0);set=>SessionState.SetInt(Flag+".landed",value);}
         static string failure{get{var f=SessionState.GetString(Flag+".failure","");return f==""?null:f;}set=>SessionState.SetString(Flag+".failure",value??"");}
@@ -62,7 +62,7 @@ namespace SupermarketRush.EditorTools
         static void Fail(string m){if(failure==null)failure=m;}
         static int Progress=>PlayerPrefs.GetInt("rush.progress.v1"+slot,-1);
         static bool Untouched=>PlayerPrefs.GetInt("rush.progress.v1",-1)==7&&PlayerPrefs.GetInt("rush.progress.v1.production",-1)==5&&!PlayerPrefs.HasKey("rush.attempt.v1.production");
-        static bool Ready(MobilePrototype app)=>!Get<bool>(app,"busy")&&Get<string>(app,"screen")=="game";
+        static bool Ready(MobilePrototype app)=>!Get<bool>(app,"busy")&&Get<string>(app,"screen")=="game"&&Get<RectTransform>(app,"loadingView")==null;
 
         // Shortest move sequence to a loss (worst-case timing), for the Lose check.
         static string K(State s)=>s.Board+"|"+string.Join(",",s.Remaining.OrderBy(k=>k.Key).Select(k=>k.Key+":"+k.Value))+"|"+s.Turn+"|"+s.Stolen+"|"+(s.TimedStatus==null?"":string.Join(",",s.TimedStatus));
@@ -99,7 +99,7 @@ namespace SupermarketRush.EditorTools
                     case 0:   // New Game on the candidate catalog
                     {
                         var catalog=Get<LevelCatalog>(app,"catalog");var screen=Get<string>(app,"screen");
-                        if(catalog==null||screen=="loading")return;
+                        if(catalog==null||screen=="loading"||Get<RectTransform>(app,"loadingView")!=null)return;
                         var meta=Get<CatalogMeta>(app,"catalogMeta");
                         if(meta==null||meta.catalogVersion==null||!meta.catalogVersion.Contains("balanced"))Fail("candidate catalog not loaded: "+meta?.catalogVersion);
                         else if(catalog.levels.Length!=20||catalog.levels[0].id!=1||catalog.levels[2].id!=3)Fail("candidate catalog order");
@@ -110,7 +110,7 @@ namespace SupermarketRush.EditorTools
                         Log("catalog "+meta?.catalogVersion+", slot "+slot+", new game (progress 0), legacy 7 and production 5 untouched");
                         var mapError=DifficultySmoke.CheckMap(app,out int baskets);
                         if(mapError!=null)Fail(mapError);else Log(baskets+" Checkout basket(s) follow the measured class");
-                        Call(app,"Load",0,"normal",false);moveIndex=0;stage=1;return;
+                        Call(app,"Load",0,"normal");moveIndex=0;stage=1;return;
                     }
                     case 1:   // Level 1 win
                     {
@@ -125,31 +125,30 @@ namespace SupermarketRush.EditorTools
                         if(Get<State>(app,"state").Outcome!=Outcome.Win)Fail("Level 1 not won");
                         else if(Progress!=1)Fail("Level 1 win not saved: "+Progress);
                         Log("Level 1 won, progress 1 saved");
-                        Call(app,"Load",1,"normal",false);moveIndex=0;stage=3;return;
+                        Call(app,"Load",1,"normal");moveIndex=0;stage=3;return;
                     }
-                    case 3:   // Level 2: one move, saved attempt
+                    case 3:   // Level 2: one move, then Android Back to the map
                     {
                         if(!Ready(app))return;
                         var level=Get<Level>(app,"level");
                         if(moveIndex==0){Call(app,"TryMove",level.expectedSolution[moveIndex++]);return;}
                         var state=Get<State>(app,"state");
                         if(state.Turn!=1)return;
-                        if(!PlayerPrefs.HasKey("rush.attempt.v1"+slot))Fail("attempt not saved in the candidate slot");
-                        boardAfterFirst=state.Board;
-                        // Continue: drop the in-memory attempt, read it back from PlayerPrefs and resume the level.
-                        Set(app,"savedAttempt",null);Call(app,"ReadAttempt");
-                        if(Get<object>(app,"savedAttempt")==null)Fail("saved attempt could not be read back");
-                        Set(app,"state",RuleEngine.Start(level));
-                        Call(app,"Load",1,"resume",true);stage=4;return;
+                        if(state.Outcome!=Outcome.Playing)Fail("expected an unfinished attempt");
+                        else if(PlayerPrefs.HasKey("rush.attempt.v1"+slot))Fail("attempt persisted in the candidate slot");
+                        Call(app,"NavigateBack");
+                        if(Get<string>(app,"screen")!="map"||Progress!=1||Get<RectTransform>(app,"mapChrome").Find("MAP_CONTINUE")!=null)
+                            Fail("Back did not return to level 2 Play");
+                        Call(app,"SelectMapLevel",1);moveIndex=0;stage=4;return;
                     }
                     case 4:
                     {
                         if(!Ready(app))return;
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
-                        if(moveIndex==1)
+                        if(moveIndex==0)
                         {
-                            if(state.Turn!=1||state.Board!=boardAfterFirst)Fail("Continue did not restore the saved attempt (turn "+state.Turn+")");
-                            else Log("Level 2 attempt saved after one move and restored by Continue");
+                            if(state.Turn!=0||state.Board!=RuleEngine.Start(level).Board)Fail("Play did not restart level 2");
+                            else Log("Level 2 restarted after Back");
                         }
                         if(state.Outcome!=Outcome.Playing||moveIndex>=level.expectedSolution.Length){stage=5;return;}
                         Call(app,"TryMove",level.expectedSolution[moveIndex++]);return;
@@ -157,12 +156,12 @@ namespace SupermarketRush.EditorTools
                     case 5:
                     {
                         if(Get<bool>(app,"busy"))return;
-                        if(Get<State>(app,"state").Outcome!=Outcome.Win)Fail("Level 2 not won after Continue");
+                        if(Get<State>(app,"state").Outcome!=Outcome.Win)Fail("Level 2 not won after restart");
                         else if(Progress!=2)Fail("Level 2 win not saved: "+Progress);
-                        Log("Level 2 won after Continue, progress 2 saved");
+                        Log("Level 2 won after restart, progress 2 saved");
                         var l3=Get<LevelCatalog>(app,"catalog").levels[2];losing=LosingLine(l3);
                         if(losing==null){Fail("no losing line on Level 3");return;}
-                        Call(app,"Load",2,"normal",false);moveIndex=0;stage=6;return;
+                        Call(app,"Load",2,"normal");moveIndex=0;stage=6;return;
                     }
                     case 6:   // Level 3 lose
                     {
@@ -188,7 +187,7 @@ namespace SupermarketRush.EditorTools
                         // QA seed: unlock Level 4 (first FLASH SALE level) in the candidate slot only.
                         PlayerPrefs.SetInt("rush.progress.v1"+slot,3);PlayerPrefs.Save();
                         Set(app,"progress",new ProgressFlow(20,3,0));
-                        Call(app,"Load",3,"normal",false);moveIndex=0;stage=8;return;
+                        Call(app,"Load",3,"normal");moveIndex=0;stage=8;return;
                     }
                     case 8:   // first FLASH SALE level
                     {
