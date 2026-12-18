@@ -27,7 +27,7 @@ Màn dọc: Shopping List, turn indicator, VS progress và avatar phía trên, b
 ## Game feel: Adaptive Dual Character Feedback
 Hai phía đều phản ứng, cường độ tùy sự kiện, không bắt cả hai bật lớn mỗi lượt.
 - Idle: avatar nhẹ; match thường: micro reaction 200–350ms; combo 3/AI hụt/giải cứu: dynamic pop-in 450–700ms; combo lớn hoặc tranh sát nút: signature 700–1000ms. Timing đề xuất cần tune.
-- Match 3 pop + collect trail; square 2x2 gom bốn món đồng bộ (có thể hai tay gom); gravity nhanh, bounce nhẹ; cascade không lặp hand animation; AI chộp từ bên phải bằng tay áo tím, vật bị chộp thực sự rời board rồi gravity; player phía trái. Player cứu sát nút: tay player nhanh hơn, rival hụt; chỉ là feedback, không quyết định logic.
+- Match 3 pop + collect trail; square 2x2 gom bốn món đồng bộ; gravity nhanh, bounce nhẹ. Player match và cascade dùng FX cùng hàng bay vào Shopping List. AI chộp bằng tay áo tím, vật bị chộp thực sự rời board rồi gravity. Khi Player cứu sát nút, Rival hụt và hai nhân vật phản ứng theo kết quả.
 - Combo = số wave match trong cùng một lượt; micro feedback cho combo 2, pop-in cả hai cho 3+, Shopping Fever là cảm xúc, chưa phải buff.
 - Một major reaction/lượt, cooldown thử 2–3 lượt; gộp event, không chặn input riêng để diễn. Không lặp voice, không camera rung/zoom thường xuyên. Chỉ khóa input khi board chưa ổn định; art, HUD, board cố định trong animation.
 - Player vui / rival tiếc khi player có lợi; rival đắc ý / player ngạc nhiên khi AI có lợi. Không quá mức gây stress.
@@ -44,6 +44,7 @@ Refill hữu hạn theo cột hay không refill; dead-board (lose/shuffle); move
 - Tracking: level start/end/quit, valid/invalid move, cascade depth, threat warning/rescue/steal, stock deficit, next move time, input during lock, quit after steal, retry, D1, reach L5/L10. A/B reaction intensity giữ nguyên level và AI. Mục tiêu tham khảo D1 40–45%+, L1 completion 90%+, reach L5 65%+, L10 40%+, CPI so benchmark studio; chưa có data.
 
 ## Decision log
+- 18/12/2026 — ĐÃ DUYỆT: bỏ cả hai bàn tay Player (`HAND_01`, `HAND_03`) khi match, bao gồm cascade sau FLASH SALE. Giữ hiệu ứng match và hàng bay vào Shopping List. `HAND_02` chỉ xuất hiện khi Rival thực sự lấy hàng, countdown vẫn theo Rival Event.
 - V1: concept Supermarket Showdown, Shopping List Battle + Supermarket Rush, tap collect/group, Cart Clash dự phòng.
 - V2: bỏ tap group/drag connect làm core; chọn swap match + square, gravity, cascade và Red Zone.
 - V3: chọn art gameplay đã duyệt, Dynamic Character option C, feedback hai phía; threat/rescue có chủ đích; AI bắt đầu lấy ở L2, L3 direct, L4 gravity, L5 critical. Chưa khóa parameter và chưa xác minh 5 board.

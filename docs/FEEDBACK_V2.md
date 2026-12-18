@@ -1,13 +1,13 @@
 # Game Feel V2 — review IDs and integration
 
-Source-only mobile presentation; no approved final art or audio has been imported. No rule or fixture changes. Goal counters now have semantic anchors per item. ANIM_12 flies exactly the credited goal items (including player-owned rival cascades), never surplus or stolen items. Flight and removal run concurrently for max(removal, collect), no separate wait; reduced motion disables flight. Reusable view pool, resets on layout change/undo/load. Hands approach, hold and retreat. The player hand starts from the left and the first-wave square can add a second from the right. Rival hands align to their groceries and carry them off. Multi-item grabs use both sides. Rival misses use the snapshot, sound and avatar reaction. The rival hand appears for successful grabs. Simple tween, not final authored hand rig or character clip. SafeArea horizontal clamp, no input interception.
+Source-only mobile presentation; no rule or fixture changes. Goal counters have semantic anchors per item. ANIM_12 flies exactly the credited goal items (including player-owned rival cascades), never surplus or stolen items. Flight and removal run concurrently for max(removal, collect), no separate wait; reduced motion disables flight. Reusable view pool, resets on layout change/undo/load. Player matches and cascades use match FX and item flights. Rival hands approach, hold and retreat, aligning to their groceries and carrying them off. Multi-item grabs use both sides. Rival misses use the snapshot, sound and avatar reaction. The rival hand appears for successful grabs. SafeArea horizontal clamp, no input interception.
 
 | ID | Location / behavior |
 |---|---|
 | GOAL_ITEM_01 through GOAL_ITEM_06 | Shopping List counter/flight endpoint for corresponding item |
 | FX_01 | pooled item-flight overlay within SafeArea |
 | FX_02 | reserved match pulse ID, dedicated VFX not implemented |
-| HAND_03 | second player hand; uses HAND_01 sprite fallback |
+| HAND_03 | ID bàn tay Player thứ hai, giữ cho asset cũ. Đã ngừng hiển thị từ 18/12/2026. |
 | ANIM_12 | credited flight to specific goal, 250 ms default |
 | SFX_01 | swap |
 | SFX_02 | invalid swap |

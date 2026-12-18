@@ -78,7 +78,6 @@ namespace SupermarketRush.Mobile
         [SerializeField] private FeelSettings feel=new FeelSettings();
         [SerializeField] private bool showVisualIds;
         private string activeAnimationId="";
-        private Image playerHand,secondHand;
         private RectTransform flightLayer,rivalPickupLayer;
         private sealed class RivalPickup
         {
@@ -226,15 +225,12 @@ namespace SupermarketRush.Mobile
                 CancelGesture();visualEpoch++;ResetVisualTransforms();
                 if(mapView!=null)reaction.gameObject.SetActive(false);
             };
-            // These are optional sprite overlays, never input targets. Follow cell positions at runtime.
-            playerHand=SpriteSlot(safe,VisualIds.PlayerHand,0,0,0,0);
-            secondHand=SpriteSlot(safe,FeedbackPlanner.HandSecond,0,0,0,0);
-            playerHand.enabled=false;secondHand.enabled=false;
+            // Pickup hands are reserved for Rival grabs. Player matches use the match FX and collection flights.
             rivalPickupLayer=Panel(safe,"RivalPickups",Color.clear,false);Stretch(rivalPickupLayer,0,0,1,1);
             flightLayer=Panel(safe,FeedbackPlanner.FlightLayer,Color.clear,false);Stretch(flightLayer,0,0,1,1);
             VisualSlot.Mark(flightLayer,FeedbackPlanner.FlightLayer);
             gameplayLayers=new[]{background,header,board,footer,reaction,
-                matchFx.rectTransform,playerHand.rectTransform,rivalPickupLayer,secondHand.rectTransform,flightLayer};
+                matchFx.rectTransform,rivalPickupLayer,flightLayer};
         }
         private void BuildGameplayHud()
         {
@@ -472,7 +468,6 @@ namespace SupermarketRush.Mobile
         private void ResetVisualTransforms()
         {
             foreach(var r in itemVisuals){if(r!=null){r.anchoredPosition=Vector2.zero;r.localScale=Vector3.one;}}
-            if(playerHand!=null)playerHand.enabled=false;if(secondHand!=null)secondHand.enabled=false;
             foreach(var pickup in rivalPickups)pickup.Root.gameObject.SetActive(false);
             if(matchFx!=null)matchFx.enabled=false;
             if(saleBanner!=null)saleBanner.gameObject.SetActive(false);
@@ -999,7 +994,7 @@ namespace SupermarketRush.Mobile
             }
             if(epoch==visualEpoch&&!busy)ResetVisualTransforms();
         }
-        private IEnumerator TweenFrame(Level current,string before,IReadOnlyDictionary<char,int> priorGoals,Frame frame,int matchWave)
+        private IEnumerator TweenFrame(Level current,string before,IReadOnlyDictionary<char,int> priorGoals,Frame frame)
         {
             string id=FeelPlanner.AnimationId(current,before,frame);activeAnimationId=id;
             float duration=feel.Duration(id);int epoch=visualEpoch;
@@ -1007,11 +1002,6 @@ namespace SupermarketRush.Mobile
             var motions=FeelPlanner.Motions(current,before,frame);
             if(frame.Kind==FrameKind.Match)
             {
-                bool showHand=id==VisualIds.Square&&matchWave==1;
-                bool twoHands=showHand&&frame.Cells.Length>=4;
-                int first=frame.Cells[0],last=frame.Cells[frame.Cells.Length-1];
-                if(showHand&&!feel.reducedMotion)PlaceHand(playerHand,first);
-                if(twoHands&&!feel.reducedMotion)PlaceHand(secondHand,last);
                 if(duration>0)PlaceMatchFx(frame,id==VisualIds.Square);
                 var flights=FeedbackPlanner.Flights(before,priorGoals,frame);
                 float flyDuration=flights.Length==0?0:feel.Duration(VisualIds.Collect);
@@ -1022,8 +1012,6 @@ namespace SupermarketRush.Mobile
                     float p=duration>0?Mathf.Clamp01(elapsed/duration):1;
                     foreach(int i in frame.Cells)itemVisuals[i].localScale=Vector3.one*Mathf.Lerp(1,.10f,p*p);
                     if(matchFx.enabled)matchFx.color=new Color(1,1,1,1-p);
-                    if(showHand)MoveHand(playerHand,first,p,-1);
-                    if(twoHands)MoveHand(secondHand,last,p,1);
                     float f=flyDuration>0?Mathf.Clamp01(elapsed/flyDuration):1;
                     for(int k=0;k<flights.Length;k++)MoveFlight(k,flights[k],f);
                     yield return null;
@@ -1194,31 +1182,6 @@ namespace SupermarketRush.Mobile
             pickup.Cargo.rectTransform.localScale=Vector3.one*(1-.27f*offset);
         }
 
-        private void PlaceHand(Image hand,int cell)
-        {
-            if(hand==null||cell<0||cell>=tileImages.Count)return;
-            string id=hand==secondHand?FeedbackPlanner.HandSecond:VisualIds.PlayerHand;
-            VisualSlot.Optional(hand,id);
-            if(hand==secondHand&&!hand.enabled)VisualSlot.Optional(hand,VisualIds.PlayerHand);
-            if(!hand.enabled)return;
-            var rect=hand.rectTransform;
-            rect.anchorMin=rect.anchorMax=new Vector2(.5f,.5f);
-            rect.pivot=new Vector2(.5f,.5f);
-            rect.sizeDelta=Vector2.one*CellSide(cell)*.95f;
-            rect.position=tileImages[cell].rectTransform.position;
-            // During frame resolution only. Actual hand approach/grip/exit clip is an art task.
-        }
-        private void MoveHand(Image hand,int cell,float p,int side)
-        {
-            if(!hand.enabled)return;
-            float d=CellSide(cell)*canvas.scaleFactor*1.25f;
-            var pos=tileImages[cell].rectTransform.position;
-            pos.x+=side*d*FeedbackPlanner.HandOffset(p);
-            safe.GetWorldCorners(safeCorners);
-            float half=CellSide(cell)*canvas.scaleFactor*.475f;
-            pos.x=Mathf.Clamp(pos.x,safeCorners[0].x+half,safeCorners[2].x-half);
-            hand.rectTransform.position=pos;
-        }
         private void PrepareFlight(int index,CollectionFlight f)
         {
             while(flightPool.Count<=index)
@@ -1264,7 +1227,7 @@ namespace SupermarketRush.Mobile
             FinishSoldOutStamps();
             visualEpoch++;ResetVisualTransforms();busy=true;reactionToken++;
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
-            string before=state.Board;IReadOnlyDictionary<char,int> priorGoals=state.Remaining;int matchWave=0;
+            string before=state.Board;IReadOnlyDictionary<char,int> priorGoals=state.Remaining;
             bool saleFired=false;
             int saleWavesRemainingAnim=RuleEngine.SaleWavesLeft(level,state);
             for(int i=0;i<next.Frames.Count;i++)
@@ -1273,7 +1236,6 @@ namespace SupermarketRush.Mobile
                 if(f.Kind==FrameKind.Match)result.text="Match!";
                 if(f.Kind==FrameKind.Miss)result.text="Nice Save!";
                 if(f.Kind==FrameKind.Sale){saleFired=true;result.text=(f.Source==SaleRule.Early?"No moves left - FLASH SALE early! +":"FLASH SALE! +")+f.Cells.Length+" items";}
-                if(f.Kind==FrameKind.Match&&f.Source=="player")matchWave++;
                 if(f.Kind==FrameKind.Grab)
                 {
                     var gravity=next.Frames[++i]; // The engine always follows a successful grab with gravity.
@@ -1282,7 +1244,7 @@ namespace SupermarketRush.Mobile
                 }
                 else
                 {
-                    yield return TweenFrame(level,before,priorGoals,f,matchWave);
+                    yield return TweenFrame(level,before,priorGoals,f);
                     if(f.Kind==FrameKind.Sale)
                     {
                         // Phase E per wave: supports multi-wave turns by decrementing & resetting cleanly after each wave.

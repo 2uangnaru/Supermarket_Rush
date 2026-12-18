@@ -39,7 +39,7 @@
 | HUD_14–16 | Booster strip, left to right | Optional sprites for three inactive placeholders |
 | HUD_17 | Timed rival countdown bar | Thin strip at the bottom of the warning text, above the board. Visible only while a timed threat is active; fill = remaining active seconds, Danger colour in the last 3 s. Optional sprite HUD_17 (track); fill uses the HUD_17_FILL child |
 | HUD_18 | FLASH SALE tracker pill (ĐỀ XUẤT 12/12/2026) | Small gold pill in the free strip under HUD_08, above CHAR_01. Text `SALE IN 3 \| 2 WAVES LEFT`, last wave `LAST SALE IN n`, item types when `saleVisibility=items`, suffix ` \| SOONER IF STUCK` when the level opts into `saleRescue`. Only on sale levels; hidden after the last wave. Never red (distinct from HUD_04/HUD_17), never over the board. Optional sprite HUD_18; placement is a placeholder for the art pipeline |
-| HAND_01 | Player hand over match target | Optional temporary single-cell overlay for square match, not final hand animation |
+| HAND_01 | Player hand over match target (ID lưu cho asset cũ) | Đã ngừng hiển thị theo quyết định 18/12/2026. |
 | HAND_02 | Rival hand over stolen target | Một tay cho mỗi món thực sự bị lấy. Sprite gốc được lật ngang cho tay đi từ trái. |
 
 ## Grocery IDs (all occurrences use same sprite)
@@ -51,7 +51,7 @@ ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITE
 | ANIM_01 | Valid swap | 140 ms, two item visuals tween |
 | ANIM_02 | Invalid swap | 200 ms, small nonblocking shake; rollback engine unchanged |
 | ANIM_03 | Line match | 180 ms, shrink before removal |
-| ANIM_04 | Square 2x2 | 220 ms, shrink + optional HAND_01 overlay |
+| ANIM_04 | Square 2x2 | 220 ms, shrink + match FX và hàng bay vào Shopping List |
 | ANIM_05 | Gravity | 200 ms, move actual item visuals down using column mapping |
 | ANIM_06 | Cascade | Repeat match/gravity waves; no extra input lock; reserved ID for future dedicated VFX |
 | ANIM_07 | Rival grab | Điểm nắm nằm đúng tâm sprite món theo phép chiếu. Nếu lấy nhiều món, tay đi vào từ hai phía. Tay mang món rời ô khi gravity bắt đầu. Các ô vừa cạn của lượt này vào chung đợt SOLD OUT khi board ổn định. |
@@ -74,7 +74,7 @@ FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2
 - See [art manifest](ART_ASSET_MANIFEST.md) for the installed sprites, expression variants, modal layers, event bindings and remaining gaps. The ID map is authoritative for future edits. Extend with new IDs and preserve existing names.
 
 ## Feedback V2 extension
-See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 and SFX_01–09. ANIM_12 now implemented as credited-item flight in source. HAND_01/02 use approach/hold/retreat tween; final art clips remain pending. Existing IDs unchanged.
+See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 and SFX_01–09. ANIM_12 flies credited items to the Shopping List. HAND_02 uses approach/hold/retreat during a successful Rival grab. HAND_01 and HAND_03 are retained as asset IDs and are no longer displayed.
 
 ## SOLD OUT
 
