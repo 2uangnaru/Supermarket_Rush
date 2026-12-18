@@ -1576,11 +1576,11 @@ namespace SupermarketRush.Mobile
             }
             if(vsClashFx!=null&&vsClashFx.enabled)
             {
-                float rot=(now*(rivalUrgent?34f:16f))%360f;
+                // Keep orientation fixed (zero rotation) so Player Pink aura always stays Left and Rival Purple aura always stays Right.
                 float fxScale=(.96f+.08f*Mathf.Sin(now*(speed*1.15f)+1.1f))*fxFlare;
-                float alpha=Mathf.Clamp01((rivalUrgent?.86f:.76f)+.16f*Mathf.Sin(now*speed)+(fxFlare-1f)*.6f);
+                float alpha=Mathf.Clamp01((rivalUrgent?.88f:.78f)+.16f*Mathf.Sin(now*speed)+(fxFlare-1f)*.6f);
                 vsClashFx.rectTransform.localScale=Vector3.one*fxScale;
-                vsClashFx.rectTransform.localRotation=Quaternion.Euler(0,0,-rot);
+                vsClashFx.rectTransform.localRotation=Quaternion.identity;
                 vsClashFx.color=new Color(1f,1f,1f,alpha);
             }
         }
