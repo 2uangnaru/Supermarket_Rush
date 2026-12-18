@@ -55,9 +55,12 @@ namespace SupermarketRush.Mobile
             double header = baseHeader + headerGrow;
             double remaining = Math.Max(0, surplus - headerGrow);
 
-            // Lift the unified footer cluster gently on tall screens while preserving Character Reaction room.
-            double footerY = Math.Min(remaining * 0.18, h * 0.022);
-            double footer = baseFooter;
+            // On tall portrait screens where surplus exists, invest into a taller solid checkout counter
+            // anchored flush to the bottom (leaving safe lower fascia room for a future Ad Banner)
+            // without ever shrinking the gameplay board.
+            double footerGrow = Math.Max(0, Math.Min(h * 0.048, remaining * 0.72));
+            double footerY = 0;
+            double footer = baseFooter + footerGrow;
             double playBottom = footerY + footer + verticalGap;
             double playTop = h - header - verticalGap;
             double playSlack = Math.Max(0, (playTop - playBottom) - bh);
