@@ -151,16 +151,18 @@ MonoBehaviour:
   debugPlayMode: 0
   enableLocalTracking: 0
   feel:
-    swap: 0.14
-    invalid: 0.2
-    match: 0.18
-    square: 0.22
-    gravity: 0.2
-    grab: 0.38
-    miss: 0.3
-    reaction: 0.65
-    majorReaction: 0.9
-    collect: 0.25
+    swap: 0.18
+    invalid: 0.26
+    match: 0.24
+    square: 0.28
+    gravity: 0.28
+    grab: 0.56
+    miss: 0.34
+    reaction: 0.75
+    majorReaction: 1
+    collect: 0.4
+    saleSweep: 0.8
+    saleDrop: 0.46
     reducedMotion: 0
   showVisualIds: 0
   enableSound: 1

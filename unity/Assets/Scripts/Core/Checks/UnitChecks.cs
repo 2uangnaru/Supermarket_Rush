@@ -339,7 +339,7 @@ namespace SupermarketRush.Checks
             Check(RuleEngine.Items.Select(VisualIds.Grocery).Distinct().Count()==6&&VisualIds.Grocery('.')==null,"Grocery asset mapping");
             Check(VisualIds.Cell(2,3)=="CELL_R02_C03","Cell address convention");
             var settings=new FeelSettings();
-            Check(Math.Abs(settings.Duration(VisualIds.Swap)-.14f)<1e-6,"Swap default timing");
+            Check(Math.Abs(settings.Duration(VisualIds.Swap)-.18f)<1e-6,"Swap default timing");
             settings.gravity=99;Check(settings.Duration(VisualIds.Gravity)<=1.2f,"Clamp duration");
             settings.match=float.NaN;Check(settings.Duration(VisualIds.Match)==0,"Nonfinite duration safe");
             settings.reducedMotion=true;Check(settings.Duration(VisualIds.Swap)==0&&settings.ReactionDuration(true)==0,"Reduced motion");
