@@ -18,6 +18,8 @@ namespace SupermarketRush.Mobile
         private Material boardWoodMaterial;
         private readonly List<BoardTileWarp> tileWarps = new List<BoardTileWarp>();
         private readonly List<BoardItemShadow> itemShadows = new List<BoardItemShadow>();
+        private readonly HashSet<int> activeThreatCells = new HashSet<int>();
+        private bool activeThreatImminent;
         private bool boardLookDirty;
         private float StampTrayTop => (float)(boardProjection.Project(0, boardProjection.Height).Y +
             boardProjection.Rim + boardProjection.Padding);
@@ -96,12 +98,43 @@ namespace SupermarketRush.Mobile
             }
         }
 
+        private Color ThreatFloorTint()
+        {
+            float pulse = feel.reducedMotion
+                ? .55f
+                : (.5f + .5f * Mathf.Sin(Time.unscaledTime * (activeThreatImminent ? 5.8f : 2.8f)));
+            // H2 Deep Rival Royal Plum floor tiles (strictly behind grocery sprites so all 6 items — including Red Tomato & Steak — pop vividly!)
+            return activeThreatImminent
+                ? Color.Lerp(new Color(.49f, .14f, .64f, 1f), new Color(.72f, .20f, .78f, 1f), pulse)
+                : Color.Lerp(new Color(.54f, .25f, .72f, 1f), new Color(.67f, .35f, .85f, 1f), pulse);
+        }
+
         private Color TileBaseColor(int cell, bool isEmpty, bool isSoldOut, BoardWoodColors wood)
         {
             if (isEmpty && !isSoldOut) return wood.TileEmptyTint;
             if (level == null || level.columns <= 0) return Color.white;
             bool alt = ((cell / level.columns) + (cell % level.columns)) % 2 == 1;
-            return alt ? (Color)wood.TileCheckerTint : Color.white;
+            Color baseCol = alt ? (Color)wood.TileCheckerTint : Color.white;
+            if (!isSoldOut && activeThreatCells.Contains(cell))
+            {
+                Color threatTint = ThreatFloorTint();
+                return new Color(baseCol.r * threatTint.r, baseCol.g * threatTint.g, baseCol.b * threatTint.b, 1f);
+            }
+            return baseCol;
+        }
+
+        private void TickThreatTileBreathing()
+        {
+            if (feel.reducedMotion || activeThreatCells.Count == 0 || screen != "game" || level == null || state == null) return;
+            if (tileFaces.Count != state.Board.Length) return;
+            var wood = BoardWoodColors.For(boardLook.woodPalette);
+            foreach (int cell in activeThreatCells)
+            {
+                if (cell < 0 || cell >= tileFaces.Count || cell == selected) continue;
+                bool isEmpty = state.Board[cell] == '.';
+                bool isSoldOut = isEmpty && state.IsSoldOut(cell);
+                tileFaces[cell].color = TileBaseColor(cell, isEmpty, isSoldOut, wood);
+            }
         }
 
         private Vector2 Project(double x, double y)
@@ -139,7 +172,18 @@ namespace SupermarketRush.Mobile
                 return floor <= 1 && (!RuleEngine.IsTimed(e) ||
                     rivalClock != null && rivalClock.Remaining(Array.IndexOf(level.rivalEvents,e)) <= 2.5);
             });
+            bool threatChanged = !activeThreatCells.SetEquals(zone) || activeThreatImminent != imminent;
+            activeThreatCells.Clear();
+            activeThreatCells.UnionWith(zone);
+            activeThreatImminent = imminent;
             redZone.Show(zone,imminent,feel.reducedMotion);
+            if (threatChanged && level != null && state != null && tileFaces.Count == state.Board.Length)
+            {
+                var wood = BoardWoodColors.For(boardLook.woodPalette);
+                for (int j = 0; j < tileFaces.Count; j++)
+                    if (j != selected)
+                        tileFaces[j].color = TileBaseColor(j, state.Board[j] == '.', state.Board[j] == '.' && state.IsSoldOut(j), wood);
+            }
         }
 
         internal bool ContainsTile(int index, Vector2 screenPoint, Camera eventCamera) =>

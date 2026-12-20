@@ -84,7 +84,17 @@ namespace SupermarketRush.Mobile
             if (rivalTipGlow != null) rivalTipGlow.enabled = false;
             if (playerAvatar != null) playerAvatar.rectTransform.localScale = Vector3.one;
             if (rivalAvatar != null) rivalAvatar.rectTransform.localScale = Vector3.one;
+            ResetCartTransform(playerCart);
+            ResetCartTransform(rivalCart);
             foreach (var kv in goalSlots) if (kv.Value.Slot != null) kv.Value.Slot.localScale = Vector3.one;
+        }
+
+        private static void ResetCartTransform(Image cart)
+        {
+            if (cart == null) return;
+            cart.rectTransform.localScale = Vector3.one;
+            cart.rectTransform.localRotation = Quaternion.identity;
+            cart.rectTransform.anchoredPosition = Vector2.zero;
         }
 
         private void ClearBoardShakeOffset()
@@ -96,16 +106,61 @@ namespace SupermarketRush.Mobile
             }
         }
 
+        private static int CartFillTier(float ratio)
+        {
+            if (ratio <= 0.001f) return 0;
+            if (ratio < 0.45f) return 1;
+            if (ratio < 0.85f) return 2;
+            return 3;
+        }
+
+        private void UpdateProgressCart(bool isRival, float ratio)
+        {
+            var cart = isRival ? rivalCart : playerCart;
+            if (cart == null) return;
+            float clamped = Mathf.Clamp01(ratio);
+            int tier = CartFillTier(clamped);
+            ref int cachedTier = ref (isRival ? ref rivalCartTier : ref playerCartTier);
+            if (cachedTier != tier)
+            {
+                cachedTier = tier;
+                string id = VisualIds.ProgressCart(isRival, tier);
+                VisualSlot.Optional(cart, id);
+                VisualSlot.Mark(cart, id);
+            }
+            // Symmetric travel in VersusRow space strictly clear of both Avatar rings (Player Avatar ends ~0.210, Rival starts ~0.790):
+            // At 0%, handle clears Avatar ring cleanly (0.262 - 0.048 = 0.214 / 0.738 + 0.048 = 0.786); at 100%, stops neatly beside VS.
+            float cx = isRival ? Mathf.Lerp(0.738f, 0.588f, clamped) : Mathf.Lerp(0.262f, 0.412f, clamped);
+            const float halfW = 0.048f;
+            Stretch(cart.rectTransform, cx - halfW, 0.26f, cx + halfW, 0.82f);
+        }
+
         private void SetPlayerFillVisual(float ratio)
         {
             displayedPlayerFill = Mathf.Clamp01(ratio);
-            if (playerFill != null) Stretch(playerFill, 0f, 0f, displayedPlayerFill, 1f);
+            if (playerFillImage != null && playerFillImage.sprite != null)
+            {
+                playerFillImage.fillAmount = displayedPlayerFill;
+            }
+            else if (playerFill != null)
+            {
+                Stretch(playerFill, 0f, 0f, displayedPlayerFill, 1f);
+            }
+            UpdateProgressCart(isRival: false, displayedPlayerFill);
         }
 
         private void SetRivalFillVisual(float ratio)
         {
             displayedRivalFill = Mathf.Clamp01(ratio);
-            if (rivalFill != null) Stretch(rivalFill, 1f - displayedRivalFill, 0f, 1f, 1f);
+            if (rivalFillImage != null && rivalFillImage.sprite != null)
+            {
+                rivalFillImage.fillAmount = displayedRivalFill;
+            }
+            else if (rivalFill != null)
+            {
+                Stretch(rivalFill, 1f - displayedRivalFill, 0f, 1f, 1f);
+            }
+            UpdateProgressCart(isRival: true, displayedRivalFill);
         }
 
         private void SmoothPlayerFillTo(float targetRatio, int expectedEpoch)
@@ -181,6 +236,8 @@ namespace SupermarketRush.Mobile
 
         private Vector3 GetProgressTipPosition(RectTransform fill, bool isRival)
         {
+            var cart = isRival ? rivalCart : playerCart;
+            if (cart != null && cart.enabled) return cart.rectTransform.position;
             if (fill == null)
                 return isRival && rivalAvatar != null
                     ? rivalAvatar.rectTransform.position
@@ -191,9 +248,10 @@ namespace SupermarketRush.Mobile
             float y = (barCorners[0].y + barCorners[1].y) * 0.5f;
             float leftX = barCorners[0].x;
             float rightX = barCorners[2].x;
+            float ratio = isRival ? displayedRivalFill : displayedPlayerFill;
             float t = isRival
-                ? Mathf.Clamp(fill.anchorMin.x, 0.08f, 0.92f)
-                : Mathf.Clamp(fill.anchorMax.x, 0.08f, 0.92f);
+                ? Mathf.Clamp(1f - ratio, 0.06f, 0.94f)
+                : Mathf.Clamp(ratio, 0.06f, 0.94f);
             return new Vector3(Mathf.Lerp(leftX, rightX, t), y, barCorners[0].z);
         }
 
@@ -295,6 +353,7 @@ namespace SupermarketRush.Mobile
                     var glow = EnsureTipGlow(ref playerTipGlow, "PlayerTipGlow", PlayerBoltGlow);
                     if (glow != null) TrackPulse(PulseImpactGlow(glow, liveTip, PlayerBoltGlow, 0.28f, expectedEpoch));
                     if (playerAvatar != null) TrackPulse(PulseRectScale(playerAvatar.rectTransform, 1.10f, 0.24f, expectedEpoch));
+                    if (playerCart != null && playerCart.enabled) TrackPulse(HopCart(playerCart, isRival: false, expectedEpoch));
                     vsClashTime = Time.unscaledTime;
                 }));
         }
@@ -320,6 +379,7 @@ namespace SupermarketRush.Mobile
                     var glow = EnsureTipGlow(ref rivalTipGlow, "RivalTipGlow", RivalBoltGlow);
                     if (glow != null) TrackPulse(PulseImpactGlow(glow, liveTip, RivalBoltGlow, 0.30f, expectedEpoch));
                     if (rivalAvatar != null) TrackPulse(PulseRectScale(rivalAvatar.rectTransform, 1.10f, 0.24f, expectedEpoch));
+                    if (rivalCart != null && rivalCart.enabled) TrackPulse(HopCart(rivalCart, isRival: true, expectedEpoch));
                     vsClashTime = Time.unscaledTime;
                 }));
         }
@@ -402,6 +462,29 @@ namespace SupermarketRush.Mobile
             }
 
             if (expectedEpoch == visualEpoch && onArrive != null) onArrive();
+        }
+
+        private IEnumerator HopCart(Image cart, bool isRival, int expectedEpoch)
+        {
+            if (cart == null) yield break;
+            var rt = cart.rectTransform;
+            float duration = 0.34f;
+            float tiltSign = isRival ? 1f : -1f;
+            for (float t = 0f; t < duration && expectedEpoch == visualEpoch; t += Time.unscaledDeltaTime)
+            {
+                float p = Mathf.Clamp01(t / duration);
+                float arc = Mathf.Sin(p * Mathf.PI);
+                float scale = 1f + 0.20f * arc;
+                float tilt = tiltSign * 8.5f * Mathf.Sin(p * Mathf.PI * 1.5f) * (1f - p);
+                rt.localScale = Vector3.one * scale;
+                rt.localRotation = Quaternion.Euler(0f, 0f, tilt);
+                yield return null;
+            }
+            if (cart != null)
+            {
+                rt.localScale = Vector3.one;
+                rt.localRotation = Quaternion.identity;
+            }
         }
 
         private IEnumerator PulseRectScale(RectTransform target, float peakScale, float duration, int expectedEpoch)

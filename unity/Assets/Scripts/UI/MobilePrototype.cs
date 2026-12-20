@@ -49,6 +49,8 @@ namespace SupermarketRush.Mobile
         private Image levelBadgeImage;
         private RectTransform rivalCountdownRoot;
         private Image rivalCountdownIcon, vsBadgeImage, vsClashFx;
+        private Image playerFillImage, rivalFillImage, playerCart, rivalCart;
+        private int playerCartTier=-1, rivalCartTier=-1;
         private bool rivalUrgent;
         private bool? rivalUrgentVisual, rivalTimedVisual;
         private float vsClashTime=-10f;
@@ -309,8 +311,8 @@ namespace SupermarketRush.Mobile
             var versus=Panel(header,VisualIds.Versus,Color.clear,false);
             Stretch(versus,vsBox.X0,vsBox.Y0,vsBox.X1,vsBox.Y1);
             VisualSlot.Mark(versus,VisualIds.Versus);
-            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.442f,isRival:false);
-            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.558f,.890f,isRival:true);
+            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.442f,isRival:false,out playerFillImage);
+            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.558f,.890f,isRival:true,out rivalFillImage);
             // V1 Fiery Dual-Clash FX layer (F1 compact translucent Player Pink Left <-> Rival Purple Right) behind bold VS badge.
             vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.372f,-.06f,.628f,1.06f);
             vsClashFx.preserveAspect=true;
@@ -319,6 +321,12 @@ namespace SupermarketRush.Mobile
             Stretch(badge.rectTransform,.414f,.09f,.586f,.91f);
             playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.220f);
             rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.780f,1.000f);
+            // M1 Leading-edge 3D Shopping Trolleys riding on each progress bar & filling progressively (0% empty -> 100% overflowing).
+            playerCart=AddProgressCart(versus,isRival:false);
+            rivalCart=AddProgressCart(versus,isRival:true);
+            playerCartTier=-1;rivalCartTier=-1;
+            UpdateProgressCart(isRival:false,0f);
+            UpdateProgressCart(isRival:true,0f);
             if(debugPlayMode)
             {
                 playerFace=Label(versus,"Player",TypographyPresetId.SmallLabel,"",color:TypographyPalette.TextDarkBrown,maxSize:24f);
@@ -418,7 +426,7 @@ namespace SupermarketRush.Mobile
             Stretch(label.rectTransform,0,0,1,1);
             return avatar;
         }
-        private RectTransform AddProgress(RectTransform row,string id,Color color,float left,float right,bool isRival)
+        private RectTransform AddProgress(RectTransform row,string id,Color color,float left,float right,bool isRival,out Image fillImage)
         {
             var track=Panel(row,id,Purple);
             // Slimmer bar centered vertically (0.30..0.70) so Avatar medallions tower cleanly ~2.5x taller like approved demo.
@@ -427,14 +435,36 @@ namespace SupermarketRush.Mobile
             var image=track.GetComponent<Image>();
             SkinPanel(image,id,Purple);
             var interior=Panel(track,"TrackInterior",Color.clear,false);
-            // Start fill right where the bar emerges from behind the Avatar medallion and end cleanly inside the visible VS-side cap.
-            if(image.sprite!=null)Stretch(interior,isRival?.080f:.285f,.26f,isRival?.715f:.920f,.76f);
+            // Exact measured dark inner slot of HUD_12/HUD_13 (Y=0.296..0.758 inside cream bevel; X starts tucked just behind
+            // each Avatar inner rim with zero dark gap and ends flush at the VS-side rounded cap: Player 0.255..0.942, Rival 0.058..0.745).
+            if(image.sprite!=null)Stretch(interior,isRival?.058f:.255f,.296f,isRival?.745f:.942f,.758f);
             else Stretch(interior,0,0,1,1);
             var fill=Panel(interior,id+"_FILL",color);
             VisualSlot.Mark(fill,id+"_FILL");
-            VisualSlot.Skin(fill.GetComponent<Image>(),id+"_FILL",color);
-            Stretch(fill,0,0,0,1);
+            fillImage=fill.GetComponent<Image>();
+            VisualSlot.Skin(fillImage,id+"_FILL",color);
+            if(fillImage.sprite!=null)
+            {
+                // Use Image.Type.Filled horizontally so diagonal glossy stripes & rounded caps never squish at low percentages.
+                Stretch(fill,0,0,1,1);
+                fillImage.type=Image.Type.Filled;
+                fillImage.fillMethod=Image.FillMethod.Horizontal;
+                fillImage.fillOrigin=(int)(isRival?Image.OriginHorizontal.Right:Image.OriginHorizontal.Left);
+                fillImage.fillAmount=0f;
+            }
+            else
+            {
+                Stretch(fill,0,0,0,1);
+            }
             return fill;
+        }
+        private Image AddProgressCart(RectTransform row,bool isRival)
+        {
+            string slotId=VisualIds.ProgressCart(isRival,0);
+            var cart=SpriteSlot(row,slotId,0,0,0,0);
+            cart.preserveAspect=true;
+            cart.rectTransform.pivot=new Vector2(.5f,.42f);
+            return cart;
         }
         private void AddBoosterSlot(string id,float left,float right)
         {
@@ -1003,22 +1033,52 @@ namespace SupermarketRush.Mobile
         {
             int i=RuleEngine.Index(level,move.r1,move.c1),j=RuleEngine.Index(level,move.r2,move.c2);
             if(i<0||j<0||i==j||feel.reducedMotion)yield break;
-            // Axis-accurate invalid feedback: attempt 42% slide along the real drag direction, then bounce back cleanly.
+            // C1 Candy Crush Classic (slightly calmer 0.38s): straight 100% full swap -> brief readable beat -> straight 100% return.
             ResetVisualTransforms();int epoch=++visualEpoch;
-            float duration=feel.Duration(VisualIds.Invalid),elapsed=0;
+            float duration=Mathf.Max(.38f,feel.Duration(VisualIds.Invalid)),elapsed=0f;
             Vector2 delta=tileImages[j].rectTransform.anchoredPosition-tileImages[i].rectTransform.anchoredPosition;
-            Vector2 perp=delta.sqrMagnitude>0.01f?new Vector2(-delta.y,delta.x).normalized:Vector2.up;
-            while(elapsed<duration&&!busy&&epoch==visualEpoch)
+            Transform tileI=tileImages[i].rectTransform;
+            int origSibling=tileI.GetSiblingIndex();
+            tileI.SetAsLastSibling();
+            try
             {
-                elapsed+=Time.unscaledDeltaTime;
-                float p=Mathf.Clamp01(elapsed/duration);
-                float push=p<.42f?Mathf.Sin((p/.42f)*Mathf.PI*.5f)*.42f:Mathf.Cos(((p-.42f)/.58f)*Mathf.PI*.5f)*.42f;
-                float shudder=p>=.35f?Mathf.Sin((p-.35f)*Mathf.PI*6f)*(1f-p)*CellSide(i)*.035f:0f;
-                itemVisuals[i].anchoredPosition=delta*push+perp*shudder;
-                itemVisuals[j].anchoredPosition=-delta*push-perp*shudder;
-                yield return null;
+                while(elapsed<duration&&!busy&&epoch==visualEpoch)
+                {
+                    elapsed+=Time.unscaledDeltaTime;
+                    float p=Mathf.Clamp01(elapsed/duration);
+                    float prog, scA=1f, scB=1f;
+                    if(p<.43f)
+                    {
+                        float k=p/.43f;
+                        float ease=1f-(1f-k)*(1f-k)*(1f-k); // easeOutCubic
+                        prog=ease;
+                        float lift=Mathf.Sin(ease*Mathf.PI);
+                        scA=1f+.07f*lift;
+                        scB=1f-.03f*lift;
+                    }
+                    else if(p<.55f)
+                    {
+                        prog=1f;
+                    }
+                    else
+                    {
+                        float k=(p-.55f)/.45f;
+                        float ease=k<.5f?2f*k*k:1f-Mathf.Pow(-2f*k+2f,2f)*.5f; // easeInOutQuad
+                        prog=1f-ease;
+                        scA=1f+.04f*Mathf.Sin(ease*Mathf.PI);
+                    }
+                    itemVisuals[i].anchoredPosition=delta*prog;
+                    itemVisuals[j].anchoredPosition=-delta*prog;
+                    itemVisuals[i].localScale=Vector3.one*scA;
+                    itemVisuals[j].localScale=Vector3.one*scB;
+                    yield return null;
+                }
             }
-            if(epoch==visualEpoch&&!busy)ResetVisualTransforms();
+            finally
+            {
+                if(tileI!=null)tileI.SetSiblingIndex(origSibling);
+                if(epoch==visualEpoch&&!busy)ResetVisualTransforms();
+            }
         }
         private IEnumerator TweenFrame(Level current,string before,IReadOnlyDictionary<char,int> priorGoals,Frame frame,int cascadeWave=0)
         {
@@ -1655,6 +1715,7 @@ namespace SupermarketRush.Mobile
                     rivalCountdownRoot.localScale=Vector3.one;
             }
             TickVsClashFx();
+            TickThreatTileBreathing();
             if(debugPlayMode||busy||loadingView!=null||!Input.GetKeyDown(KeyCode.Escape))return;
             NavigateBack();
         }
