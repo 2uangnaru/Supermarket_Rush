@@ -1710,7 +1710,7 @@ namespace SupermarketRush.Mobile
             if(rivalCountdownRoot!=null&&rivalCountdownRoot.gameObject.activeSelf)
             {
                 if(rivalUrgent&&!feel.reducedMotion&&screen=="game"&&!busy&&modal==null)
-                    rivalCountdownRoot.localScale=Vector3.one*(1f+.024f*Mathf.Sin(Time.unscaledTime*5.6f));
+                    rivalCountdownRoot.localScale=Vector3.one*(1f+.024f*Mathf.Sin(Time.unscaledTime*3.4f));
                 else
                     rivalCountdownRoot.localScale=Vector3.one;
             }
@@ -1730,8 +1730,9 @@ namespace SupermarketRush.Mobile
                 return;
             }
             float now=Time.unscaledTime;
-            float speed=rivalUrgent?5.2f:3.1f;
-            float breath=1f+(rivalUrgent?.058f:.036f)*Mathf.Sin(now*speed);
+            bool quietVs=rivalUrgent||activeThreatImminent;
+            float speed=3.1f;
+            float breath=quietVs?1f:(1f+.036f*Mathf.Sin(now*speed));
             float dt=now-vsClashTime;
             float clashScale=1f, clashTilt=0f, fxFlare=1f;
             if(dt>=0f&&dt<.38f)
@@ -1750,8 +1751,9 @@ namespace SupermarketRush.Mobile
             if(vsClashFx!=null&&vsClashFx.enabled)
             {
                 // Keep orientation fixed (zero rotation) so Player Pink aura always stays Left and Rival Purple aura always stays Right.
-                float fxScale=(.96f+.065f*Mathf.Sin(now*(speed*1.15f)+1.1f))*fxFlare;
-                float alpha=Mathf.Clamp01((rivalUrgent?.94f:.86f)+.12f*Mathf.Sin(now*speed)+(fxFlare-1f)*.55f);
+                // Stay calm when 1 MOVE is pulsing so the player's eye focuses cleanly on the imminent warning without competing motion.
+                float fxScale=(quietVs?1f:(.96f+.065f*Mathf.Sin(now*(speed*1.15f)+1.1f)))*fxFlare;
+                float alpha=Mathf.Clamp01((quietVs?.82f:(.86f+.12f*Mathf.Sin(now*speed)))+(fxFlare-1f)*.55f);
                 vsClashFx.rectTransform.localScale=Vector3.one*fxScale;
                 vsClashFx.rectTransform.localRotation=Quaternion.identity;
                 vsClashFx.color=new Color(1f,1f,1f,alpha);

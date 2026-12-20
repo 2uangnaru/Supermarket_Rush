@@ -101,12 +101,12 @@ namespace SupermarketRush.Mobile
         private Color ThreatFloorTint()
         {
             float pulse = feel.reducedMotion
-                ? .55f
-                : (.5f + .5f * Mathf.Sin(Time.unscaledTime * (activeThreatImminent ? 5.8f : 2.8f)));
-            // H2 Deep Rival Royal Plum floor tiles (strictly behind grocery sprites so all 6 items — including Red Tomato & Steak — pop vividly!)
+                ? .50f
+                : (.5f + .5f * Mathf.Sin(Time.unscaledTime * (activeThreatImminent ? 3.4f : 1.95f)));
+            // H2-T4 Warm Berry-Plum recessed floor tiles (calm Rhythm B, non-glare, matches Rival headscarf while all 6 items pop!)
             return activeThreatImminent
-                ? Color.Lerp(new Color(.49f, .14f, .64f, 1f), new Color(.72f, .20f, .78f, 1f), pulse)
-                : Color.Lerp(new Color(.54f, .25f, .72f, 1f), new Color(.67f, .35f, .85f, 1f), pulse);
+                ? Color.Lerp(new Color(.50f, .17f, .47f, 1f), new Color(.67f, .25f, .57f, 1f), pulse)
+                : Color.Lerp(new Color(.51f, .24f, .54f, 1f), new Color(.62f, .33f, .64f, 1f), pulse);
         }
 
         private Color TileBaseColor(int cell, bool isEmpty, bool isSoldOut, BoardWoodColors wood)

@@ -494,3 +494,11 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 20/12/2026 — ĐÃ KIỂM CHỨNG: JS 8 bộ, Mono UnitChecks/fixture/progression, Unity Expanded Checks và hai Play Mode smoke.
 - CHƯA KIỂM CHỨNG: chơi các level đã sửa trong Play Mode hoặc trên thiết bị; human playtest.
 - Catalog lưu trữ V5.1 và V5 Scale cũ giữ nguyên board có lỗ làm lịch sử, không dùng làm catalog chơi.
+
+## Decision Log — Rival Threat Zone H2-T4 & Visual Focus Polish
+
+- 20/12/2026 — ĐÃ DUYỆT & ĐÃ TRIỂN KHAI trên `main` (UI-only, không đổi Core/RuleEngine/AI/catalog):
+  - **H2-T4 Mận Berry Ấm (dịu mắt, không lóa):** tô nền ô bị đe dọa phía sau món hàng (`MobilePrototype.Board.cs`) và vẽ viền bo tròn khép kín ôm gọn chu vi ngoài cụm ô theo đúng bán kính góc `BOARD_02.png` (`0.142 * Cell`), căn hoàn toàn vào mép trong để không tràn khung board hồng và không vẽ vạch cắt bên trong (`ProjectedBoardGraphics.cs`).
+  - **Nhịp thở B êm mắt:** `2+ MOVES` thở chậm `1.95 rad/s` (~3.2s/nhịp, viền mận trầm `#58195A` + lõi hồng-tím phấn `#F0CCE8`); `1 MOVE` / gấp tăng nhịp `3.4 rad/s` (~1.85s/nhịp) cùng lõi kem hồng ngọc `#FFEBF5` (bỏ viền vàng do lệch tông T4) và đồng bộ tốc độ pulse của `rivalCountdownRoot` về `3.4f`.
+  - **Tập trung thị giác lúc `1 MOVE`:** tắt nhịp nháy nền/aura của `VS` (`TickVsClashFx` trong `MobilePrototype.cs`) khi `rivalUrgent || activeThreatImminent` đang kích hoạt để tránh hai cụm nháy nổi cạnh tranh mắt cùng lúc.
+  - **ĐÃ KIỂM CHỨNG:** Roslyn Unity `6000.0.80f1` compile sạch `0 errors, 0 warnings` trên cả 3 cấu hình (`Assembly-CSharp` Editor, `Assembly-CSharp` Player, `Assembly-CSharp-Editor`). CHƯA KIỂM CHỨNG bằng Unity Play Mode batchmode (Editor đang mở, CLI license exit 198) và CI tự động sau khi push.

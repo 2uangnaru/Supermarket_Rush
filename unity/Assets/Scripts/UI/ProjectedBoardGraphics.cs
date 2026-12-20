@@ -184,9 +184,9 @@ namespace SupermarketRush.Mobile
         private void Update()
         {
             if (reduced || cells.Count == 0) return;
-            // H2 crisp continuous Rival Plum breathing locked in phase with under-tile floor pulse.
-            float speed = urgent ? 5.8f : 2.8f;
-            float depth = urgent ? .22f : .16f;
+            // H2-T4 Warm Berry-Plum calm Rhythm B breathing (~3.2s at 2+ MOVES, ~1.85s at 1 MOVE), locked in phase with tile floor.
+            float speed = urgent ? 3.4f : 1.95f;
+            float depth = urgent ? .20f : .18f;
             float wave = .5f + .5f * Mathf.Sin(Time.unscaledTime * speed);
             canvasRenderer.SetAlpha(1f - depth * (1f - wave));
         }
@@ -196,7 +196,7 @@ namespace SupermarketRush.Mobile
             mesh.Clear();
             if (projection.Width <= 0 || cells.Count == 0) return;
 
-            // H2 (Deep Rival Plum Recessed Zone + Bulletproof Inward-Aligned 3D Dark-Plum & Lilac/Gold Rounded Frame):
+            // H2-T4 (Warm Berry-Plum Recessed Zone + Bulletproof Inward-Aligned 3D Mulberry & Soft Rose-Lavender/Gold Rounded Frame):
             // - Outer edge of border sits strictly at off=0 along the tile boundary (zero bleed onto the pink board frame!).
             // - All offsets stay strictly < convexR (0.142 * Cell) so rounded corners never pinch or self-intersect.
             // - Supports any zone topology: 1x1, 2x2, 2x3, L-shape, or split Adaptive zones.
@@ -204,13 +204,13 @@ namespace SupermarketRush.Mobile
             if (loops.Count == 0) return;
 
             Color haloCol = urgent
-                ? new Color(.84f, .16f, .68f, .46f)
-                : new Color(.52f, .14f, .76f, .36f);
+                ? new Color(.92f, .32f, .64f, .34f)
+                : new Color(.925f, .729f, .886f, .22f);
             Color haloFade = new Color(haloCol.r, haloCol.g, haloCol.b, 0f);
-            Color outerDark = new Color(.28f, .06f, .40f, .98f); // Deep Rival Plum #470F66 — crisp contrast vs pink frame & white tiles
+            Color outerDark = new Color(.345f, .098f, .353f, .98f); // Deep Mulberry #58195A — warm Rival berry contrast, zero glare
             Color coreCol = urgent
-                ? new Color(1f, .86f, .30f, 1f)        // Blazing Warning Gold #FFDB4D on Imminent (1 MOVE / <= 2.5s)
-                : new Color(.95f, .74f, 1f, .98f);     // Bright Glossy Lilac #F2BDFF on Warning (2+ MOVES)
+                ? new Color(1f, .92f, .96f, 1f)         // Crisp Pearl-Rose Cream #FFEBF5 on Imminent (1 MOVE / <= 2.5s), cohesive with T4 Berry
+                : new Color(.941f, .800f, .910f, .96f); // Soft Rose-Lavender #F0CCE8 on Warning (2+ MOVES)
 
             double cellSize = projection.Cell;
             double convexR = cellSize * .142;
