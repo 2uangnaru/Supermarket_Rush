@@ -27,3 +27,7 @@ GeneratorV5Checks.RunGeneratorFixtures(f=>{var p=Path.Combine(AppContext.BaseDir
 var candidateText=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"v5_2/BalancedV52.json"));
 DifficultyBadgeChecks.Run(production,productionMeta,JsonSerializer.Deserialize<LevelCatalog>(candidateText,options),
     JsonSerializer.Deserialize<CatalogMeta>(candidateText,options),Console.WriteLine);
+// INITIAL BOARD MUST BE FULL (20/12/2026): every catalog in use starts full, without SOLD OUT or match, and still solves.
+var scaleText=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"v5_2/ScaleV52.json"));
+InitialBoardChecks.Run(new[]{("Prototype",catalog),("Time Rival pack",pack),("FLASH SALE pack",salePack),("Production V5.0",production),
+    ("Balanced V5.2",JsonSerializer.Deserialize<LevelCatalog>(candidateText,options)),("Scale V5.2",JsonSerializer.Deserialize<LevelCatalog>(scaleText,options))},Console.WriteLine);

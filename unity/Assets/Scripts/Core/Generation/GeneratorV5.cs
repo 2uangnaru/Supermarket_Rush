@@ -319,11 +319,10 @@ namespace SupermarketRush.Core.Generation
                     }
                     break;
                 }
-                case 2:  // board headroom: remove a column's top item, or put one back
+                case 2:  // board: put an item back into a hole (INITIAL BOARD MUST BE FULL: no headroom is ever made)
                 {
                     int c=rng.Int(C);int top=0;while(top<R&&b[top*C+c]=='.')top++;
-                    if(rng.Int(2)==0&&top<R-2){b[top*C+c]='.';why?.Add("headroom c"+(c+1));}
-                    else if(top>0){var x=(char[])b.Clone();x[(top-1)*C+c]=pal[rng.Int(pal.Length)];if(RuleEngine.Matches(x,R,C).Length==0){b=x;why?.Add("restore c"+(c+1));}}
+                    if(top>0){var x=(char[])b.Clone();x[(top-1)*C+c]=pal[rng.Int(pal.Length)];if(RuleEngine.Matches(x,R,C).Length==0){b=x;why?.Add("restore c"+(c+1));}}
                     break;
                 }
                 case 3:  // goal count
@@ -379,7 +378,7 @@ namespace SupermarketRush.Core.Generation
         static bool Valid(Level l)
         {
             try{RuleEngine.Validate(l);}catch(ArgumentException){return false;}catch(InvalidOperationException){return false;}
-            return RuleEngine.Start(l).Outcome==Outcome.Playing;
+            return RuleEngine.Start(l).Outcome==Outcome.Playing&&InitialBoard.Audit(l).Pass;
         }
 
         // Seeds: authored levels (kept as starting points, never edited in place) and fresh motif boards.
@@ -413,12 +412,13 @@ namespace SupermarketRush.Core.Generation
                     if(spec.ZoneW>s.Cols)spec.ZoneW=s.Cols;
                     Level p=null;try{p=MotifMethod.Propose(spec,rng);}catch(Exception){}
                     if(p==null){evals++;continue;}
-                    // Headroom so the first wave has guaranteed space.
-                    var b=string.Concat(p.board).ToCharArray();int cols=1+rng.Int(2);
-                    foreach(int c in Enumerable.Range(0,fc).OrderBy(_=>rng.Next()).Take(cols)){int h=1+rng.Int(2);for(int r=0;r<h;r++)b[r*fc+c]='.';}
-                    p.board=GenBoard.Rows(b,fr,fc);p.id=990;
+                    // INITIAL BOARD MUST BE FULL (20/12/2026): no headroom; the first wave lands in the space the player's
+                    // matches open (every winning path must still pass a real restock, LevelEvaluator).
+                    p.id=990;
                     start=Fit(p,s);name="fresh "+s.Motif;if(start==null){evals++;continue;}
                 }
+                // Seed boards recorded before INITIAL BOARD MUST BE FULL keep their holes on disk; the draft starts full.
+                if(string.Concat(start.board).IndexOf('.')>=0){var filled=InitialBoard.Fill(start,rng);if(filled==null){evals++;continue;}start=filled;name+=" (holes filled)";}
                 var why=new List<string>{"start: "+name};
                 var cur=RefillDesigner.Design(start,s,rng,why);evals++;
                 if(cur==null||!Valid(cur)){string k="sale-design-failed"+(cur==null&&RefillDesigner.LastFailure!=null?":"+RefillDesigner.LastFailure:"");causes[k]=causes.TryGetValue(k,out int z)?z+1:1;continue;}

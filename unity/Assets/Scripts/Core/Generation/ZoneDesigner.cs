@@ -112,19 +112,13 @@ namespace SupermarketRush.Core.Generation
             foreach(var src in pool)
             {
                 if(src.rivalEvents==null||src.rivalEvents.Length!=1||RuleEngine.IsTimed(src.rivalEvents[0])||RuleEngine.HasSale(src))continue;
-                // holes>0: the top zone cells start empty (an already sold-out shelf), announced at the authored turn.
-                foreach(int holes in new[]{0,1,2})
-                foreach(int trigger in holes>0?new[]{src.rivalEvents[0].triggerTurn}:new[]{1,2,3})
+                // INITIAL BOARD MUST BE FULL (20/12/2026): no variant starts with an empty (SOLD OUT) zone shelf; the shelf
+                // empties in play before the announcement (delayed trigger), which is what the replenish move then shows.
+                foreach(int trigger in new[]{1,2,3})
                 foreach(int boost in new[]{0,2,3,4})
-                foreach(int countdown in new[]{src.rivalEvents[0].countdown,2}.Distinct())
+                foreach(int countdown in new[]{src.rivalEvents[0].countdown,2,1}.Distinct())   // 1: announced at move t, grab after t+1 (keeps an authored grab turn when the announcement is delayed)
                 {
                     var x=TimedRivalDesigner.Clone(src);x.rivalEvents[0].triggerTurn=trigger;x.rivalEvents[0].countdown=countdown;
-                    if(holes>0)
-                    {
-                        var top=x.rivalEvents[0].zone.Where(p=>p.row==1).OrderBy(p=>p.column).Take(holes).ToList();
-                        if(top.Count<holes||top.Count==x.rivalEvents[0].zone.Length)continue;
-                        foreach(var p in top){var row=x.board[0].ToCharArray();row[p.column-1]='.';x.board[0]=new string(row);}
-                    }
                     if(boost>0)
                     {
                         // A slightly longer list keeps the level going past the threat; never more than the shelf holds.
@@ -148,7 +142,7 @@ namespace SupermarketRush.Core.Generation
                     double score=seenG*2+seenR+actsG+(f.EmptyThreatShare-a.EmptyThreatShare)*2+a.GreedyWin+a.ObjectiveWin-(a.MinMoves??9)*0.1;
                     if(a.GreedyWin<0.6||seenG<0.5||actsG<0.5||a.MinMoves>6)score-=5;
                     list.Add(new IntroCandidate{Level=a.Level,Fixed=f,Adaptive=a,SeenGreedy=seenG,SeenRandom=seenR,ActsGreedy=actsG,Score=score,
-                        Why="from L"+src.id+(holes>0?", "+holes+" zone shelf cell(s) empty from the start":"")+" announced at move "+trigger+(boost>0?", list +"+boost:"")+", countdown "+countdown+": zone adapts in "+Pct(a.AdaptedShare)+" of announcements, greedy sees it adapt "+Pct(seenG)+" (random "+Pct(seenR)+"), rival acts in greedy play "+Pct(actsG)+", sure miss "+
+                        Why="from L"+src.id+" announced at move "+trigger+(boost>0?", list +"+boost:"")+", countdown "+countdown+": zone adapts in "+Pct(a.AdaptedShare)+" of announcements, greedy sees it adapt "+Pct(seenG)+" (random "+Pct(seenR)+"), rival acts in greedy play "+Pct(actsG)+", sure miss "+
                             Pct(f.EmptyThreatShare)+" -> "+Pct(a.EmptyThreatShare)+", greedy "+Pct(a.GreedyWin)+", objective "+Pct(a.ObjectiveWin)+", min "+a.MinMoves});
                 }
             }
