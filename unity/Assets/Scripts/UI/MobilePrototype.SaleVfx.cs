@@ -12,20 +12,23 @@ namespace SupermarketRush.Mobile
     public sealed partial class MobilePrototype
     {
         private const int SaleTagFirstDisplayLevel = 4;
-        // Measured white-body V bounds of FLASH_SALE_MASK.png (316x447: y=95..423 => Unity bottom-up V=0.0515..0.7875)
-        private const float SaleMaskBottomV = 0.0515f;
-        private const float SaleMaskTopV = 0.7875f;
-        private const float SaleChargeDuration = 0.185f;
-        private const float SaleFullChargeDuration = 0.22f;
-        private const float SaleTrailDuration = 0.24f;
+        // Measured white-body V bounds of T2 FLASH_SALE_MASK.png (316x447: y=90..423 => Unity bottom-up V=0.0537..0.7987)
+        private const float SaleMaskBottomV = 0.0537f;
+        private const float SaleMaskTopV = 0.7987f;
+        private const float SaleChargeDuration = 0.24f;
+        private const float SaleFullChargeDuration = 0.36f;
+        private const float SaleTrailDuration = 0.38f;
         private static readonly Color SaleExhaustedTint = new Color32(150, 148, 158, 255);
+        private static readonly Color SaleUnchargedCountColor = new Color32(232, 230, 240, 255);
+        private static readonly Color SaleUnchargedOutlineColor = new Color32(76, 74, 90, 255);
+        private static readonly Color SaleUnchargedShadowColor = new Color32(44, 42, 54, 150);
         private static readonly Color SaleInactiveCountColor = new Color32(168, 165, 176, 255);
         private static readonly Color SaleInactiveOutlineColor = new Color32(82, 79, 92, 255);
         private static readonly Color SaleInactiveShadowColor = new Color32(52, 50, 60, 140);
 
         private RectTransform saleTagRoot, saleTagFillEdge;
-        private Image saleTagGlow, saleTagGray, saleTagGold, saleTagEdgeImg;
-        private TMP_Text saleTagCount;
+        private Image saleTagGlow, saleTagGray, saleTagGold, saleTagEdgeImg, saleTagCountGoldMask;
+        private TMP_Text saleTagCount, saleTagCountGold;
         private bool? saleTagCountInactive;
         private Image saleTrailImg;
         private readonly List<Image> saleSparkles = new List<Image>();
@@ -87,12 +90,37 @@ namespace SupermarketRush.Mobile
             VisualSlot.Skin(saleTagEdgeImg, VisualIds.SaleFillEdge, new Color(1f, 0.96f, 0.72f, 0.92f));
             saleTagFillEdge.gameObject.SetActive(false);
 
-            // Layer 4: Live count ONLY ("2", "1", "0") centered tightly in lower body with no excess bottom gap
+            // Layer 4A: Monochrome gray base count ("2", "1", "0") centered in lower body — calm & readable at 0% energy
             saleTagCount = Label(body, "SaleTagCount", TypographyPresetId.GameplayCounter, "0",
-                outline: TypographyPalette.OutlineRed);
+                outline: SaleUnchargedOutlineColor);
             saleTagCountInactive = null;
             ApplySaleCountStyle(inactive: false);
             Stretch(saleTagCount.rectTransform, .12f, .07f, .88f, .42f);
+
+            // Layer 4B: Vivid red-outlined count clipped bottom-to-top in lockstep with saleTagGold fillAmount
+            var countMaskRect = Panel(body, "SaleTagCountGoldMask", Color.white);
+            Stretch(countMaskRect, 0f, 0f, 1f, 1f);
+            saleTagCountGoldMask = countMaskRect.GetComponent<Image>();
+            VisualSlot.Skin(saleTagCountGoldMask, VisualIds.SaleMask, Color.white);
+            saleTagCountGoldMask.type = Image.Type.Filled;
+            saleTagCountGoldMask.fillMethod = Image.FillMethod.Vertical;
+            saleTagCountGoldMask.fillOrigin = (int)Image.OriginVertical.Bottom;
+            saleTagCountGoldMask.fillAmount = 0f;
+            var countMask = countMaskRect.gameObject.AddComponent<Mask>();
+            countMask.showMaskGraphic = false;
+
+            saleTagCountGold = Label(countMaskRect, "SaleTagCountGold", TypographyPresetId.GameplayCounter, "0",
+                outline: TypographyPalette.OutlineRed);
+            typography.Apply(saleTagCountGold, TypographyPresetId.GameplayCounter,
+                outlineOverride: TypographyPalette.OutlineRed,
+                colorOverride: TypographyPalette.TextWhite,
+                shadowOverride: TypographyPalette.ShadowRed,
+                outlineWidthOverride: 0.21f,
+                faceDilateOverride: 0.06f,
+                maxSizeOverride: 62f);
+            saleTagCountGold.maskable = true;
+            Stretch(saleTagCountGold.rectTransform, .12f, .07f, .88f, .42f);
+            saleTagCountGold.gameObject.SetActive(false);
 
             saleTagRoot.gameObject.SetActive(false);
         }
@@ -115,14 +143,21 @@ namespace SupermarketRush.Mobile
             }
             else
             {
+                // Calm silver-white base count when uncharged; vivid red-outlined saleTagCountGold reveals over it as energy rises.
                 typography.Apply(saleTagCount, TypographyPresetId.GameplayCounter,
-                    outlineOverride: TypographyPalette.OutlineRed,
-                    colorOverride: TypographyPalette.TextWhite,
-                    shadowOverride: TypographyPalette.ShadowRed,
-                    outlineWidthOverride: 0.21f,
-                    faceDilateOverride: 0.06f,
+                    outlineOverride: SaleUnchargedOutlineColor,
+                    colorOverride: SaleUnchargedCountColor,
+                    shadowOverride: SaleUnchargedShadowColor,
+                    outlineWidthOverride: 0.20f,
+                    faceDilateOverride: 0.05f,
                     maxSizeOverride: 62f);
             }
+        }
+
+        private void SetSaleCountText(string text)
+        {
+            if (saleTagCount != null) saleTagCount.text = text;
+            if (saleTagCountGold != null) saleTagCountGold.text = text;
         }
 
         private void ApplySaleWaveReset(int wavesRemaining)
@@ -130,7 +165,7 @@ namespace SupermarketRush.Mobile
             if (saleTagRoot == null || !saleTagRoot.gameObject.activeSelf) return;
             int clamped = Math.Max(0, wavesRemaining);
             bool exhausted = clamped <= 0;
-            saleTagCount.text = clamped.ToString();
+            SetSaleCountText(clamped.ToString());
             saleTagGray.color = exhausted ? SaleExhaustedTint : Color.white;
             ApplySaleCountStyle(exhausted);
             if (saleTagGlow != null) saleTagGlow.enabled = false;
@@ -195,12 +230,18 @@ namespace SupermarketRush.Mobile
             if (displayedSaleFill <= 0.001f)
             {
                 saleTagGold.fillAmount = 0f;
+                if (saleTagCountGoldMask != null) saleTagCountGoldMask.fillAmount = 0f;
+                if (saleTagCountGold != null) saleTagCountGold.gameObject.SetActive(false);
                 if (saleTagFillEdge != null) saleTagFillEdge.gameObject.SetActive(false);
                 return;
             }
 
             float v = Mathf.Lerp(SaleMaskBottomV, SaleMaskTopV, displayedSaleFill);
-            saleTagGold.fillAmount = displayedSaleFill >= 0.999f ? 1f : v;
+            float fillV = displayedSaleFill >= 0.999f ? 1f : v;
+            saleTagGold.fillAmount = fillV;
+            if (saleTagCountGoldMask != null) saleTagCountGoldMask.fillAmount = fillV;
+            if (saleTagCountGold != null && !saleTagCountGold.gameObject.activeSelf)
+                saleTagCountGold.gameObject.SetActive(true);
 
             if (saleTagFillEdge != null)
             {
@@ -247,7 +288,7 @@ namespace SupermarketRush.Mobile
             int left = hasSale ? RuleEngine.SaleWavesLeft(level, state) : 0;
             bool inactive = !hasSale || left <= 0;
 
-            saleTagCount.text = (inactive ? 0 : left).ToString();
+            SetSaleCountText((inactive ? 0 : left).ToString());
             saleTagGray.color = inactive ? SaleExhaustedTint : Color.white;
             ApplySaleCountStyle(inactive);
 
@@ -325,11 +366,11 @@ namespace SupermarketRush.Mobile
                 for (float t = 0f; t < SaleFullChargeDuration && epoch == visualEpoch; t += Time.unscaledDeltaTime)
                 {
                     float p = Mathf.Clamp01(t / SaleFullChargeDuration);
-                    SetSaleFillVisual(Mathf.Lerp(startFill, 1f, Mathf.Clamp01(p * 1.6f)));
-                    float bounce = 1f + 0.085f * Mathf.Sin(p * Mathf.PI);
+                    SetSaleFillVisual(Mathf.Lerp(startFill, 1f, Mathf.Clamp01(p * 1.25f)));
+                    float bounce = 1f + 0.105f * Mathf.Sin(p * Mathf.PI);
                     saleTagRoot.localScale = Vector3.one * bounce;
                     if (saleTagGlow != null)
-                        saleTagGlow.color = new Color(1f, 0.90f, 0.45f, Mathf.Sin(p * Mathf.PI) * 0.85f);
+                        saleTagGlow.color = new Color(1f, 0.90f, 0.45f, Mathf.Sin(p * Mathf.PI) * 0.90f);
                     yield return null;
                 }
                 SetSaleFillVisual(1f);
@@ -422,9 +463,11 @@ namespace SupermarketRush.Mobile
             for (float elapsed = 0f; elapsed < sweepDuration && epoch == visualEpoch; elapsed += Time.unscaledDeltaTime)
             {
                 float p = Mathf.Clamp01(elapsed / sweepDuration);
-                float alpha = Mathf.Clamp01(Mathf.Min(p * 4.5f, (1f - p) * 4.5f));
-                float scale = Mathf.Lerp(0.76f, 1.06f, Mathf.Sin(p * Mathf.PI));
-                saleBanner.position = Vector3.Lerp(from, to, p * p * (3f - 2f * p));
+                float alpha = Mathf.Clamp01(Mathf.Min(p * 6.5f, (1f - p) * 6.5f));
+                float scale = (p > 0.26f && p < 0.74f)
+                    ? 1.06f + 0.04f * Mathf.Sin(((p - 0.26f) / 0.48f) * Mathf.PI)
+                    : Mathf.Lerp(0.80f, 1.06f, Mathf.Sin(p * Mathf.PI));
+                saleBanner.position = Vector3.Lerp(from, to, SaleSweepHoldProgress(p));
                 saleBanner.localScale = Vector3.one * scale;
                 var c = bannerImg.color; c.a = alpha; bannerImg.color = c;
                 if (bannerLabel != null) bannerLabel.alpha = alpha;
@@ -479,6 +522,25 @@ namespace SupermarketRush.Mobile
         private void HideSaleRefillStreaks()
         {
             foreach (var st in saleRefillStreaks) if (st != null) st.enabled = false;
+        }
+
+        private static float SaleSweepHoldProgress(float p)
+        {
+            p = Mathf.Clamp01(p);
+            if (p < 0.28f)
+            {
+                float u = p / 0.28f;
+                float easeOut = 1f - (1f - u) * (1f - u) * (1f - u);
+                return Mathf.Lerp(0f, 0.45f, easeOut);
+            }
+            if (p < 0.72f)
+            {
+                float u = (p - 0.28f) / 0.44f;
+                return Mathf.Lerp(0.45f, 0.55f, u);
+            }
+            float exitU = (p - 0.72f) / 0.28f;
+            float easeIn = exitU * exitU * exitU;
+            return Mathf.Lerp(0.55f, 1f, easeIn);
         }
 
         private static Vector3 QuadraticBezier(Vector3 a, Vector3 b, Vector3 c, float t)

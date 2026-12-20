@@ -59,9 +59,9 @@ namespace SupermarketRush.Presentation
     }
     [Serializable] public sealed class FeelSettings
     {
-        public float swap=.14f, invalid=.20f, match=.18f, square=.22f, gravity=.20f,
-            grab=.38f, miss=.30f, reaction=.65f, majorReaction=.90f, collect=.25f,
-            saleSweep=.35f, saleDrop=.30f;
+        public float swap=.18f, invalid=.26f, match=.24f, square=.28f, gravity=.28f,
+            grab=.56f, miss=.34f, reaction=.75f, majorReaction=1.00f, collect=.40f,
+            saleSweep=.80f, saleDrop=.46f;
         public bool reducedMotion;
         public float Duration(string id)
         {

@@ -16,7 +16,7 @@ Mục tiêu là game hay hơn, không phải thêm mechanic. Generator phải gi
 |---|---|
 | Dữ liệu | `saleWaves: [{turn, drops:[{column, items}]}]`, `saleOverflow` (`carry` mặc định \| `discard`), `saleVisibility` (`count` mặc định \| `items`). Deterministic, không random. |
 | Kích hoạt | Đợt k nổ sau nước hợp lệ làm `turn ≥ wave.turn`. Swap không hợp lệ không tính. Số đợt hữu hạn, không có refill vô hạn. |
-| Rơi hàng | Mỗi cột nhận hàng vào vùng trống liền từ đỉnh xuống, món đầu tiên nằm thấp nhất. Hàng không bao giờ rơi lên ô có hàng hoặc ô SOLD OUT, rồi resolve cascade bình thường. Cascade từ hàng SALE được tính cho người chơi (trace source `sale`). |
+| Rơi hàng | Mỗi cột nhận hàng vào vùng trống liền từ đỉnh xuống, món đầu tiên nằm thấp nhất. Hàng rơi vào ô trống còn nguồn nạp, kể cả ô đang hiển thị dấu SOLD OUT, rồi resolve cascade bình thường. Cascade từ hàng SALE được tính cho người chơi (trace source `sale`). |
 | Thừa hàng | `carry`: phần không vừa được dồn vào đợt sau, ưu tiên trước hàng của đợt đó. Đợt cuối luôn bỏ phần thừa. `discard`: bỏ ngay. Không đợt nào lấp đầy board cưỡng bức. |
 | Board kẹt | Mặc định (`saleRescue` trống): không còn nước hợp lệ thì thua như mọi level khác, kể cả khi còn đợt SALE. Tùy chọn GD `saleRescue: "early"`: đợt kế tiếp đến sớm (source `sale-early`), lặp lại đến khi có nước hoặc hết đợt; tracker thêm ` \| SOONER IF STUCK`. Xem mục 1b. |
 | Thua vì thiếu hàng | Đếm cả hàng trên board lẫn nguồn hàng tương lai (`SaleSupply`, cận trên). Đủ tổng kho không có nghĩa là thắng được; solver vẫn kiểm tra khả năng chạm tới. |
@@ -37,8 +37,8 @@ Kiểm tra thua chỉ chạy **sau** SALE, vì nếu chạy trước thì có th
 **SOLD OUT × SALE.** Mỗi ô ở một trong bốn trạng thái: Có hàng, Trống tạm, Có thể nạp, SOLD OUT vĩnh viễn.
 - `Limit[col] = min(rows, hàng trên cột + carry + hàng các đợt còn lại của cột)`.
 - Ô trống ở độ sâu d (tính từ đáy) là SOLD OUT khi d > Limit.
-- Limit chỉ giảm, nên dấu SOLD OUT không bao giờ bị gỡ và ô đã đóng dấu không được nạp lại.
-- Ô trống còn nạp được hiển thị khác ô SOLD OUT. Level Editor đánh dấu ✕.
+- Limit chỉ giảm. `State.IsSoldOut` xác định ô vĩnh viễn cạn hàng để giữ đúng nguồn nạp và adaptive zone.
+- ĐÃ DUYỆT 20/12/2026: gameplay hiển thị dấu SOLD OUT cho mọi ô trống ở trạng thái ổn định. Mỗi gravity đã nén cột bắt đầu đóng dấu cho các ô mới trống ngay, kể cả khi còn cascade, rival hoặc SALE tiếp theo. Dấu tiếp tục chạy trong hiệu ứng tích đầy và quét banner. Khi FLASH SALE nạp hàng, dấu ở ô đích được giữ trong pha rơi và xóa tại lần chạm đầu. Ô trống trở lại sau cascade được đóng dấu mới. Level Editor vẫn phân biệt ô vĩnh viễn cạn và ô còn nguồn nạp.
 
 ## 1b. Nghiên cứu: SALE sớm khi board kẹt (review 12/12/2026)
 
@@ -331,7 +331,7 @@ Checklist smoke test Unity để kiểm tra hồi quy
 1. Bật `includeFlashSalePack` rồi chơi lần lượt 302, 312, 304, 313, 315, 314, 308, 317, 311, 316, 309. Chạy trên nhánh tích hợp để thấy board chiếu phối cảnh của Codex.
 2. Tracker HUD_18 hiện đúng trên phone hẹp, phone dài và tablet; ẩn sau đợt cuối; không che board; màu vàng không lẫn với countdown đỏ của rival.
 3. Banner ANIM_17 quét ngang trái → phải khoảng 0,35 s, rồi hàng rơi (ANIM_18) và cascade. Với Reduced Motion, board cập nhật ngay.
-4. Ô SOLD OUT không bao giờ nhận hàng hay sống lại; ô trống còn nạp được không bị đóng dấu.
+4. Mọi ô trống sau khi board ổn định có dấu SOLD OUT. Ô còn nguồn FLASH SALE gỡ dấu khi nhận hàng, các ô vĩnh viễn cạn vẫn giữ dấu. Sau cascade, ô trống được đóng dấu lại.
 5. Ở 311 (retune 20/12/2026), board đầy hàng từ đầu. Sau nước đầu, ô (1,4) hiện SOLD OUT, và vùng đỏ công bố không gồm (1,4) mà gồm ô còn hàng gần nhất.
 6. Ở 314, vùng đỏ cột 1 xuất hiện ngay; sau nước 1, phô mai mới rơi vào cột đó.
 7. Ở 308, timer dừng trong lúc SALE, cascade và animation.

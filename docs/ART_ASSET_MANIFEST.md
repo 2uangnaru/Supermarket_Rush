@@ -200,9 +200,9 @@ Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) im
 | `LEVEL_BADGE_HARD` | `LEVEL_BADGE_HARD.png` | 980×352 | A2 (18/12/2026) | Capsule nền kem, viền đỏ, icon lửa vàng ở trái, chữ đỏ động | Đã bind |
 | `LEVEL_BADGE_SUPER_HARD` | `LEVEL_BADGE_SUPER_HARD.png` | 980×352 | A2 (18/12/2026) | Capsule nền kem, viền tím toàn bộ, icon vương miện vàng ở trái, chữ tím động | Đã bind |
 | `SHOPPING_LIST_PANEL` | `SHOPPING_LIST_PANEL.png` | 840×315 | Art V2 (widened 2.67:1 demo ratio + luminous pastel strawberry-pink border/tab matching `PastelPinkTray` board) | Khung Shopping List kéo dài chuẩn demo (căn trái-sát-SALE ở L4+, căn giữa ở L1–3), viền hồng pastel sáng đồng bộ Board & Bàn | Đã bind |
-| `FLASH_SALE_BODY_GRAY` | `FLASH_SALE_BODY_GRAY.png` | 316×447 | Art V2 | Nền tem treo FLASH SALE (0% / xám tối khi hết SALE `0`) | Đã bind |
-| `FLASH_SALE_BODY_GOLD` | `FLASH_SALE_BODY_GOLD.png` | 316×447 | Art V2 | Lớp năng lượng vàng `Filled Vertical Bottom` cùng canvas/pivot | Đã bind |
-| `FLASH_SALE_MASK` | `FLASH_SALE_MASK.png` | 316×447 | Art V2 | Silhouette mask cho vệt highlight ranh giới fill (không chạm dây) | Đã bind |
+| `FLASH_SALE_BODY_GRAY` | `FLASH_SALE_BODY_GRAY.png` | 316×447 | T2 (20/12/2026) | Nền tem FLASH SALE đơn sắc xám bạc/chì toàn bộ (bỏ dây treo lơ lửng, thay bằng đinh ghim tròn 3D bạc ở đỉnh; chữ `FLASH SALE` dập nổi xám không chói màu khi 0% / hết SALE `0`) | Đã bind |
+| `FLASH_SALE_BODY_GOLD` | `FLASH_SALE_BODY_GOLD.png` | 316×447 | T2 (20/12/2026) | Lớp năng lượng vàng + chữ đỏ/vàng + đinh ghim vàng 3D `Filled Vertical Bottom` khớp 1:1 bản xám | Đã bind |
+| `FLASH_SALE_MASK` | `FLASH_SALE_MASK.png` | 316×447 | T2 (20/12/2026) | Silhouette mask trọn thân tem & đỉnh vòm đinh ghim (`Y=90..423`, `V=0.0537..0.7987`) cho vệt highlight ranh giới fill & mask cắt màu số đếm | Đã bind |
 | `FLASH_SALE_FILL_EDGE` | `FLASH_SALE_FILL_EDGE.png` | 512×48 | Art V2 | Highlight mỏng tại ranh giới vàng đang dâng lên | Đã bind |
 | `RIVAL_COUNTDOWN_BG` | `RIVAL_COUNTDOWN_BG.png` | 560×195 | Art V2 (widened single-line pill) | Badge đỏ đếm ngược Rival dưới khu vực Rival Avatar (1 dòng gọn `2 MOVES` / `8s`) | Đã bind |
 | `VFX_SALE_ACTIVATION_BURST` | `VFX_SALE_ACTIVATION_BURST.png` | 768×768 | Art V2 | Hào quang vàng quanh tem FLASH SALE khi đầy 100% | Đã bind |

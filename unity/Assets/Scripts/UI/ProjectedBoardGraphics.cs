@@ -155,8 +155,8 @@ namespace SupermarketRush.Mobile
     {
         private readonly HashSet<int> cells = new HashSet<int>();
         private BoardProjection projection;
-        private float opacity, border, pulseStart;
-        private bool urgent;
+        private float opacity, border;
+        private bool urgent, reduced;
 
         public void SetProjection(BoardProjection value, BoardLook look)
         {
@@ -168,53 +168,87 @@ namespace SupermarketRush.Mobile
 
         public void Show(HashSet<int> zone, bool imminent, bool reducedMotion)
         {
-            bool changed = !cells.SetEquals(zone);
+            bool changed = !cells.SetEquals(zone) || urgent != imminent;
+            reduced = reducedMotion;
+            urgent = imminent;
             if (changed)
             {
                 cells.Clear();
                 cells.UnionWith(zone);
                 SetVerticesDirty();
             }
-            bool pulse = !reducedMotion && imminent && (!urgent || changed);
-            urgent = imminent;
-            if (pulse) pulseStart = Time.unscaledTime;
-            if (!imminent || reducedMotion)
-            {
-                pulseStart = 0;
-                canvasRenderer.SetAlpha(1);
-            }
+            if (reducedMotion || cells.Count == 0)
+                canvasRenderer.SetAlpha(1f);
         }
 
         private void Update()
         {
-            if (!urgent || pulseStart <= 0) return;
-            float progress = (Time.unscaledTime - pulseStart) / .52f;
-            canvasRenderer.SetAlpha(1 - .22f * Mathf.Sin(Mathf.Clamp01(progress) * Mathf.PI));
-            if (progress >= 1) pulseStart = 0;
+            if (reduced || cells.Count == 0) return;
+            // Smooth continuous LED shelf breathing: calm subtle glow on 2+ moves, sharper warm pulse on 1 move / imminent.
+            float speed = urgent ? 6.2f : 2.4f;
+            float depth = urgent ? .26f : .14f;
+            float wave = .5f + .5f * Mathf.Sin(Time.unscaledTime * speed);
+            canvasRenderer.SetAlpha(1f - depth * (1f - wave));
         }
 
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            if (projection.Width <= 0) return;
-            var fill = new Color(.84f, .10f, .085f, opacity);
+            if (projection.Width <= 0 || cells.Count == 0) return;
+
+            // Option B (Under-Slot LED Shelf Rim, no motes):
+            // Keep cell centers 100% clear so groceries never look washed out; render a crisp luminous LED rim
+            // + soft inward-fading halo along each threatened cell's true 2.5D projected slot perimeter.
+            Color rimCore = urgent
+                ? new Color(1f, .66f, .16f, .96f)      // Warm Amber-Gold LED on Imminent (1 MOVE / <= 2.5s)
+                : new Color(.74f, .31f, .88f, .84f);   // Rival Orchid-Violet LED on Warning (2+ MOVES)
+            Color rimHot = urgent
+                ? new Color(1f, .93f, .64f, .88f)
+                : new Color(.95f, .76f, 1f, .62f);
+            Color haloEdge = urgent
+                ? new Color(1f, .46f, .18f, .34f)
+                : new Color(.72f, .24f, .86f, .24f);
+            Color haloFade = new Color(haloEdge.r, haloEdge.g, haloEdge.b, 0f);
+
+            float rimFrac = urgent ? .072f : .058f;
+            float hotFrac = urgent ? .028f : .022f;
+            float haloFrac = urgent ? .22f : .17f;
+
             foreach (int cell in cells)
             {
-                var b = projection.ZoneBounds(cell);
-                Quad(mesh, Point(b.X, b.Y), Point(b.X, b.Y + b.H),
-                    Point(b.X + b.W, b.Y + b.H), Point(b.X + b.W, b.Y), fill);
+                var b = projection.Bounds(cell);
+                double inset = Math.Min(b.W, b.H) * .012;
+                double x0 = b.X + inset, y0 = b.Y + inset, x1 = b.X + b.W - inset, y1 = b.Y + b.H - inset;
+                double w = x1 - x0, h = y1 - y0;
+
+                // 1. Soft inward-fading LED glow halo around the 4 slot walls (0% alpha in the center!)
+                FrameGradient(mesh, x0, y0, x1, y1, w * haloFrac, h * haloFrac, haloEdge, haloFade);
+                // 2. Main luminous LED rim along the slot edge
+                FrameSolid(mesh, x0, y0, x1, y1, w * rimFrac, h * rimFrac, rimCore);
+                // 3. Crisp bright inner LED specular hairline
+                double hOffX = w * (rimFrac * .30), hOffY = h * (rimFrac * .30);
+                FrameSolid(mesh, x0 + hOffX, y0 + hOffY, x1 - hOffX, y1 - hOffY, w * hotFrac, h * hotFrac, rimHot);
             }
-            foreach (int cell in cells)
-            {
-                var b = projection.ZoneBounds(cell);
-                Vector2 bl = Point(b.X, b.Y), tl = Point(b.X, b.Y + b.H);
-                Vector2 tr = Point(b.X + b.W, b.Y + b.H), br = Point(b.X + b.W, b.Y);
-                var edges = projection.ZoneEdges(cell, cells);
-                if ((edges & 1) != 0) Dash(mesh, bl, tl);
-                if ((edges & 2) != 0) Dash(mesh, tl, tr);
-                if ((edges & 4) != 0) Dash(mesh, tr, br);
-                if ((edges & 8) != 0) Dash(mesh, br, bl);
-            }
+        }
+
+        private void FrameSolid(VertexHelper mesh, double x0, double y0, double x1, double y1, double tx, double ty, Color color)
+        {
+            Vector2 obl = Point(x0, y0), otl = Point(x0, y1), otr = Point(x1, y1), obr = Point(x1, y0);
+            Vector2 ibl = Point(x0 + tx, y0 + ty), itl = Point(x0 + tx, y1 - ty), itr = Point(x1 - tx, y1 - ty), ibr = Point(x1 - tx, y0 + ty);
+            Quad(mesh, obl, otl, itl, ibl, color);
+            Quad(mesh, otl, otr, itr, itl, color);
+            Quad(mesh, otr, obr, ibr, itr, color);
+            Quad(mesh, obr, obl, ibl, ibr, color);
+        }
+
+        private void FrameGradient(VertexHelper mesh, double x0, double y0, double x1, double y1, double tx, double ty, Color outerColor, Color innerColor)
+        {
+            Vector2 obl = Point(x0, y0), otl = Point(x0, y1), otr = Point(x1, y1), obr = Point(x1, y0);
+            Vector2 ibl = Point(x0 + tx, y0 + ty), itl = Point(x0 + tx, y1 - ty), itr = Point(x1 - tx, y1 - ty), ibr = Point(x1 - tx, y0 + ty);
+            QuadGrad(mesh, obl, otl, itl, ibl, outerColor, outerColor, innerColor, innerColor);
+            QuadGrad(mesh, otl, otr, itr, itl, outerColor, outerColor, innerColor, innerColor);
+            QuadGrad(mesh, otr, obr, ibr, itr, outerColor, outerColor, innerColor, innerColor);
+            QuadGrad(mesh, obr, obl, ibl, ibr, outerColor, outerColor, innerColor, innerColor);
         }
 
         private Vector2 Point(double x, double y)
@@ -223,32 +257,18 @@ namespace SupermarketRush.Mobile
             return new Vector2((float)p.X, (float)p.Y);
         }
 
-        private void Dash(VertexHelper mesh, Vector2 from, Vector2 to)
-        {
-            float cell = (float)projection.Cell;
-            float length = (to - from).magnitude;
-            Vector2 direction = (to - from) / length;
-            Vector2 normal = new Vector2(direction.y, -direction.x);
-            float width = cell * border;
-            var dark = new Color(.60f, .08f, .06f, .72f);
-            Quad(mesh, from, to, to + normal * width * 2.8f, from + normal * width * 2.8f, dark);
-            var dash = new Color(1, .86f, .68f, .96f);
-            Vector2 inset = normal * (width * .85f);
-            for (float s = cell * .035f; s < length; s += cell * .235f)
-            {
-                Vector2 a = from + direction * s + inset;
-                Vector2 b = from + direction * Mathf.Min(s + cell * .14f, length) + inset;
-                Quad(mesh, a, b, b + normal * width, a + normal * width, dash);
-            }
-        }
-
         private static void Quad(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
         {
+            QuadGrad(mesh, a, b, c, d, color, color, color, color);
+        }
+
+        private static void QuadGrad(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color ca, Color cb, Color cc, Color cd)
+        {
             int start = mesh.currentVertCount;
-            mesh.AddVert(a, color, Vector2.zero);
-            mesh.AddVert(b, color, Vector2.zero);
-            mesh.AddVert(c, color, Vector2.zero);
-            mesh.AddVert(d, color, Vector2.zero);
+            mesh.AddVert(a, ca, Vector2.zero);
+            mesh.AddVert(b, cb, Vector2.zero);
+            mesh.AddVert(c, cc, Vector2.zero);
+            mesh.AddVert(d, cd, Vector2.zero);
             mesh.AddTriangle(start, start + 1, start + 2);
             mesh.AddTriangle(start, start + 2, start + 3);
         }

@@ -68,7 +68,7 @@ namespace SupermarketRush.Mobile
                 itemShadows[i].color = new Color(sh.r, sh.g, sh.b, boardLook.itemShadowStrength);
                 soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side,stampTrayTop);
             }
-            stampWave.RefreshTravelDistance();
+            foreach(var wave in stampWaves)wave.RefreshTravelDistance();
             redZone.transform.SetAsLastSibling();
             stampFlightLayer.SetAsLastSibling();
         }
@@ -90,7 +90,7 @@ namespace SupermarketRush.Mobile
                 if (tile.material != boardWoodMaterial) tile.material = boardWoodMaterial;
                 if (level != null && state != null && i < state.Board.Length && i != selected)
                 {
-                    bool soldOut = state.Board[i] == '.' && state.IsSoldOut(i);
+                    bool soldOut = soldOutStamps[i] != null && soldOutStamps[i].gameObject.activeSelf;
                     tile.color = TileBaseColor(i, state.Board[i] == '.', soldOut, wood);
                 }
             }

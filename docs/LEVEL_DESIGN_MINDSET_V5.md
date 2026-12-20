@@ -216,7 +216,7 @@ V5.1 thay đổi:
   - `cycles=N`: các chu kỳ AI nối tiếp bằng `after`/`rest = 0` trên cùng kệ, cùng countdown và capacity.
   - `multi`: chu kỳ xen kẽ đặt ở kệ đối xứng, và nhắm mặt hàng còn lại nếu level có hai goal.
   - `mixtimed`: event đầu chạy theo lượt, các event nối sau dùng timer Hybrid.
-  - `adaptive`: đặt chế độ Replenish cho chu kỳ nối sau (câu chuyện của L316). Với một event duy nhất thì chỉ áp dụng cho ô SOLD OUT từ đầu.
+  - `adaptive`: đặt chế độ Replenish cho chu kỳ nối sau (câu chuyện của L316). Với một event duy nhất, từ 20/12/2026 (§12, board đầy từ đầu) vùng đỏ chỉ dời khi event công bố sau khi người chơi đã làm trống một phần vùng đỏ (trigger ≥ 1); gate `adaptive-zone-static` loại mọi bản mà vùng đỏ không dời.
   - `fresh=x`: tỷ lệ khởi đầu bằng board mới có định hướng.
 - **Guided generation.** Motif chọn theo intent (Gravity, Critical, Swap, Sacrifice, Cascade). Board 6 hàng cho Hard/Super Hard và slot nhiều wave.
 - **Cheap gate trước khi dựng graph.** Loại khi tổng hàng (board + mọi wave) không đủ goal, hoặc khi vùng cố định không có hàng.
