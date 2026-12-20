@@ -184,9 +184,9 @@ namespace SupermarketRush.Mobile
         private void Update()
         {
             if (reduced || cells.Count == 0) return;
-            // Smooth continuous LED shelf breathing: calm subtle glow on 2+ moves, sharper warm pulse on 1 move / imminent.
-            float speed = urgent ? 6.2f : 2.4f;
-            float depth = urgent ? .26f : .14f;
+            // H2 crisp continuous Rival Plum breathing locked in phase with under-tile floor pulse.
+            float speed = urgent ? 5.8f : 2.8f;
+            float depth = urgent ? .22f : .16f;
             float wave = .5f + .5f * Mathf.Sin(Time.unscaledTime * speed);
             canvasRenderer.SetAlpha(1f - depth * (1f - wave));
         }
@@ -196,81 +196,232 @@ namespace SupermarketRush.Mobile
             mesh.Clear();
             if (projection.Width <= 0 || cells.Count == 0) return;
 
-            // Option B (Under-Slot LED Shelf Rim, no motes):
-            // Keep cell centers 100% clear so groceries never look washed out; render a crisp luminous LED rim
-            // + soft inward-fading halo along each threatened cell's true 2.5D projected slot perimeter.
-            Color rimCore = urgent
-                ? new Color(1f, .66f, .16f, .96f)      // Warm Amber-Gold LED on Imminent (1 MOVE / <= 2.5s)
-                : new Color(.74f, .31f, .88f, .84f);   // Rival Orchid-Violet LED on Warning (2+ MOVES)
-            Color rimHot = urgent
-                ? new Color(1f, .93f, .64f, .88f)
-                : new Color(.95f, .76f, 1f, .62f);
-            Color haloEdge = urgent
-                ? new Color(1f, .46f, .18f, .34f)
-                : new Color(.72f, .24f, .86f, .24f);
-            Color haloFade = new Color(haloEdge.r, haloEdge.g, haloEdge.b, 0f);
+            // H2 (Deep Rival Plum Recessed Zone + Bulletproof Inward-Aligned 3D Dark-Plum & Lilac/Gold Rounded Frame):
+            // - Outer edge of border sits strictly at off=0 along the tile boundary (zero bleed onto the pink board frame!).
+            // - All offsets stay strictly < convexR (0.142 * Cell) so rounded corners never pinch or self-intersect.
+            // - Supports any zone topology: 1x1, 2x2, 2x3, L-shape, or split Adaptive zones.
+            var loops = TraceOuterLoops();
+            if (loops.Count == 0) return;
 
-            float rimFrac = urgent ? .072f : .058f;
-            float hotFrac = urgent ? .028f : .022f;
-            float haloFrac = urgent ? .22f : .17f;
+            Color haloCol = urgent
+                ? new Color(.84f, .16f, .68f, .46f)
+                : new Color(.52f, .14f, .76f, .36f);
+            Color haloFade = new Color(haloCol.r, haloCol.g, haloCol.b, 0f);
+            Color outerDark = new Color(.28f, .06f, .40f, .98f); // Deep Rival Plum #470F66 — crisp contrast vs pink frame & white tiles
+            Color coreCol = urgent
+                ? new Color(1f, .86f, .30f, 1f)        // Blazing Warning Gold #FFDB4D on Imminent (1 MOVE / <= 2.5s)
+                : new Color(.95f, .74f, 1f, .98f);     // Bright Glossy Lilac #F2BDFF on Warning (2+ MOVES)
 
-            foreach (int cell in cells)
+            double cellSize = projection.Cell;
+            double convexR = cellSize * .142;
+            double concaveR = cellSize * .090;
+            double rimWidth = cellSize * (urgent ? .082 : .070);
+            double coreOuter = -rimWidth * .26;
+            double coreInner = -rimWidth * .74;
+            // Keep inward halo strictly < convexR (<= 0.130 * Cell) so inner corner vertices never cross/pinch!
+            double haloInner = -Math.Min(convexR * .92, rimWidth + cellSize * (urgent ? .062 : .052));
+            double haloOuter = cellSize * (urgent ? .024 : .018);
+
+            foreach (var rawLoop in loops)
             {
-                var b = projection.Bounds(cell);
-                double inset = Math.Min(b.W, b.H) * .012;
-                double x0 = b.X + inset, y0 = b.Y + inset, x1 = b.X + b.W - inset, y1 = b.Y + b.H - inset;
-                double w = x1 - x0, h = y1 - y0;
+                var smooth = BuildRoundedLoop(rawLoop, convexR, concaveR);
+                if (smooth.Count < 3) continue;
+                var normals = ComputeOutwardNormals(smooth);
 
-                // 1. Soft inward-fading LED glow halo around the 4 slot walls (0% alpha in the center!)
-                FrameGradient(mesh, x0, y0, x1, y1, w * haloFrac, h * haloFrac, haloEdge, haloFade);
-                // 2. Main luminous LED rim along the slot edge
-                FrameSolid(mesh, x0, y0, x1, y1, w * rimFrac, h * rimFrac, rimCore);
-                // 3. Crisp bright inner LED specular hairline
-                double hOffX = w * (rimFrac * .30), hOffY = h * (rimFrac * .30);
-                FrameSolid(mesh, x0 + hOffX, y0 + hOffY, x1 - hOffX, y1 - hOffY, w * hotFrac, h * hotFrac, rimHot);
+                // 1. Soft plum/magenta glow strictly inside the border (+ tiny 2% outer feather within board padding)
+                AddProjectedRibbon(mesh, smooth, normals, 0.0, haloOuter, haloCol, haloFade);
+                AddProjectedRibbon(mesh, smooth, normals, haloInner, -rimWidth * .85, haloFade, haloCol);
+                // 2. Bold dark-plum 3D contrast frame seated cleanly inward from the outer boundary (0 bleed on board frame!)
+                AddProjectedRibbon(mesh, smooth, normals, -rimWidth, 0.0, outerDark, outerDark);
+                // 3. Luminous lilac (2+M) / warning gold (1M) glossy inner core nested inside the dark-plum frame
+                AddProjectedRibbon(mesh, smooth, normals, coreInner, coreOuter, coreCol, coreCol);
             }
         }
 
-        private void FrameSolid(VertexHelper mesh, double x0, double y0, double x1, double y1, double tx, double ty, Color color)
+        private double GridX(int gx) => gx <= 0 ? 0.0 : (gx >= projection.Columns ? projection.Width : gx * (projection.Cell + projection.Gap) - projection.Gap * .5);
+        private double GridY(int gy) => gy <= 0 ? 0.0 : (gy >= projection.Rows ? projection.Height : gy * (projection.Cell + projection.Gap) - projection.Gap * .5);
+
+        private struct DirEdge { public int X0, Y0, X1, Y1; public bool Used; }
+
+        private List<List<(double X, double Y)>> TraceOuterLoops()
         {
-            Vector2 obl = Point(x0, y0), otl = Point(x0, y1), otr = Point(x1, y1), obr = Point(x1, y0);
-            Vector2 ibl = Point(x0 + tx, y0 + ty), itl = Point(x0 + tx, y1 - ty), itr = Point(x1 - tx, y1 - ty), ibr = Point(x1 - tx, y0 + ty);
-            Quad(mesh, obl, otl, itl, ibl, color);
-            Quad(mesh, otl, otr, itr, itl, color);
-            Quad(mesh, otr, obr, ibr, itr, color);
-            Quad(mesh, obr, obl, ibl, ibr, color);
+            var edges = new List<DirEdge>();
+            int cols = projection.Columns, rows = projection.Rows;
+            foreach (int cell in cells)
+            {
+                int r = cell / cols, c = cell % cols;
+                int y = rows - 1 - r;
+                int mask = projection.ZoneEdges(cell, cells);
+                // Clockwise directed edges (zone interior is always to the RIGHT of edge direction)
+                if ((mask & 1) != 0) edges.Add(new DirEdge { X0 = c, Y0 = y, X1 = c, Y1 = y + 1 });
+                if ((mask & 2) != 0) edges.Add(new DirEdge { X0 = c, Y0 = y + 1, X1 = c + 1, Y1 = y + 1 });
+                if ((mask & 4) != 0) edges.Add(new DirEdge { X0 = c + 1, Y0 = y + 1, X1 = c + 1, Y1 = y });
+                if ((mask & 8) != 0) edges.Add(new DirEdge { X0 = c + 1, Y0 = y, X1 = c, Y1 = y });
+            }
+
+            var outgoing = new Dictionary<(int, int), List<int>>();
+            for (int i = 0; i < edges.Count; i++)
+            {
+                var key = (edges[i].X0, edges[i].Y0);
+                if (!outgoing.TryGetValue(key, out var list)) { list = new List<int>(); outgoing[key] = list; }
+                list.Add(i);
+            }
+
+            var loops = new List<List<(double X, double Y)>>();
+            for (int start = 0; start < edges.Count; start++)
+            {
+                if (edges[start].Used) continue;
+                var gridPts = new List<(int X, int Y)>();
+                int curIdx = start;
+                int safety = edges.Count + 2;
+                while (safety-- > 0)
+                {
+                    var e = edges[curIdx];
+                    e.Used = true;
+                    edges[curIdx] = e;
+                    gridPts.Add((e.X0, e.Y0));
+                    int dx = e.X1 - e.X0, dy = e.Y1 - e.Y0;
+                    if (!outgoing.TryGetValue((e.X1, e.Y1), out var nextList)) break;
+                    int best = -1, bestRank = -1;
+                    for (int k = 0; k < nextList.Count; k++)
+                    {
+                        int ni = nextList[k];
+                        if (edges[ni].Used) continue;
+                        int ndx = edges[ni].X1 - edges[ni].X0, ndy = edges[ni].Y1 - edges[ni].Y0;
+                        // Prefer right turn (convex exterior), then straight, then left turn (keeps diagonally touching cells separate)
+                        int cross = dx * ndy - dy * ndx;
+                        int rank = cross < 0 ? 3 : (cross == 0 ? 2 : 1);
+                        if (rank > bestRank) { bestRank = rank; best = ni; }
+                    }
+                    if (best < 0) break;
+                    curIdx = best;
+                }
+
+                // Remove collinear intermediate grid points so each straight side is a single segment
+                var simplified = new List<(double X, double Y)>();
+                int n = gridPts.Count;
+                for (int i = 0; i < n; i++)
+                {
+                    var pPrev = gridPts[(i - 1 + n) % n];
+                    var pCur = gridPts[i];
+                    var pNext = gridPts[(i + 1) % n];
+                    int dx1 = pCur.X - pPrev.X, dy1 = pCur.Y - pPrev.Y;
+                    int dx2 = pNext.X - pCur.X, dy2 = pNext.Y - pCur.Y;
+                    if (dx1 * dy2 - dy1 * dx2 != 0)
+                        simplified.Add((GridX(pCur.X), GridY(pCur.Y)));
+                }
+                if (simplified.Count >= 3) loops.Add(simplified);
+            }
+            return loops;
         }
 
-        private void FrameGradient(VertexHelper mesh, double x0, double y0, double x1, double y1, double tx, double ty, Color outerColor, Color innerColor)
+        private static List<(double X, double Y)> BuildRoundedLoop(List<(double X, double Y)> corners, double convexR, double concaveR)
         {
-            Vector2 obl = Point(x0, y0), otl = Point(x0, y1), otr = Point(x1, y1), obr = Point(x1, y0);
-            Vector2 ibl = Point(x0 + tx, y0 + ty), itl = Point(x0 + tx, y1 - ty), itr = Point(x1 - tx, y1 - ty), ibr = Point(x1 - tx, y0 + ty);
-            QuadGrad(mesh, obl, otl, itl, ibl, outerColor, outerColor, innerColor, innerColor);
-            QuadGrad(mesh, otl, otr, itr, itl, outerColor, outerColor, innerColor, innerColor);
-            QuadGrad(mesh, otr, obr, ibr, itr, outerColor, outerColor, innerColor, innerColor);
-            QuadGrad(mesh, obr, obl, ibl, ibr, outerColor, outerColor, innerColor, innerColor);
+            const int arcSteps = 5;
+            var result = new List<(double X, double Y)>(corners.Count * (arcSteps + 1));
+            int n = corners.Count;
+            for (int i = 0; i < n; i++)
+            {
+                var pPrev = corners[(i - 1 + n) % n];
+                var pCur = corners[i];
+                var pNext = corners[(i + 1) % n];
+
+                double v1x = pCur.X - pPrev.X, v1y = pCur.Y - pPrev.Y;
+                double v2x = pNext.X - pCur.X, v2y = pNext.Y - pCur.Y;
+                double len1 = Math.Sqrt(v1x * v1x + v1y * v1y);
+                double len2 = Math.Sqrt(v2x * v2x + v2y * v2y);
+                if (len1 < 1e-6 || len2 < 1e-6) continue;
+                double d1x = v1x / len1, d1y = v1y / len1;
+                double d2x = v2x / len2, d2y = v2y / len2;
+
+                double cross = d1x * d2y - d1y * d2x; // < 0 for clockwise convex 90° right turn, > 0 for concave left turn
+                double targetR = cross < 0 ? convexR : concaveR;
+                double r = Math.Min(targetR, Math.Min(len1, len2) * .45);
+
+                // Arc start & end points along the two orthogonal segments
+                double sx = pCur.X - d1x * r, sy = pCur.Y - d1y * r;
+                double ex = pCur.X + d2x * r, ey = pCur.Y + d2y * r;
+                // Circle center is offset perpendicularly from start point by r toward turn center
+                double cx = sx + d2x * r, cy = sy + d2y * r;
+                double a0 = Math.Atan2(sy - cy, sx - cx);
+                double a1 = Math.Atan2(ey - cy, ex - cx);
+                double da = a1 - a0;
+                while (da > Math.PI) da -= Math.PI * 2.0;
+                while (da < -Math.PI) da += Math.PI * 2.0;
+
+                for (int s = 0; s <= arcSteps; s++)
+                {
+                    double ang = a0 + da * (s / (double)arcSteps);
+                    double px = cx + Math.Cos(ang) * r, py = cy + Math.Sin(ang) * r;
+                    if (result.Count > 0)
+                    {
+                        var last = result[result.Count - 1];
+                        double dx = px - last.X, dy = py - last.Y;
+                        if (dx * dx + dy * dy < 1e-6) continue;
+                    }
+                    result.Add((px, py));
+                }
+            }
+            if (result.Count > 1)
+            {
+                var first = result[0];
+                var last = result[result.Count - 1];
+                double dx = first.X - last.X, dy = first.Y - last.Y;
+                if (dx * dx + dy * dy < 1e-6) result.RemoveAt(result.Count - 1);
+            }
+            return result;
+        }
+
+        private static List<(double X, double Y)> ComputeOutwardNormals(List<(double X, double Y)> pts)
+        {
+            int n = pts.Count;
+            var normals = new List<(double X, double Y)>(n);
+            for (int i = 0; i < n; i++)
+            {
+                var p0 = pts[(i - 1 + n) % n];
+                var p1 = pts[i];
+                var p2 = pts[(i + 1) % n];
+                double e1x = p1.X - p0.X, e1y = p1.Y - p0.Y;
+                double e2x = p2.X - p1.X, e2y = p2.Y - p1.Y;
+                double l1 = Math.Sqrt(e1x * e1x + e1y * e1y);
+                double l2 = Math.Sqrt(e2x * e2x + e2y * e2y);
+                // Clockwise loop -> outward normal of (dx, dy) is (-dy, dx)
+                double n1x = l1 > 1e-6 ? -e1y / l1 : 0, n1y = l1 > 1e-6 ? e1x / l1 : 0;
+                double n2x = l2 > 1e-6 ? -e2y / l2 : 0, n2y = l2 > 1e-6 ? e2x / l2 : 0;
+                double nx = n1x + n2x, ny = n1y + n2y;
+                double nl = Math.Sqrt(nx * nx + ny * ny);
+                if (nl < 1e-6) normals.Add((n2x, n2y));
+                else normals.Add((nx / nl, ny / nl));
+            }
+            return normals;
+        }
+
+        private void AddProjectedRibbon(VertexHelper mesh, List<(double X, double Y)> pts, List<(double X, double Y)> normals,
+            double offA, double offB, Color colA, Color colB)
+        {
+            int n = pts.Count;
+            int baseVert = mesh.currentVertCount;
+            for (int i = 0; i < n; i++)
+            {
+                var p = pts[i];
+                var nm = normals[i];
+                mesh.AddVert(Point(p.X + nm.X * offA, p.Y + nm.Y * offA), colA, Vector2.zero);
+                mesh.AddVert(Point(p.X + nm.X * offB, p.Y + nm.Y * offB), colB, Vector2.zero);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int next = (i + 1) % n;
+                int a0 = baseVert + i * 2, b0 = a0 + 1;
+                int a1 = baseVert + next * 2, b1 = a1 + 1;
+                mesh.AddTriangle(a0, a1, b1);
+                mesh.AddTriangle(a0, b1, b0);
+            }
         }
 
         private Vector2 Point(double x, double y)
         {
             var p = projection.Project(x, y);
             return new Vector2((float)p.X, (float)p.Y);
-        }
-
-        private static void Quad(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
-        {
-            QuadGrad(mesh, a, b, c, d, color, color, color, color);
-        }
-
-        private static void QuadGrad(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color ca, Color cb, Color cc, Color cd)
-        {
-            int start = mesh.currentVertCount;
-            mesh.AddVert(a, ca, Vector2.zero);
-            mesh.AddVert(b, cb, Vector2.zero);
-            mesh.AddVert(c, cc, Vector2.zero);
-            mesh.AddVert(d, cd, Vector2.zero);
-            mesh.AddTriangle(start, start + 1, start + 2);
-            mesh.AddTriangle(start, start + 2, start + 3);
         }
     }
 }

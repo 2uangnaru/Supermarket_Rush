@@ -50,6 +50,11 @@ namespace SupermarketRush.Presentation
             switch(item){case 'T':return "ITEM_01";case 'M':return "ITEM_02";case 'C':return "ITEM_03";
                 case 'E':return "ITEM_04";case 'L':return "ITEM_05";case 'S':return "ITEM_06";default:return null;}
         }
+        public static string ProgressCart(bool isRival,int tier)
+        {
+            int clamped=tier<0?0:(tier>3?3:tier);
+            return (isRival?"HUD_13_CART_":"HUD_12_CART_")+clamped;
+        }
         public static string Cell(int row,int col)=>"CELL_R"+row.ToString("00")+"_C"+col.ToString("00");
         public static readonly string[] SlotIds={Background,Header,Title,Goals,Player,Rival,Warning,Tutorial,
             Board,Tile,RedZone,Footer,Reaction,PlayerHand,RivalHand,PlayerPop,RivalPop,Result,
@@ -59,7 +64,7 @@ namespace SupermarketRush.Presentation
     }
     [Serializable] public sealed class FeelSettings
     {
-        public float swap=.18f, invalid=.26f, match=.24f, square=.28f, gravity=.28f,
+        public float swap=.18f, invalid=.38f, match=.24f, square=.28f, gravity=.28f,
             grab=.56f, miss=.34f, reaction=.75f, majorReaction=1.00f, collect=.40f,
             saleSweep=.80f, saleDrop=.46f;
         public bool reducedMotion;
