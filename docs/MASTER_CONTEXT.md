@@ -456,3 +456,21 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 
 - 18/12/2026 — ĐÃ DUYỆT: Capsule A2 nền kem, viền glossy hồng dâu cho Easy và Normal, không icon. Hard dùng viền đỏ và ngọn lửa vàng. Super Hard dùng viền tím toàn bộ và vương miện vàng. Hai icon lấy ngôn ngữ hình ảnh từ Checkout Conveyor. Các lớp dùng cùng tỷ lệ, chữ `LEVEL N` theo màu lớp và căn giữa vùng kem, có chỗ cho icon và số nhiều chữ số.
 - ĐÃ TRIỂN KHAI: thay bốn sprite trong Resources với kích thước 980×352, giữ Visual ID/GUID và lớp đo hiện tại. Typography căn theo hình học glyph. Layout và kiểm tra rendered bounds dùng chung kích thước badge mới.
+
+## Decision Log — INITIAL BOARD MUST BE FULL
+
+- 20/12/2026 — ĐÃ DUYỆT (owner):
+  - Khi level bắt đầu, 100% ô có item. Không ô trống, không SOLD OUT, không match sẵn, có nước hợp lệ.
+  - SOLD OUT chỉ sinh ra trong lúc chơi.
+  - Generator bỏ headroom.
+  - Hard gate trên mọi catalog đang dùng; giữ nguyên mọi fairness gate và FLASH SALE gate.
+- 20/12/2026 — ĐÃ TRIỂN KHAI trên nhánh `feature/full-initial-board`:
+  - `InitialBoard` (audit, fill) và `InitialBoardChecks`, chạy trên CI .NET và Unity, cùng `tests/initial-board.test.mjs`.
+  - Generator không mở lỗ.
+  - Sửa 30 level: Production #5, 7, 15, 17, 18, 19; Balanced V5.2 #5, 6, 7, 8, 9, 12, 15, 16, 19, 20; Scale V5.2 #21, 22, 28, 29, 30, 31, 33, 34, 36, 38, 40, 46, 47; pack L311.
+  - L505 dùng board owner chỉ định `ETEEMC`, giữ lời giải cũ và wave 6/6.
+  - L515, L730, L733 regenerate riêng. L311 retune: công bố vùng đỏ sau nước 1.
+  - Chi tiết: `docs/INITIAL_BOARD_FULL_REPORT.md`.
+- 20/12/2026 — ĐÃ KIỂM CHỨNG: JS 8 bộ, Mono UnitChecks/fixture/progression, Unity Expanded Checks và hai Play Mode smoke.
+- CHƯA KIỂM CHỨNG: chơi các level đã sửa trong Play Mode hoặc trên thiết bị; human playtest.
+- Catalog lưu trữ V5.1 và V5 Scale cũ giữ nguyên board có lỗ làm lịch sử, không dùng làm catalog chơi.

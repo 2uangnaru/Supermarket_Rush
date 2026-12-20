@@ -1,5 +1,7 @@
 # Generator V5.2 — báo cáo (ĐỀ XUẤT 17/12/2026)
 
+> Cập nhật 20/12/2026 (INITIAL BOARD MUST BE FULL): board, lời giải và chỉ số của Balanced V5.2 #5, 6, 7, 8, 9, 12, 15, 16, 19, 20 và Scale V5.2 #21, 22, 28, 29, 30, 31, 33, 34, 36, 38, 40, 46, 47 đã thay đổi. Số liệu hiện hành của các level này nằm trong `docs/INITIAL_BOARD_FULL_REPORT.md`; bảng bên dưới là số liệu lúc phát hành V5.2. Phân bố lớp không đổi: Balanced E10 N7 H2 S1.
+
 Nhánh `feature/generator-v5.2`, tách từ `origin/main` 42b564b (đã có Generator V5.1 và Checkout Conveyor năm giỏ). V5.2 không dựng lại generator. Nó thêm gate cho ý đồ Rescue/GravityRescue, test timer cho mọi tổ hợp hết giờ, chỉnh nhịp Balanced 1–20 và cho owner chơi thử catalog Balanced trong Unity.
 
 **Run mặc định không đổi:** vẫn là production Forgiving V5.0 (`ProductionLevels.json`). Mọi winrate trong báo cáo là proxy từ state graph và bot (Beginner/Casual/Skilled), **không phải** tỷ lệ thắng hay retention của người thật.

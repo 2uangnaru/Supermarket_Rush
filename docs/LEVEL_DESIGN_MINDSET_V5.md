@@ -254,3 +254,27 @@ Với nhiều timer, người chơi thật có thể để một timer hết r�
 - Hard đầu tiên là thử thách, không phải bức tường. Balanced V5.2 giữ Hard ở #8 nhưng nới Casual từ 31% lên ≥ 45% bằng flag slot `casual=`/`casualmax=`. Không dời Hard ra sau vì điều đó tạo spike +56 ở #10.
 - Sau mỗi level căng (Normal/Hard có near-loss) là một level nghỉ. Timer chỉ xuất hiện từ #11, trên level dễ trước, rồi mới trộn turn + time (#13, #18).
 - Bot thắng ≠ người thắng ≠ retention. Mọi con số là proxy; quyết định cuối cùng sau human playtest.
+
+## 12. INITIAL BOARD MUST BE FULL (ĐÃ DUYỆT 20/12/2026)
+
+Quy tắc bắt buộc cho mọi level, mọi catalog đang dùng và mọi bản generate mới:
+
+1. Khi level bắt đầu, 100% ô trên board có item. Không có ô trống, không có ô SOLD OUT.
+2. SOLD OUT chỉ xuất hiện trong lúc chơi: người chơi match hoặc Rival lấy hàng, và ô đó không còn được SALE nạp lại.
+3. Board đầu không có match sẵn và có ít nhất một nước hợp lệ; lời giải mẫu thắng được từ chính board đó.
+4. Không còn headroom. Generator không khoét ô trống để chừa chỗ cho wave đầu: mutation chỉ được lấp lỗ, không mở lỗ; board mới (fresh) không bị khoét; seed cũ có lỗ được lấp ngay khi lấy ra (`InitialBoard.Fill`, không tạo match). `ZoneDesigner.IntroCandidates` bỏ biến thể "kệ trống từ đầu"; kệ trong vùng đỏ phải trống ra trong lúc chơi rồi mới công bố.
+5. Wave đầu nhận hàng vào chỗ trống do người chơi match ra. Mọi gate FLASH SALE giữ nguyên: từ Level 4, mọi trạng thái thắng phải đi qua ít nhất một wave thực nhập ≥ 1 món, không trạng thái thắng nào đi qua wave nhập 0 món, kể cả mọi thứ tự hết giờ của timer.
+
+Hard gate (không có ngoại lệ cho catalog đang dùng):
+
+| Gate | Nơi kiểm |
+|---|---|
+| `initialEmptyCells == 0`, `initialSoldOutCells == 0`, `initialMatchCount == 0`, có valid move, lời giải mẫu thắng | `InitialBoardChecks` (CI .NET và Unity Expanded Checks), `tests/initial-board.test.mjs` (JS, CI) |
+| Bản generate không có lỗ | `GeneratorV5.Valid` (mọi draft trước khi đánh giá), check determinism của generator, check mutation 400 bước |
+| Catalog V5.2 (Balanced, Scale) | `RunV51Catalog` với classifier v5.2 |
+
+`LevelEvaluator` vẫn đo được board có lỗ, vì các rule test (FLASH SALE, SOLD OUT) cố ý dùng board tay có ô trống. Gate nằm ở generator và ở catalog, không nằm trong evaluator.
+
+Catalog lưu trữ V5.1 (`production_v5_1_balanced.json`, `v5_1_scale_21_50_experimental.json`) và `v5_scale_21_50_experimental.json` không còn được dùng, giữ nguyên board đã ghi làm lịch sử và không qua gate này. Không dùng lại chúng làm catalog chơi nếu chưa lấp lại bằng `v5fill`.
+
+Sửa catalog cũ: `tools/timed-rival` lệnh `v5fill` (xem README) thử mọi cách lấp lỗ, giải lại và đánh giá lại với đúng intent/target/display đã ghi. Một phương án chỉ được giữ khi qua mọi gate V5, giữ lớp đo được, Casual/Skilled không giảm quá 5 điểm, số đường thắng không giảm quá một nửa, Tension lệch ≤ 15 và Quality không giảm quá 10. Không có phương án lấp trực tiếp thì retune nhỏ nhất trước (một bước trigger/countdown, một mục tiêu ±1, một lần đổi chỗ hoặc đổi màu, rồi hai lần đổi chỗ); vẫn không được thì regenerate riêng level đó. Kết quả từng level: `docs/INITIAL_BOARD_FULL_REPORT.md`.
