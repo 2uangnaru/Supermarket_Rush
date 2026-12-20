@@ -865,10 +865,11 @@ namespace SupermarketRush.Mobile
             var boardWood=BoardWoodColors.For(boardLook.woodPalette);
             for(int j=0;j<b.Length;j++)
             {
-                // A moving board can clear a mark if merchandise returns. Only the settled state can add one.
+                // Every settled empty tile gets a mark, including stock reserved for a later FLASH SALE.
+                // Incoming merchandise clears its mark immediately. In-flight gaps never introduce new marks.
                 var stamp=soldOutStamps[j];
                 bool hadMark=stamp!=null&&stamp.gameObject.activeSelf;
-                bool soldOut=b[j]=='.'&&(settled?state.IsSoldOut(j):hadMark);
+                bool soldOut=b[j]=='.'&&(settled||hadMark);
                 VisualSlot.Skin(tileFaces[j],VisualIds.Tile,Tile);
                 if(j==selected)tileFaces[j].color=new Color32(255,230,139,255);
                 else tileFaces[j].color=TileBaseColor(j,b[j]=='.',soldOut,boardWood);

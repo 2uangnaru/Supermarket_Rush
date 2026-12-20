@@ -90,7 +90,7 @@ namespace SupermarketRush.Mobile
                 if (tile.material != boardWoodMaterial) tile.material = boardWoodMaterial;
                 if (level != null && state != null && i < state.Board.Length && i != selected)
                 {
-                    bool soldOut = state.Board[i] == '.' && state.IsSoldOut(i);
+                    bool soldOut = soldOutStamps[i] != null && soldOutStamps[i].gameObject.activeSelf;
                     tile.color = TileBaseColor(i, state.Board[i] == '.', soldOut, wood);
                 }
             }
