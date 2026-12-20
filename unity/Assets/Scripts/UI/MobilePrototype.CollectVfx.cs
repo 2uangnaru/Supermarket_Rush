@@ -119,18 +119,28 @@ namespace SupermarketRush.Mobile
             var cart = isRival ? rivalCart : playerCart;
             if (cart == null) return;
             float clamped = Mathf.Clamp01(ratio);
+            // Only show the shopping trolley once actual progress exists (> 0%) so empty bars stay 100% clean
+            // with zero pre-offset cart and zero Avatar overlap.
+            if (clamped <= 0.001f)
+            {
+                cart.enabled = false;
+                if (isRival) rivalCartTier = -1;
+                else playerCartTier = -1;
+                return;
+            }
             int tier = CartFillTier(clamped);
             ref int cachedTier = ref (isRival ? ref rivalCartTier : ref playerCartTier);
-            if (cachedTier != tier)
+            if (cachedTier != tier || !cart.enabled)
             {
                 cachedTier = tier;
                 string id = VisualIds.ProgressCart(isRival, tier);
                 VisualSlot.Optional(cart, id);
                 VisualSlot.Mark(cart, id);
             }
-            // Symmetric travel in VersusRow space strictly clear of both Avatar rings (Player Avatar ends ~0.210, Rival starts ~0.790):
-            // At 0%, handle clears Avatar ring cleanly (0.262 - 0.048 = 0.214 / 0.738 + 0.048 = 0.786); at 100%, stops neatly beside VS.
-            float cx = isRival ? Mathf.Lerp(0.738f, 0.588f, clamped) : Mathf.Lerp(0.262f, 0.412f, clamped);
+            // Track the exact leading tip of TrackInterior in VersusRow space (Player 0.195..0.422, Rival 0.805..0.578),
+            // clamped gently so the trolley never overlaps the Avatar face at low % or covers VS at 100%.
+            float tipX = isRival ? Mathf.Lerp(0.805f, 0.578f, clamped) : Mathf.Lerp(0.195f, 0.422f, clamped);
+            float cx = isRival ? Mathf.Clamp(tipX, 0.590f, 0.752f) : Mathf.Clamp(tipX, 0.248f, 0.410f);
             const float halfW = 0.048f;
             Stretch(cart.rectTransform, cx - halfW, 0.26f, cx + halfW, 0.82f);
         }
@@ -353,7 +363,7 @@ namespace SupermarketRush.Mobile
                     var glow = EnsureTipGlow(ref playerTipGlow, "PlayerTipGlow", PlayerBoltGlow);
                     if (glow != null) TrackPulse(PulseImpactGlow(glow, liveTip, PlayerBoltGlow, 0.28f, expectedEpoch));
                     if (playerAvatar != null) TrackPulse(PulseRectScale(playerAvatar.rectTransform, 1.10f, 0.24f, expectedEpoch));
-                    if (playerCart != null && playerCart.enabled) TrackPulse(HopCart(playerCart, isRival: false, expectedEpoch));
+                    if (playerCart != null && targetPlayerRatio > 0.001f) TrackPulse(HopCart(playerCart, isRival: false, expectedEpoch));
                     vsClashTime = Time.unscaledTime;
                 }));
         }
@@ -379,7 +389,7 @@ namespace SupermarketRush.Mobile
                     var glow = EnsureTipGlow(ref rivalTipGlow, "RivalTipGlow", RivalBoltGlow);
                     if (glow != null) TrackPulse(PulseImpactGlow(glow, liveTip, RivalBoltGlow, 0.30f, expectedEpoch));
                     if (rivalAvatar != null) TrackPulse(PulseRectScale(rivalAvatar.rectTransform, 1.10f, 0.24f, expectedEpoch));
-                    if (rivalCart != null && rivalCart.enabled) TrackPulse(HopCart(rivalCart, isRival: true, expectedEpoch));
+                    if (rivalCart != null && targetRivalRatio > 0.001f) TrackPulse(HopCart(rivalCart, isRival: true, expectedEpoch));
                     vsClashTime = Time.unscaledTime;
                 }));
         }
