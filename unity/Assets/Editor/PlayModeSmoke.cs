@@ -16,7 +16,7 @@ namespace SupermarketRush.EditorTools
     //   Unity -batchmode -projectPath <unity> -executeMethod SupermarketRush.EditorTools.PlayModeSmoke.Run -logFile <log>
     // (no -quit: the test exits the editor itself with 0 = PASS, 1 = FAIL). It boots the real MobilePrototype scene,
     // checks the catalog, the save migration and fresh entry after exiting a level, then plays Level 4 through the real input path
-    // (TryMove → Animate) and checks the win, the landed restock, saved progress and stamped Level 5 refill cells. The editor's PlayerPrefs for the
+    // (TryMove → Animate) and checks the win, saved progress, Level 5 restock stamps and Level 6 multi-cascade stamps. The editor's PlayerPrefs for the
     // touched keys are backed up and restored, so a developer's own progress is unchanged.
     [InitializeOnLoad]
     public static class PlayModeSmoke
@@ -27,6 +27,10 @@ namespace SupermarketRush.EditorTools
         static readonly int[] SaleStampCells={10,16,22}; // Level 5, rows 2–4 of column 5.
         static string preSaleBoard;
         static int[] saleDropCells;
+        static readonly Move[] LongCascadeMoves={new Move(2,2,2,3),new Move(2,5,3,5),new Move(5,4,5,5)};
+        static int cascadeMoveIndex;
+        static int[] earlyCascadeCells;
+        static bool sawCascadeStamps,sawRivalStamps;
         // Survive the domain reloads around Play Mode.
         static int stage{get=>SessionState.GetInt(Flag+".stage",0);set=>SessionState.SetInt(Flag+".stage",value);}
         static int landed{get=>SessionState.GetInt(Flag+".landed",0);set=>SessionState.SetInt(Flag+".landed",value);}
@@ -215,7 +219,48 @@ namespace SupermarketRush.EditorTools
                             Fail("Level 5 FLASH SALE stamp presentation did not cover charge, descent and cascade");
                         CheckSettledStamps(app,state.Board);
                         Log("Level 5: all settled gaps stamped during sale sweep, marks held during descent and cleared at landing, cascade re-stamped empty cells");
-                        stage=7;EditorApplication.isPlaying=false;return;
+                        // Unlock the next representative test level in the in-memory QA progression only.
+                        var catalog=Get<LevelCatalog>(app,"catalog");
+                        typeof(MobilePrototype).GetField("progress",BindingFlags.Instance|BindingFlags.NonPublic)
+                            .SetValue(app,new ProgressFlow(catalog.levels.Length,5));
+                        Call(app,"Load",5,"normal");stage=7;return;
+                    }
+                    case 7:
+                    {
+                        if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="game")return;
+                        var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
+                        if(level.id!=506)Fail("expected production Level 6 cascade scenario");
+                        CheckSettledStamps(app,state.Board);
+                        var move=LongCascadeMoves[cascadeMoveIndex++];
+                        if(cascadeMoveIndex==LongCascadeMoves.Length)
+                        {
+                            var trace=RuleEngine.Play(level,state,move).Frames;
+                            var firstGravity=trace.First(f=>f.Kind==FrameKind.Gravity);
+                            earlyCascadeCells=Enumerable.Range(0,state.Board.Length)
+                                .Where(i=>state.Board[i]!='.'&&firstGravity.Board[i]=='.').ToArray();
+                            if(earlyCascadeCells.Length==0||trace.Count(f=>f.Kind==FrameKind.Match)<3||!trace.Any(f=>f.Kind==FrameKind.Grab))
+                                Fail("Level 6 no longer reproduces the long cascade plus rival grab");
+                            stage=8;
+                        }
+                        Call(app,"TryMove",move);return;
+                    }
+                    case 8:
+                    {
+                        if(Get<bool>(app,"busy"))
+                        {
+                            string animation=Get<string>(app,"activeAnimationId");
+                            if(earlyCascadeCells.All(i=>HasStamp(app,i)))
+                            {
+                                if(animation==VisualIds.Match||animation==VisualIds.Square)sawCascadeStamps=true;
+                                if(animation==VisualIds.Grab)sawRivalStamps=true;
+                            }
+                            return;
+                        }
+                        CheckSettledStamps(app,Get<State>(app,"state").Board);
+                        if(!sawCascadeStamps||!sawRivalStamps)
+                            Fail("settled gaps remained unstamped during a later cascade or rival grab");
+                        Log("Level 6: early gravity gaps stamped before subsequent cascades and rival grab");
+                        stage=9;EditorApplication.isPlaying=false;return;
                     }
                 }
             }
@@ -235,7 +280,7 @@ namespace SupermarketRush.EditorTools
             PlayerPrefs.Save();
             int pref=SessionState.GetInt(PrefBackup,-1);
             if(pref<0)EditorPrefs.DeleteKey(MobilePrototype.PlaytestCatalogPref);else EditorPrefs.SetInt(MobilePrototype.PlaytestCatalogPref,pref);
-            bool ok=failure==null&&stage==7;string why=failure??"stopped at stage "+stage;
+            bool ok=failure==null&&stage==9;string why=failure??"stopped at stage "+stage;
             SessionState.EraseBool(Flag);SessionState.EraseString(Backup);SessionState.EraseInt(PrefBackup);SessionState.EraseInt(Flag+".stage");SessionState.EraseInt(Flag+".landed");SessionState.EraseString(Flag+".failure");
             Debug.Log(ok?"[V5 smoke] PASS":"[V5 smoke] FAIL: "+why);
             if(Application.isBatchMode)EditorApplication.Exit(ok?0:1);
