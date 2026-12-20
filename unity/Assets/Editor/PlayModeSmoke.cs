@@ -23,8 +23,10 @@ namespace SupermarketRush.EditorTools
     {
         const string Flag="rush.smoke.v5", Backup="rush.smoke.v5.backup", PrefBackup="rush.smoke.v5.pref";
         static readonly string[] Keys={"rush.progress.v1","rush.progress.v1.streak","rush.progress.v1.production","rush.progress.v1.production.streak","rush.progress.v1.production.character-state","rush.attempt.v1","rush.attempt.v1.production"};
-        static double started;static int moveIndex;static bool restarted,sawStampedSaleRefill;
+        static double started;static int moveIndex;static bool restarted,sawPreSaleStamps,sawHeldStamps,sawStampedSaleRefill;
         static readonly int[] SaleStampCells={10,16,22}; // Level 5, rows 2–4 of column 5.
+        static string preSaleBoard;
+        static int[] saleDropCells;
         // Survive the domain reloads around Play Mode.
         static int stage{get=>SessionState.GetInt(Flag+".stage",0);set=>SessionState.SetInt(Flag+".stage",value);}
         static int landed{get=>SessionState.GetInt(Flag+".landed",0);set=>SessionState.SetInt(Flag+".landed",value);}
@@ -67,14 +69,14 @@ namespace SupermarketRush.EditorTools
             return stamp!=null&&stamp.gameObject.activeSelf;
         }
 
-        static void CheckSettledStamps(MobilePrototype app,State state)
+        static void CheckSettledStamps(MobilePrototype app,string board)
         {
             var tiles=Get<List<Image>>(app,"tileImages");
-            for(int i=0;i<state.Board.Length;i++)
+            for(int i=0;i<board.Length;i++)
             {
-                bool empty=state.Board[i]=='.';
+                bool empty=board[i]=='.';
                 if(HasStamp(app,i)!=empty||tiles[i].raycastTarget==empty)
-                    Fail("settled stamp/input mismatch at cell "+i+" turn "+state.Turn);
+                    Fail("settled stamp/input mismatch at cell "+i);
             }
         }
 
@@ -161,7 +163,7 @@ namespace SupermarketRush.EditorTools
                         else if(badgeError!=null)Fail(badgeError);
                         else if(badge!=LevelDifficultyClass.Normal||level.GetDifficulty()!=LevelDifficulty.Normal)Fail("production Level 3 should show Normal, shows "+badge);
                         Log("production Level 3: gameplay badge "+badge+", Checkout basket "+level.GetDifficulty());
-                        CheckSettledStamps(app,Get<State>(app,"state"));
+                        CheckSettledStamps(app,Get<State>(app,"state").Board);
                         Get<FeelSettings>(app,"feel").reducedMotion=false;
                         Call(app,"Load",4,"normal");stage=4;return;
                     }
@@ -170,34 +172,49 @@ namespace SupermarketRush.EditorTools
                         if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="game")return;
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
                         if(level.id!=505||state.Turn!=0)Fail("expected fresh production Level 5");
-                        CheckSettledStamps(app,state);
+                        CheckSettledStamps(app,state.Board);
                         Call(app,"TryMove",new Move(3,4,3,5));stage=5;return;
                     }
                     case 5:
                     {
                         if(Get<bool>(app,"busy"))return;
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
-                        CheckSettledStamps(app,state);
+                        CheckSettledStamps(app,state.Board);
                         if(state.Turn!=1||RuleEngine.SaleWavesLeft(level,state)!=1||
                             !SaleStampCells.All(i=>state.CanRestock(i)&&HasStamp(app,i)))
                             Fail("Level 5 empty cells awaiting FLASH SALE must be stamped");
-                        Call(app,"TryMove",new Move(2,1,3,1));stage=6;return;
+                        // Same second swap as the recorded Level 5: it creates new gaps before the sale starts.
+                        var move=new Move(5,5,6,5);
+                        var preview=RuleEngine.Play(level,state,move);
+                        int saleIndex=Array.FindIndex(preview.Frames.ToArray(),f=>f.Kind==FrameKind.Sale);
+                        if(saleIndex<1){Fail("recorded Level 5 sale missing");return;}
+                        preSaleBoard=preview.Frames[saleIndex-1].Board;
+                        saleDropCells=preview.Frames[saleIndex].Cells;
+                        Call(app,"TryMove",move);stage=6;return;
                     }
                     case 6:
                     {
                         if(Get<bool>(app,"busy"))
                         {
+                            var animation=Get<string>(app,"activeAnimationId");
+                            if(animation==VisualIds.SaleSweep)
+                            {
+                                CheckSettledStamps(app,preSaleBoard);
+                                sawPreSaleStamps=true;
+                            }
                             var groceries=Get<List<Image>>(app,"groceryImages");
-                            if(Get<string>(app,"activeAnimationId")==VisualIds.SaleDrop&&
-                                SaleStampCells.All(i=>!HasStamp(app,i)&&groceries[i].enabled))
-                                sawStampedSaleRefill=true;
+                            if(animation==VisualIds.SaleDrop&&saleDropCells.All(i=>groceries[i].enabled))
+                            {
+                                if(saleDropCells.Any(i=>HasStamp(app,i)))sawHeldStamps=true;
+                                if(saleDropCells.All(i=>!HasStamp(app,i)))sawStampedSaleRefill=true;
+                            }
                             return;
                         }
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
-                        if(!sawStampedSaleRefill||state.Turn!=2||RuleEngine.SaleWavesLeft(level,state)!=0||state.Remaining['M']!=5)
-                            Fail("Level 5 FLASH SALE did not refill stamped cells and resolve its cascade");
-                        CheckSettledStamps(app,state);
-                        Log("Level 5: all settled empty cells stamped, FLASH SALE removed stamped marks and refilled, cascade re-stamped empty slots");
+                        if(!sawPreSaleStamps||!sawHeldStamps||!sawStampedSaleRefill||state.Turn!=2||RuleEngine.SaleWavesLeft(level,state)!=0||state.Remaining['M']!=5)
+                            Fail("Level 5 FLASH SALE stamp presentation did not cover charge, descent and cascade");
+                        CheckSettledStamps(app,state.Board);
+                        Log("Level 5: all settled gaps stamped during sale sweep, marks held during descent and cleared at landing, cascade re-stamped empty cells");
                         stage=7;EditorApplication.isPlaying=false;return;
                     }
                 }

@@ -1055,9 +1055,15 @@ namespace SupermarketRush.Mobile
             }
             else if(frame.Kind==FrameKind.Sale)
             {
+                // The board is settled before a SALE wave. Stamp its gaps during the charge/sweep,
+                // rather than leaving them blank until the entire restock and its cascades finish.
+                freshStampCells.Clear();
+                RenderFrame(before,priorGoals,true,freshStampCells,updateSaleTracker:false,snapProgressBars:false);
+                PlaySoldOutStamps();
                 // ANIM_17: tag full charge -> energy trail from tag -> FLASH SALE! sweep; then ANIM_18 refill drop + streaks.
                 yield return SaleSweep(epoch);
                 activeAnimationId=id;
+                stampWave.Finish();
                 RenderFrame(frame.Board,frame.Remaining,updateSaleTracker:false);
                 var drops=FeelPlanner.SaleDrops(current,frame);
                 var starts=new Vector2[drops.Length];
@@ -1075,6 +1081,8 @@ namespace SupermarketRush.Mobile
                     float order=(1f-(float)row/maxRow)*.55f+((float)col/maxCol)*.45f;
                     delays[k]=order*.22f;
                     itemVisuals[drops[k].To].anchoredPosition=starts[k];
+                    // Keep the printed mark visible beneath the falling item until it reaches the tile.
+                    if(duration>0)soldOutStamps[drops[k].To]?.Show(true);
                 }
                 for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
                 {
@@ -1085,10 +1093,12 @@ namespace SupermarketRush.Mobile
                         float localP=Mathf.Clamp01((p-d)/Mathf.Max(.01f,1f-d));
                         float q=localP-1f,back=1f+1.8f*q*q*q+.8f*q*q; // easeOutBack, small overshoot
                         itemVisuals[drops[k].To].anchoredPosition=starts[k]*(1f-back);
+                        if(back>=1f)soldOutStamps[drops[k].To]?.Show(false);
                     }
                     ShowSaleRefillStreaks(drops,p);
                     yield return null;
                 }
+                foreach(var drop in drops)soldOutStamps[drop.To]?.Show(false);
                 HideSaleRefillStreaks();
                 ResetVisualTransforms();
             }

@@ -38,7 +38,7 @@ Kiểm tra thua chỉ chạy **sau** SALE, vì nếu chạy trước thì có th
 - `Limit[col] = min(rows, hàng trên cột + carry + hàng các đợt còn lại của cột)`.
 - Ô trống ở độ sâu d (tính từ đáy) là SOLD OUT khi d > Limit.
 - Limit chỉ giảm. `State.IsSoldOut` xác định ô vĩnh viễn cạn hàng để giữ đúng nguồn nạp và adaptive zone.
-- ĐÃ DUYỆT 20/12/2026: gameplay hiển thị dấu SOLD OUT cho mọi ô trống ở trạng thái ổn định. Khi FLASH SALE nạp vào ô đã đóng dấu, dấu được xóa; ô trống trở lại sau cascade được đóng dấu mới. Level Editor vẫn phân biệt ô vĩnh viễn cạn và ô còn nguồn nạp.
+- ĐÃ DUYỆT 20/12/2026: gameplay hiển thị dấu SOLD OUT cho mọi ô trống ở trạng thái ổn định. Sau khi gravity/cascade trước SALE hoàn tất, ô mới trống đóng dấu song song với hiệu ứng tích đầy và quét banner. Khi FLASH SALE nạp hàng, dấu ở ô đích được giữ trong pha rơi và xóa tại lần chạm đầu. Ô trống trở lại sau cascade được đóng dấu mới. Level Editor vẫn phân biệt ô vĩnh viễn cạn và ô còn nguồn nạp.
 
 ## 1b. Nghiên cứu: SALE sớm khi board kẹt (review 12/12/2026)
 
