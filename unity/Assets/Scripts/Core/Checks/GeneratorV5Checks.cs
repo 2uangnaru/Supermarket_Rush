@@ -115,7 +115,7 @@ namespace SupermarketRush.Checks
             var seeds=catalog.levels.Take(2).ToList();
             var a=GeneratorV5.Search(slot,seeds,11,40,1);var b=GeneratorV5.Search(slot,seeds,11,40,1);
             Check(a.Count==b.Count&&a.Zip(b,(x,y)=>LevelGenerator.Fingerprint(x.Level)==LevelGenerator.Fingerprint(y.Level)).All(x=>x),"generator is deterministic");
-            Check(a.Count==1&&a.All(x=>GeneratorV5.Accept(x.Report,slot)&&x.Report.AllWinsRefilled),"accepted drafts pass every gate");
+            Check(a.Count==1&&a.All(x=>GeneratorV5.Accept(x.Report,slot)&&x.Report.AllWinsRefilled&&InitialBoard.Audit(x.Level).Pass),"accepted drafts pass every gate, initial board full");
 
             // 8. Save migration of the default run.
             Check(ProductionCatalog.MigrateCleared(15,20)==15&&ProductionCatalog.MigrateCleared(30,20)==20&&ProductionCatalog.MigrateCleared(-1,20)==0,"progress migration");
@@ -149,9 +149,10 @@ namespace SupermarketRush.Checks
                         Check(RuleEngine.HasSale(x)&&r.AllWinsRefilled&&!r.EmptyWaveOnWinPath,"production L"+x.id+" every win restocked, no empty wave on a winning path");
                         Check(r.HardFails.Count==0,"production L"+x.id+" passes every hard gate: "+string.Join("; ",r.HardFails));
                         // V5.1 sharpened intent checks (frame-verified rescue, adaptive zone that really moves, restock still contested
-                        // on the settled board) flag three baseline levels. The V5.0 catalog stays the baseline; the findings are pinned
-                        // so any other change shows up.
-                        string known=x.id==506?"no-gravity-rescue":x.id==515?"adaptive-zone-static":x.id==519?"restock-not-contested":"";
+                        // on the settled board) flagged three baseline levels (506, 515, 519). The V5.0 catalog stays the baseline; the
+                        // findings are pinned so any other change shows up. INITIAL BOARD MUST BE FULL (20/12/2026): 515 was regenerated
+                        // and 519 retuned with a full board; neither is flagged any more, only 506 (unchanged) keeps its finding.
+                        string known=x.id==506?"no-gravity-rescue":"";
                         Check(string.Join(";",r.IntentFails.Select(f=>f.Split(' ')[0]))==known,"production L"+x.id+" V5.1 intent findings = ["+known+"]: "+string.Join("; ",r.IntentFails));
                     }
                     else Check(!RuleEngine.HasSale(x),"no sale before level 4");
@@ -229,6 +230,8 @@ namespace SupermarketRush.Checks
                     Check(r.Measured==target&&m.measured==target.ToString(),"L"+x.id+" measured "+r.Measured+" = planned "+target);
                     Check(x.difficultyClass==m.measured,"L"+x.id+" difficultyClass "+x.difficultyClass+" = official measured class (badge contract)");
                     Check(r.Pass,"L"+x.id+" passes every V5.1 gate: "+string.Join("; ",r.HardFails.Concat(r.IntentFails)));
+                    // INITIAL BOARD MUST BE FULL (20/12/2026) for every catalog in use; the archived V5.1 catalogs keep their boards.
+                    if(version!="v5.1")Check(InitialBoard.Audit(x).Pass,"L"+x.id+" initial board full, no SOLD OUT, no match, a valid move ("+InitialBoard.Audit(x)+")");
                     if(m.display>=4)Check(RuleEngine.HasSale(x)&&r.AllWinsRefilled&&!r.EmptyWaveOnWinPath,"L"+x.id+" every win restocked, no empty wave on a winning path");
                     if(x.rivalEvents.Any(RuleEngine.IsAdaptive))Check(r.RelocationExposure>=.15,"L"+x.id+" adaptive zone moves in play");
                     seen?.Add(r.Measured);

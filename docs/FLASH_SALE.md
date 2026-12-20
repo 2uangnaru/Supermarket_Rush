@@ -182,7 +182,7 @@ Kiến trúc:
 | 308 | SALE + Rival Timer | 3 | Giữ. Cờ `SALE_RARELY_REACHED` (Greedy tới SALE 50%) |
 | 309 | Adaptive Zone (Replenish) | 6 | Giữ. Bot 0–3%: quá khó cho level dạy luật |
 | ~~310~~ | Mixed Challenge | – | **Bỏ**. Thắng được trước rival thứ hai; 18 biến thể trigger/countdown/goal đều không vừa hết bỏ qua vừa có tranh thật |
-| 311 | Adaptive Zone Intro "Next Shelf" | 3 | **Mới.** Ô (1,4) trong vùng đỏ trống từ đầu, AI chuyển sang kệ bên cạnh (1,3). Greedy và Random đều thấy vùng dời 100%, AI ra tay 100%, không bỏ qua được |
+| 311 | Adaptive Zone Intro "Next Shelf" | 3 | **Mới.** Retune 20/12/2026 (INITIAL BOARD MUST BE FULL): board đầy hàng từ đầu (R1C4 = M). Mọi nước đầu đều làm kệ (1,4) thành SOLD OUT, vùng đỏ công bố sau nước 1 (countdown 2 như cũ) và luôn dời sang ô còn hàng gần nhất. Lời giải mẫu giữ nguyên; JS: vùng dời ở 100% lối chơi, AI lấy hàng ở 82% (bản cũ 23%) |
 | 312 | Relief SALE "Happy Hour" | 3 | **Mới.** Không AI; cascade sau SALE 86%; Greedy 100%, Random 60%. SALE không bắt buộc (không SALE vẫn thắng trong 4 nước) |
 | 313 | SALE Comeback v2 "Restock Rescue" | 3 | **Mới.** Hụt kho 21%, gỡ được 90%; stuck 0%; Greedy 67%, Objective và Lookahead 100% |
 | 314 | Competitive SALE v2 "First Pick" | 3 | **Mới.** 80% món AI muốn từ SALE rơi vào vùng đỏ; không thắng được trước khi AI ra tay; Random 8%, Greedy 50%, Lookahead 100% |
@@ -332,7 +332,7 @@ Checklist smoke test Unity để kiểm tra hồi quy
 2. Tracker HUD_18 hiện đúng trên phone hẹp, phone dài và tablet; ẩn sau đợt cuối; không che board; màu vàng không lẫn với countdown đỏ của rival.
 3. Banner ANIM_17 quét ngang trái → phải khoảng 0,35 s, rồi hàng rơi (ANIM_18) và cascade. Với Reduced Motion, board cập nhật ngay.
 4. Mọi ô trống sau khi board ổn định có dấu SOLD OUT. Ô còn nguồn FLASH SALE gỡ dấu khi nhận hàng, các ô vĩnh viễn cạn vẫn giữ dấu. Sau cascade, ô trống được đóng dấu lại.
-5. Ở 311, ô (1,4) trống từ đầu hiện SOLD OUT, và vùng đỏ công bố gồm (1,3) chứ không gồm (1,4).
+5. Ở 311 (retune 20/12/2026), board đầy hàng từ đầu. Sau nước đầu, ô (1,4) hiện SOLD OUT, và vùng đỏ công bố không gồm (1,4) mà gồm ô còn hàng gần nhất.
 6. Ở 314, vùng đỏ cột 1 xuất hiện ngay; sau nước 1, phô mai mới rơi vào cột đó.
 7. Ở 308, timer dừng trong lúc SALE, cascade và animation.
 8. Ở 309, vùng đỏ thứ hai dời sang ô còn hàng và giữ nguyên suốt countdown. Ở 316, vùng chu kỳ 1 hết cà chua, rồi vùng chu kỳ 2 hiện ở ô còn cà chua với cảnh báo trước khi lấy. Trên board phối cảnh, vùng đỏ vẽ đúng vùng đã dời chứ không phải vùng gốc.

@@ -43,6 +43,10 @@ namespace SupermarketRush.EditorTools
                     throw new System.InvalidOperationException("LevelDifficultyResolver L"+l.id+" shows "+shown+", measured "+meta.measured+", basket "+l.GetDifficulty());
             }
             Debug.Log("LevelDifficultyResolver PASS: "+(productionCatalog.levels.Length+candidateCatalog.levels.Length)+" levels (Production V5.0 + Balanced V5.2)");
+            // INITIAL BOARD MUST BE FULL (20/12/2026): every catalog Unity ships, plus the Scale V5.2 candidate fixture.
+            var scale=System.IO.File.ReadAllText(System.IO.Path.Combine(fixtures,"v5_2/ScaleV52.json"));
+            InitialBoardChecks.Run(new[]{("Prototype",LevelLoader.Load()),("Time Rival pack",pack),("FLASH SALE pack",salePack),("Production V5.0",productionCatalog),
+                ("Balanced V5.2",candidateCatalog),("Scale V5.2",JsonUtility.FromJson<LevelCatalog>(scale))},message=>Debug.Log(message));
         }
     }
 }

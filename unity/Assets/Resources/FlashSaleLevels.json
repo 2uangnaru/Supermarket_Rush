@@ -609,23 +609,24 @@
       "id": 311,
       "name": "Next Shelf",
       "archetype": "Adaptive Zone Intro",
-      "designIntent": "Adaptive Zone Intro: kệ (1,4) trong vùng đỏ của AI đã trống từ đầu (SOLD OUT). Ở chế độ Replenish, AI không giữ ô trống mà với sang ô còn hàng gần nhất (1,3), nên người chơi thấy ngay luật \"AI chuyển sang kệ bên cạnh\". Không SALE, một mối đe dọa, cần 6 phô mai, AI lấy sau nước 2. Mục tiêu là hiểu luật, không phải độ khó.",
+      "designIntent": "Adaptive Zone Intro: board đầy hàng từ đầu (INITIAL BOARD MUST BE FULL). Mọi nước đầu tiên đều lấy hàng ở cột 2–5, nên kệ (1,4) trong vùng đỏ thành SOLD OUT (không có SALE nạp lại). Vùng đỏ công bố sau nước 1; ở chế độ Replenish, AI không giữ ô SOLD OUT mà với sang ô còn hàng gần nhất, nên người chơi thấy ngay luật \"AI chuyển sang kệ bên cạnh\" ở mọi lối chơi. Không SALE, một mối đe dọa, cần 6 phô mai, AI lấy sau nước 3. Mục tiêu là hiểu luật, không phải độ khó.",
       "rows": 5,
       "columns": 5,
       "board": [
-        "TEE.C",
+        "TEEMC",
         "MCTEC",
         "MTMME",
         "CEMCM",
         "CEETE"
       ],
       "verification": {
-        "states": 66,
-        "winningTerminalStates": 9,
+        "states": 130,
+        "winningTerminalStates": 17,
         "minMoves": 3,
-        "validFirstMoves": 5,
+        "validFirstMoves": 6,
         "winningStealCounts": [
-          0
+          0,
+          1
         ]
       },
       "goals": [
@@ -636,7 +637,7 @@
       ],
       "rivalEvents": [
         {
-          "triggerTurn": 0,
+          "triggerTurn": 1,
           "countdown": 2,
           "capacity": 1,
           "target": "C",

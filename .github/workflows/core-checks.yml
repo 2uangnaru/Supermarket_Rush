@@ -23,6 +23,7 @@ jobs:
           node tests/timed-rival.test.mjs
           node tests/flash-sale.test.mjs
           node tests/production-v5.test.mjs
+          node tests/initial-board.test.mjs
       - name: Check Unity fixture sync
         run: |
           node tools/sync-unity-fixtures.mjs
