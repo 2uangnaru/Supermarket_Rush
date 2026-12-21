@@ -232,6 +232,7 @@ namespace SupermarketRush.Mobile
                 CancelGesture();visualEpoch++;ResetVisualTransforms();
                 RefreshProgressVisualsForLayout();
                 UpdateFooterShelfBleed();
+                UpdateSaleRowLayout();
                 if(mapView!=null)reaction.gameObject.SetActive(false);
             };
             // Pickup hands are reserved for Rival grabs. Player matches use the match FX and collection flights.
@@ -318,14 +319,15 @@ namespace SupermarketRush.Mobile
             var versus=Panel(header,VisualIds.Versus,Color.clear,false);
             Stretch(versus,vsBox.X0,vsBox.Y0,vsBox.X1,vsBox.Y1);
             VisualSlot.Mark(versus,VisualIds.Versus);
-            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.442f,isRival:false,out playerFillImage);
-            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.558f,.890f,isRival:true,out rivalFillImage);
-            // V1 Fiery Dual-Clash FX layer (F1 compact translucent Player Pink Left <-> Rival Purple Right) behind bold VS badge.
-            vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.372f,-.06f,.628f,1.06f);
+            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.448f,isRival:false,out playerFillImage);
+            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.552f,.890f,isRival:true,out rivalFillImage);
+            // V1 Fiery Dual-Clash FX layer (F1 compact translucent Player Pink Left <-> Rival Purple Right) behind sleek VS badge.
+            var vsBadgeBox=GameplayHudLayout.VsBadgeBox;
+            vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.390f,.04f,.610f,.96f);
             vsClashFx.preserveAspect=true;
-            vsBadgeImage=SpriteSlot(versus,"HUD_11_BADGE",.414f,.09f,.586f,.91f);
-            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,vsBadgeImage.enabled?"":"VS",maxSize:48f);
-            Stretch(badge.rectTransform,.414f,.09f,.586f,.91f);
+            vsBadgeImage=SpriteSlot(versus,"HUD_11_BADGE",vsBadgeBox.X0,vsBadgeBox.Y0,vsBadgeBox.X1,vsBadgeBox.Y1);
+            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,vsBadgeImage.enabled?"":"VS",maxSize:44f);
+            Stretch(badge.rectTransform,vsBadgeBox.X0,vsBadgeBox.Y0,vsBadgeBox.X1,vsBadgeBox.Y1);
             playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.220f);
             rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.780f,1.000f);
             // M1 Leading-edge 3D Shopping Trolleys riding on each progress bar & filling progressively (0% empty -> 100% overflowing).

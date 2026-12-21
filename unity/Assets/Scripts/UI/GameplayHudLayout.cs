@@ -32,18 +32,20 @@ namespace SupermarketRush.Mobile
         public const float BoosterShelfAspect = 1024f / 400f;
         public const float BoosterIconAspect = 297f / 268f;
 
-        // Header-relative anchors (Round 2 polish: strictly inside Safe Area top Y1 <= 0.996; centered on x = 0.50)
-        public static readonly AnchorBox SettingsBox = new AnchorBox(0.880f, 0.828f, 0.988f, 0.986f);
-        // Demo wide Shopping List span alongside FLASH SALE (Display Level 4+): aligns flush with Board left edge to beside FLASH SALE.
-        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.048f, 0.315f, 0.785f, 0.775f);
+        // Header-relative anchors (balanced vertical rhythm: Level Badge -> Shopping List + FLASH SALE -> Avatars + sleek VS -> Rival Countdown)
+        public static readonly AnchorBox SettingsBox = new AnchorBox(0.880f, 0.840f, 0.988f, 0.992f);
+        // Base Shopping List span alongside FLASH SALE (Display Level 4+); paired dynamically via ComputeSaleRowPair to stay tight across all ratios.
+        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.056f, 0.362f, 0.750f, 0.786f);
         // Centered Shopping List span when FLASH SALE tag is hidden (Display Level 1-3).
-        public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.132f, 0.315f, 0.868f, 0.775f);
-        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.798f, 0.365f, 0.988f, 0.840f);
-        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.012f, 0.068f, 0.988f, 0.358f);
-        // Wide airy S2 Pastel-Pink + Pearl-White capsule under VS on center axis x = 0.50 (40% width = generous padding for 2 MOVES).
-        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.300f, -0.036f, 0.700f, 0.104f);
-        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.058f, 0.285f, 0.040f);
-        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.058f, 0.955f, 0.040f);
+        public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.153f, 0.362f, 0.847f, 0.786f);
+        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.758f, 0.376f, 0.946f, 0.840f);
+        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.012f, 0.044f, 0.988f, 0.310f);
+        // Sleek VS badge inside VersusRowBox so it leaves generous breathing room above the Rival Countdown capsule.
+        public static readonly AnchorBox VsBadgeBox = new AnchorBox(0.428f, 0.175f, 0.572f, 0.845f);
+        // Wide airy S2 Pastel-Pink + Pearl-White capsule centered under VS on axis x = 0.50 (40% width = generous padding for 2 MOVES).
+        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.300f, -0.044f, 0.700f, 0.082f);
+        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.064f, 0.285f, 0.024f);
+        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.064f, 0.955f, 0.024f);
 
         // Footer-relative counter shelf and unified booster cluster anchors (height-locked to cream countertop of Option 1 elevated counter)
         public static readonly AnchorBox BoosterShelfBox = new AnchorBox(0.015f, -0.060f, 0.985f, 0.840f);
@@ -52,7 +54,40 @@ namespace SupermarketRush.Mobile
         public static AnchorBox LevelBadgeBox(LevelDifficultyClass diff)
         {
             // Same A2 capsule and center axis across the four measured classes.
-            return new AnchorBox(0.235f, 0.759f, 0.765f, 0.996f);
+            return new AnchorBox(0.235f, 0.778f, 0.765f, 0.996f);
+        }
+
+        /// <summary>
+        /// Computes tight, symmetrically centered horizontal anchors for the Shopping List + FLASH SALE pair
+        /// so they never drift apart on shorter headers (6x5 boards, 16:9 phones, or 3:4 tablets).
+        /// </summary>
+        public static void ComputeSaleRowPair(double headerW, double headerH, out AnchorBox shopPair, out AnchorBox salePair)
+        {
+            if (headerW <= 1.0 || headerH <= 1.0)
+            {
+                shopPair = ShoppingListBox;
+                salePair = SaleTagBox;
+                return;
+            }
+            var headerRect = new LayoutRect(0, 0, headerW, headerH);
+            var shFit = FitAspect(ResolveAnchor(headerRect, ShoppingListBox), ShoppingListAspect);
+            var saFit = FitAspect(ResolveAnchor(headerRect, SaleTagBox), SaleTagAspect);
+            double shW = shFit.W / headerW;
+            double saW = saFit.W / headerW;
+            double gapX = 0.018;
+            double totalW = shW + gapX + saW;
+            const double maxW = 0.940;
+            if (totalW > maxW)
+            {
+                gapX = Math.Max(0.010, maxW - shW - saW);
+                totalW = shW + gapX + saW;
+            }
+            double startX = Math.Max(0.030, (1.0 - totalW) * 0.5 + 0.004);
+            double shopX1 = startX + shW;
+            double saleX0 = shopX1 + gapX;
+            double saleX1 = saleX0 + saW;
+            shopPair = new AnchorBox((float)startX, ShoppingListBox.Y0, (float)shopX1, ShoppingListBox.Y1);
+            salePair = new AnchorBox((float)saleX0, SaleTagBox.Y0, (float)saleX1, SaleTagBox.Y1);
         }
 
         public static float LevelBadgeAspect(LevelDifficultyClass diff) => BadgeAspect;

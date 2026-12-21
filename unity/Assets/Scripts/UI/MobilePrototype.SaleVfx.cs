@@ -487,6 +487,31 @@ namespace SupermarketRush.Mobile
             }
         }
 
+        private void UpdateSaleRowLayout()
+        {
+            if (goals == null || header == null) return;
+            int displayLevel = levelIndex + 1;
+            bool showSaleTag = level != null && state != null && displayLevel >= SaleTagFirstDisplayLevel;
+            UpdateSaleRowLayout(showSaleTag);
+        }
+
+        private void UpdateSaleRowLayout(bool showSaleTag)
+        {
+            if (goals == null) return;
+            if (!showSaleTag)
+            {
+                var centered = GameplayHudLayout.ShoppingListCenteredBox;
+                Stretch(goals, centered.X0, centered.Y0, centered.X1, centered.Y1);
+                return;
+            }
+            float hw = header != null ? header.rect.width : 0f;
+            float hh = header != null ? header.rect.height : 0f;
+            GameplayHudLayout.ComputeSaleRowPair(hw, hh, out var shopBox, out var saleBox);
+            Stretch(goals, shopBox.X0, shopBox.Y0, shopBox.X1, shopBox.Y1);
+            if (saleTagRoot != null)
+                Stretch(saleTagRoot, saleBox.X0, saleBox.Y0, saleBox.X1, saleBox.Y1);
+        }
+
         private void RenderSaleTracker(bool animateCharge = false)
         {
             if (saleTagRoot == null) return;
@@ -495,11 +520,7 @@ namespace SupermarketRush.Mobile
             bool showSaleTag = level != null && state != null && displayLevel >= SaleTagFirstDisplayLevel;
             bool hasSale = level != null && state != null && RuleEngine.HasSale(level);
 
-            if (goals != null)
-            {
-                var shopBox = showSaleTag ? GameplayHudLayout.ShoppingListBox : GameplayHudLayout.ShoppingListCenteredBox;
-                Stretch(goals, shopBox.X0, shopBox.Y0, shopBox.X1, shopBox.Y1);
-            }
+            UpdateSaleRowLayout(showSaleTag);
 
             if (!showSaleTag)
             {
