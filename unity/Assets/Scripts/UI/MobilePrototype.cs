@@ -1066,7 +1066,7 @@ namespace SupermarketRush.Mobile
                 if(epoch==visualEpoch&&!busy)ResetVisualTransforms();
             }
         }
-        private IEnumerator TweenFrame(Level current,string before,IReadOnlyDictionary<char,int> priorGoals,Frame frame,int cascadeWave=0)
+        private IEnumerator TweenFrame(Level current,string before,IReadOnlyDictionary<char,int> priorGoals,Frame frame,int cascadeWave=0,int saleWavesAfter=0)
         {
             string id=FeelPlanner.AnimationId(current,before,frame);activeAnimationId=id;
             float duration=feel.Duration(id);int epoch=visualEpoch;
@@ -1123,8 +1123,8 @@ namespace SupermarketRush.Mobile
                 // The board is settled before a SALE wave. Stamp its gaps during the charge/sweep,
                 // rather than leaving them blank until the entire restock and its cascades finish.
                 StampSettledGaps(before);
-                // ANIM_17: tag full charge -> energy trail from tag -> FLASH SALE! sweep; then ANIM_18 refill drop + streaks.
-                yield return SaleSweep(epoch);
+                // ANIM_17: tag full charge -> energy burst (intact if waves remain, V1 shatter to broken remnant if last wave) -> comet -> FLASH SALE! sweep.
+                yield return SaleSweep(epoch,saleWavesAfter);
                 activeAnimationId=id;
                 FinishStampWaves();
                 RenderFrame(frame.Board,frame.Remaining,updateSaleTracker:false);
@@ -1421,6 +1421,7 @@ namespace SupermarketRush.Mobile
             int cascadeWave=0;
             long animatedStolen=state.Stolen;
             int saleWavesRemainingAnim=RuleEngine.SaleWavesLeft(level,state);
+            float postMoveSaleProgress=willFireSale?1f:ComputeSaleChargeProgressFor(next.State);
             for(int i=0;i<next.Frames.Count;i++)
             {
                 var f=next.Frames[i];
@@ -1429,10 +1430,10 @@ namespace SupermarketRush.Mobile
                     cascadeWave++;
                     if(cascadeWave>=2)yield return WaitFeelBeat(BeatBeforeCascade,animEpoch);
                     result.text="Match!";
-                    if(!rivalOnly&&!willFireSale&&!sentSaleSpark)
+                    if(!rivalOnly&&!sentSaleSpark&&saleWavesRemainingAnim>0)
                     {
                         sentSaleSpark=true;
-                        LaunchSaleChargeSpark(f.Cells,animEpoch);
+                        LaunchSaleChargeSpark(f.Cells,postMoveSaleProgress,animEpoch);
                     }
                 }
                 if(f.Kind==FrameKind.Miss)result.text="Nice Save!";
@@ -1447,12 +1448,13 @@ namespace SupermarketRush.Mobile
                 }
                 else
                 {
-                    yield return TweenFrame(level,before,priorGoals,f,cascadeWave);
+                    int wavesAfter=f.Kind==FrameKind.Sale?Math.Max(0,saleWavesRemainingAnim-1):saleWavesRemainingAnim;
+                    yield return TweenFrame(level,before,priorGoals,f,cascadeWave,wavesAfter);
                     if(f.Kind==FrameKind.Swap)yield return WaitFeelBeat(BeatAfterSwap,animEpoch);
                     if(f.Kind==FrameKind.Sale)
                     {
                         // Phase E per wave: supports multi-wave turns by decrementing & resetting cleanly after each wave.
-                        saleWavesRemainingAnim=Math.Max(0,saleWavesRemainingAnim-1);
+                        saleWavesRemainingAnim=wavesAfter;
                         ApplySaleWaveReset(saleWavesRemainingAnim);
                     }
                 }
@@ -1702,6 +1704,7 @@ namespace SupermarketRush.Mobile
             }
             TickVsClashFx();
             TickThreatTileBreathing();
+            TickSaleTagIdle();
             if(debugPlayMode||busy||loadingView!=null||!Input.GetKeyDown(KeyCode.Escape))return;
             NavigateBack();
         }

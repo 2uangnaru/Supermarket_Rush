@@ -401,7 +401,7 @@ namespace SupermarketRush.Mobile
             if (playerAvatar != null) TrackPulse(PulseRectScale(playerAvatar.rectTransform, 1.11f, 0.26f, expectedEpoch));
         }
 
-        private void LaunchSaleChargeSpark(int[] cells, int expectedEpoch)
+        private void LaunchSaleChargeSpark(int[] cells, float targetSaleProgress, int expectedEpoch)
         {
             if (feel.reducedMotion || flightLayer == null || cells == null || cells.Length == 0) return;
             if (saleTagRoot == null || !saleTagRoot.gameObject.activeSelf) return;
@@ -410,12 +410,14 @@ namespace SupermarketRush.Mobile
             Vector3 mid = Vector3.zero;
             for (int i = 0; i < cells.Length; i++) mid += tileImages[cells[i]].rectTransform.position;
             mid /= cells.Length;
-            TrackPulse(AnimateSingleEnergyBolt(mid, saleTagRoot.position, SaleSparkFlightDuration, SaleSparkGlow, NonGoalPopCore,
+            // Bright, unmistakable golden energy comet arcing directly into the FLASH SALE tag;
+            // triggers impact flash, tag pop, sparkles, and immediate fill rise right on arrival.
+            TrackPulse(AnimateSingleEnergyBolt(mid, saleTagRoot.position, SaleSparkFlightDuration,
+                new Color(1f, 0.80f, 0.18f, 1f), new Color(1f, 0.99f, 0.88f, 1f),
                 curveLeft: false, expectedEpoch, onArrive: () =>
                 {
-                    if (saleTagRoot != null && saleTagRoot.gameObject.activeSelf)
-                        TrackPulse(PulseRectScale(saleTagRoot, 1.09f, 0.20f, expectedEpoch));
-                }, sizeScale: 0.78f));
+                    TriggerSaleChargeImpact(targetSaleProgress, expectedEpoch);
+                }, sizeScale: 1.18f, dotCount: 8));
         }
 
         private void TrackPulse(IEnumerator routine)
@@ -425,11 +427,12 @@ namespace SupermarketRush.Mobile
         }
 
         private IEnumerator AnimateSingleEnergyBolt(Vector3 from, Vector3 to, float duration, Color glowColor,
-            Color coreColor, bool curveLeft, int expectedEpoch, Action onArrive, float sizeScale = 1f)
+            Color coreColor, bool curveLeft, int expectedEpoch, Action onArrive, float sizeScale = 1f, int dotCount = RelayTrailDots)
         {
             if (flightLayer == null || duration <= 0f) yield break;
-            var dots = new Image[RelayTrailDots];
-            for (int i = 0; i < RelayTrailDots; i++)
+            int count = Mathf.Max(2, dotCount);
+            var dots = new Image[count];
+            for (int i = 0; i < count; i++)
             {
                 var r = Panel(flightLayer, "EnergyBoltDot_" + i, glowColor);
                 r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
@@ -440,29 +443,31 @@ namespace SupermarketRush.Mobile
                 activeRelayObjects.Add(r.gameObject);
             }
 
-            float bend = layout.CellSize * canvas.scaleFactor * (curveLeft ? -0.52f : 0.52f);
+            float bend = layout.CellSize * canvas.scaleFactor * (curveLeft ? -0.52f : 0.56f);
             Vector3 ctrl = new Vector3((from.x + to.x) * 0.5f + bend, (from.y + to.y) * 0.5f, from.z);
-            float baseSz = layout.CellSize * 0.52f * sizeScale;
+            float baseSz = layout.CellSize * 0.54f * sizeScale;
+            float lagStep = 0.275f / count;
 
             for (float t = 0f; t < duration && expectedEpoch == visualEpoch; t += Time.unscaledDeltaTime)
             {
                 float p = Mathf.Clamp01(t / duration);
                 float ease = p < 0.5f ? 2f * p * p : 1f - Mathf.Pow(-2f * p + 2f, 2f) * 0.5f;
-                float fade = Mathf.Clamp01(Mathf.Min(p * 6.5f, (1f - p) * 6f));
-                for (int i = 0; i < RelayTrailDots; i++)
+                float fade = Mathf.Clamp01(Mathf.Min(p * 7.5f, (1f - p) * 6.5f));
+                for (int i = 0; i < count; i++)
                 {
-                    float tp = Mathf.Clamp01(ease - i * 0.055f);
+                    float tp = Mathf.Clamp01(ease - i * lagStep);
                     dots[i].rectTransform.position = QuadraticBezier(from, ctrl, to, tp);
-                    float sz = baseSz * (1f - i * 0.16f);
+                    float frac = (float)i / count;
+                    float sz = baseSz * (i == 0 ? 1.12f : (1f - frac * 0.72f));
                     dots[i].rectTransform.sizeDelta = new Vector2(sz, sz);
                     Color c = i == 0 ? coreColor : glowColor;
-                    c.a = fade * (1f - i * 0.18f);
+                    c.a = fade * (1f - frac * 0.78f);
                     dots[i].color = c;
                 }
                 yield return null;
             }
 
-            for (int i = 0; i < RelayTrailDots; i++)
+            for (int i = 0; i < count; i++)
             {
                 if (dots[i] != null)
                 {

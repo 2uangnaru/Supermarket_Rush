@@ -41,6 +41,7 @@ namespace SupermarketRush.Presentation
             VsClashFx="HUD_11_CLASH_FX",
             BoosterShelf="BOOSTER_SHELF_WOOD", BoosterShadow="BOOSTER_CONTACT_SHADOW",
             SaleBodyGray="FLASH_SALE_BODY_GRAY", SaleBodyGold="FLASH_SALE_BODY_GOLD",
+            SaleBodyBroken="FLASH_SALE_BODY_BROKEN",
             SaleMask="FLASH_SALE_MASK", SaleFillEdge="FLASH_SALE_FILL_EDGE",
             VfxSaleBurst="VFX_SALE_ACTIVATION_BURST", VfxSaleTrail="VFX_SALE_ENERGY_TRAIL",
             VfxSaleStreak="VFX_SALE_REFILL_STREAK", VfxSaleSparkle="VFX_SALE_SPARKLE",

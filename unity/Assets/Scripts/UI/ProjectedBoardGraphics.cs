@@ -194,48 +194,9 @@ namespace SupermarketRush.Mobile
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            if (projection.Width <= 0 || cells.Count == 0) return;
-
-            // H2-T4 (Warm Berry-Plum Recessed Zone + Bulletproof Inward-Aligned 3D Mulberry & Soft Rose-Lavender/Gold Rounded Frame):
-            // - Outer edge of border sits strictly at off=0 along the tile boundary (zero bleed onto the pink board frame!).
-            // - All offsets stay strictly < convexR (0.142 * Cell) so rounded corners never pinch or self-intersect.
-            // - Supports any zone topology: 1x1, 2x2, 2x3, L-shape, or split Adaptive zones.
-            var loops = TraceOuterLoops();
-            if (loops.Count == 0) return;
-
-            Color haloCol = urgent
-                ? new Color(.92f, .32f, .64f, .34f)
-                : new Color(.925f, .729f, .886f, .22f);
-            Color haloFade = new Color(haloCol.r, haloCol.g, haloCol.b, 0f);
-            Color outerDark = new Color(.345f, .098f, .353f, .98f); // Deep Mulberry #58195A — warm Rival berry contrast, zero glare
-            Color coreCol = urgent
-                ? new Color(1f, .92f, .96f, 1f)         // Crisp Pearl-Rose Cream #FFEBF5 on Imminent (1 MOVE / <= 2.5s), cohesive with T4 Berry
-                : new Color(.941f, .800f, .910f, .96f); // Soft Rose-Lavender #F0CCE8 on Warning (2+ MOVES)
-
-            double cellSize = projection.Cell;
-            double convexR = cellSize * .142;
-            double concaveR = cellSize * .090;
-            double rimWidth = cellSize * (urgent ? .082 : .070);
-            double coreOuter = -rimWidth * .26;
-            double coreInner = -rimWidth * .74;
-            // Keep inward halo strictly < convexR (<= 0.130 * Cell) so inner corner vertices never cross/pinch!
-            double haloInner = -Math.Min(convexR * .92, rimWidth + cellSize * (urgent ? .062 : .052));
-            double haloOuter = cellSize * (urgent ? .024 : .018);
-
-            foreach (var rawLoop in loops)
-            {
-                var smooth = BuildRoundedLoop(rawLoop, convexR, concaveR);
-                if (smooth.Count < 3) continue;
-                var normals = ComputeOutwardNormals(smooth);
-
-                // 1. Soft plum/magenta glow strictly inside the border (+ tiny 2% outer feather within board padding)
-                AddProjectedRibbon(mesh, smooth, normals, 0.0, haloOuter, haloCol, haloFade);
-                AddProjectedRibbon(mesh, smooth, normals, haloInner, -rimWidth * .85, haloFade, haloCol);
-                // 2. Bold dark-plum 3D contrast frame seated cleanly inward from the outer boundary (0 bleed on board frame!)
-                AddProjectedRibbon(mesh, smooth, normals, -rimWidth, 0.0, outerDark, outerDark);
-                // 3. Luminous lilac (2+M) / warning gold (1M) glossy inner core nested inside the dark-plum frame
-                AddProjectedRibbon(mesh, smooth, normals, coreInner, coreOuter, coreCol, coreCol);
-            }
+            // H2-T4 Borderless: threat zone is conveyed purely by the recessed Warm Berry-Plum tile floor
+            // (MobilePrototype.Board.ThreatFloorTint) so there is zero border clutter over tiles or frame.
+            return;
         }
 
         private double GridX(int gx) => gx <= 0 ? 0.0 : (gx >= projection.Columns ? projection.Width : gx * (projection.Cell + projection.Gap) - projection.Gap * .5);
