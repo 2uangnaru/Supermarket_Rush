@@ -2,7 +2,7 @@
 // C#/JS parity: every pack level's full reachable graph (states, winning ends, min moves, openings, steal counts) must
 // equal the verification block written by the C# pipeline (timed-rival salepack).
 import {readFileSync} from 'node:fs';
-import {start,play,solve,warnings,validMoves,validateLevel,isAdaptive,isTimed,hasSale,isSoldOut,canRestock,zone,saleSupply,saleWavesLeft,saleMovesLeft} from '../prototype/core.mjs';
+import {start,play,solve,warnings,validMoves,validateLevel,isAdaptive,isTimed,hasSale,isSoldOut,canRestock,zone,saleSupply,saleWavesLeft,saleMovesLeft,activation,retargetTurn} from '../prototype/core.mjs';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 const base=read('../levels/prototype_levels.json'),time=read('../levels/time_rival_levels.json'),pack=read('../levels/flash_sale_levels.json');
 let n=0;const assert=(x,m)=>{n++;if(!x)throw Error('flash sale: '+m)};
@@ -82,7 +82,7 @@ for(const l of pack.levels){
     let cur=start(l),landed=0;const dead=new Set(),announced=new Map();
     // Seed from the start state: a zone announced at turn 0 (and a hole already SOLD OUT) count from there.
     for(let c=0;c<cur.board.length;c++)if(isSoldOut(l,cur,c))dead.add(c);
-    const live0=warnings(l,cur);l.rivalEvents.forEach((e,k)=>{if(!live0.includes(e))return;const z0=zone(l,cur,k).slice().sort((a,b)=>a-b);announced.set(k,JSON.stringify(z0));if(isAdaptive(e))assert(z0.every(i=>!isSoldOut(l,cur,i)),"announced zone has no SOLD OUT L"+l.id)});
+    l.rivalEvents.forEach((e,k)=>{if(cur.status!=='playing'||activation(l,cur,k)<0)return;const z0=zone(l,cur,k).slice().sort((a,b)=>a-b);announced.set(k,JSON.stringify(z0));if(isAdaptive(e))assert(z0.every(i=>!isSoldOut(l,cur,i)),"announced zone has no SOLD OUT L"+l.id)});
     for(let step=0;step<40&&cur.status==='playing';step++){
       const ms=validMoves(l,cur.board);if(!ms.length)break;
       const t=play(l,cur,ms[rand(ms.length)]);assert(t.valid,'walk move L'+l.id);
@@ -97,12 +97,14 @@ for(const l of pack.levels){
       if(hasSale(l)&&nx.status==='playing')assert(nx.sale.cursor>=l.saleWaves.filter(w=>w.turn<=nx.turn).length,'due waves fired L'+l.id);
       const live=warnings(l,nx);
       l.rivalEvents.forEach((e,k)=>{
-        if(!live.includes(e)){announced.delete(k);return}
+        if(nx.status!=='playing'||activation(l,nx,k)<0){announced.delete(k);return}
         const z=JSON.stringify(zone(l,nx,k).slice().sort((a,b)=>a-b)),fresh=!announced.has(k);
-        if(!fresh&&isAdaptive(e))assert(announced.get(k)===z,'adaptive zone fixed in countdown L'+l.id);
+        const retargeted=retargetTurn(nx,k)!==retargetTurn(cur,k);
+        if(!fresh&&e.zoneMode!=='shrink'&&!retargeted)assert(announced.get(k)===z,'zone fixed in countdown L'+l.id);
+        if(retargeted)assert(retargetTurn(cur,k)===-1&&zone(l,nx,k).length<=e.zone.length,'one replacement warning L'+l.id);
         announced.set(k,z);
         if(isAdaptive(e)||e.zoneMode==='shrink'){
-          if(fresh||e.zoneMode==='shrink')assert(zone(l,nx,k).every(i=>!isSoldOut(l,nx,i)),'announced zone has no SOLD OUT L'+l.id);
+          if((fresh&&!retargeted)||e.zoneMode==='shrink')assert(zone(l,nx,k).every(i=>!isSoldOut(l,nx,i)),'announced zone has no SOLD OUT L'+l.id);
           assert(zone(l,nx,k).length<=e.zone.length,'zone never grows L'+l.id);
         }
       });

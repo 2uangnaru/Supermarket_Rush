@@ -92,7 +92,7 @@ namespace SupermarketRush.Core
             rivalEvents=(l.rivalEvents??Array.Empty<RivalEvent>()).Select(RuleEngine.CloneEvent).ToArray(),
             saleWaves=RuleEngine.CloneWaves(l.saleWaves),saleOverflow=l.saleOverflow,saleVisibility=l.saleVisibility,saleRescue=l.saleRescue,
             expectedSolution=(l.expectedSolution??Array.Empty<Move>()).Select(m=>new Move(m.r1,m.c1,m.r2,m.c2)).ToArray(),
-            verification=l.verification
+            verification=l.verification,AnalyzePriorRetarget=l.AnalyzePriorRetarget
         };
         internal static void Configure(RivalEvent e,TimedCandidate c)
         {

@@ -254,7 +254,7 @@
           2
         ]
       ],
-      "designIntent": "Gravity Rescue: không có nước đầu thu sữa; match phô mai bên dưới giúp sữa thoát vùng đỏ; AI hụt ở lượt 2.",
+      "designIntent": "Gravity Rescue: không có nước đầu thu sữa; match phô mai bên dưới giúp sữa thoát vùng đỏ. Vùng cũ trống ở lượt 2, AI cảnh báo lại; thắng trước lượt lấy mới.",
       "verification": {
         "states": 155,
         "winningTerminalStates": 7,
@@ -275,8 +275,8 @@
       "board": [
         "ECETMC",
         "TMMECE",
-        "CEECTM",
-        "TCECCE",
+        "CEECTT",
+        "MCECCE",
         "CMTECT",
         "ECMTTE"
       ],
@@ -331,28 +331,28 @@
           5
         ],
         [
-          3,
-          6,
           4,
-          6
+          1,
+          4,
+          2
         ],
         [
-          5,
-          1,
-          5,
+          2,
+          2,
+          3,
           2
         ],
         [
           5,
           3,
-          6,
-          3
+          5,
+          4
         ]
       ],
-      "designIntent": "Critical Rescue: giữ đúng 6 sữa, AI đe dọa 2 sữa trong zone và phải dùng hai nước để giải cứu hết hàng. Sau AI hụt, ba nước mẫu để hoàn tất mục tiêu. Board cân bằng lại, tăng đường thắng và giảm bẫy dead-board; không lượt dự phòng trước AI.",
+      "designIntent": "Critical Rescue: giữ đúng 6 sữa, AI đe dọa 2 sữa trong zone và phải dùng hai nước để giải cứu hết hàng. AI cảnh báo lại sau lượt 2; đường mẫu làm trống vùng mới trước khi lấy và thắng ở lượt 5. Không có lượt dự phòng trước lần cảnh báo đầu.",
       "verification": {
-        "states": 1889,
-        "winningTerminalStates": 56,
+        "states": 3184,
+        "winningTerminalStates": 140,
         "minMoves": 5,
         "validFirstMoves": 13,
         "firstMovesCollectingMilk": 0,
@@ -464,8 +464,8 @@
       ],
       "designIntent": "Thu phô mai bị đe dọa bằng match/cascade, kết hợp mục tiêu cà chua.",
       "verification": {
-        "states": 340,
-        "winningTerminalStates": 63,
+        "states": 346,
+        "winningTerminalStates": 67,
         "minMoves": 2,
         "validFirstMoves": 12,
         "winningStealCounts": [
@@ -994,8 +994,8 @@
       ],
       "designIntent": "Củng cố hai mục tiêu và AI; nhiều đường thắng, làm nhẹ nhịp trước finale.",
       "verification": {
-        "states": 186,
-        "winningTerminalStates": 104,
+        "states": 193,
+        "winningTerminalStates": 108,
         "minMoves": 2,
         "validFirstMoves": 9,
         "winningStealCounts": [
@@ -1090,8 +1090,8 @@
       ],
       "designIntent": "Biến thể L5 đối xứng, thêm mục tiêu phô mai; giữ critical rescue hai lượt và 6 sữa exact stock. Finale thử nghiệm.",
       "verification": {
-        "states": 2235,
-        "winningTerminalStates": 94,
+        "states": 2239,
+        "winningTerminalStates": 103,
         "minMoves": 5,
         "validFirstMoves": 13,
         "winningStealCounts": [

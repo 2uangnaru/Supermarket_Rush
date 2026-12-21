@@ -41,8 +41,8 @@
         "CTTEE"
       ],
       "verification": {
-        "states": 339,
-        "winningTerminalStates": 88,
+        "states": 341,
+        "winningTerminalStates": 89,
         "minMoves": 2,
         "validFirstMoves": 10,
         "winningStealCounts": [
@@ -182,8 +182,8 @@
         "CCMCT"
       ],
       "verification": {
-        "states": 400,
-        "winningTerminalStates": 105,
+        "states": 398,
+        "winningTerminalStates": 99,
         "minMoves": 2,
         "validFirstMoves": 9,
         "winningStealCounts": [
@@ -464,8 +464,8 @@
         "TCETE"
       ],
       "verification": {
-        "states": 3465,
-        "winningTerminalStates": 775,
+        "states": 3513,
+        "winningTerminalStates": 794,
         "minMoves": 3,
         "validFirstMoves": 10,
         "winningStealCounts": [
@@ -761,15 +761,14 @@
         "TMMEE"
       ],
       "verification": {
-        "states": 267,
-        "winningTerminalStates": 15,
+        "states": 432,
+        "winningTerminalStates": 29,
         "minMoves": 6,
         "validFirstMoves": 7,
         "winningStealCounts": [
           0,
           1,
-          2,
-          4
+          2
         ]
       },
       "timeDesign": {
@@ -853,16 +852,22 @@
       ],
       "expectedSolution": [
         {
-          "r1": 2,
-          "c1": 4,
-          "r2": 2,
-          "c2": 5
-        },
-        {
           "r1": 4,
           "c1": 1,
           "r2": 4,
           "c2": 2
+        },
+        {
+          "r1": 2,
+          "c1": 5,
+          "r2": 3,
+          "c2": 5
+        },
+        {
+          "r1": 2,
+          "c1": 3,
+          "r2": 3,
+          "c2": 3
         },
         {
           "r1": 4,
@@ -879,8 +884,8 @@
         {
           "r1": 5,
           "c1": 3,
-          "r2": 6,
-          "c2": 3
+          "r2": 5,
+          "c2": 4
         },
         {
           "r1": 6,
@@ -905,11 +910,12 @@
         "MEETM"
       ],
       "verification": {
-        "states": 53,
-        "winningTerminalStates": 2,
+        "states": 68,
+        "winningTerminalStates": 3,
         "minMoves": 6,
         "validFirstMoves": 2,
         "winningStealCounts": [
+          1,
           4,
           5
         ]
@@ -1139,8 +1145,8 @@
         "TMMEE"
       ],
       "verification": {
-        "states": 601,
-        "winningTerminalStates": 30,
+        "states": 867,
+        "winningTerminalStates": 39,
         "minMoves": 5,
         "validFirstMoves": 8,
         "winningStealCounts": [
@@ -1269,22 +1275,10 @@
       ],
       "expectedSolution": [
         {
-          "r1": 5,
+          "r1": 3,
           "c1": 3,
-          "r2": 6,
+          "r2": 4,
           "c2": 3
-        },
-        {
-          "r1": 2,
-          "c1": 3,
-          "r2": 3,
-          "c2": 3
-        },
-        {
-          "r1": 5,
-          "c1": 1,
-          "r2": 5,
-          "c2": 2
         },
         {
           "r1": 4,
@@ -1297,6 +1291,24 @@
           "c1": 4,
           "r2": 4,
           "c2": 5
+        },
+        {
+          "r1": 5,
+          "c1": 3,
+          "r2": 5,
+          "c2": 4
+        },
+        {
+          "r1": 5,
+          "c1": 4,
+          "r2": 5,
+          "c2": 5
+        },
+        {
+          "r1": 6,
+          "c1": 3,
+          "r2": 6,
+          "c2": 4
         }
       ]
     },
@@ -1315,12 +1327,13 @@
         "MCTMC"
       ],
       "verification": {
-        "states": 245,
-        "winningTerminalStates": 41,
+        "states": 361,
+        "winningTerminalStates": 27,
         "minMoves": 4,
         "validFirstMoves": 8,
         "winningStealCounts": [
           0,
+          1,
           2,
           3
         ]
@@ -1495,16 +1508,22 @@
           "c2": 3
         },
         {
-          "r1": 4,
+          "r1": 3,
           "c1": 4,
           "r2": 4,
-          "c2": 5
+          "c2": 4
         },
         {
           "r1": 6,
           "c1": 2,
           "r2": 6,
           "c2": 3
+        },
+        {
+          "r1": 5,
+          "c1": 2,
+          "r2": 6,
+          "c2": 2
         },
         {
           "r1": 6,

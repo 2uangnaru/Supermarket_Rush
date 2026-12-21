@@ -20,12 +20,15 @@ namespace SupermarketRush.Core
         public int firstZoneGrabStep; // 1-based across moves and expiries. Old saves lack this field.
         // First step played on the retuned zones (RivalEvent.previousZone). Saves made before that retune lack this field.
         public int firstZoneRetuneStep;
+        // First move or idle action using the empty-zone replacement warning rule.
+        public int firstRetargetStep;
 
         private void BeginZoneGrabRule()
         {
             int next=moves.Count+(expiries?.Count??0)+1;
             if(firstZoneGrabStep==0)firstZoneGrabStep=next;
             if(firstZoneRetuneStep==0)firstZoneRetuneStep=next;
+            if(firstRetargetStep==0)firstRetargetStep=next;
         }
 
         public void AddMove(Move move, IReadOnlyList<bool> expiredAtInput)
@@ -92,7 +95,9 @@ namespace SupermarketRush.Core
                 (masks.Count != 0 && masks.Count != moves.Count) ||
                 firstZoneGrabStep<0 || firstZoneGrabStep>moves.Count+idle.Count ||
                 firstZoneRetuneStep<0 || firstZoneRetuneStep>moves.Count+idle.Count ||
-                (firstZoneRetuneStep>0 && (firstZoneGrabStep==0 || firstZoneRetuneStep<firstZoneGrabStep)))
+                (firstZoneRetuneStep>0 && (firstZoneGrabStep==0 || firstZoneRetuneStep<firstZoneGrabStep))||
+                firstRetargetStep<0||firstRetargetStep>moves.Count+idle.Count||
+                (firstRetargetStep>0&&(firstZoneRetuneStep==0||firstRetargetStep<firstZoneRetuneStep)))
                 return null;
 
             var state = RuleEngine.Start(level);
@@ -102,7 +107,8 @@ namespace SupermarketRush.Core
             {
                 step++;
                 if(firstZoneGrabStep==0||step<firstZoneGrabStep)return RivalEra.Capacity;
-                return firstZoneRetuneStep==0||step<firstZoneRetuneStep?RivalEra.FirstTakeAll:RivalEra.Current;
+                if(firstZoneRetuneStep==0||step<firstZoneRetuneStep)return RivalEra.FirstTakeAll;
+                return firstRetargetStep==0||step<firstRetargetStep?RivalEra.PriorRetarget:RivalEra.Current;
             }
             for (int i = 0; i <= moves.Count; i++)
             {

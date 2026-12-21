@@ -14,14 +14,14 @@ namespace SupermarketRush.Core
 
         private readonly Level level;
         private readonly double[] elapsed;
-        private readonly int[] activation;
+        private readonly int[] activation,retargetTurn;
 
         public RivalClock(Level level)
         {
             this.level=level??throw new ArgumentNullException(nameof(level));
             int n=level.rivalEvents?.Length??0;
-            elapsed=new double[n];activation=new int[n];
-            for(int k=0;k<n;k++)activation[k]=RivalStatus.Pending;
+            elapsed=new double[n];activation=new int[n];retargetTurn=new int[n];
+            for(int k=0;k<n;k++){activation[k]=RivalStatus.Pending;retargetTurn[k]=-1;}
         }
 
         // Call after every resolved state change (start, move, expire). Starts timers of newly active events.
@@ -31,7 +31,9 @@ namespace SupermarketRush.Core
             {
                 if(!RuleEngine.IsTimed(level.rivalEvents[k]))continue;
                 int a=s.Timed[k];
-                if(a!=activation[k]){activation[k]=a;elapsed[k]=0;}
+                int replacement=s.RetargetTurn(k);
+                if(a!=activation[k]||replacement!=retargetTurn[k])
+                {activation[k]=a;retargetTurn[k]=replacement;elapsed[k]=0;}
             }
         }
 
@@ -68,6 +70,7 @@ namespace SupermarketRush.Core
             for(int k=0;k<elapsed.Length;k++)
             {
                 activation[k]=RuleEngine.IsTimed(level.rivalEvents[k])?s.Timed[k]:RivalStatus.Pending;
+                retargetTurn[k]=s.RetargetTurn(k);
                 elapsed[k]=activation[k]>=0&&snapshot!=null&&k<snapshot.Count?Math.Max(0,snapshot[k]):0;
             }
         }

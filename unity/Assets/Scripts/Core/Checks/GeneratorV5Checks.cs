@@ -93,7 +93,11 @@ namespace SupermarketRush.Checks
             Check(l3.Measured==DifficultyClass.Normal,"approved L3 measures Normal");
             var wrong=LevelEvaluator.Evaluate(catalog.levels[2],V5Intent.Rescue,DifficultyClass.Easy,3);
             Check(!wrong.Pass&&wrong.HardFails.Any(x=>x.StartsWith("difficulty")),"a measured class different from the target fails (no relabelling)");
-            var l5=catalog.levels.First(x=>x.id==5);
+            // Retain the old trap example after balancing the live Level 5 for replacement warnings.
+            var l5=TimedRivalDesigner.Clone(catalog.levels.First(x=>x.id==5));
+            l5.board=new[]{"ECETMC","TMMECE","CEECTM","TCECCE","CMTECT","ECMTTE"};
+            l5.expectedSolution=new[]{new Move(2,3,2,4),new Move(2,5,3,5),new Move(3,6,4,6),new Move(5,1,5,2),new Move(5,3,6,3)};
+            l5.AnalyzePriorRetarget=true;
             var r5=LevelEvaluator.Evaluate(l5,V5Intent.Satisfaction,DifficultyClass.Hard,7);
             Check(r5.HiddenTrapRate>V5Config.TrapCeiling[(int)DifficultyClass.Hard]&&r5.HardFails.Any(x=>x.StartsWith("hidden-trap")),"hidden trap fails the hard gate whatever the quality score");
 
@@ -148,12 +152,8 @@ namespace SupermarketRush.Checks
                     {
                         Check(RuleEngine.HasSale(x)&&r.AllWinsRefilled&&!r.EmptyWaveOnWinPath,"production L"+x.id+" every win restocked, no empty wave on a winning path");
                         Check(r.HardFails.Count==0,"production L"+x.id+" passes every hard gate: "+string.Join("; ",r.HardFails));
-                        // V5.1 sharpened intent checks (frame-verified rescue, adaptive zone that really moves, restock still contested
-                        // on the settled board) flagged three baseline levels (506, 515, 519). The V5.0 catalog stays the baseline; the
-                        // findings are pinned so any other change shows up. INITIAL BOARD MUST BE FULL (20/12/2026): 515 was regenerated
-                        // and 519 retuned with a full board; neither is flagged any more, only 506 (unchanged) keeps its finding.
-                        string known=x.id==506?"no-gravity-rescue":"";
-                        Check(string.Join(";",r.IntentFails.Select(f=>f.Split(' ')[0]))==known,"production L"+x.id+" V5.1 intent findings = ["+known+"]: "+string.Join("; ",r.IntentFails));
+                        // L506 was retuned for replacement warnings and now also passes the frame-verified gravity intent.
+                        Check(r.IntentFails.Count==0,"production L"+x.id+" passes intent gates: "+string.Join("; ",r.IntentFails));
                     }
                     else Check(!RuleEngine.HasSale(x),"no sale before level 4");
                     entries.Add(new ProgressionEntry{Display=k+1,Level=x,Report=r,Intent=intent,Target=target});
@@ -221,6 +221,7 @@ namespace SupermarketRush.Checks
                 for(int k=0;k<c.levels.Length;k++)
                 {
                     var x=c.levels[k];var m=meta.meta[k];
+                    if(version=="v5.1")x.AnalyzePriorRetarget=true;
                     Check(m.id==x.id&&(k==0||m.display>meta.meta[k-1].display)&&(!contiguous||m.display==meta.meta[0].display+k),"L"+x.id+" meta order");
                     var intent=(V5Intent)Enum.Parse(typeof(V5Intent),m.intent);var target=(DifficultyClass)Enum.Parse(typeof(DifficultyClass),m.target);
                     var st=RuleEngine.Start(x);foreach(var mv in x.expectedSolution)st=RuleEngine.Play(x,st,mv).State;
@@ -275,17 +276,19 @@ namespace SupermarketRush.Checks
                 if(e.Rescue>0)rescued=true;
             }
             Check(rescued,"approved L3 has a real rescue");
-            // Adaptive zone: L316 (two cycles, one shelf) relocates in play; a fixed zone never does.
+            // Adaptive zones relocate when announced; a fixed warning can move only on an empty-zone replacement.
             var l316=salePack?.levels.FirstOrDefault(x=>x.id==316);
             if(l316!=null)
             {
                 var r316=LevelEvaluator.Evaluate(l316,V5Intent.Territory,DifficultyClass.Normal,15);
                 Check(r316.RelocationExposure>0&&r316.MissExposure>0,"L316 zone really moves after a miss ("+r316.RelocationExposure+")");
                 var g316=ExperienceGraph.Build(l316);
-                Check(g316.Nodes.SelectMany(x=>x.Out).Where(e=>e.Relocated).All(e=>l316.rivalEvents.Any(RuleEngine.IsAdaptive)),"only adaptive events relocate");
+                Check(g316.Nodes.SelectMany(x=>x.Out).Any(e=>e.Relocated)&&l316.rivalEvents.Any(RuleEngine.IsAdaptive),"adaptive events relocate in play");
             }
             var r3=LevelEvaluator.Evaluate(l3,V5Intent.Rescue,DifficultyClass.Normal,3);
-            Check(r3.RelocationExposure==0,"fixed zone never relocates");
+            Check(r3.RelocationExposure>0&&g3.Nodes.All(n=>n.Out.Where(e=>e.Relocated).All(e=>
+                n.S.RetargetTurn(0)<0&&g3.Nodes[e.To].S.RetargetTurn(0)>=0)),
+                "fixed zone relocation requires a replacement warning");
             // Settled contested restock implies the wave landed in a zone.
             foreach(var lv in salePack?.levels??new Level[0])
             {
@@ -340,12 +343,21 @@ namespace SupermarketRush.Checks
             var l3=catalog.levels[2];var r3=LevelEvaluator.Evaluate(l3,V5Intent.Rescue,DifficultyClass.Easy,3);
             Check(!r3.IntentFails.Any(f=>f.StartsWith("rescue-")),"approved L3 passes the V5.2 Rescue gate: "+string.Join("; ",r3.IntentFails));
             Check(r3.RescueChoice>0&&r3.RescueChoice<=1&&r3.DecisiveCritical<=r3.CriticalRescueShare+1e-9,"rescue choice and decisive critical are bounded");
-            var l517=production?.levels.FirstOrDefault(x=>x.id==517);
-            if(l517!=null)
+            // The original L517 was a negative example for the V5.2 intent gate.
+            // Keep that scenario as a fixture when the live production level is rebalanced.
+            var l517=new Level
             {
-                var r=LevelEvaluator.Evaluate(l517,V5Intent.CriticalRescue,DifficultyClass.Hard,17);
-                Check(r.CriticalRescueShare>.9&&r.RescueChoice<.05&&r.IntentFails.Any(f=>f.StartsWith("rescue-automatic")),"L517: every move rescues, so critical 100% is not a decision (rescue-automatic)");
-            }
+                id=517,name="Historical automatic rescue",rows=5,columns=5,board=new[]{"TEETC","MCTEC","MTMME","CEMCM","CEETE"},
+                goals=new[]{new Goal{item="C",count=8},new Goal{item="E",count=9}},
+                rivalEvents=new[]{new RivalEvent{target="C",capacity=1,countdown=2,
+                    zone=new[]{new Cell{row=1,column=4},new Cell{row=1,column=5},new Cell{row=2,column=4},new Cell{row=2,column=5}}}},
+                saleWaves=new[]{new SaleWave{turn=3,drops=new[]{new SaleDrop{column=3,items="CCEC"}}}},
+                expectedSolution=new[]{new Move(5,4,5,5),new Move(3,1,3,2),new Move(5,4,5,5),new Move(1,3,2,3),new Move(4,2,4,3)},
+                AnalyzePriorRetarget=true
+            };
+            var automatic=LevelEvaluator.Evaluate(l517,V5Intent.CriticalRescue,DifficultyClass.Hard,17);
+            Check(automatic.CriticalRescueShare>.9&&automatic.RescueChoice<.05&&automatic.IntentFails.Any(f=>f.StartsWith("rescue-automatic")),
+                "Historical L517: every move rescues, so critical 100% is not a decision (rescue-automatic)");
         }
         static V5Report Clone(V5Report r)
         {

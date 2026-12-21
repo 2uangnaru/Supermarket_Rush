@@ -1,5 +1,7 @@
 # Codex handoff — open repository, not an assumed live session
 
+Rival retarget (21/12/2026, `codex/rival-retarget-empty-zone`): kiểm tra `node tests/rival-retarget.test.mjs`, `node tests/initial-board.test.mjs`, các suite timed/FLASH SALE/V5 và Expanded Unit Checks. Trong Play Mode, làm trống vùng Rival trước khi hết countdown; xác nhận HUD chuyển vùng còn hàng và countdown đầy đủ, lấy hàng đúng vùng mới khi tới lượt, Continue/Undo giữ cảnh báo. Không sửa style Red Zone đang được Antigravity xử lý. Unity batchmode của worktree này bị chặn bởi license exit 198.
+
 Repository: 2uangnaru/Supermarket_Rush, branch main. Before changing anything: git status, check for local edits, git pull --ff-only origin main if clean; do not reset/overwrite user changes. Read AGENTS.md, docs/MASTER_CONTEXT.md, unity/README.md, docs/VISUAL_ASSET_ANIMATION_MAP.md, docs/MOBILE_FLOW.md. Git is the shared source of truth, not automatic transfer of conversation context. Use latest actual HEAD, not a historical hash.
 
 ## Local acceptance gates

@@ -46,7 +46,7 @@ namespace SupermarketRush.Checks
                 "Line and square overlap returns sorted unique cell indices");
             Check(RuleEngine.Matches("....".ToCharArray(),2,2).Length==0,"Empty never matches");
             Check(new string(RuleEngine.Gravity("T.C..M..".ToCharArray(),4,2))=="....T.CM","Gravity order");
-            int[] winning={4,6,5,3,8,7,11,3,8,13,10,7,3,9,8};int[] losing={0,2,2,2,5,0,1,1,0,2,0,3,3,0,5};
+            int[] winning={4,6,5,3,10,7,11,3,8,13,10,7,3,9,8};int[] losing={0,2,2,2,3,0,1,1,0,2,0,3,3,0,5};
             Check(catalog.levels.Length==15&&catalog.levels.Select(l=>l.id).SequenceEqual(Enumerable.Range(1,15)),"15 consecutive levels");
             Check(catalog.levels.Select(l=>string.Concat(l.board)).Distinct().Count()==15,"Distinct authored boards");
             int total=0;
@@ -151,12 +151,34 @@ namespace SupermarketRush.Checks
                 var l=L(id);var s=Replay(l,1);
                 Check(s.Remaining['M']==l.goals.Single().count,"Rescue not direct collect");
                 var next=RuleEngine.Play(l,s,l.expectedSolution[1]);
-                Check(next.Frames.Count(f=>f.Kind==FrameKind.Miss)==1&&next.State.Stolen==0,"Rescue miss L"+id);
+                Check(next.State.RetargetTurn(0)==next.State.Turn&&next.State.Stolen==0&&
+                    RuleEngine.FloorMovesLeft(l,next.State,l.rivalEvents[0])==l.rivalEvents[0].countdown,
+                    "Empty zone reannounced with a full warning L"+id);
             }
             var a5=LevelAnalysis.Analyze(L(5),totalBudget:100000);
             Check(a5.MinSafeMoves==2&&a5.RescueMargin==0,"Critical rescue two moves");
             var a4=LevelAnalysis.Analyze(L(4),totalBudget:100000);
             Check(a4.MinSafeMoves==1&&a4.RescueMargin==1,"Gravity rescue margin");
+            {
+                var level=L(15);var current=RuleEngine.Start(level);var originalZone=RuleEngine.Zone(level,current,0);
+                var attempt=new AttemptReplay{levelId=level.id};
+                for(int i=0;i<2;i++)
+                {
+                    var move=level.expectedSolution[i];attempt.AddMove(move,null);
+                    current=RuleEngine.Play(level,current,move).State;
+                }
+                var replacement=RuleEngine.Zone(level,current,0);
+                Check(current.RetargetTurn(0)==2&&originalZone.All(i=>current.Board[i]=='.')&&replacement.SequenceEqual(new[]{0,6})&&
+                    replacement.All(i=>current.Board[i]!='.'),"L15 moves to stocked cells after the original zone empties");
+                Check(attempt.Restore(level)?.Key==current.Key&&RuleEngine.FloorMovesLeft(level,current,level.rivalEvents[0])==2,
+                    "Resume preserves the replacement and full countdown");
+                var wait=RuleEngine.Play(level,current,level.expectedSolution[2]);
+                Check(wait.State.RetargetTurn(0)==2&&RuleEngine.Zone(level,wait.State,0).SequenceEqual(replacement)&&
+                    !wait.Frames.Any(f=>f.Kind==FrameKind.Grab),"Replacement remains fixed until due");
+                var pickup=RuleEngine.Play(level,wait.State,level.expectedSolution[3]);
+                Check(pickup.Frames.Any(f=>f.Kind==FrameKind.Grab&&f.Cells.All(replacement.Contains))&&
+                    RuleEngine.Warnings(level,pickup.State).Length==0,"Rival takes only the previously advertised replacement");
+            }
             var source=L(4);
             var editor=new LevelDraft(source);
             var legacyType=source.GetDifficulty();
@@ -226,7 +248,7 @@ namespace SupermarketRush.Checks
                 {0.42465277777777777,1,1,1,1},
                 {0.2738095238095238,1,1,1,1},
                 {0.036736111111111115,0.06666666666666667,0.06666666666666667,0,1},
-                {0.025175643736407623,0,0,0.35000000000000003,1},
+                {0.022328108713867485,0,0,1,1},
                 {0.7948979591836733,1,1,1,1},
                 {0.35759572768501346,1,1,1,1},
                 {0.062263257575757576,0.125,0.125,0,1},
@@ -235,24 +257,24 @@ namespace SupermarketRush.Checks
                 {0.8181746031746031,1,1,1,1},
                 {0.09729938271604939,0,1,1,1},
                 {0.19040417401528514,0.5,1,1,1},
-                {0.8900006298815824,1,1,1,1},
-                {0.028817181602405366,0,1,1,1}};
+                {0.8900006298815821,1,1,1,1},
+                {0.02668985580320457,0,1,0,1}};
             int[,] expectedStates={
                 {18,18,3,3,3},
                 {51,11,11,11,4},
                 {76,4,2,2,2},
                 {155,34,34,9,4},
-                {1889,52,40,40,8},
+                {3184,4,3,6,6},
                 {81,3,3,3,3},
-                {340,3,3,4,4},
+                {346,3,3,4,4},
                 {98,22,22,9,4},
                 {158,4,4,4,7},
                 {891,7,7,7,7},
                 {172,4,4,4,4},
                 {404,7,3,3,3},
                 {320,7,3,3,3},
-                {186,5,3,5,5},
-                {2235,41,8,8,8}};
+                {193,5,3,5,5},
+                {2239,41,8,12,9}};
             foreach(var l in catalog.levels)
             {
                 var d=DifficultyControl.Evaluate(l,100000);

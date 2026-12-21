@@ -75,10 +75,10 @@ Kiểm tra thua chỉ chạy **sau** SALE, vì nếu chạy trước thì có th
 **Lỗi đã sửa sau review:** bản trước có thể dời vùng 1 ô sang `altZone` 3 ô, và có thể giữ nguyên vùng gốc còn ô SOLD OUT khi `altZone` đã chết. Đã sửa cả C# lẫn JS mirror. Test hồi quy gồm vùng 1 ô với altZone 3 ô, vùng 1/4 SOLD OUT, altZone chết và Replenish chọn ô có hàng trước ô trống.
 
 Luật công bằng:
-- Vùng chỉ được tính tại thời điểm công bố và giữ nguyên suốt countdown.
+- Vùng được tính tại thời điểm công bố và giữ nguyên suốt từng countdown. Theo quyết định 21/12/2026, khi toàn bộ vùng công bố đã trống, Rival được công bố vùng còn hàng gần nhất tối đa một lần/event và bắt đầu countdown mới.
 - Vùng không bao giờ lớn hơn vùng gốc và không tăng capacity.
 - Lúc công bố, vùng không chứa ô SOLD OUT. Ô bị SOLD OUT giữa chừng vẫn nằm trong vùng; nếu vùng trống thì AI trượt (Miss).
-- Không lấy lại ngay. Vùng mới chỉ áp dụng cho chu kỳ sau và có countdown đầy đủ.
+- Không lấy lại ngay. Vùng mới có countdown đầy đủ và chỉ lấy sau khi người chơi có cơ hội xử lý. Ô SOLD OUT còn nguồn nạp FLASH SALE vẫn được tính là trống tại thời điểm công bố.
 - Deterministic; solver và bot mô phỏng được. State key thêm `|z...` chỉ ở level có zone thích ứng.
 
 `ZoneDesigner.Recommend` so sánh 4 chế độ bằng đồ thị trạng thái chính xác và bot. Mặc định nó giữ Fixed, trừ khi một chế độ khác giảm rõ tỉ lệ đe dọa trượt chắc chắn mà level vẫn giải được, vẫn cứu được và Lookahead không tệ hơn.

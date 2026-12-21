@@ -3,16 +3,15 @@
 // restock-history walk proving that from display Level 4 every winning state was reached after a wave that landed
 // items and never after a wave that landed nothing (Sale trace cells, not the configured wave size).
 import {readFileSync,existsSync} from 'node:fs';
-import {start,play,solve,validMoves,hasSale,isTimed} from '../prototype/core.mjs';
+import {start,play,solve,validMoves,hasSale,isTimed,key,retargetTurn,warningMoves} from '../prototype/core.mjs';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 let n=0;const assert=(x,m)=>{n++;if(!x)throw Error('production v5: '+m)};
-const key=s=>{let k=[s.board.join(""),s.remaining,s.turn,s.stolen];if(s.timed)k.push(s.timed);if(s.resolved)k.push(s.resolved);if(s.sale)k.push("s",s.sale.cursor,s.sale.carry);if(s.zones)k.push("z",s.zones);return JSON.stringify(k)};
 // anyTiming (V5.2): at every move, every expired/not-yet combination of the timed events already past their countdown
 // floor, so the walk holds every real expiry time of every timer (mixed with turn and chained events). Without it the
 // walk uses the worst case (every timer expired), as the solver does.
 function timings(l,s){
   const ev=l.rivalEvents||[],open=[];
-  ev.forEach((e,k)=>{if(isTimed(e)&&s.timed&&s.timed[k]>=0&&s.turn+1-s.timed[k]>=e.countdown)open.push(k)});
+  ev.forEach((e,k)=>{if(isTimed(e)&&s.timed&&s.timed[k]>=0&&s.turn+1-s.timed[k]>=warningMoves(e,retargetTurn(s,k)))open.push(k)});
   const out=[];for(let mask=0;mask<(1<<open.length);mask++){const f=ev.map(()=>false);open.forEach((k,b)=>{f[k]=!!(mask&(1<<b))});out.push(f)}
   return out;
 }
@@ -37,12 +36,13 @@ function history(l,budget=400000,anyTiming=false){
 // Key-order independent deep equality (canonical writers may order object keys differently).
 const norm=x=>Array.isArray(x)?x.map(norm):x&&typeof x==='object'?Object.keys(x).sort().reduce((o,k)=>(o[k]=norm(x[k]),o),{}):x;
 const same=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
-function checkCatalog(c,label,firstDisplay,approved,contiguous=true){
+function checkCatalog(c,label,firstDisplay,approved,contiguous=true,historical=false){
   assert(c.schemaVersion===2&&typeof c.catalogVersion==='string'&&c.catalogVersion.startsWith('v5'),label+' header');
   assert(new Set(c.progression).size===c.progression.length&&c.progression.length===c.levels.length,label+' progression lists every level once');
   const byId=new Map(c.levels.map(l=>[l.id,l])),boards=new Set();
   c.progression.forEach((id,k)=>{
     const l=byId.get(id),display=contiguous?firstDisplay+k:l&&l.v5&&l.v5.display;
+    if(historical)l.analysisRivalEra=2;
     assert(l&&l.v5&&l.v5.display===display&&display>=firstDisplay&&(k===0||display>byId.get(c.progression[k-1]).v5.display),label+' display '+display);
     assert(l.v5.target===l.v5.measured,label+' L'+id+' measured class = planned class');
     assert(['Easy','Normal','Hard','SuperHard'].includes(l.v5.target)&&l.v5.difficulty>=0&&l.v5.difficulty<=100,label+' L'+id+' class and score');
@@ -82,7 +82,7 @@ assert(same(mirror.progression,prod.progression)&&mirror.meta.length===20&&mirro
 // Experimental scale pack (display 21-50, slots without a candidate are left out, not filled): same gates per level,
 // never part of the default run.
 const scaleUrl=new URL('../levels/v5_scale_21_50_experimental.json',import.meta.url);
-if(existsSync(scaleUrl)){const sc=read('../levels/v5_scale_21_50_experimental.json');checkCatalog(sc,'scale',21,approved,false);
+if(existsSync(scaleUrl)){const sc=read('../levels/v5_scale_21_50_experimental.json');checkCatalog(sc,'scale',21,approved,false,true);
   assert(sc.levels.every(l=>!prod.levels.some(p=>p.board.join('/')===l.board.join('/'))),'scale boards differ from production')}
 // The HUD difficulty badge reads the official measured V5 class from the mirror (difficultyClass), never a heuristic.
 const classes=['Easy','Normal','Hard','SuperHard'];
@@ -106,7 +106,7 @@ function relocates(l,budget=200000){
 for(const v of ['v5.1','v5.2']){
 const tag=v.replace('.','_');
 const v51=[['../levels/production_'+tag+'_balanced.json',v+' balanced',1,true],['../levels/'+tag+'_scale_21_50_experimental.json',v+' scale',21,false]]
-  .filter(([p])=>existsSync(new URL(p,import.meta.url))).map(([p,label,first,contiguous])=>{const c=read(p);checkCatalog(c,label,first,approved,contiguous);return c});
+  .filter(([p])=>existsSync(new URL(p,import.meta.url))).map(([p,label,first,contiguous])=>{const c=read(p);checkCatalog(c,label,first,approved,contiguous,v==='v5.1');return c});
 if(v51.length){
   const all=v51.flatMap(c=>c.levels.filter(l=>l.v5.display>=4));
   assert(v51.every(c=>c.catalogVersion.startsWith(v)),v+' catalog versions');

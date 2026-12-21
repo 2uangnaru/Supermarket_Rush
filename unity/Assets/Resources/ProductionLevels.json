@@ -345,22 +345,22 @@
     {
       "id": 506,
       "name": "#6 GravityRescue — Market Morning",
-      "designIntent": "V5 Easy GravityRescue: casual 96% / skilled 100% win (bot proxy); threat 2%, rescue 100% (100% gravity); near-loss 0% recoverable 3%; comeback 7% -> win 65%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
+      "designIntent": "V5 Easy GravityRescue: casual 97% / skilled 100% win (bot proxy); threat 2%, rescue 100% (0% gravity); near-loss 0% recoverable 44%; comeback 5% -> win 60%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
       "rows": 6,
       "columns": 5,
       "board": [
         "ETMCT",
         "CEMET",
         "TMETE",
-        "CMMCE",
-        "CCMMC",
+        "CMMCM",
+        "CCMEC",
         "MMTCT"
       ],
       "verification": {
-        "states": 519,
-        "winningTerminalStates": 103,
+        "states": 397,
+        "winningTerminalStates": 94,
         "minMoves": 3,
-        "validFirstMoves": 15,
+        "validFirstMoves": 13,
         "winningStealCounts": [
           0,
           2,
@@ -379,7 +379,7 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L10. start: seed L10 W1 T2 c4: forecast space mean 4.7 floor 0, drop 4 \"CCCC\" -> landed 3.8, goal items 3.8, instant match 95% (reach 100%) goal Cx10: shelf 8 + 2 of the 4 restocked (expected landed 3.8), so every win needs real restock board cell change single goal second goal M",
+      "notes": "Generator V5 from seed L10. start: seed L10 W1 T2 c4: forecast space mean 4.7 floor 0, drop 4 \"CCCC\" -> landed 3.8, goal items 3.8, instant match 95% (reach 100%) goal Cx10: shelf 8 + 2 of the 4 restocked (expected landed 3.8), so every win needs real restock board cell change single goal second goal M Rival retarget rebalance: R4C5 E->M, R5C4 M->E (retune: 1 change(s) besides the holes).",
       "difficultyClass": "Easy",
       "goals": [
         {
@@ -453,8 +453,8 @@
         "TMMEE"
       ],
       "verification": {
-        "states": 61,
-        "winningTerminalStates": 3,
+        "states": 68,
+        "winningTerminalStates": 5,
         "minMoves": 2,
         "validFirstMoves": 10,
         "winningStealCounts": [
@@ -535,8 +535,8 @@
         "CCMMT"
       ],
       "verification": {
-        "states": 106,
-        "winningTerminalStates": 14,
+        "states": 113,
+        "winningTerminalStates": 18,
         "minMoves": 2,
         "validFirstMoves": 12,
         "winningStealCounts": [
@@ -687,8 +687,8 @@
         "CMTEE"
       ],
       "verification": {
-        "states": 386,
-        "winningTerminalStates": 68,
+        "states": 406,
+        "winningTerminalStates": 80,
         "minMoves": 3,
         "validFirstMoves": 7,
         "winningStealCounts": [
@@ -963,8 +963,8 @@
         "ETTMCE"
       ],
       "verification": {
-        "states": 24622,
-        "winningTerminalStates": 1754,
+        "states": 24513,
+        "winningTerminalStates": 1762,
         "minMoves": 5,
         "validFirstMoves": 13,
         "winningStealCounts": [
@@ -1160,12 +1160,13 @@
         "MTCCE"
       ],
       "verification": {
-        "states": 730,
-        "winningTerminalStates": 73,
+        "states": 733,
+        "winningTerminalStates": 74,
         "minMoves": 3,
         "validFirstMoves": 13,
         "winningStealCounts": [
-          0
+          0,
+          1
         ]
       },
       "saleWaves": [
@@ -1321,47 +1322,44 @@
     },
     {
       "id": 517,
-      "name": "#17 CriticalRescue — Fruit Stand",
-      "designIntent": "V5 Hard CriticalRescue: casual 44% / skilled 100% win (bot proxy); threat 100%, rescue 100% (52% gravity); near-loss 100% recoverable 44%; comeback 5% -> win 0%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
-      "rows": 5,
-      "columns": 5,
+      "name": "#17 CriticalRescue — Deli Counter",
+      "designIntent": "V5 Hard CriticalRescue: casual 45% / skilled 82% win (bot proxy); threat 100%, rescue 100% (72% gravity); near-loss 100% recoverable 45%; comeback 37% -> win 0%; SALE 1 wave(s), landed 3.8 of 4, every win restocked",
+      "rows": 6,
+      "columns": 6,
       "board": [
-        "TEETC",
-        "MCTEC",
-        "MTMME",
-        "CEMCM",
-        "CEETE"
+        "EMCETE",
+        "EMCCMT",
+        "CETTMM",
+        "TMTMCT",
+        "EEMECE",
+        "MMTETM"
       ],
       "verification": {
-        "states": 300,
-        "winningTerminalStates": 2,
-        "minMoves": 5,
-        "validFirstMoves": 6,
+        "states": 94,
+        "winningTerminalStates": 13,
+        "minMoves": 2,
+        "validFirstMoves": 8,
         "winningStealCounts": [
           0,
-          1
+          2
         ]
       },
       "saleWaves": [
         {
-          "turn": 3,
+          "turn": 1,
           "drops": [
             {
               "column": 3,
-              "items": "CCEC"
+              "items": "CCCC"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L311. start: seed L311 W1 T2 c4: forecast space mean 3.9 floor 2, drop 4 \"CCCC\" -> landed 3.9, goal items 3.9, instant match 97% (reach 97%) W1 T2 c3: forecast space mean 3.8 floor 1, drop 4 \"CTCC\" -> landed 3.8, goal items 2.9, instant match 0% (reach 97%) goal Cx11: shelf 6 + 5 of the 7 restocked (expected landed 6.8), so every win needs real restock board cell change rival trigger 0 INITIAL BOARD MUST BE FULL (20/12/2026): R1C4 T, goal E 8->9 (retune: 1 change(s) besides the holes).",
+      "notes": "Generator V5 from seed L802. start: seed L802 W1 T1 c3: forecast space mean 3.8 floor 0, drop 4 \"CCCC\" -> landed 3.8, goal items 3.8, instant match 94% (reach 100%) goal Cx9: shelf 6 + 3 of the 4 restocked (expected landed 3.8), so every win needs real restock",
       "difficultyClass": "Hard",
       "goals": [
         {
           "item": "C",
-          "count": 8
-        },
-        {
-          "item": "E",
           "count": 9
         }
       ],
@@ -1369,58 +1367,48 @@
         {
           "triggerTurn": 0,
           "countdown": 2,
-          "capacity": 1,
+          "capacity": 2,
           "target": "C",
           "zone": [
             {
               "row": 1,
-              "column": 4
+              "column": 2
             },
             {
               "row": 1,
-              "column": 5
+              "column": 3
             },
             {
-              "row": 2,
+              "row": 1,
               "column": 4
             },
             {
               "row": 2,
-              "column": 5
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 4
             }
           ]
         }
       ],
       "expectedSolution": [
         {
-          "r1": 5,
-          "c1": 4,
+          "r1": 4,
+          "c1": 3,
           "r2": 5,
-          "c2": 5
+          "c2": 3
         },
         {
           "r1": 3,
-          "c1": 1,
-          "r2": 3,
-          "c2": 2
-        },
-        {
-          "r1": 5,
           "c1": 4,
-          "r2": 5,
+          "r2": 3,
           "c2": 5
-        },
-        {
-          "r1": 1,
-          "c1": 3,
-          "r2": 2,
-          "c2": 3
-        },
-        {
-          "r1": 4,
-          "c1": 2,
-          "r2": 4,
-          "c2": 3
         }
       ]
     },
@@ -1503,8 +1491,8 @@
         "TEETM"
       ],
       "verification": {
-        "states": 177,
-        "winningTerminalStates": 14,
+        "states": 167,
+        "winningTerminalStates": 12,
         "minMoves": 2,
         "validFirstMoves": 9,
         "winningStealCounts": [
@@ -1579,23 +1567,24 @@
     {
       "id": 520,
       "name": "#20 CriticalRescue — Fruit Stand",
-      "designIntent": "V5 Hard CriticalRescue: casual 68% / skilled 100% win (bot proxy); threat 100%, rescue 100% (65% gravity); near-loss 100% recoverable 68%; comeback 38% -> win 42%; SALE 2 wave(s), landed 2.3 of 3/7.2 of 7, every win restocked",
+      "designIntent": "V5 Hard CriticalRescue: casual 66% / skilled 74% win (bot proxy); threat 100%, rescue 100% (0% gravity); near-loss 100% recoverable 66%; comeback 39% -> win 41%; SALE 2 wave(s), landed 2.3 of 3/7.3 of 7, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
-        "ETTMM",
+        "ETTMC",
         "CCECC",
         "METCE",
         "CMMEC",
         "MMEMT"
       ],
       "verification": {
-        "states": 475,
-        "winningTerminalStates": 39,
+        "states": 682,
+        "winningTerminalStates": 48,
         "minMoves": 4,
-        "validFirstMoves": 12,
+        "validFirstMoves": 13,
         "winningStealCounts": [
           0,
+          1,
           2,
           4
         ]
@@ -1624,7 +1613,7 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L317. start: seed L317 W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%) goal Cx11: shelf 7 + 4 of the 5 restocked (expected landed 4.4), so every win needs real restock W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%)",
+      "notes": "Generator V5 from seed L317. start: seed L317 W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%) goal Cx11: shelf 7 + 4 of the 5 restocked (expected landed 4.4), so every win needs real restock W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%) Rival retarget rebalance: R1C5 M->C (retune: 1 change(s) besides the holes).",
       "difficultyClass": "Hard",
       "goals": [
         {
@@ -1666,22 +1655,22 @@
           "c2": 5
         },
         {
-          "r1": 3,
-          "c1": 3,
-          "r2": 4,
-          "c2": 3
-        },
-        {
-          "r1": 3,
+          "r1": 4,
           "c1": 1,
-          "r2": 3,
+          "r2": 4,
           "c2": 2
         },
         {
-          "r1": 3,
+          "r1": 4,
           "c1": 3,
-          "r2": 3,
-          "c2": 4
+          "r2": 5,
+          "c2": 3
+        },
+        {
+          "r1": 4,
+          "c1": 3,
+          "r2": 5,
+          "c2": 3
         }
       ]
     }
@@ -1720,7 +1709,7 @@
       "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
       "confidence": "High",
       "difficulty": 40.4,
-      "quality": 51.3,
+      "quality": 50.7,
       "tension": 50.5
     },
     {
@@ -1755,9 +1744,9 @@
       "intent": "GravityRescue",
       "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
       "confidence": "High",
-      "difficulty": 15.4,
-      "quality": 52.3,
-      "tension": 0.7
+      "difficulty": 14.9,
+      "quality": 53.6,
+      "tension": 0.8
     },
     {
       "id": 507,
@@ -1766,9 +1755,9 @@
       "measured": "Normal",
       "intent": "Tension",
       "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
-      "confidence": "Low",
-      "difficulty": 32.4,
-      "quality": 78.1,
+      "confidence": "High",
+      "difficulty": 39.9,
+      "quality": 69.5,
       "tension": 63.4
     },
     {
@@ -1803,9 +1792,9 @@
       "intent": "Achievement",
       "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
       "confidence": "High",
-      "difficulty": 41.5,
-      "quality": 45.6,
-      "tension": 33.2
+      "difficulty": 40.1,
+      "quality": 48.4,
+      "tension": 33.7
     },
     {
       "id": 511,
@@ -1839,8 +1828,8 @@
       "intent": "Preparation",
       "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
       "confidence": "Low",
-      "difficulty": 31.6,
-      "quality": 53.7,
+      "difficulty": 32.2,
+      "quality": 54,
       "tension": 0.5
     },
     {
@@ -1864,7 +1853,7 @@
       "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
       "confidence": "Medium",
       "difficulty": 34.5,
-      "quality": 45.1,
+      "quality": 55.2,
       "tension": 0.6
     },
     {
@@ -1886,10 +1875,10 @@
       "measured": "Hard",
       "intent": "CriticalRescue",
       "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
-      "confidence": "High",
-      "difficulty": 65.5,
-      "quality": 63.3,
-      "tension": 62.6
+      "confidence": "Low",
+      "difficulty": 56.8,
+      "quality": 67.5,
+      "tension": 69.3
     },
     {
       "id": 518,
@@ -1912,7 +1901,7 @@
       "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
       "confidence": "High",
       "difficulty": 45.1,
-      "quality": 70,
+      "quality": 69.9,
       "tension": 62.6
     },
     {
@@ -1923,9 +1912,9 @@
       "intent": "CriticalRescue",
       "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
       "confidence": "Low",
-      "difficulty": 57.8,
-      "quality": 73.1,
-      "tension": 70.2
+      "difficulty": 57.3,
+      "quality": 71,
+      "tension": 70.6
     }
   ]
 }

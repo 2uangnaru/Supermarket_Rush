@@ -147,8 +147,8 @@
         "TEMEM"
       ],
       "verification": {
-        "states": 421,
-        "winningTerminalStates": 74,
+        "states": 430,
+        "winningTerminalStates": 76,
         "minMoves": 2,
         "validFirstMoves": 12,
         "winningStealCounts": [
@@ -401,8 +401,8 @@
         "CTTEE"
       ],
       "verification": {
-        "states": 478,
-        "winningTerminalStates": 70,
+        "states": 480,
+        "winningTerminalStates": 71,
         "minMoves": 3,
         "validFirstMoves": 10,
         "winningStealCounts": [
@@ -496,15 +496,14 @@
         "TMMEE"
       ],
       "verification": {
-        "states": 283,
-        "winningTerminalStates": 16,
+        "states": 474,
+        "winningTerminalStates": 32,
         "minMoves": 6,
         "validFirstMoves": 7,
         "winningStealCounts": [
           0,
           1,
-          2,
-          4
+          2
         ]
       },
       "goals": [
@@ -620,8 +619,8 @@
         "CEETE"
       ],
       "verification": {
-        "states": 130,
-        "winningTerminalStates": 17,
+        "states": 127,
+        "winningTerminalStates": 15,
         "minMoves": 3,
         "validFirstMoves": 6,
         "winningStealCounts": [
@@ -762,16 +761,16 @@
       "columns": 5,
       "board": [
         "MMCEE",
-        "TCECM",
+        "TCTCM",
         "TCMME",
         "MTTEM",
-        "MTCTM"
+        "MECTM"
       ],
       "verification": {
-        "states": 615,
-        "winningTerminalStates": 145,
+        "states": 342,
+        "winningTerminalStates": 74,
         "minMoves": 3,
-        "validFirstMoves": 11,
+        "validFirstMoves": 8,
         "winningStealCounts": [
           0,
           1,
@@ -844,10 +843,10 @@
           "c2": 3
         },
         {
-          "r1": 1,
-          "c1": 3,
-          "r2": 2,
-          "c2": 3
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
         },
         {
           "r1": 2,
@@ -872,12 +871,13 @@
         "TTEEC"
       ],
       "verification": {
-        "states": 140,
-        "winningTerminalStates": 18,
+        "states": 137,
+        "winningTerminalStates": 20,
         "minMoves": 3,
         "validFirstMoves": 5,
         "winningStealCounts": [
-          0
+          0,
+          1
         ]
       },
       "saleWaves": [
@@ -960,11 +960,13 @@
         "MTCCE"
       ],
       "verification": {
-        "states": 538,
-        "winningTerminalStates": 14,
+        "states": 1138,
+        "winningTerminalStates": 53,
         "minMoves": 4,
         "validFirstMoves": 13,
         "winningStealCounts": [
+          0,
+          1,
           2,
           3,
           4
@@ -1089,14 +1091,15 @@
         "CMTEE"
       ],
       "verification": {
-        "states": 348,
-        "winningTerminalStates": 33,
+        "states": 479,
+        "winningTerminalStates": 75,
         "minMoves": 4,
         "validFirstMoves": 7,
         "winningStealCounts": [
           0,
           1,
-          2
+          2,
+          3
         ]
       },
       "goals": [
@@ -1204,8 +1207,8 @@
         "MMEMT"
       ],
       "verification": {
-        "states": 2780,
-        "winningTerminalStates": 1060,
+        "states": 3067,
+        "winningTerminalStates": 1163,
         "minMoves": 4,
         "validFirstMoves": 12,
         "winningStealCounts": [

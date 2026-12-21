@@ -163,9 +163,9 @@ namespace SupermarketRush.Core
                 n.Zone=ZoneTargets(l,n.S,n.Active);
                 if(n.Active>=0)
                 {
-                    var e=events[n.Active];int a=n.S.Timed[n.Active];int k=n.Active;
-                    n.Immediate=RuleEngine.IsImmediate(e);n.FloorNow=n.S.Turn-a>=e.countdown;
-                    for(int i=0;i<moves.Count;i++)n.FloorAfter[i]=n.S.Turn+1-a>=e.countdown;
+                    var e=events[n.Active];int k=n.Active,due=RuleEngine.FloorDue(l,n.S,e);
+                    n.Immediate=RuleEngine.IsImmediate(e);n.FloorNow=n.S.Turn>=due;
+                    for(int i=0;i<moves.Count;i++)n.FloorAfter[i]=n.S.Turn+1>=due;
                     if(n.Immediate&&n.FloorNow)
                     {
                         var ex=RuleEngine.ExpireState(l,n.S,k);n.Ex=Add(ex);if(n.Ex<0)return g;
@@ -181,12 +181,14 @@ namespace SupermarketRush.Core
                     if(n.C0[i]<0||n.C1[i]<0)return g;
                     n.Loss0[i]=TookNeeded(l,s,s0,f=>RuleEngine.Advance(l,s,m,f,none),n.Active);
                     n.Loss1[i]=s1.Key==s0.Key?n.Loss0[i]:TookNeeded(l,s,s1,f=>RuleEngine.Advance(l,s,m,f,null),n.Active);
-                    n.ZoneAfter[i]=ZoneTargets(l,s0,n.Active);
+                    n.ZoneAfter[i]=n.Active>=0&&s0.RetargetTurn(n.Active)!=s.RetargetTurn(n.Active)
+                        ?0:ZoneTargets(l,s0,n.Active);
                     if(n.Zone>0&&(n.ZoneAfter[i]==0||s0.Outcome==Outcome.Win))n.Savers++;
                 }
             }
-            // Moves raise Turn; expiries keep Turn and raise the done count: this order is topological.
-            g.Order=Enumerable.Range(0,g.N.Count).OrderBy(i=>g.N[i].S.Turn).ThenBy(i=>g.N[i].Done).ToArray();
+            // Idle expiry either resolves an event or consumes its one replacement warning.
+            g.Order=Enumerable.Range(0,g.N.Count).OrderBy(i=>g.N[i].S.Turn).ThenBy(i=>g.N[i].Done)
+                .ThenBy(i=>g.N[i].S.RetargetTurns?.Count(x=>x>=0)??0).ToArray();
             return g;
         }
 
@@ -328,23 +330,29 @@ namespace SupermarketRush.Core
             double[] Pi(int v)=>pi[v]??(pi[v]=HeuristicPolicy(g,v,p,memo));
             double Terminal(int c)=>N[c].S.Outcome==Outcome.Win?1:0;
             double Value(int c)=>N[c].S.Outcome!=Outcome.Playing?Terminal(c):N[c].Active<0?vs[c]:vt[c][0];
-            double Enter(int c,int a2,int parentActive)
+            bool SameTimer(int from,int to)
+            {
+                int k=N[from].Active;
+                return k>=0&&N[to].Active==k&&N[from].S.RetargetTurn(k)==N[to].S.RetargetTurn(k)&&
+                    N[from].S.Timed[k]==N[to].S.Timed[k];
+            }
+            double Enter(int c,int a2,int parent)
             {
                 var n=N[c];if(n.S.Outcome!=Outcome.Playing)return Terminal(c);
                 if(n.Active<0)return vs[c];
-                return vt[c][n.Active==parentActive?Math.Min(a2,nt[c]):0];
+                return vt[c][SameTimer(parent,c)?Math.Min(a2,nt[c]):0];
             }
             double Q(int v,int a,int i)
             {
                 var n=N[v];
-                if(n.Active<0)return Enter(n.C0[i],0,-1);
+                if(n.Active<0)return Enter(n.C0[i],0,v);
                 int NT=nt[v];var pm=Pmf(n.NValid,NT);double q=0,tail=0;
                 for(int k=1;k<=NT;k++)
                 {
                     if(a+k>=NT){tail+=pm[k];continue;}
-                    q+=pm[k]*Enter(n.C0[i],a+k,n.Active);
+                    q+=pm[k]*Enter(n.C0[i],a+k,v);
                 }
-                if(tail>0)q+=tail*(n.Immediate&&n.FloorNow?Enter(n.Ex,0,n.Active):Enter(n.C1[i],NT,n.Active));
+                if(tail>0)q+=tail*(n.Immediate&&n.FloorNow?Enter(n.Ex,0,v):Enter(n.C1[i],NT,v));
                 return q;
             }
             double[] Probs(int v,double[] q)
@@ -400,7 +408,7 @@ namespace SupermarketRush.Core
                 if(cn.Active>=0&&cn.Active!=k){res.Activated+=w;res.Events[cn.Active].Activated+=w;}
                 if(cn.S.Outcome!=Outcome.Playing)return;
                 if(cn.Active<0){ms[c]+=w;return;}
-                bool same=cn.Active==n.Active;int a=same?Math.Min(a2,nt[c]):0;int f=same?flag:0;
+                bool same=SameTimer(v,c);int a=same?Math.Min(a2,nt[c]):0;int f=same?flag:0;
                 if(mt[c]==null)mt[c]=new double[nt[c]+1,Flags];
                 mt[c][a,f]+=w;
             }

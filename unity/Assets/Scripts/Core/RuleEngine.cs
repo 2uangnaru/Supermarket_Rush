@@ -47,6 +47,9 @@ namespace SupermarketRush.Core
         public SaleWave[] saleWaves; public string saleOverflow,saleVisibility,saleRescue;
         // Presentation metadata shared with the measured catalog class. Rules do not consume it.
         public string difficultyClass;
+        // The archived generator fixtures can be evaluated against their historical rules.
+        // Runtime level data never serializes this setting.
+        [NonSerialized] internal bool AnalyzePriorRetarget;
         public LevelDifficulty GetDifficulty()
         {
             switch (difficultyClass?.Trim().ToLowerInvariant())
@@ -109,17 +112,21 @@ namespace SupermarketRush.Core
         internal readonly int[] Limit;
         public int NextSaleWave => SaleCursor;
         public IReadOnlyList<string> SaleCarry => Carry;
-        // Adaptive zones (levels with a replenish/relocate event only): zone decided at activation, per event.
+        // Adaptive zones and replacement warnings: the announced zone per event.
         internal readonly int[][] Zones;
+        // The replacement warning's announcement turn per event (-1 if it has not moved).
+        internal readonly int[] RetargetTurns;
+        public int RetargetTurn(int eventIndex)=>RetargetTurns==null?-1:RetargetTurns[eventIndex];
         internal State(string board, Dictionary<char,int> goal, int turn, int stolen, Outcome outcome, string reason, int[] timed=null, int[] resolved=null,
-            int saleCursor=0, string[] carry=null, int[] limit=null, int[][] zones=null)
+            int saleCursor=0, string[] carry=null, int[] limit=null, int[][] zones=null,int[] retargetTurns=null)
         { Board=board; remaining=new Dictionary<char,int>(goal); Turn=turn; Stolen=stolen; Outcome=outcome; Reason=reason; Timed=timed; Resolved=resolved;
-          SaleCursor=saleCursor; Carry=carry; Limit=limit; Zones=zones; }
+          SaleCursor=saleCursor; Carry=carry; Limit=limit; Zones=zones; RetargetTurns=retargetTurns; }
         internal Dictionary<char,int> CopyGoal() => new Dictionary<char,int>(remaining);
         internal string Key => Board+"|"+string.Join(",",remaining.OrderBy(k=>k.Key).Select(k=>k.Key+":"+k.Value))+"|"+Turn+"|"+Stolen+
             (Timed==null?"":"|"+string.Join(",",Timed))+(Resolved==null?"":"|r"+string.Join(",",Resolved))+
             (Carry==null?"":"|s"+SaleCursor+":"+string.Join("/",Carry))+
-            (Zones==null?"":"|z"+string.Join("/",Zones.Select(z=>z==null?"-":string.Join(".",z))));
+            (Zones==null?"":"|z"+string.Join("/",Zones.Select(z=>z==null?"-":string.Join(".",z))))+
+            (RetargetTurns==null?"":"|n"+string.Join(",",RetargetTurns));
 
         // States are settled and swaps only exchange two occupied cells, so a column's item count only drops
         // (matches, grabs) or rises by a sale wave. Without a sale every empty cell is permanently empty. With a sale,
@@ -309,14 +316,19 @@ namespace SupermarketRush.Core
         public static int Activation(Level l,State s,int eventIndex)
         {
             var e=l.rivalEvents[eventIndex];
-            if(!IsTracked(e))return s.Turn<e.triggerTurn?RivalStatus.Pending:s.Turn<e.triggerTurn+e.countdown?e.triggerTurn:RivalStatus.Done;
+            if(!IsTracked(e))
+            {
+                int start=s.RetargetTurn(eventIndex)>=0?s.RetargetTurn(eventIndex):e.triggerTurn;
+                return s.Turn<start?RivalStatus.Pending:s.Turn<start+e.countdown?start:RivalStatus.Done;
+            }
             return s.Timed[eventIndex];
         }
+        private static int WarningMoves(RivalEvent e,int retargetTurn)=>retargetTurn>=0?Math.Max(1,e.countdown):e.countdown;
         // Earliest turn after which the rival may act (equal to the grab turn for turn mode, the floor for timed modes).
         public static int FloorDue(Level l,State s,RivalEvent e)
         {
             int k=EventIndex(l,e),a=Activation(l,s,k);
-            return a>=0?a+e.countdown:a==RivalStatus.Done?s.Turn:int.MaxValue;
+            return a>=0?a+WarningMoves(e,s.RetargetTurn(k)):a==RivalStatus.Done?s.Turn:int.MaxValue;
         }
         // Valid moves still guaranteed before the rival can act.
         public static int FloorMovesLeft(Level l,State s,RivalEvent e)=>Math.Max(0,FloorDue(l,s,e)-s.Turn);
@@ -334,6 +346,56 @@ namespace SupermarketRush.Core
             return e.zoneMode==ZoneMode.Shrink?zone.Where(i=>!s.IsSoldOut(i)).ToArray():zone;
         }
         public static int[] Zone(Level l,State s,RivalEvent e)=>Zone(l,s,EventIndex(l,e));
+
+        // Shift the same footprint to the nearest stocked shelf. Prefer more stocked cells at
+        // equal distance; the choice depends on occupancy and geometry only, never grocery types or goals.
+        private static int[] ReplacementZone(Level l,char[] board,int[] reference)
+        {
+            int minRow=reference.Min(i=>i/l.columns),maxRow=reference.Max(i=>i/l.columns);
+            int minCol=reference.Min(i=>i%l.columns),maxCol=reference.Max(i=>i%l.columns);
+            int[] best=Array.Empty<int>();
+            var bestKey=(Distance:int.MaxValue,Count:0,Column:int.MaxValue,Row:int.MaxValue,Offset:int.MaxValue);
+            for(int dr=-minRow;dr<l.rows-maxRow;dr++)
+            for(int dc=-minCol;dc<l.columns-maxCol;dc++)
+            {
+                var candidate=reference.Select(i=>i+dr*l.columns+dc).Where(i=>board[i]!='.').ToArray();
+                var key=(Math.Abs(dr)+Math.Abs(dc),-candidate.Length,Math.Abs(dc),dr,dc);
+                if(candidate.Length>0&&key.CompareTo(bestKey)<0){best=candidate;bestKey=key;}
+            }
+            if(best.Length>0)return best.OrderBy(i=>i).ToArray();
+            // A sparse footprint spanning the board may have no valid translation onto stock.
+            return Enumerable.Range(0,board.Length).Where(i=>board[i]!='.')
+                .OrderBy(i=>reference.Min(c=>Math.Abs(i/l.columns-c/l.columns)+Math.Abs(i%l.columns-c%l.columns)))
+                .ThenBy(i=>i).Take(1).ToArray();
+        }
+        private static bool TryRetarget(Level l,Work w,int k)
+        {
+            if(w.RetargetTurns!=null&&w.RetargetTurns[k]>=0)return false;
+            var e=l.rivalEvents[k];
+            var original=BaseZone(l,e);
+            var current=w.Zones?[k]??original;
+            if(current.Any(i=>w.B[i]!='.'))return false;
+            var replacement=ReplacementZone(l,w.B,current.Length>0?current:original);
+            if(replacement.Length==0)return false;
+            if(w.RetargetTurns==null)w.RetargetTurns=Enumerable.Repeat(-1,l.rivalEvents.Length).ToArray();
+            if(w.Zones==null)w.Zones=new int[l.rivalEvents.Length][];
+            w.RetargetTurns[k]=w.Turn;
+            w.Zones[k]=replacement;
+            if(IsTracked(e))w.Timed[k]=w.Turn;
+            return true;
+        }
+        private static void RetargetEmptyWarnings(Level l,Work w)
+        {
+            if(w.Turn==0||Won(w.G))return;
+            var events=l.rivalEvents??Array.Empty<RivalEvent>();
+            for(int k=0;k<events.Length;k++)
+            {
+                var e=events[k];
+                int start=w.RetargetTurns!=null&&w.RetargetTurns[k]>=0?w.RetargetTurns[k]:e.triggerTurn;
+                bool active=IsTracked(e)?w.Timed[k]>=0:w.Turn>=start&&w.Turn<start+e.countdown;
+                if(active)TryRetarget(l,w,k);
+            }
+        }
         // Authoring preview: the zone event k would get if it were announced on this board now.
         public static int[] ZonePreview(Level l,State s,int k)=>IsAdaptive(l.rivalEvents[k])
             ?ResolveZone(l,l.rivalEvents[k],s.Board.ToCharArray(),Limits(l,s.Board.ToCharArray(),s.SaleCursor,s.Carry)):Zone(l,s,k);
@@ -410,7 +472,8 @@ namespace SupermarketRush.Core
         public static bool CanExpire(Level l,State s,int eventIndex)
         {
             var e=l.rivalEvents[eventIndex];
-            return s.Outcome==Outcome.Playing&&IsImmediate(e)&&s.Timed[eventIndex]>=0&&s.Turn-s.Timed[eventIndex]>=e.countdown;
+            return s.Outcome==Outcome.Playing&&IsImmediate(e)&&s.Timed[eventIndex]>=0&&
+                s.Turn-s.Timed[eventIndex]>=WarningMoves(e,s.RetargetTurn(eventIndex));
         }
         public static List<Move> ValidMoves(Level l,string board)
         {
@@ -450,12 +513,13 @@ namespace SupermarketRush.Core
         // Mutable working copy of a turn: board, goals and every piece of state the next turns depend on.
         private sealed class Work
         {
-            public char[] B; public Dictionary<char,int> G; public int Turn,Stolen,Cursor; public int[] Timed,Resolved; public string[] Carry; public int[][] Zones;
+            public char[] B; public Dictionary<char,int> G; public int Turn,Stolen,Cursor; public int[] Timed,Resolved,RetargetTurns; public string[] Carry; public int[][] Zones;
             public Work(State s)
             {
                 B=s.Board.ToCharArray();G=s.CopyGoal();Turn=s.Turn;Stolen=s.Stolen;Cursor=s.SaleCursor;
                 Timed=s.Timed==null?null:(int[])s.Timed.Clone();Resolved=s.Resolved==null?null:(int[])s.Resolved.Clone();
                 Carry=s.Carry==null?null:(string[])s.Carry.Clone();Zones=s.Zones==null?null:(int[][])s.Zones.Clone();
+                RetargetTurns=s.RetargetTurns==null?null:(int[])s.RetargetTurns.Clone();
             }
             public Work(){}
         }
@@ -464,7 +528,7 @@ namespace SupermarketRush.Core
             char[] b=w.B;var g=w.G;
             string board=new string(b);
             int[] limit=Limits(l,b,w.Cursor,w.Carry);
-            State Make(Outcome o,string reason)=>new State(board,g,w.Turn,w.Stolen,o,reason,w.Timed,w.Resolved,w.Cursor,w.Carry,limit,w.Zones);
+            State Make(Outcome o,string reason)=>new State(board,g,w.Turn,w.Stolen,o,reason,w.Timed,w.Resolved,w.Cursor,w.Carry,limit,w.Zones,w.RetargetTurns);
             if(Won(g))return Make(Outcome.Win,null);
             // A sale level only loses on stock when even every item still to come could not cover the list.
             var supply=w.Carry==null?null:SaleSupply(l,Make(Outcome.Playing,null));
@@ -475,7 +539,7 @@ namespace SupermarketRush.Core
         // End of every transition: announce what activates on the settled board (adaptive zones are fixed here), and
         // if no move is left while sale waves remain and the GD opted in (saleRescue "early"), bring the next wave forward;
         // otherwise a dead board loses like on any level (generators keep sale levels free of deadlocks before the sale).
-        private static State Finish(Level l,Work w,List<Frame> frames)
+        private static State Finish(Level l,Work w,List<Frame> frames,int era=RivalEra.Current)
         {
             while(!Won(w.G))
             {
@@ -483,6 +547,7 @@ namespace SupermarketRush.Core
                 if(w.Carry==null||l.saleRescue!=SaleRule.RescueEarly||w.Cursor>=l.saleWaves.Length||FindMoves(l,w.B))break;
                 FireWave(l,w,frames,SaleRule.Early);
             }
+            if(era>=RivalEra.Retarget)RetargetEmptyWarnings(l,w);
             return Verdict(l,w);
         }
         public static State Start(Level l)
@@ -582,13 +647,15 @@ namespace SupermarketRush.Core
             var next=ExpireState(l,s,eventIndex,frames);
             return new TurnResult(next!=null,next??s,frames);
         }
-        internal static State ExpireState(Level l,State s,int eventIndex,List<Frame> frames=null,int era=RivalEra.Current)
+        internal static State ExpireState(Level l,State s,int eventIndex,List<Frame> frames=null,int era=-1)
         {
+            if(era<0)era=l.AnalyzePriorRetarget?RivalEra.PriorRetarget:RivalEra.Current;
             if(eventIndex<0||l.rivalEvents==null||eventIndex>=l.rivalEvents.Length||!CanExpire(l,s,eventIndex))return null;
             var w=new Work(s);
+            if(era>=RivalEra.Retarget&&TryRetarget(l,w,eventIndex))return Finish(l,w,frames,era);
             w.Timed[eventIndex]=RivalStatus.Done;if(w.Resolved!=null)w.Resolved[eventIndex]=s.Turn;
             Grab(l,eventIndex,w,frames,era);
-            return Finish(l,w,frames);
+            return Finish(l,w,frames,era);
         }
         private static void Grab(Level l,int k,Work w,List<Frame> frames,int era)
         {
@@ -605,8 +672,9 @@ namespace SupermarketRush.Core
         }
         // Order of one valid move: player swap + cascade, win check, due rival grabs (+ cascade), due sale wave
         // (+ cascade), then Finish: activations on the settled board (next zones), deadlock sale, verdict.
-        internal static State Advance(Level l,State s,Move m,List<Frame> frames=null,IReadOnlyList<bool> timerExpired=null,int era=RivalEra.Current)
+        internal static State Advance(Level l,State s,Move m,List<Frame> frames=null,IReadOnlyList<bool> timerExpired=null,int era=-1)
         {
+            if(era<0)era=l.AnalyzePriorRetarget?RivalEra.PriorRetarget:RivalEra.Current;
             if(s.Outcome!=Outcome.Playing||m==null)return null;
             int i=Index(l,m.r1,m.c1),j=Index(l,m.r2,m.c2);
             if(i<0||j<0||Math.Abs(m.r1-m.r2)+Math.Abs(m.c1-m.c2)!=1||s.Board[i]=='.'||s.Board[j]=='.'||s.Board[i]==s.Board[j])return null;
@@ -620,26 +688,29 @@ namespace SupermarketRush.Core
             if(!Won(w.G))for(int k=0;k<events.Length;k++)
             {
                 var e=events[k];
-                if(!IsTracked(e)){if(turn!=e.triggerTurn+e.countdown)continue;}
+                int retarget=w.RetargetTurns==null?-1:w.RetargetTurns[k];
+                int warningMoves=WarningMoves(e,retarget);
+                if(!IsTracked(e)){if(turn!=(retarget>=0?retarget:e.triggerTurn)+warningMoves)continue;}
                 else if(!IsTimed(e))
                 {
                     // Chained or adaptive turn event: exactly countdown moves after its activation.
-                    if(timed[k]<0||turn-timed[k]<e.countdown)continue;
-                    timed[k]=RivalStatus.Done;
+                    if(timed[k]<0||turn-timed[k]<warningMoves)continue;
                 }
                 else
                 {
                     bool expired=timerExpired==null||(k<timerExpired.Count&&timerExpired[k]);
-                    if(timed[k]<0||turn-timed[k]<e.countdown||!expired)continue;
-                    timed[k]=RivalStatus.Done;
+                    if(timed[k]<0||turn-timed[k]<warningMoves||!expired)continue;
                 }
+                // All goods were rescued: announce a replacement warning instead of grabbing outside the old zone.
+                if(era>=RivalEra.Retarget&&TryRetarget(l,w,k))continue;
+                if(IsTracked(e))timed[k]=RivalStatus.Done;
                 if(w.Resolved!=null)w.Resolved[k]=turn;
                 Grab(l,k,w,frames,era);
                 if(Won(w.G))break;
             }
             while(w.Carry!=null&&!Won(w.G)&&w.Cursor<l.saleWaves.Length&&l.saleWaves[w.Cursor].turn<=turn)
                 FireWave(l,w,frames,SaleRule.Scheduled);
-            return Finish(l,w,frames);
+            return Finish(l,w,frames,era);
         }
     }
 
@@ -648,7 +719,9 @@ namespace SupermarketRush.Core
     {
         public const int Capacity=0;      // before 13/12/2026: target only, up to capacity, legacyZone ?? previousZone ?? zone
         public const int FirstTakeAll=1;  // take-all rule on the zones before the follow-up retune (previousZone ?? zone)
-        public const int Current=2;
+        public const int PriorRetarget=2; // fixed warning through the end of each event
+        public const int Retarget=3;
+        public const int Current=Retarget;
     }
 
     public sealed class SearchResult

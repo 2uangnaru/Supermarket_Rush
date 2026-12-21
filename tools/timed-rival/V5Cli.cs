@@ -36,6 +36,7 @@ namespace SupermarketRush.Tools
                 case "v5calib":return V5Calib.Run(a);
                 case "v5fill":return V5Fill.Run(a);
                 case "v5patch":return V5Fill.Patch(a);
+                case "v5reverify":return V5Fill.Reverify(a);
                 default:return -1;
             }
         }

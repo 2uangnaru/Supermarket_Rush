@@ -114,7 +114,7 @@ namespace SupermarketRush.Core.Generation
             {
                 if(!RuleEngine.IsTimed(ev[k]))continue;
                 int at=s.TimedStatus==null?-1:s.TimedStatus[k];
-                if(at>=0&&s.Turn+1-at>=ev[k].countdown)open.Add(k);
+                if(at>=0&&s.Turn+1>=RuleEngine.FloorDue(L,s,ev[k]))open.Add(k);
             }
             var list=new IReadOnlyList<bool>[1<<open.Count];
             for(int mask=0;mask<list.Length;mask++)
@@ -181,9 +181,11 @@ namespace SupermarketRush.Core.Generation
             if(L.rivalEvents!=null)for(int k=0;k<L.rivalEvents.Length;k++)
             {
                 var ev=L.rivalEvents[k];
-                if(!RuleEngine.IsAdaptive(ev)||RuleEngine.Activation(L,s,k)>=0||RuleEngine.Activation(L,next,k)<0||next.Outcome!=Outcome.Playing)continue;
+                bool replacement=next.RetargetTurn(k)>=0&&next.RetargetTurn(k)!=s.RetargetTurn(k);
+                bool newAdaptive=RuleEngine.IsAdaptive(ev)&&RuleEngine.Activation(L,s,k)<0;
+                if((!replacement&&!newAdaptive)||RuleEngine.Activation(L,next,k)<0||next.Outcome!=Outcome.Playing)continue;
                 var z=RuleEngine.Zone(L,next,k);
-                if(z.SequenceEqual(ev.zone.Select(p=>RuleEngine.Index(L,p.row,p.column)).OrderBy(x=>x)))continue;
+                if(!replacement&&z.SequenceEqual(ev.zone.Select(p=>RuleEngine.Index(L,p.row,p.column)).OrderBy(x=>x)))continue;
                 e.Relocated=true;
                 if(z.Any(i=>next.Remaining.TryGetValue(next.Board[i],out int need)&&need>0))e.RelocatedThreat=true;
             }

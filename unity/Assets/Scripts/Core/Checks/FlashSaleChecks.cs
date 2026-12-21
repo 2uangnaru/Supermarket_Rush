@@ -35,7 +35,9 @@ namespace SupermarketRush.Checks
                     for(int k=0;k<l.rivalEvents.Length;k++)
                     {
                         var authored=l.rivalEvents[k].zone.Select(p=>RuleEngine.Index(l,p.row,p.column)).OrderBy(i=>i);
-                        Check(RuleEngine.Zone(l,s,k).OrderBy(i=>i).SequenceEqual(authored),"L"+l.id+" fixed zone is the authored zone");
+                        var zone=RuleEngine.Zone(l,s,k);
+                        if(s.RetargetTurn(k)<0)Check(zone.OrderBy(i=>i).SequenceEqual(authored),"L"+l.id+" fixed zone is the authored zone");
+                        else Check(zone.Length<=l.rivalEvents[k].zone.Length&&s.RetargetTurn(k)<=s.Turn,"L"+l.id+" replacement zone is bounded");
                     }
                     var t=RuleEngine.Play(l,s,m);Check(t.Frames.All(f=>f.Kind!=FrameKind.Sale),"L"+l.id+" never restocks");s=t.State;
                 }
@@ -183,14 +185,17 @@ namespace SupermarketRush.Checks
                             if(!warn){announced.Remove(k);continue;}
                             var z=RuleEngine.Zone(l,next,k).OrderBy(i=>i).ToArray();
                             bool fresh=!announced.TryGetValue(k,out var was);
-                            if(!fresh&&RuleEngine.IsAdaptive(e))
-                                Check(was.SequenceEqual(z),"L"+l.id+" adaptive zone is fixed during its countdown");
+                            bool retargeted=next.RetargetTurn(k)!=cur.RetargetTurn(k);
+                            if(!fresh&&e.zoneMode!=ZoneMode.Shrink&&!retargeted)
+                                Check(was.SequenceEqual(z),"L"+l.id+" zone is fixed during its countdown");
+                            if(retargeted)
+                                Check(cur.RetargetTurn(k)==-1&&z.Length<=e.zone.Length,"L"+l.id+" one replacement warning");
                             announced[k]=z;
                             if(RuleEngine.IsAdaptive(e)||e.zoneMode==ZoneMode.Shrink)
                             {
                                 // Announced zones never include SOLD OUT; a cell sold out later in the countdown stays
                                 // (no change mid-countdown) and the grab simply finds nothing there.
-                                if(fresh||e.zoneMode==ZoneMode.Shrink)Check(z.All(i=>!next.IsSoldOut(i)),"L"+l.id+" adaptive zone never targets SOLD OUT when announced");
+                                if((fresh&&!retargeted)||e.zoneMode==ZoneMode.Shrink)Check(z.All(i=>!next.IsSoldOut(i)),"L"+l.id+" adaptive zone never targets SOLD OUT when announced");
                                 Check(z.Length<=e.zone.Length,"L"+l.id+" adaptive zone never grows");
                             }
                         }

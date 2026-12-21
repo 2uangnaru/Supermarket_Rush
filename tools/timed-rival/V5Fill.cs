@@ -28,6 +28,7 @@ namespace SupermarketRush.Tools
             V5Config.Classifier=a[3];
             var pins=a.Skip(4).Where(x=>x.StartsWith("board=")).Select(x=>x.Substring(6).Split(':')).ToDictionary(p=>int.Parse(p[0]),p=>p[1].Split('/'));
             var only=new HashSet<int>(a.Skip(4).Where(x=>x.StartsWith("ids=")).SelectMany(x=>x.Substring(4).Split(',')).Select(int.Parse));
+            bool recheck=a.Contains("recheck");
             var root=TimedJson.Parse(File.ReadAllText(a[1]));var levels=TimedJson.LoadCanonical(a[1]);int failed=0,changed=0;
             var sw=Stopwatch.StartNew();
             // Board uniqueness, as v5build: no board (or its mirror) of another level of this catalog, of the catalog
@@ -42,7 +43,7 @@ namespace SupermarketRush.Tools
             {
                 int id=TimedJson.I(TimedJson.G(x,"id"));var old=levels.First(y=>y.id==id);
                 if(only.Count>0&&!only.Contains(id))continue;
-                if(!pins.ContainsKey(id)&&InitialBoard.Audit(old).Pass)continue;
+                if(!recheck&&!pins.ContainsKey(id)&&InitialBoard.Audit(old).Pass)continue;
                 var m=TimedJson.G(x,"v5");
                 var intent=(V5Intent)Enum.Parse(typeof(V5Intent),(string)TimedJson.G(m,"intent"));
                 var target=(DifficultyClass)Enum.Parse(typeof(DifficultyClass),(string)TimedJson.G(m,"target"));
@@ -70,6 +71,7 @@ namespace SupermarketRush.Tools
                 // then one swap (stock unchanged) or one recolour; then two swaps (bounded, evenly sampled).
                 if(kept.Count==0&&!pinned)Try(boards.SelectMany(b=>Timing(With(b))),1);
                 if(kept.Count==0&&!pinned)Try(boards.SelectMany(b=>Edits(b,old.rows,old.columns)).Select(With),1);
+                if(kept.Count==0&&!pinned&&recheck)Try(boards.SelectMany(b=>Edits(b,old.rows,old.columns)).Select(With).SelectMany(Timing),2);
                 if(kept.Count==0&&!pinned)Try(boards.SelectMany(b=>Swaps(b,old.rows,old.columns)).SelectMany(b=>Swaps(b,old.rows,old.columns)).Where((b,i)=>i%7==0).Take(12000).Select(With),2);
                 string head=$"#{display} L{id} {target} {intent} (measured {measured}): {tried} board(s) tried, {kept.Count} kept";
                 if(kept.Count==0)
@@ -84,7 +86,7 @@ namespace SupermarketRush.Tools
                     $"paths 10^{V5Cli.F(r0.PathDiversityLog10,"0.00")} -> 10^{V5Cli.F(rb.PathDiversityLog10,"0.00")}, first-move win {V5Cli.P(r0.WinningFirstMoveRatio)} -> {V5Cli.P(rb.WinningFirstMoveRatio)}"+
                     (rb.HasSale?", landed "+string.Join("/",rb.Waves.Select(w=>V5Cli.F(w.LandedMean)+" of "+w.Planned)):""));
                 foreach(var row in best.Level.board)Console.WriteLine("    "+row);
-                Write(x,best.Level,rb,target,intent,best.Fill);changed++;Reserve(best.Level);
+                Write(x,best.Level,rb,target,intent,best.Fill,recheck);changed++;Reserve(best.Level);
             }
             File.WriteAllText(a[2],TimedJson.Stringify(root)+"\n");
             Console.WriteLine($"{changed} level(s) filled, {failed} without an acceptable board -> {a[2]} ({sw.ElapsedMilliseconds/1000}s)");
@@ -120,6 +122,39 @@ namespace SupermarketRush.Tools
             Console.WriteLine("L"+id+": "+audit+"; min "+sol.MinMoves+", states "+sol.States+", winning terminal "+sol.WinningTerminalStates+
                 ", first moves "+sol.ValidFirstMoves+", steal counts "+string.Join(",",sol.WinningStealCounts));
             return 0;
+        }
+
+        // Refresh solver evidence after a rules change, keeping authored solutions whenever they still win.
+        public static int Reverify(string[] a)
+        {
+            var root=TimedJson.Parse(File.ReadAllText(a[1]));
+            var levels=TimedJson.LoadCanonical(a[1]);
+            int failed=0;
+            foreach(var x in TimedJson.L(TimedJson.G(root,"levels")))
+            {
+                var l=levels.First(y=>y.id==TimedJson.I(TimedJson.G(x,"id")));
+                var sol=Solver.Solve(l,null,500000);
+                if(sol.Status!="solvable"){Console.WriteLine("L"+l.id+": "+sol.Status);failed++;continue;}
+                if(!Wins(l,l.expectedSolution))
+                    Set(x,"expectedSolution",sol.Solution.Select(m=>(object)new List<object>{m.r1,m.c1,m.r2,m.c2}).ToList());
+                var verification=TimedJson.G(x,"verification");
+                if(verification==null){verification=new TimedJson.Obj();Set(x,"verification",verification);}
+                Set(verification,"states",sol.States);Set(verification,"winningTerminalStates",sol.WinningTerminalStates);
+                Set(verification,"minMoves",sol.MinMoves.Value);Set(verification,"validFirstMoves",sol.ValidFirstMoves);
+                Set(verification,"winningStealCounts",sol.WinningStealCounts.Cast<object>().ToList());
+                var m5=TimedJson.G(x,"v5");
+                if(m5==null)continue;
+                var target=(DifficultyClass)Enum.Parse(typeof(DifficultyClass),(string)TimedJson.G(m5,"target"));
+                var intent=(V5Intent)Enum.Parse(typeof(V5Intent),(string)TimedJson.G(m5,"intent"));
+                int display=TimedJson.I(TimedJson.G(m5,"display"));
+                var r=LevelEvaluator.Evaluate(l,intent,target,display);
+                if(!r.Pass){Console.WriteLine("L"+l.id+": "+string.Join("; ",r.HardFails.Concat(r.IntentFails)));failed++;continue;}
+                Set(m5,"difficulty",Math.Round(r.Difficulty,1));Set(m5,"confidence",r.Confidence);
+                Set(m5,"quality",Math.Round(r.Quality,1));Set(m5,"tension",Math.Round(r.Tension,1));
+                Set(m5,"landed",r.Waves.Select(w=>(object)Math.Round(w.LandedMean,2)).ToList());
+            }
+            File.WriteAllText(a[2],TimedJson.Stringify(root)+"\n");
+            return failed==0?0:1;
         }
 
         sealed class Kept {public Level Level; public V5Report Report; public bool OldSolution; public double Score; public string Fill; }
@@ -223,7 +258,7 @@ namespace SupermarketRush.Tools
             if(i>=0)d[i]=new KeyValuePair<string,object>(key,value);else d.Add(new KeyValuePair<string,object>(key,value));
         }
 
-        static void Write(object x,Level l,V5Report r,DifficultyClass target,V5Intent intent,string fill)
+        static void Write(object x,Level l,V5Report r,DifficultyClass target,V5Intent intent,string fill,bool recheck=false)
         {
             Set(x,"board",l.board.Cast<object>().ToList());
             var ev=TimedJson.L(TimedJson.G(x,"rivalEvents"));
@@ -234,7 +269,7 @@ namespace SupermarketRush.Tools
             Set(x,"verification",new TimedJson.Obj{{"states",v.states},{"winningTerminalStates",v.winningTerminalStates},{"minMoves",v.minMoves},
                 {"validFirstMoves",v.validFirstMoves},{"winningStealCounts",v.winningStealCounts.Cast<object>().ToList()}});
             if(TimedJson.G(x,"designIntent") is string di&&di.StartsWith("V5 "))Set(x,"designIntent",$"V5 {target} {intent}: "+V5Cli.Why(r));
-            string note="INITIAL BOARD MUST BE FULL (20/12/2026): "+fill+".";
+            string note=(recheck?"Rival retarget rebalance: ":"INITIAL BOARD MUST BE FULL (20/12/2026): ")+fill+".";
             Set(x,"notes",TimedJson.G(x,"notes") is string n&&n.Length>0?n+" "+note:note);
             var m=TimedJson.G(x,"v5");
             Set(m,"difficulty",Math.Round(r.Difficulty,1));Set(m,"confidence",r.Confidence);

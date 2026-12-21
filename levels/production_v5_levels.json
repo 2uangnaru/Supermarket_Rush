@@ -230,7 +230,7 @@
         "measured": "Normal",
         "difficulty": 40.4,
         "confidence": "High",
-        "quality": 51.3,
+        "quality": 50.7,
         "tension": 50.5,
         "intent": "Rescue",
         "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
@@ -387,15 +387,15 @@
     {
       "id": 506,
       "name": "#6 GravityRescue — Market Morning",
-      "designIntent": "V5 Easy GravityRescue: casual 96% / skilled 100% win (bot proxy); threat 2%, rescue 100% (100% gravity); near-loss 0% recoverable 3%; comeback 7% -> win 65%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
+      "designIntent": "V5 Easy GravityRescue: casual 97% / skilled 100% win (bot proxy); threat 2%, rescue 100% (0% gravity); near-loss 0% recoverable 44%; comeback 5% -> win 60%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
       "rows": 6,
       "columns": 5,
       "board": [
         "ETMCT",
         "CEMET",
         "TMETE",
-        "CMMCE",
-        "CCMMC",
+        "CMMCM",
+        "CCMEC",
         "MMTCT"
       ],
       "goal": {
@@ -449,10 +449,10 @@
         ]
       ],
       "verification": {
-        "states": 519,
-        "winningTerminalStates": 103,
+        "states": 397,
+        "winningTerminalStates": 94,
         "minMoves": 3,
-        "validFirstMoves": 15,
+        "validFirstMoves": 13,
         "winningStealCounts": [
           0,
           2,
@@ -471,21 +471,21 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L10. start: seed L10 W1 T2 c4: forecast space mean 4.7 floor 0, drop 4 \"CCCC\" -> landed 3.8, goal items 3.8, instant match 95% (reach 100%) goal Cx10: shelf 8 + 2 of the 4 restocked (expected landed 3.8), so every win needs real restock board cell change single goal second goal M",
+      "notes": "Generator V5 from seed L10. start: seed L10 W1 T2 c4: forecast space mean 4.7 floor 0, drop 4 \"CCCC\" -> landed 3.8, goal items 3.8, instant match 95% (reach 100%) goal Cx10: shelf 8 + 2 of the 4 restocked (expected landed 3.8), so every win needs real restock board cell change single goal second goal M Rival retarget rebalance: R4C5 E->M, R5C4 M->E (retune: 1 change(s) besides the holes).",
       "v5": {
         "catalogVersion": "v5.0-forgiving",
         "display": 6,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 15.4,
+        "difficulty": 14.9,
         "confidence": "High",
-        "quality": 52.3,
-        "tension": 0.7,
+        "quality": 53.6,
+        "tension": 0.8,
         "intent": "GravityRescue",
         "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
         "seed": "seed L10",
         "landed": [
-          3.88
+          3.89
         ]
       }
     },
@@ -547,8 +547,8 @@
         ]
       ],
       "verification": {
-        "states": 61,
-        "winningTerminalStates": 3,
+        "states": 68,
+        "winningTerminalStates": 5,
         "minMoves": 2,
         "validFirstMoves": 10,
         "winningStealCounts": [
@@ -572,15 +572,15 @@
         "display": 7,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 32.4,
-        "confidence": "Low",
-        "quality": 78.1,
+        "difficulty": 39.9,
+        "confidence": "High",
+        "quality": 69.5,
         "tension": 63.4,
         "intent": "Tension",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
         "seed": "seed L110",
         "landed": [
-          5.89
+          5.38
         ]
       }
     },
@@ -642,8 +642,8 @@
         ]
       ],
       "verification": {
-        "states": 106,
-        "winningTerminalStates": 14,
+        "states": 113,
+        "winningTerminalStates": 18,
         "minMoves": 2,
         "validFirstMoves": 12,
         "winningStealCounts": [
@@ -818,8 +818,8 @@
         ]
       ],
       "verification": {
-        "states": 386,
-        "winningTerminalStates": 68,
+        "states": 406,
+        "winningTerminalStates": 80,
         "minMoves": 3,
         "validFirstMoves": 7,
         "winningStealCounts": [
@@ -849,15 +849,15 @@
         "display": 10,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 41.5,
+        "difficulty": 40.1,
         "confidence": "High",
-        "quality": 45.6,
-        "tension": 33.2,
+        "quality": 48.4,
+        "tension": 33.7,
         "intent": "Achievement",
         "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
         "seed": "seed L316",
         "landed": [
-          8.61
+          8.93
         ]
       }
     },
@@ -1144,8 +1144,8 @@
         ]
       ],
       "verification": {
-        "states": 24622,
-        "winningTerminalStates": 1754,
+        "states": 24513,
+        "winningTerminalStates": 1762,
         "minMoves": 5,
         "validFirstMoves": 13,
         "winningStealCounts": [
@@ -1188,9 +1188,9 @@
         "display": 13,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 31.6,
+        "difficulty": 32.2,
         "confidence": "Low",
-        "quality": 53.7,
+        "quality": 54,
         "tension": 0.5,
         "intent": "Preparation",
         "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
@@ -1337,12 +1337,13 @@
         ]
       ],
       "verification": {
-        "states": 730,
-        "winningTerminalStates": 73,
+        "states": 733,
+        "winningTerminalStates": 74,
         "minMoves": 3,
         "validFirstMoves": 13,
         "winningStealCounts": [
-          0
+          0,
+          1
         ]
       },
       "saleWaves": [
@@ -1368,7 +1369,7 @@
         "measured": "Normal",
         "difficulty": 34.5,
         "confidence": "Medium",
-        "quality": 45.1,
+        "quality": 55.2,
         "tension": 0.6,
         "intent": "Territory",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
@@ -1469,115 +1470,105 @@
     },
     {
       "id": 517,
-      "name": "#17 CriticalRescue — Fruit Stand",
-      "designIntent": "V5 Hard CriticalRescue: casual 44% / skilled 100% win (bot proxy); threat 100%, rescue 100% (52% gravity); near-loss 100% recoverable 44%; comeback 5% -> win 0%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
-      "rows": 5,
-      "columns": 5,
+      "name": "#17 CriticalRescue — Deli Counter",
+      "designIntent": "V5 Hard CriticalRescue: casual 45% / skilled 82% win (bot proxy); threat 100%, rescue 100% (72% gravity); near-loss 100% recoverable 45%; comeback 37% -> win 0%; SALE 1 wave(s), landed 3.8 of 4, every win restocked",
+      "rows": 6,
+      "columns": 6,
       "board": [
-        "TEETC",
-        "MCTEC",
-        "MTMME",
-        "CEMCM",
-        "CEETE"
+        "EMCETE",
+        "EMCCMT",
+        "CETTMM",
+        "TMTMCT",
+        "EEMECE",
+        "MMTETM"
       ],
       "goal": {
-        "C": 8,
-        "E": 9
+        "C": 9
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
           "countdown": 2,
-          "capacity": 1,
+          "capacity": 2,
           "target": "C",
           "zone": [
             [
               1,
-              4
+              2
             ],
             [
               1,
-              5
+              3
             ],
             [
-              2,
+              1,
               4
             ],
             [
               2,
-              5
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
             ]
           ]
         }
       ],
       "expectedSolution": [
         [
-          5,
           4,
-          5,
-          5
-        ],
-        [
           3,
-          1,
-          3,
-          2
-        ],
-        [
           5,
-          4,
-          5,
-          5
-        ],
-        [
-          1,
-          3,
-          2,
           3
         ],
         [
+          3,
           4,
-          2,
-          4,
-          3
+          3,
+          5
         ]
       ],
       "verification": {
-        "states": 300,
-        "winningTerminalStates": 2,
-        "minMoves": 5,
-        "validFirstMoves": 6,
+        "states": 94,
+        "winningTerminalStates": 13,
+        "minMoves": 2,
+        "validFirstMoves": 8,
         "winningStealCounts": [
           0,
-          1
+          2
         ]
       },
       "saleWaves": [
         {
-          "turn": 3,
+          "turn": 1,
           "drops": [
             {
               "column": 3,
-              "items": "CCEC"
+              "items": "CCCC"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L311. start: seed L311 W1 T2 c4: forecast space mean 3.9 floor 2, drop 4 \"CCCC\" -> landed 3.9, goal items 3.9, instant match 97% (reach 97%) W1 T2 c3: forecast space mean 3.8 floor 1, drop 4 \"CTCC\" -> landed 3.8, goal items 2.9, instant match 0% (reach 97%) goal Cx11: shelf 6 + 5 of the 7 restocked (expected landed 6.8), so every win needs real restock board cell change rival trigger 0 INITIAL BOARD MUST BE FULL (20/12/2026): R1C4 T, goal E 8->9 (retune: 1 change(s) besides the holes).",
+      "notes": "Generator V5 from seed L802. start: seed L802 W1 T1 c3: forecast space mean 3.8 floor 0, drop 4 \"CCCC\" -> landed 3.8, goal items 3.8, instant match 94% (reach 100%) goal Cx9: shelf 6 + 3 of the 4 restocked (expected landed 3.8), so every win needs real restock",
       "v5": {
         "catalogVersion": "v5.0-forgiving",
         "display": 17,
         "target": "Hard",
         "measured": "Hard",
-        "difficulty": 65.5,
-        "confidence": "High",
-        "quality": 63.3,
-        "tension": 62.6,
+        "difficulty": 56.8,
+        "confidence": "Low",
+        "quality": 67.5,
+        "tension": 69.3,
         "intent": "CriticalRescue",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
-        "seed": "seed L311",
+        "seed": "seed L802",
         "landed": [
-          3.94
+          3.75
         ]
       }
     },
@@ -1712,8 +1703,8 @@
         ]
       ],
       "verification": {
-        "states": 177,
-        "winningTerminalStates": 14,
+        "states": 167,
+        "winningTerminalStates": 12,
         "minMoves": 2,
         "validFirstMoves": 9,
         "winningStealCounts": [
@@ -1744,7 +1735,7 @@
         "measured": "Normal",
         "difficulty": 45.1,
         "confidence": "High",
-        "quality": 70,
+        "quality": 69.9,
         "tension": 62.6,
         "intent": "Competition",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
@@ -1757,11 +1748,11 @@
     {
       "id": 520,
       "name": "#20 CriticalRescue — Fruit Stand",
-      "designIntent": "V5 Hard CriticalRescue: casual 68% / skilled 100% win (bot proxy); threat 100%, rescue 100% (65% gravity); near-loss 100% recoverable 68%; comeback 38% -> win 42%; SALE 2 wave(s), landed 2.3 of 3/7.2 of 7, every win restocked",
+      "designIntent": "V5 Hard CriticalRescue: casual 66% / skilled 74% win (bot proxy); threat 100%, rescue 100% (0% gravity); near-loss 100% recoverable 66%; comeback 39% -> win 41%; SALE 2 wave(s), landed 2.3 of 3/7.3 of 7, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
-        "ETTMM",
+        "ETTMC",
         "CCECC",
         "METCE",
         "CMMEC",
@@ -1804,31 +1795,32 @@
           5
         ],
         [
-          3,
-          3,
           4,
-          3
-        ],
-        [
-          3,
           1,
-          3,
+          4,
           2
         ],
         [
+          4,
           3,
+          5,
+          3
+        ],
+        [
+          4,
           3,
-          3,
-          4
+          5,
+          3
         ]
       ],
       "verification": {
-        "states": 475,
-        "winningTerminalStates": 39,
+        "states": 682,
+        "winningTerminalStates": 48,
         "minMoves": 4,
-        "validFirstMoves": 12,
+        "validFirstMoves": 13,
         "winningStealCounts": [
           0,
+          1,
           2,
           4
         ]
@@ -1857,22 +1849,22 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L317. start: seed L317 W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%) goal Cx11: shelf 7 + 4 of the 5 restocked (expected landed 4.4), so every win needs real restock W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%)",
+      "notes": "Generator V5 from seed L317. start: seed L317 W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%) goal Cx11: shelf 7 + 4 of the 5 restocked (expected landed 4.4), so every win needs real restock W1 T1 c4: forecast space mean 2.5 floor 0, drop 2 \"CE\" -> landed 1.9, goal items 0.9, instant match 31% (reach 100%) W2 T3 c1: forecast space mean 3.5 floor 0, drop 4 \"CCCC\" -> landed 3.5, goal items 3.5, instant match 85% (reach 85%) Rival retarget rebalance: R1C5 M->C (retune: 1 change(s) besides the holes).",
       "v5": {
         "catalogVersion": "v5.0-forgiving",
         "display": 20,
         "target": "Hard",
         "measured": "Hard",
-        "difficulty": 57.8,
+        "difficulty": 57.3,
         "confidence": "Low",
-        "quality": 73.1,
-        "tension": 70.2,
+        "quality": 71,
+        "tension": 70.6,
         "intent": "CriticalRescue",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
         "seed": "seed L317",
         "landed": [
-          2.31,
-          7.24
+          2.32,
+          7.27
         ]
       }
     }

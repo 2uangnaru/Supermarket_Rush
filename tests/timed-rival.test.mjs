@@ -40,7 +40,7 @@ for(const l of base.levels){
   const x=expire(t,s,0);assert(x.valid&&x.state.turn===0&&x.state.timed[0]===-2,'true floor 0 grabs at turn 0 without a move');
   const h=timed(L(7));h.rivalEvents[0].countdown=0;const hs=start(h);
   assert(!canExpire(h,hs,0)&&!expire(h,hs,0).valid,'hybrid floor 0 waits for a move');
-  const d=play(h,hs,h.expectedSolution[0],[true]);assert(d.state.status==='win'||d.trace.some(e=>e.type==='grab'||e.type==='miss'),'hybrid floor 0 acts after the first late move');
+  const d=play(h,hs,h.expectedSolution[0],[true]);assert(d.state.status==='win'||d.trace.some(e=>e.type==='grab'||e.type==='miss')||d.state.retargets?.[0]===d.state.turn,'hybrid floor 0 acts or reannounces an empty zone after the first late move');
 }
 // Time-Based Rival x SOLD OUT (mirror of C# section 19): idle timed grab -> gravity -> rival cascade; stamps = settled empties only.
 {

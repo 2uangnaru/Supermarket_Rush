@@ -67,11 +67,12 @@ namespace SupermarketRush.Analytics
             var old=previous==null?Array.Empty<RivalEvent>():RuleEngine.Warnings(level,previous);
             foreach(var w in RuleEngine.Warnings(level,next))
             {
-                if(old.Contains(w))continue;
+                int k=RuleEngine.EventIndex(level,w);
+                if(old.Contains(w)&&previous.RetargetTurn(k)==next.RetargetTurn(k))continue;
                 bool timed=RuleEngine.IsTimed(w);string mode=timed?w.mode:RivalMode.Turn;
                 Emit("rival_warning",next.Turn,quantity:RuleEngine.Zone(level,next,w).Length,reason:RuleEngine.FloorMovesLeft(level,next,w).ToString(),mode:mode);
                 // reason: expiry rule; quantity: guaranteed moves (floor); timerMs: announced duration.
-                if(timed)Emit("rival_timer_start",next.Turn,quantity:w.countdown,
+                if(timed)Emit("rival_timer_start",next.Turn,quantity:RuleEngine.FloorMovesLeft(level,next,w),
                     reason:string.IsNullOrEmpty(w.expiry)?RivalMode.NextMove:w.expiry,mode:mode,timerMs:(long)(w.timerSeconds*1000));
             }
         }

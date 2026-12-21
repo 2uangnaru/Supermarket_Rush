@@ -132,8 +132,13 @@ namespace SupermarketRush.Checks
                 Check(!clock.ExpiredFlags()[0],"input just before zero is in time");
                 var hit=clock.Tick(0.2,true);Check(hit.Count==1&&hit[0]==0&&clock.Expired(0)&&clock.Remaining(0)==0,"expiry reported");
                 Check(clock.Tick(1,true).Count==0,"expiry reported once");
-                var next=RuleEngine.Play(l,s,l.expectedSolution[0],clock.ExpiredFlags()).State;clock.Sync(next);
+                var same=RuleEngine.ValidMoves(l,s.Board).Select(m=>RuleEngine.Play(l,s,m,clock.ExpiredFlags()).State)
+                    .First(x=>x.Outcome==Outcome.Playing&&x.RetargetTurn(0)<0);
+                clock.Sync(same);
                 Check(clock.Expired(0),"timer keeps running across moves of the same threat");
+                var next=RuleEngine.Play(l,s,l.expectedSolution[0],all).State;clock.Sync(next);
+                Check(next.RetargetTurn(0)==next.Turn&&!clock.Expired(0)&&clock.Remaining(0)==8&&clock.Announcing(0),
+                    "replacement warning restarts the full timer");
             }
             // 8. Replay determinism through the same code path as the runtime.
             {
@@ -189,9 +194,11 @@ namespace SupermarketRush.Checks
             }
             // 12. Designer: keeps the timer only where it adds tension without unfairness.
             {
-                var ok=TimedRivalDesigner.Recommend(L(7),0,TimedIntent.Tension);
-                Check(ok.UseTimer&&ok.Best.Floor>=ok.RequiredDepth&&ok.Best.Report.RobustAnyTiming,"L7 accepts a fair timer");
-                var applied=ok.Apply(L(7));RuleEngine.Validate(applied);Check(RuleEngine.IsTimed(applied.rivalEvents[0]),"apply sets the timer");
+                var ok=TimedRivalDesigner.Recommend(L(9),0,TimedIntent.Tension);
+                Check(ok.UseTimer&&ok.Best.Floor>=ok.RequiredDepth&&ok.Best.Report.RobustAnyTiming,"L9 accepts a fair timer");
+                var applied=ok.Apply(L(9));RuleEngine.Validate(applied);Check(RuleEngine.IsTimed(applied.rivalEvents[0]),"apply sets the timer");
+                var deferred=TimedRivalDesigner.Recommend(L(7),0,TimedIntent.Tension);
+                Check(!deferred.UseTimer&&deferred.Rationale.Length>0,"L7 keeps turn mode when a replacement warning reduces timer tension");
                 var no=TimedRivalDesigner.Recommend(L(4),0,TimedIntent.Tension);
                 Check(!no.UseTimer&&no.Rationale.Length>0,"L4 tight gravity rescue keeps turn mode");
                 var intro=TimedRivalDesigner.Recommend(L(7),0,TimedIntent.Intro);
@@ -231,7 +238,8 @@ namespace SupermarketRush.Checks
                 var h=Timed(7);h.rivalEvents[0].countdown=0;RuleEngine.Validate(h);var hs=RuleEngine.Start(h);
                 Check(!RuleEngine.Expire(h,hs,0).Valid,"hybrid floor 0 still waits for a move");
                 var hm=RuleEngine.Play(h,hs,h.expectedSolution[0],all);
-                Check(hm.State.Outcome==Outcome.Win||hm.Frames.Any(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss),"hybrid floor 0 acts after the first late move");
+                Check(hm.State.Outcome==Outcome.Win||hm.Frames.Any(f=>f.Kind==FrameKind.Grab||f.Kind==FrameKind.Miss)||
+                    hm.State.RetargetTurn(0)==hm.State.Turn,"hybrid floor 0 acts or reannounces an empty zone after the first late move");
                 var r=TimeAnalysis.Analyze(t,Array.Empty<PlayerProfile>());Check(r.Status=="ok","analysis handles floor 0");
                 var sol=Solver.Solve(t,null,200000);Check(sol.Status=="solvable"||sol.Status=="unsolvable","solver handles floor 0");
             }
@@ -387,7 +395,10 @@ namespace SupermarketRush.Checks
                 var b=RuleEngine.Play(l,RuleEngine.Play(l,s,m0,none).State,m1,none).State;
                 Check(late.Restore(l)?.Key==a.Key&&ontime.Restore(l)?.Key==b.Key,"hybrid attempt restores with recorded flags");
                 var legacy=new AttemptReplay{levelId=l.id,moves=new List<Move>{m0,m1}};
-                Check(legacy.Restore(l)?.Key==Replay(l,new[]{m0,m1}).Key,"attempt without flags = worst case, same as solver");
+                var original=RuleEngine.Advance(l,RuleEngine.Advance(l,s,m0,era:RivalEra.Capacity),m1,era:RivalEra.Capacity);
+                Check(legacy.Restore(l)?.Key==original?.Key,"legacy attempt without flags keeps its original rule");
+                var current=new AttemptReplay{levelId=l.id};current.AddMove(m0,null);current.AddMove(m1,null);
+                Check(current.Restore(l)?.Key==Replay(l,new[]{m0,m1}).Key,"current attempt without flags = worst case, same as solver");
                 var broken=new AttemptReplay{levelId=l.id,moves=new List<Move>{m0,m1},expiredMasks=new List<int>{0}};
                 Check(broken.Restore(l)==null,"misaligned flag list is rejected");
                 var t=L(2);var tm=new AttemptReplay{levelId=t.id};tm.AddMove(t.expectedSolution[0],null);
@@ -578,7 +589,7 @@ namespace SupermarketRush.Checks
             }
             // 27. Multi-event generator: same request => same drafts; each event chained, faced, costly, rescuable, distinct.
             {
-                var q=new SupermarketRush.Core.Generation.GenerateRequest{Intent=SupermarketRush.Core.Generation.RescueIntent.Direct,Seed=1,Attempts=800,Want=1,Events=2,
+                var q=new SupermarketRush.Core.Generation.GenerateRequest{Intent=SupermarketRush.Core.Generation.RescueIntent.Direct,Seed=5,Attempts=800,Want=1,Events=2,
                     TimedIntent=TimedIntent.Tension,FollowUpTimings=new[]{RivalTiming.Turn}};
                 var a=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q);var b=SupermarketRush.Core.Generation.DesignIntentGenerator.Generate(q);
                 Check(a.Count==1&&a.Select(x=>SupermarketRush.Core.Generation.LevelGenerator.CanonicalFingerprint(x.Level))
