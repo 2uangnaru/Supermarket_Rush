@@ -39,6 +39,7 @@ namespace SupermarketRush.Mobile
         private readonly List<Image> saleSparkles = new List<Image>();
         private readonly List<Image> saleRefillStreaks = new List<Image>();
         private readonly List<GameObject> activeSaleBurstObjects = new List<GameObject>();
+        private readonly List<Coroutine> saleBurstCoroutines = new List<Coroutine>();
         private Coroutine saleChargeCoroutine, saleImpactCoroutine, saleSwayCoroutine;
         private float displayedSaleFill;
         private int saleWaveStartTurn;
@@ -208,12 +209,20 @@ namespace SupermarketRush.Mobile
             SetSaleFillVisual(0f);
         }
 
-        private void ResetSaleVfxState()
+        private void ResetSaleVfxState(bool clearActiveEffects = true)
         {
+            if (saleTrailImg != null) saleTrailImg.enabled = false;
+            if (saleBoardFlashImg != null) saleBoardFlashImg.enabled = false;
+            foreach (var sp in saleSparkles) if (sp != null) sp.enabled = false;
+            foreach (var st in saleRefillStreaks) if (st != null) st.enabled = false;
+            if (!clearActiveEffects) return;
+
             saleBurstActive = false;
             if (saleChargeCoroutine != null) { StopCoroutine(saleChargeCoroutine); saleChargeCoroutine = null; }
             if (saleImpactCoroutine != null) { StopCoroutine(saleImpactCoroutine); saleImpactCoroutine = null; }
             if (saleSwayCoroutine != null) { StopCoroutine(saleSwayCoroutine); saleSwayCoroutine = null; }
+            foreach (var c in saleBurstCoroutines) if (c != null) StopCoroutine(c);
+            saleBurstCoroutines.Clear();
             if (saleTagRoot != null) saleTagRoot.localScale = Vector3.one;
             if (saleTagBody != null)
             {
@@ -223,10 +232,6 @@ namespace SupermarketRush.Mobile
             }
             if (saleTagGlow != null) saleTagGlow.enabled = false;
             if (saleTagFlashOverlay != null) saleTagFlashOverlay.enabled = false;
-            if (saleTrailImg != null) saleTrailImg.enabled = false;
-            if (saleBoardFlashImg != null) saleBoardFlashImg.enabled = false;
-            foreach (var sp in saleSparkles) if (sp != null) sp.enabled = false;
-            foreach (var st in saleRefillStreaks) if (st != null) st.enabled = false;
             foreach (var go in activeSaleBurstObjects) if (go != null) Destroy(go);
             activeSaleBurstObjects.Clear();
         }
@@ -442,7 +447,7 @@ namespace SupermarketRush.Mobile
         {
             if (saleTagBody == null) { saleImpactCoroutine = null; yield break; }
             Vector3 center = saleTagRoot.position;
-            StartCoroutine(SpawnSaleImpactSparkles(center, 6, 0.34f, expectedEpoch));
+            saleBurstCoroutines.Add(StartCoroutine(SpawnSaleImpactSparkles(center, 6, 0.34f, expectedEpoch)));
 
             if (saleTagGlow != null && saleTagGlow.sprite != null) saleTagGlow.enabled = true;
             if (saleTagFlashOverlay != null) saleTagFlashOverlay.enabled = true;
@@ -569,7 +574,7 @@ namespace SupermarketRush.Mobile
                 {
                     saleTagBody.anchoredPosition = Vector2.zero;
                     Vector3 blastCenter = saleTagRoot.position;
-                    StartCoroutine(PlaySaleExplosionVfx(blastCenter, finalWaveShatter, epoch));
+                    saleBurstCoroutines.Add(StartCoroutine(PlaySaleExplosionVfx(blastCenter, finalWaveShatter, epoch)));
                     TriggerBoardShake(finalWaveShatter ? 5.2f : 3.4f, 0.24f, epoch);
 
                     if (finalWaveShatter)
@@ -777,6 +782,7 @@ namespace SupermarketRush.Mobile
                 float a = Mathf.Sin(p * Mathf.PI);
                 for (int i = 0; i < count; i++)
                 {
+                    if (imgs[i] == null) continue;
                     float ang = (i / (float)count) * Mathf.PI * 2f + 0.32f;
                     float dist = spread * (0.28f + 0.72f * ease);
                     imgs[i].rectTransform.position = center + new Vector3(Mathf.Cos(ang) * dist, Mathf.Sin(ang) * dist, 0f);
@@ -879,32 +885,42 @@ namespace SupermarketRush.Mobile
                 float a = Mathf.Clamp01(1f - p * p);
 
                 // Core flash ball (first 0.24s)
-                if (p < 0.36f)
+                if (flashBall != null)
                 {
-                    float fp = p / 0.36f;
-                    float fsz = layout.CellSize * Mathf.Lerp(1.05f, 2.75f, 1f - (1f - fp) * (1f - fp));
-                    flashBall.rectTransform.sizeDelta = new Vector2(fsz, fsz);
-                    flashBall.color = new Color(1f, 0.99f, 0.88f, Mathf.Sin(fp * Mathf.PI));
-                }
-                else
-                {
-                    flashBall.enabled = false;
+                    if (p < 0.36f)
+                    {
+                        float fp = p / 0.36f;
+                        float fsz = layout.CellSize * Mathf.Lerp(1.05f, 2.75f, 1f - (1f - fp) * (1f - fp));
+                        flashBall.rectTransform.sizeDelta = new Vector2(fsz, fsz);
+                        flashBall.color = new Color(1f, 0.99f, 0.88f, Mathf.Sin(fp * Mathf.PI));
+                    }
+                    else
+                    {
+                        flashBall.enabled = false;
+                    }
                 }
 
                 // Double shockwave rings
-                float r1 = Mathf.Lerp(layout.CellSize * 0.72f, maxRing1, ease);
-                ring1.rectTransform.sizeDelta = new Vector2(r1, r1);
-                ring1.color = new Color(1f, 0.98f, 0.78f, a * 0.96f);
+                if (ring1 != null)
+                {
+                    float r1 = Mathf.Lerp(layout.CellSize * 0.72f, maxRing1, ease);
+                    ring1.rectTransform.sizeDelta = new Vector2(r1, r1);
+                    ring1.color = new Color(1f, 0.98f, 0.78f, a * 0.96f);
+                }
 
-                float p2 = Mathf.Clamp01(p * 1.22f - 0.08f);
-                float e2 = 1f - (1f - p2) * (1f - p2) * (1f - p2);
-                float r2 = Mathf.Lerp(layout.CellSize * 0.45f, maxRing2, e2);
-                ring2.rectTransform.sizeDelta = new Vector2(r2, r2);
-                ring2.color = new Color(1f, 0.78f, 0.18f, a * 0.88f * (p2 > 0f ? 1f : 0f));
+                if (ring2 != null)
+                {
+                    float p2 = Mathf.Clamp01(p * 1.22f - 0.08f);
+                    float e2 = 1f - (1f - p2) * (1f - p2) * (1f - p2);
+                    float r2 = Mathf.Lerp(layout.CellSize * 0.45f, maxRing2, e2);
+                    ring2.rectTransform.sizeDelta = new Vector2(r2, r2);
+                    ring2.color = new Color(1f, 0.78f, 0.18f, a * 0.88f * (p2 > 0f ? 1f : 0f));
+                }
 
                 // Outward sparkling stars
                 for (int i = 0; i < sparkCount; i++)
                 {
+                    if (sparks[i] == null) continue;
                     float dist = Mathf.Lerp(unitPx * 0.32f, sparkDist[i], ease);
                     sparks[i].rectTransform.position = center + new Vector3(Mathf.Cos(sparkAng[i]) * dist, Mathf.Sin(sparkAng[i]) * dist, 0f);
                     float sz = sparkSize[i] * (1f - p * 0.55f);
@@ -916,6 +932,7 @@ namespace SupermarketRush.Mobile
                 // Gravity-tumbling golden shards
                 for (int i = 0; i < shardCount; i++)
                 {
+                    if (shards[i] == null) continue;
                     float dx = shardVx[i] * t;
                     float dy = shardVy[i] * t - 0.5f * gravity * t * t;
                     shards[i].rectTransform.position = center + new Vector3(dx, dy, 0f);

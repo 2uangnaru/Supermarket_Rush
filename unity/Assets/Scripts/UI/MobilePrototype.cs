@@ -503,7 +503,7 @@ namespace SupermarketRush.Mobile
             foreach(var pickup in rivalPickups)pickup.Root.gameObject.SetActive(false);
             if(matchFx!=null)matchFx.enabled=false;
             if(saleBanner!=null)saleBanner.gameObject.SetActive(false);
-            ResetSaleVfxState();
+            ResetSaleVfxState(clearActiveEffects:false);
             ResetCollectVfx(clearPulses:false);
             foreach(var f in flightPool)if(f!=null)f.gameObject.SetActive(false);
         }
@@ -547,7 +547,7 @@ namespace SupermarketRush.Mobile
             SetGameplayVisible(true);
             if(debugPlayMode)source="debug_navigation";
             tracker?.Quit(source=="restart"?"restart":"level_change");
-            activeAnimationId="";ResetVisualTransforms();ResetCollectVfx(clearPulses:true);
+            activeAnimationId="";ResetVisualTransforms();ResetCollectVfx(clearPulses:true);ResetSaleVfxState(clearActiveEffects:true);
             ResetThreatPresentation();
             levelIndex=i;level=nextLevel;
             state=attempt;
@@ -1771,7 +1771,7 @@ namespace SupermarketRush.Mobile
             double[] clockAt=null;bool idle=true;
             while(idle&&undo.Count>0){state=undo.Pop();clockAt=undoClock.Pop();idle=undoIdleGrab.Pop();}
             if(idle)clockAt=null;
-            tracker?.Undo(level,state);rivalClock?.Restore(state,clockAt);SyncSaleWaveStartTurn(false);timerText="";selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
+            tracker?.Undo(level,state);rivalClock?.Restore(state,clockAt);SyncSaleWaveStartTurn(false);timerText="";selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();ResetSaleVfxState(clearActiveEffects:true);playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
             invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");result.text="Undo (GD only)";Render(state.Board,state.Remaining);
         }
         private void Hint()
