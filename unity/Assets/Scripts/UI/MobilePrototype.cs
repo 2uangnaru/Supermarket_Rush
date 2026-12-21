@@ -502,7 +502,7 @@ namespace SupermarketRush.Mobile
             foreach(var r in itemVisuals){if(r!=null){r.anchoredPosition=Vector2.zero;r.localScale=Vector3.one;}}
             foreach(var pickup in rivalPickups)pickup.Root.gameObject.SetActive(false);
             if(matchFx!=null)matchFx.enabled=false;
-            if(saleBanner!=null)saleBanner.gameObject.SetActive(false);
+            if(saleBanner!=null&&!salePopBadgeActive)saleBanner.gameObject.SetActive(false);
             ResetSaleVfxState(clearActiveEffects:false);
             ResetCollectVfx(clearPulses:false);
             foreach(var f in flightPool)if(f!=null)f.gameObject.SetActive(false);
@@ -1124,17 +1124,19 @@ namespace SupermarketRush.Mobile
             }
             else if(frame.Kind==FrameKind.Sale)
             {
-                // The board is settled before a SALE wave. Stamp its gaps during the charge/sweep,
+                // The board is settled before a SALE wave. Stamp its gaps during the burst/beams,
                 // rather than leaving them blank until the entire restock and its cascades finish.
                 StampSettledGaps(before);
-                // ANIM_17: tag full charge -> energy burst (intact if waves remain, V1 shatter to broken remnant if last wave) -> comet -> FLASH SALE! sweep.
-                yield return SaleSweep(epoch,saleWavesAfter);
+                var drops=FeelPlanner.SaleDrops(current,frame);
+                // ANIM_17 (Opt 1): snappy tag swell & burst -> multi-column golden-peach beams to exact target columns
+                // -> launches parallel FLASH SALE! pop badge and immediately transitions into item drop!
+                yield return SaleSweep(epoch,saleWavesAfter,drops);
                 activeAnimationId=id;
                 FinishStampWaves();
                 RenderFrame(frame.Board,frame.Remaining,updateSaleTracker:false);
-                var drops=FeelPlanner.SaleDrops(current,frame);
                 var starts=new Vector2[drops.Length];
                 var delays=new float[drops.Length];
+                var landed=new bool[drops.Length];
                 int maxCol=Math.Max(1,current.columns-1);
                 int maxRow=Math.Max(1,current.rows-1);
                 for(int k=0;k<drops.Length;k++)
@@ -1144,9 +1146,9 @@ namespace SupermarketRush.Mobile
                     Vector2 top=tileImages[col].rectTransform.anchoredPosition;
                     Vector2 rise=current.rows>1?top-tileImages[col+current.columns].rectTransform.anchoredPosition:new Vector2(0,layout.CellSize);
                     starts[k]=top+rise-tileImages[drops[k].To].rectTransform.anchoredPosition;
-                    // Bottom rows drop first with a subtle left-to-right cascade (<= 22% of total drop window).
-                    float order=(1f-(float)row/maxRow)*.55f+((float)col/maxCol)*.45f;
-                    delays[k]=order*.22f;
+                    // Right-to-left column order (matching Opt 1 beam arrival from top-right tag) + bottom rows first.
+                    float order=(1f-(float)row/maxRow)*.60f+((float)(maxCol-col)/maxCol)*.40f;
+                    delays[k]=order*.24f;
                     itemVisuals[drops[k].To].anchoredPosition=starts[k];
                     // Keep the printed mark visible beneath the falling item until it reaches the tile.
                     if(duration>0)soldOutStamps[drops[k].To]?.Show(true);
@@ -1160,13 +1162,28 @@ namespace SupermarketRush.Mobile
                         float localP=Mathf.Clamp01((p-d)/Mathf.Max(.01f,1f-d));
                         float q=localP-1f,back=1f+1.8f*q*q*q+.8f*q*q; // easeOutBack, small overshoot
                         itemVisuals[drops[k].To].anchoredPosition=starts[k]*(1f-back);
-                        if(back>=1f)soldOutStamps[drops[k].To]?.Show(false);
+                        if(back>=1f&&!landed[k])
+                        {
+                            landed[k]=true;
+                            soldOutStamps[drops[k].To]?.Show(false);
+                            SpawnSaleLandingBurst(drops[k].To,epoch);
+                        }
+                        if(localP>0.78f)
+                        {
+                            float lp=(localP-0.78f)/0.22f;
+                            itemVisuals[drops[k].To].localScale=Vector3.one*(1f+Mathf.Sin(lp*Mathf.PI)*0.11f);
+                        }
+                        else
+                        {
+                            itemVisuals[drops[k].To].localScale=Vector3.one;
+                        }
                     }
                     ShowSaleRefillStreaks(drops,p);
                     yield return null;
                 }
                 foreach(var drop in drops)soldOutStamps[drop.To]?.Show(false);
                 HideSaleRefillStreaks();
+                saleBurstActive=false;
                 ResetVisualTransforms();
             }
             else

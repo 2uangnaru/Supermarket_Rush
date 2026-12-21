@@ -38,7 +38,7 @@ namespace SupermarketRush.Mobile
         public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.048f, 0.315f, 0.785f, 0.775f);
         // Centered Shopping List span when FLASH SALE tag is hidden (Display Level 1-3).
         public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.132f, 0.315f, 0.868f, 0.775f);
-        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.798f, 0.310f, 0.988f, 0.805f);
+        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.798f, 0.365f, 0.988f, 0.840f);
         public static readonly AnchorBox VersusRowBox = new AnchorBox(0.012f, 0.068f, 0.988f, 0.358f);
         // Wide airy S2 Pastel-Pink + Pearl-White capsule under VS on center axis x = 0.50 (40% width = generous padding for 2 MOVES).
         public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.300f, -0.036f, 0.700f, 0.104f);
