@@ -17,6 +17,7 @@ namespace SupermarketRush.Presentation
             PlayerProgress="HUD_12", RivalProgress="HUD_13",
             BoosterLeft="HUD_14", BoosterCenter="HUD_15", BoosterRight="HUD_16";
         public const string BoardFrame="BOARD_04";
+        public const string RedZoneOutgoing="BOARD_03_OUTGOING";
         // Timed rival: countdown bar inside HUD_04 and its expiry pulse (ANIM_13 belongs to the SOLD OUT stamp).
         public const string RivalTimer="HUD_17", TimerExpire="ANIM_14";
         public const string SoldOutTile="BOARD_SOLD_OUT_01", SoldOutWood="BOARD_SOLD_OUT_01_EmptyTile",

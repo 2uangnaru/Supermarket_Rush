@@ -13,13 +13,15 @@ namespace SupermarketRush.Mobile
         [SerializeField] private BoardLook boardLook = new BoardLook();
         private BoardProjection boardProjection;
         private BoardTrayGraphic trayFrame, trayBacking;
-        private BoardZoneGraphic redZone;
+        private BoardZoneGraphic redZone, outgoingRedZone;
         private RectTransform stampFlightLayer;
         private Material boardWoodMaterial;
         private readonly List<BoardTileWarp> tileWarps = new List<BoardTileWarp>();
         private readonly List<BoardItemShadow> itemShadows = new List<BoardItemShadow>();
-        private readonly HashSet<int> activeThreatCells = new HashSet<int>();
-        private bool activeThreatImminent;
+        private readonly BoardWarningMotion warningMotion = new BoardWarningMotion();
+        private bool activeThreatImminent => warningMotion.Urgent;
+        private string renderedThreatBoard;
+        private bool threatTilesVisible;
         private bool boardLookDirty;
         private float StampTrayTop => (float)(boardProjection.Project(0, boardProjection.Height).Y +
             boardProjection.Rim + boardProjection.Padding);
@@ -49,6 +51,7 @@ namespace SupermarketRush.Mobile
             trayBacking.SetProjection(boardProjection,false,wood);
             ApplyBoardWood(wood);
             redZone.SetProjection(boardProjection,boardLook);
+            outgoingRedZone.SetProjection(boardProjection,boardLook);
             float stampTrayTop = StampTrayTop;
 
             for (int i = 0; i < tileImages.Count; i++)
@@ -71,6 +74,7 @@ namespace SupermarketRush.Mobile
                 soldOutStamps[i]?.UpdateProjection(tileWarps[i],boardLook,side,stampTrayTop);
             }
             foreach(var wave in stampWaves)wave.RefreshTravelDistance();
+            outgoingRedZone.transform.SetAsLastSibling();
             redZone.transform.SetAsLastSibling();
             stampFlightLayer.SetAsLastSibling();
         }
@@ -98,15 +102,12 @@ namespace SupermarketRush.Mobile
             }
         }
 
-        private Color ThreatFloorTint()
+        private static Color ThreatFloorTint(float pulse, float urgency)
         {
-            float pulse = feel.reducedMotion
-                ? .50f
-                : (.5f + .5f * Mathf.Sin(Time.unscaledTime * (activeThreatImminent ? 3.4f : 1.95f)));
             // H2-T4 Warm Berry-Plum recessed floor tiles (calm Rhythm B, non-glare, matches Rival headscarf while all 6 items pop!)
-            return activeThreatImminent
-                ? Color.Lerp(new Color(.50f, .17f, .47f, 1f), new Color(.67f, .25f, .57f, 1f), pulse)
-                : Color.Lerp(new Color(.51f, .24f, .54f, 1f), new Color(.62f, .33f, .64f, 1f), pulse);
+            Color normal = Color.Lerp(new Color(.51f, .24f, .54f, 1f), new Color(.62f, .33f, .64f, 1f), pulse);
+            Color urgent = Color.Lerp(new Color(.50f, .17f, .47f, 1f), new Color(.67f, .25f, .57f, 1f), pulse);
+            return Color.Lerp(normal, urgent, urgency);
         }
 
         private Color TileBaseColor(int cell, bool isEmpty, bool isSoldOut, BoardWoodColors wood)
@@ -115,26 +116,60 @@ namespace SupermarketRush.Mobile
             if (level == null || level.columns <= 0) return Color.white;
             bool alt = ((cell / level.columns) + (cell % level.columns)) % 2 == 1;
             Color baseCol = alt ? (Color)wood.TileCheckerTint : Color.white;
-            if (!isSoldOut && activeThreatCells.Contains(cell))
+            if (!isSoldOut)
             {
-                Color threatTint = ThreatFloorTint();
-                return new Color(baseCol.r * threatTint.r, baseCol.g * threatTint.g, baseCol.b * threatTint.b, 1f);
+                float incoming = warningMotion.IncomingWeight(cell), outgoing = warningMotion.OutgoingWeight(cell);
+                float weight = incoming + outgoing;
+                if (weight > 0f)
+                {
+                    Color tint = Color.Lerp(ThreatFloorTint(warningMotion.Wave, warningMotion.OutgoingUrgency),
+                        ThreatFloorTint(warningMotion.Pulse, warningMotion.Urgency), incoming / weight);
+                    Color tinted = new Color(baseCol.r * tint.r, baseCol.g * tint.g, baseCol.b * tint.b, 1f);
+                    return Color.Lerp(baseCol, tinted, Mathf.Clamp01(weight));
+                }
             }
             return baseCol;
         }
 
         private void TickThreatTileBreathing()
         {
-            if (feel.reducedMotion || activeThreatCells.Count == 0 || screen != "game" || level == null || state == null) return;
-            if (tileFaces.Count != state.Board.Length) return;
+            if (level == null || state == null || board == null || !board.gameObject.activeInHierarchy) return;
+            bool advance = screen == "result" || (screen == "game" && modal == null && loadingView == null);
+            warningMotion.Advance(advance ? Time.unscaledDeltaTime : 0f, feel.reducedMotion);
+            PresentThreatZone();
+            RefreshThreatTileColors();
+        }
+
+        private void PresentThreatZone()
+        {
+            redZone.Show(warningMotion.Zone, warningMotion.Urgent, warningMotion.BorderOpacity);
+            outgoingRedZone.Show(warningMotion.Outgoing, warningMotion.OutgoingUrgent, warningMotion.OutgoingBorderOpacity);
+        }
+
+        private void RefreshThreatTileColors()
+        {
+            bool visible = warningMotion.HasVisibleZone;
+            if (!visible && !threatTilesVisible) return;
+            threatTilesVisible = visible;
+            // Use the currently rendered frame while swap/gravity/cascade is playing, including stamps already landed.
+            if (renderedThreatBoard == null || tileFaces.Count != renderedThreatBoard.Length) return;
             var wood = BoardWoodColors.For(boardLook.woodPalette);
-            foreach (int cell in activeThreatCells)
+            for (int cell = 0; cell < tileFaces.Count; cell++)
             {
-                if (cell < 0 || cell >= tileFaces.Count || cell == selected) continue;
-                bool isEmpty = state.Board[cell] == '.';
-                bool isSoldOut = isEmpty && state.IsSoldOut(cell);
+                if (cell == selected) continue;
+                bool isEmpty = renderedThreatBoard[cell] == '.';
+                bool isSoldOut = isEmpty && soldOutStamps[cell] != null && soldOutStamps[cell].gameObject.activeSelf;
                 tileFaces[cell].color = TileBaseColor(cell, isEmpty, isSoldOut, wood);
             }
+        }
+
+        private void ResetThreatPresentation()
+        {
+            warningMotion.Reset();
+            renderedThreatBoard = null;
+            threatTilesVisible = false;
+            PresentThreatZone();
+            rivalCountdownRoot.localScale = Vector3.one;
         }
 
         private Vector2 Project(double x, double y)
@@ -166,24 +201,10 @@ namespace SupermarketRush.Mobile
             // The live zone (RuleEngine.Zone), not the authored one: an adaptive zone (FLASH SALE pack) moves or shrinks
             // when it is announced, and the projected red zone must follow it.
             var zone = new HashSet<int>(warnings.SelectMany(e => RuleEngine.Zone(level,state,e)));
-            bool imminent = Array.Exists(warnings,e =>
-            {
-                int floor = RuleEngine.FloorMovesLeft(level,state,e);
-                return floor <= 1 && (!RuleEngine.IsTimed(e) ||
-                    rivalClock != null && rivalClock.Remaining(Array.IndexOf(level.rivalEvents,e)) <= 2.5);
-            });
-            bool threatChanged = !activeThreatCells.SetEquals(zone) || activeThreatImminent != imminent;
-            activeThreatCells.Clear();
-            activeThreatCells.UnionWith(zone);
-            activeThreatImminent = imminent;
-            redZone.Show(zone,imminent,feel.reducedMotion);
-            if (threatChanged && level != null && state != null && tileFaces.Count == state.Board.Length)
-            {
-                var wood = BoardWoodColors.For(boardLook.woodPalette);
-                for (int j = 0; j < tileFaces.Count; j++)
-                    if (j != selected)
-                        tileFaces[j].color = TileBaseColor(j, state.Board[j] == '.', state.Board[j] == '.' && state.IsSoldOut(j), wood);
-            }
+            // Match the HUD's existing urgency decision; the visual motion never changes rule state.
+            warningMotion.Show(zone, rivalUrgent, feel.reducedMotion);
+            PresentThreatZone();
+            RefreshThreatTileColors();
         }
 
         internal bool ContainsTile(int index, Vector2 screenPoint, Camera eventCamera) =>

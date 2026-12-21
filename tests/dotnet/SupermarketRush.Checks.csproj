@@ -9,6 +9,7 @@
     <Compile Include="../../unity/Assets/Scripts/Analytics/PlaytestTracker.cs" Link="PlaytestTracker.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/FeedbackPlanner.cs" Link="FeedbackPlanner.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/RivalCountdownDisplay.cs" Link="RivalCountdownDisplay.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Presentation/BoardWarningMotion.cs" Link="BoardWarningMotion.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/FeelPlanner.cs" Link="FeelPlanner.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/DifficultyContract.cs" Link="DifficultyContract.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/SoldOutWaveTiming.cs" Link="SoldOutWaveTiming.cs" />

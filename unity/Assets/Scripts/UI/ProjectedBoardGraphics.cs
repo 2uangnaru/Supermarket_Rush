@@ -156,7 +156,7 @@ namespace SupermarketRush.Mobile
         private readonly HashSet<int> cells = new HashSet<int>();
         private BoardProjection projection;
         private float opacity, border;
-        private bool urgent, reduced;
+        private bool urgent;
 
         public void SetProjection(BoardProjection value, BoardLook look)
         {
@@ -166,10 +166,9 @@ namespace SupermarketRush.Mobile
             SetVerticesDirty();
         }
 
-        public void Show(HashSet<int> zone, bool imminent, bool reducedMotion)
+        public void Show(IReadOnlyCollection<int> zone, bool imminent, float alpha)
         {
             bool changed = !cells.SetEquals(zone) || urgent != imminent;
-            reduced = reducedMotion;
             urgent = imminent;
             if (changed)
             {
@@ -177,18 +176,7 @@ namespace SupermarketRush.Mobile
                 cells.UnionWith(zone);
                 SetVerticesDirty();
             }
-            if (reducedMotion || cells.Count == 0)
-                canvasRenderer.SetAlpha(1f);
-        }
-
-        private void Update()
-        {
-            if (reduced || cells.Count == 0) return;
-            // H2-T4 Warm Berry-Plum calm Rhythm B breathing (~3.2s at 2+ MOVES, ~1.85s at 1 MOVE), locked in phase with tile floor.
-            float speed = urgent ? 3.4f : 1.95f;
-            float depth = urgent ? .20f : .18f;
-            float wave = .5f + .5f * Mathf.Sin(Time.unscaledTime * speed);
-            canvasRenderer.SetAlpha(1f - depth * (1f - wave));
+            canvasRenderer.SetAlpha(alpha);
         }
 
         protected override void OnPopulateMesh(VertexHelper mesh)
