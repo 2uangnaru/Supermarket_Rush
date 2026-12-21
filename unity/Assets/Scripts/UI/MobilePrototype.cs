@@ -192,6 +192,7 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(header,VisualIds.Header);VisualSlot.Mark(footer,VisualIds.Footer);
             trayFrame=BoardLayer<BoardTrayGraphic>(VisualIds.BoardFrame);
             trayBacking=BoardLayer<BoardTrayGraphic>(VisualIds.Board);
+            outgoingRedZone=BoardLayer<BoardZoneGraphic>(VisualIds.RedZoneOutgoing);
             redZone=BoardLayer<BoardZoneGraphic>(VisualIds.RedZone);
             stampFlightLayer=Panel(board,VisualIds.SoldOutFlightLayer,Color.clear,false);
             Stretch(stampFlightLayer,0,0,1,1);
@@ -547,6 +548,7 @@ namespace SupermarketRush.Mobile
             if(debugPlayMode)source="debug_navigation";
             tracker?.Quit(source=="restart"?"restart":"level_change");
             activeAnimationId="";ResetVisualTransforms();ResetCollectVfx(clearPulses:true);
+            ResetThreatPresentation();
             levelIndex=i;level=nextLevel;
             state=attempt;
             mapResultRecorded=state.Outcome!=Outcome.Playing;
@@ -726,7 +728,8 @@ namespace SupermarketRush.Mobile
                     }
             var warnings=RuleEngine.Warnings(level,state);
             var text=CountdownText();
-            if(text!=timerText){timerText=text;SetWarningDisplay(warnings,text);RenderTutorial();RenderRedZone(warnings);}
+            if(text!=timerText||IsWarningUrgent(warnings)!=rivalUrgent)
+            {timerText=text;SetWarningDisplay(warnings,text);RenderTutorial();RenderRedZone(warnings);}
             RenderTimerBar();
         }
         private void SetWarningDisplay(RivalEvent[] warnings,string raw)
@@ -865,6 +868,7 @@ namespace SupermarketRush.Mobile
         private void RenderFrame(string b,IReadOnlyDictionary<char,int> remaining,bool settled=false,
             List<int> newStampCells=null,bool updateSaleTracker=true,bool snapProgressBars=true)
         {
+            renderedThreatBoard=b;
             var warnings=RuleEngine.Warnings(level,state);
             if(showVisualIds)UpdateLevelBadgeVisual();
             long collected=0;
@@ -1695,15 +1699,15 @@ namespace SupermarketRush.Mobile
             if(activePointer!=int.MinValue&&Input.touchCount>1)CancelGesture();
             TickRivalClock();
             TickLevelMap();
+            TickThreatTileBreathing();
             if(rivalCountdownRoot!=null&&rivalCountdownRoot.gameObject.activeSelf)
             {
-                if(rivalUrgent&&!feel.reducedMotion&&screen=="game"&&!busy&&modal==null)
-                    rivalCountdownRoot.localScale=Vector3.one*(1f+.024f*Mathf.Sin(Time.unscaledTime*3.4f));
+                if(!feel.reducedMotion&&screen=="game"&&modal==null&&loadingView==null)
+                    rivalCountdownRoot.localScale=Vector3.one*warningMotion.HudScale;
                 else
                     rivalCountdownRoot.localScale=Vector3.one;
             }
             TickVsClashFx();
-            TickThreatTileBreathing();
             TickSaleTagIdle();
             if(debugPlayMode||busy||loadingView!=null||!Input.GetKeyDown(KeyCode.Escape))return;
             NavigateBack();

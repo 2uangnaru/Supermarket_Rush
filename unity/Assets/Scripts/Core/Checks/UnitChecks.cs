@@ -107,6 +107,7 @@ namespace SupermarketRush.Checks
             Check(RuleEngine.Play(l2,grab.State,l2.expectedSolution[2]).State.Outcome==Outcome.Win,"Win after steal");
             CheckSoldOut(l2,Check);
             CheckSoldOutWaveTiming(Check);
+            CheckBoardWarningMotion(Check);
             var migrated=new AttemptReplay{levelId=l2.id,moves=l2.expectedSolution.Take(2).ToList()};
             var legacyBoard=migrated.Restore(l2);
             Check(legacyBoard.Stolen==1&&legacyBoard.Board!=grab.State.Board,"Old attempts rebuild their original board");
@@ -655,6 +656,57 @@ namespace SupermarketRush.Checks
                 check(hasIcon?textBox.X0>=0.32f:Math.Abs(textBox.CenterX-0.5f)<1e-4,
                     "Level title is centered in its cream face or clears the difficulty icon");
             }
+        }
+
+        private static void CheckBoardWarningMotion(Action<bool,string> check)
+        {
+            var motion=new BoardWarningMotion();
+            int[] oldZone={1,2,7,8}, newZone={0,6};
+            motion.Show(oldZone,false,false);
+            check(motion.IncomingOpacity==0f&&motion.Outgoing.Count==0,"Warning begins transparent");
+            motion.Advance(BoardWarningMotion.FadeInSeconds*.5f,false);
+            check(Math.Abs(motion.IncomingOpacity-.5f)<1e-5,"Warning fade-in midpoint");
+            motion.Show(oldZone,false,false);
+            check(Math.Abs(motion.IncomingOpacity-.5f)<1e-5,"Repeated render does not restart warning");
+            motion.Advance(BoardWarningMotion.FadeInSeconds*.5f,false);
+            check(motion.IncomingOpacity==1f&&motion.Urgency==0f,"Normal warning settles at approved opacity and speed");
+
+            float wave=motion.Wave, opacity=motion.BorderOpacity;
+            motion.Show(oldZone,true,false);
+            check(Math.Abs(motion.Wave-wave)<1e-5&&Math.Abs(motion.BorderOpacity-opacity)<1e-5,
+                "Urgency starts without a phase or opacity jump");
+            motion.Advance(BoardWarningMotion.UrgencySeconds*.5f,false);
+            check(Math.Abs(motion.Urgency-.5f)<1e-5&&motion.Highlight>0f,"Urgency eases and highlights once");
+            float highlight=motion.Highlight;
+            motion.Show(oldZone,true,false);
+            check(Math.Abs(motion.Highlight-highlight)<1e-5,"Repeated urgent render does not retrigger highlight");
+            motion.Advance(BoardWarningMotion.HighlightSeconds,false);
+            check(motion.Urgency==1f&&motion.Highlight==0f&&motion.HudScale>=.976f&&motion.HudScale<=1.024f,
+                "Urgency reaches Rhythm B and the bounded HUD pulse");
+
+            motion.Show(newZone,false,false);
+            check(motion.Zone.Count==2&&newZone.All(motion.Zone.Contains)&&motion.Outgoing.Count==4&&motion.OutgoingOpacity==1f&&motion.IncomingOpacity==0f,
+                "Retarget immediately receives the replacement and retires the old footprint");
+            motion.Advance(BoardWarningMotion.RetargetFadeSeconds*.5f,false);
+            check(motion.OutgoingOpacity>0f&&motion.OutgoingOpacity<1f&&motion.IncomingOpacity>0f,
+                "Retarget crossfade progresses without waiting for gameplay");
+            motion.Advance(BoardWarningMotion.FadeInSeconds,false);
+            check(motion.Outgoing.Count==0&&motion.OutgoingOpacity==0f&&motion.IncomingOpacity==1f&&motion.Urgency>0f,
+                "Old outline is cleared and the new zone is fully visible while rhythm eases");
+            motion.Advance(BoardWarningMotion.UrgencySeconds,false);
+            check(motion.Urgency==0f&&motion.HudScale==1f,"Retarget returns to normal HUD rhythm");
+
+            motion.Show(Array.Empty<int>(),false,false);
+            check(motion.Zone.Count==0&&motion.Outgoing.Count==2&&motion.OutgoingOpacity==1f,"Warning ends with fade-out only");
+            motion.Advance(BoardWarningMotion.FadeOutSeconds,false);
+            check(!motion.HasVisibleZone&&motion.BorderOpacity==0f&&motion.OutgoingBorderOpacity==0f,"No stale warning after fade-out");
+            motion.Show(oldZone,true,true);
+            check(motion.IncomingOpacity==1f&&motion.BorderOpacity==1f&&motion.Pulse==.5f&&motion.HudScale==1f&&motion.Highlight==0f,
+                "Reduced Motion snaps to the original static urgent appearance");
+            motion.Show(newZone,false,true);
+            check(motion.Outgoing.Count==0&&motion.IncomingOpacity==1f&&motion.Urgency==0f,"Reduced Motion retargets immediately");
+            motion.Reset();
+            check(!motion.HasVisibleZone&&motion.IncomingOpacity==0f&&motion.OutgoingOpacity==0f&&motion.HudScale==1f,"Level change clears warning visuals");
         }
 
         private static void CheckSoldOutWaveTiming(Action<bool,string> check)
