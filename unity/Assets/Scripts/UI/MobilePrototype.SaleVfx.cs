@@ -34,6 +34,7 @@ namespace SupermarketRush.Mobile
         private static Sprite cachedSaleOrbSprite;
         private static Sprite cachedSaleStarSprite;
         private static Sprite cachedSaleGlowSprite;
+        private static Sprite cachedSaleTilePedestalSprite;
         private static Sprite cachedSaleCrackStage1Sprite;
         private static Sprite cachedSaleCrackStage2Sprite;
         private static Sprite cachedSaleCrackGlowStage1Sprite;
@@ -737,7 +738,7 @@ namespace SupermarketRush.Mobile
             }
         }
 
-        private IEnumerator SaleSweep(int epoch, int wavesRemainingAfter, ItemMotion[] drops)
+        private IEnumerator SaleSweep(int epoch, int wavesRemainingAfter, ItemMotion[] drops, float pedestalHoldAfterSweep = 0.65f)
         {
             if (level == null || !RuleEngine.HasSale(level)) yield break;
             float sweepDuration = feel.Duration(VisualIds.SaleSweep);
@@ -860,165 +861,62 @@ namespace SupermarketRush.Mobile
                 }
             }
 
-            // === Phase C (Option B - Tia sét FLASH trúng ô): Crisp 3-layer zigzag FLASH lightning zapping each target SOLD OUT cell ===
-            var targetCells = new List<int>();
-            if (drops != null)
+            // === Phase C (Hướng 3 - Đèn rọi từng ô đích): Light up dedicated Golden Pedestal Tiles on target SOLD OUT cells ===
+            // Cleanly separates the exact cells about to refill from untouched SOLD OUT cells (zero messy overlapping beams!),
+            // holding for a brief 0.14s spotlight anticipation so eyes immediately lock onto the golden target tiles before drops begin!
+            if (drops != null && drops.Length > 0 && epoch == visualEpoch)
             {
+                const float spotlightLead = 0.14f;
+                float totalPedestalDur = spotlightLead + Mathf.Max(0.45f, pedestalHoldAfterSweep);
                 for (int k = 0; k < drops.Length; k++)
                 {
-                    int cell = drops[k].To;
-                    if (cell >= 0 && cell < tileImages.Count && !targetCells.Contains(cell))
-                        targetCells.Add(cell);
+                    SpawnSaleTilePedestal(drops[k].To, totalPedestalDur, epoch);
                 }
-            }
-            if (targetCells.Count == 0 && tileImages.Count > 0) targetCells.Add(level.columns / 2);
-            // Sort right-to-left (closest to tag first), then top-to-bottom
-            targetCells.Sort((a, b) =>
-            {
-                int colCmp = (b % level.columns).CompareTo(a % level.columns);
-                return colCmp != 0 ? colCmp : a.CompareTo(b);
-            });
-
-            Vector3 boardLeft = tileImages[0].rectTransform.position;
-            Vector3 boardRight = tileImages[level.columns - 1].rectTransform.position;
-            Vector3 boardCenterTop = (boardLeft + boardRight) * 0.5f;
-            float unitPx = layout.CellSize * canvas.scaleFactor;
-            Vector3 origin = saleTagRoot != null && saleTagRoot.gameObject.activeSelf
-                ? saleTagRoot.position
-                : boardCenterTop + Vector3.up * (unitPx * 1.4f);
-
-            if (flightLayer != null && epoch == visualEpoch)
-            {
-                var starSp = GetSaleStarSprite();
-                int zapCount = targetCells.Count;
-                var zaps = new SaleZapGraphic[zapCount];
-                var hitStars = new Image[zapCount];
-                var dstLocals = new Vector2[zapCount];
-                var telegraphed = new bool[zapCount];
-                var createdZaps = new List<GameObject>(zapCount * 2);
-
-                Vector2 originLocal = flightLayer.InverseTransformPoint(origin);
-                float baseWidth = Mathf.Max(8.5f, layout.CellSize * 0.145f);
-
-                for (int z = 0; z < zapCount; z++)
+                for (float st = 0f; st < spotlightLead && epoch == visualEpoch; st += Time.unscaledDeltaTime)
                 {
-                    Vector3 dstWorld = tileImages[targetCells[z]].rectTransform.position;
-                    dstLocals[z] = flightLayer.InverseTransformPoint(dstWorld);
-
-                    var zr = Panel(flightLayer, "SaleFlashZap_" + z, Color.clear, false);
-                    Stretch(zr, 0f, 0f, 1f, 1f);
-                    zr.gameObject.AddComponent<CanvasRenderer>();
-                    var zap = zr.gameObject.AddComponent<SaleZapGraphic>();
-                    zap.raycastTarget = false;
-                    zr.SetAsLastSibling();
-                    zaps[z] = zap;
-                    createdZaps.Add(zr.gameObject);
-                    activeSaleBurstObjects.Add(zr.gameObject);
-
-                    var hr = Panel(flightLayer, "SaleZapHit_" + z, Color.clear);
-                    hr.anchorMin = hr.anchorMax = hr.pivot = new Vector2(.5f, .5f);
-                    hr.position = dstWorld;
-                    var hImg = hr.GetComponent<Image>();
-                    hImg.sprite = starSp;
-                    hImg.preserveAspect = true;
-                    hImg.enabled = false;
-                    hr.SetAsLastSibling();
-                    hitStars[z] = hImg;
-                    createdZaps.Add(hr.gameObject);
-                    activeSaleBurstObjects.Add(hr.gameObject);
-                }
-
-                const float zapDur = 0.21f;
-                float stagger = zapCount > 1 ? Mathf.Min(0.028f, 0.085f / (zapCount - 1)) : 0f;
-                float totalZapTime = zapDur + (zapCount - 1) * stagger;
-
-                for (float t = 0f; t < totalZapTime && epoch == visualEpoch; t += Time.unscaledDeltaTime)
-                {
-                    float overallP = Mathf.Clamp01(t / totalZapTime);
                     if (saleTagGlow != null && saleTagGlow.enabled)
-                        saleTagGlow.color = new Color(1f, 0.88f, 0.36f, (1f - overallP) * 0.42f);
-
-                    for (int z = 0; z < zapCount; z++)
-                    {
-                        float p = Mathf.Clamp01((t - z * stagger) / zapDur);
-                        if (p <= 0f || p >= 1f)
-                        {
-                            zaps[z]?.ClearZap();
-                            if (hitStars[z] != null) hitStars[z].enabled = false;
-                            continue;
-                        }
-
-                        if (!telegraphed[z])
-                        {
-                            telegraphed[z] = true;
-                            SpawnSaleCellTelegraph(targetCells[z], epoch);
-                        }
-
-                        // Crisp electric arc shoots out on first 22%, cracks brightly, then snaps away
-                        float drawProgress = Mathf.Clamp01(p / 0.22f);
-                        float alpha = Mathf.Sin(p * Mathf.PI);
-                        float wPx = Mathf.Lerp(baseWidth, baseWidth * 0.36f, p);
-                        float jagSign = (z % 2 == 0) ? 1f : -1f;
-                        // Subtle live crackle flicker halfway through the zap
-                        float jitter = (p > 0.38f && p < 0.68f) ? 1.18f : 0.88f;
-                        zaps[z]?.SetZap(originLocal, dstLocals[z], drawProgress, wPx, jagSign * jitter, alpha);
-
-                        var hs = hitStars[z];
-                        if (hs != null && drawProgress >= 0.75f)
-                        {
-                            hs.enabled = true;
-                            float sz = layout.CellSize * Mathf.Lerp(0.38f, 0.92f, p);
-                            hs.rectTransform.sizeDelta = new Vector2(sz, sz);
-                            hs.rectTransform.localRotation = Quaternion.Euler(0f, 0f, p * 120f + z * 28f);
-                            hs.color = new Color(1f, 1f, 1f, alpha);
-                        }
-                    }
-
+                        saleTagGlow.color = new Color(1f, 0.88f, 0.36f, (1f - st / spotlightLead) * 0.42f);
                     yield return null;
                 }
-
-                foreach (var go in createdZaps)
-                {
-                    if (go != null)
-                    {
-                        activeSaleBurstObjects.Remove(go);
-                        Destroy(go);
-                    }
-                }
-                if (saleTagGlow != null) saleTagGlow.enabled = false;
             }
 
+            if (saleTagGlow != null) saleTagGlow.enabled = false;
             if (saleBanner != null) saleBanner.gameObject.SetActive(false);
             if (saleBoardFlashImg != null) saleBoardFlashImg.enabled = false;
             salePopBadgeActive = false;
         }
 
-        private void SpawnSaleCellTelegraph(int cellIdx, int expectedEpoch)
+        private void SpawnSaleTilePedestal(int cellIdx, float holdDuration, int expectedEpoch)
         {
-            if (feel.reducedMotion || flightLayer == null || cellIdx < 0 || cellIdx >= tileImages.Count) return;
-            saleBurstCoroutines.Add(StartCoroutine(AnimateSaleCellTelegraph(tileImages[cellIdx].rectTransform.position, expectedEpoch)));
+            if (feel.reducedMotion || cellIdx < 0 || cellIdx >= tileImages.Count || cellIdx >= itemVisuals.Count) return;
+            saleBurstCoroutines.Add(StartCoroutine(AnimateSaleTilePedestal(cellIdx, holdDuration, expectedEpoch)));
         }
 
-        private IEnumerator AnimateSaleCellTelegraph(Vector3 center, int expectedEpoch)
+        private IEnumerator AnimateSaleTilePedestal(int cellIdx, float holdDuration, int expectedEpoch)
         {
-            if (flightLayer == null) yield break;
-            var r = Panel(flightLayer, "SaleCellTelegraph", new Color(1f, 1f, 1f, 0f));
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
-            r.position = center;
-            float sz = layout.CellSize * 0.96f;
-            r.sizeDelta = new Vector2(sz, sz);
+            if (cellIdx < 0 || cellIdx >= tileImages.Count || cellIdx >= itemVisuals.Count) yield break;
+            var parent = tileImages[cellIdx].rectTransform;
+            if (parent == null) yield break;
+
+            var r = Panel(parent, "SaleTilePedestal", new Color(1f, 1f, 1f, 0f));
+            Stretch(r, 0.02f, 0.02f, 0.98f, 0.98f);
+            // Place strictly BEHIND itemVisuals[cell] and ABOVE tileFaces[cell] so the refilled grocery sits 100% crisp on top!
+            int itemIdx = itemVisuals[cellIdx] != null ? itemVisuals[cellIdx].GetSiblingIndex() : parent.childCount - 1;
+            r.SetSiblingIndex(Math.Max(1, itemIdx));
             var img = r.GetComponent<Image>();
-            img.sprite = GetSaleRingSprite();
-            r.SetAsLastSibling();
+            img.sprite = GetSaleTilePedestalSprite();
+            img.raycastTarget = false;
             activeSaleBurstObjects.Add(r.gameObject);
 
-            const float dur = 0.26f;
-            for (float t = 0f; t < dur && expectedEpoch == visualEpoch; t += Time.unscaledDeltaTime)
+            const float fadeIn = 0.10f;
+            const float fadeOut = 0.22f;
+            float totalDur = Mathf.Max(fadeIn + fadeOut + 0.05f, holdDuration);
+
+            for (float t = 0f; t < totalDur && expectedEpoch == visualEpoch && img != null; t += Time.unscaledDeltaTime)
             {
-                float p = Mathf.Clamp01(t / dur);
-                float a = Mathf.Sin(p * Mathf.PI) * 0.92f;
-                float sc = Mathf.Lerp(0.84f, 1.08f, p);
-                r.localScale = Vector3.one * sc;
+                float inA = Mathf.Clamp01(t / fadeIn);
+                float outA = Mathf.Clamp01((totalDur - t) / fadeOut);
+                float a = Mathf.Min(inA, outA);
                 img.color = new Color(1f, 1f, 1f, a);
                 yield return null;
             }
@@ -1543,6 +1441,47 @@ namespace SupermarketRush.Mobile
             tex.Apply(false, true);
             cachedSaleGlowSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
             return cachedSaleGlowSprite;
+        }
+
+        // Hướng 3 Dedicated Golden Pedestal Tile sprite (128x128 rounded tile with warm golden-cream interior #FEF08A
+        // and vivid Orange-Red contrast border #EA580C so refilled cells separate 100% clearly from untouched SOLD OUT cells!)
+        private static Sprite GetSaleTilePedestalSprite()
+        {
+            if (cachedSaleTilePedestalSprite != null) return cachedSaleTilePedestalSprite;
+            const int sz = 128;
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[sz * sz];
+            float half = (sz - 1) * 0.5f;
+            float cornerR = 18f;
+            float innerHalf = half - cornerR - 2f;
+            float borderW = 7.5f;
+
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Abs(x - half) - innerHalf);
+                    float dy = Mathf.Max(0f, Mathf.Abs(y - half) - innerHalf);
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float outerA = Mathf.Clamp01((cornerR - d) / 1.8f);
+                    if (outerA <= 0.004f) continue;
+
+                    float innerMask = Mathf.Clamp01((cornerR - borderW - d) / 1.8f);
+                    // Crisp vivid Orange-Red rim (#EA580C, 96% alpha) + warm golden-cream pedestal interior (#FEF08A, 66% alpha)
+                    Color rimCol = new Color(0.918f, 0.345f, 0.047f, 0.96f);
+                    Color fillCol = new Color(0.996f, 0.941f, 0.541f, 0.66f);
+                    Color c = Color.Lerp(rimCol, fillCol, innerMask);
+                    px[y * sz + x] = new Color32(
+                        (byte)Mathf.RoundToInt(c.r * 255f),
+                        (byte)Mathf.RoundToInt(c.g * 255f),
+                        (byte)Mathf.RoundToInt(c.b * 255f),
+                        (byte)Mathf.RoundToInt(c.a * outerA * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedSaleTilePedestalSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
+            return cachedSaleTilePedestalSprite;
         }
 
         // Builds realistic beveled ceramic/glass fracture sprites (316x447) tracing the EXACT jagged fracture contour

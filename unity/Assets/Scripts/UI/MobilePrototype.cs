@@ -1134,38 +1134,53 @@ namespace SupermarketRush.Mobile
                 // naturally shift from the finished SOLD OUT stamps right up to the FLASH SALE tag burst!
                 StampSettledGaps(before);
                 var drops=FeelPlanner.SaleDrops(current,frame);
+                // Sort cleanly: right-to-left by column, bottom-to-top within each column so items drop cleanly one-by-one!
+                Array.Sort(drops,(a,b)=>
+                {
+                    int colA=a.To%current.columns,colB=b.To%current.columns;
+                    if(colA!=colB)return colB.CompareTo(colA);
+                    return b.To.CompareTo(a.To); // higher cell index = lower row drops first
+                });
                 if(duration>0f)yield return WaitFeelBeat(0.15f,epoch);
-                // ANIM_17 (Option A): implosion charge -> crisp high-contrast burst -> solid orange-gold column ribbons!
-                yield return SaleSweep(epoch,saleWavesAfter,drops);
+                // Hướng 3 timing: compute exact staggered drop window + 0.25s settle beat so golden tile pedestals stay synced!
+                const float singleDropDur=0.26f;
+                float perCellStep=drops.Length>1?Mathf.Min(0.12f,0.44f/(drops.Length-1)):0f;
+                float totalDropDur=duration>0f?(singleDropDur+Mathf.Max(0,drops.Length-1)*perCellStep):0f;
+                float pedestalHold=totalDropDur+0.25f;
+                // ANIM_17 (Hướng 3): tag implosion & shatter -> lights up dedicated Golden Pedestal Tiles on target SOLD OUT cells!
+                yield return SaleSweep(epoch,saleWavesAfter,drops,pedestalHold);
                 activeAnimationId=id;
                 FinishStampWaves();
                 RenderFrame(frame.Board,frame.Remaining,updateSaleTracker:false);
                 var starts=new Vector2[drops.Length];
                 var delays=new float[drops.Length];
                 var landed=new bool[drops.Length];
-                int maxCol=Math.Max(1,current.columns-1);
-                int maxRow=Math.Max(1,current.rows-1);
                 for(int k=0;k<drops.Length;k++)
                 {
                     int col=drops[k].To%current.columns;
-                    int row=drops[k].To/current.columns;
                     Vector2 top=tileImages[col].rectTransform.anchoredPosition;
                     Vector2 rise=current.rows>1?top-tileImages[col+current.columns].rectTransform.anchoredPosition:new Vector2(0,layout.CellSize);
                     starts[k]=top+rise-tileImages[drops[k].To].rectTransform.anchoredPosition;
-                    // Right-to-left column order (matching Option A ribbon arrival from top-right tag) + bottom rows first.
-                    float order=(1f-(float)row/maxRow)*.60f+((float)(maxCol-col)/maxCol)*.40f;
-                    delays[k]=order*.24f;
+                    delays[k]=k*perCellStep;
                     itemVisuals[drops[k].To].anchoredPosition=starts[k];
-                    // Keep the printed mark visible beneath the falling item until it reaches the tile.
-                    if(duration>0)soldOutStamps[drops[k].To]?.Show(true);
+                    // Hide waiting items above the board until their individual staggered turn starts!
+                    if(totalDropDur>0f)
+                    {
+                        itemVisuals[drops[k].To].localScale=Vector3.zero;
+                        soldOutStamps[drops[k].To]?.Show(true);
+                    }
                 }
-                for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+                for(float elapsed=0;elapsed<totalDropDur&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
                 {
-                    float p=Mathf.Clamp01(elapsed/duration);
                     for(int k=0;k<drops.Length;k++)
                     {
                         float d=delays[k];
-                        float localP=Mathf.Clamp01((p-d)/Mathf.Max(.01f,1f-d));
+                        if(elapsed<d)
+                        {
+                            itemVisuals[drops[k].To].localScale=Vector3.zero;
+                            continue;
+                        }
+                        float localP=Mathf.Clamp01((elapsed-d)/singleDropDur);
                         float q=localP-1f,back=1f+1.9f*q*q*q+.9f*q*q; // easeOutBack, crisp punchy settle
                         itemVisuals[drops[k].To].anchoredPosition=starts[k]*(1f-back);
                         if(back>=1f&&!landed[k])
@@ -1179,22 +1194,25 @@ namespace SupermarketRush.Mobile
                         {
                             float lp=(localP-0.72f)/0.28f;
                             float bounce=Mathf.Sin(lp*Mathf.PI);
-                            itemVisuals[drops[k].To].localScale=new Vector3(1f+0.17f*bounce,1f-0.14f*bounce,1f);
-                        }
-                        else if(localP>0.02f)
-                        {
-                            itemVisuals[drops[k].To].localScale=new Vector3(0.93f,1.09f,1f);
+                            itemVisuals[drops[k].To].localScale=new Vector3(1f+0.18f*bounce,1f-0.14f*bounce,1f);
                         }
                         else
                         {
-                            itemVisuals[drops[k].To].localScale=Vector3.one;
+                            float fadeIn=Mathf.Clamp01(localP*6f);
+                            itemVisuals[drops[k].To].localScale=new Vector3(0.92f*fadeIn,1.10f*fadeIn,1f);
                         }
                     }
-                    ShowSaleRefillStreaks(drops,p);
                     yield return null;
                 }
-                foreach(var drop in drops)soldOutStamps[drop.To]?.Show(false);
+                foreach(var drop in drops)
+                {
+                    soldOutStamps[drop.To]?.Show(false);
+                    itemVisuals[drop.To].anchoredPosition=Vector2.zero;
+                    itemVisuals[drop.To].localScale=Vector3.one;
+                }
                 HideSaleRefillStreaks();
+                // Dedicated 0.25s readable settle beat while golden pedestals frame the newly refilled tiles BEFORE any cascade!
+                if(totalDropDur>0f)yield return WaitFeelBeat(0.25f,epoch);
                 saleBurstActive=false;
                 ResetVisualTransforms();
             }
