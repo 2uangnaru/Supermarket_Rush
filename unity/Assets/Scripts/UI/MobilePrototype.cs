@@ -670,23 +670,8 @@ namespace SupermarketRush.Mobile
             title.fontSizeMin=18f;
             title.text=caption;
         }
-        // Compact Rival Countdown displayed in the red pill directly under the Rival avatar area.
-        private string WarningText(RivalEvent[] warnings)=>string.Join(" / ",warnings.Select(e=>
-        {
-            if(!RuleEngine.IsTimed(e))
-            {
-                int moves=RuleEngine.FloorMovesLeft(level,state,e);
-                return moves+(moves==1?" MOVE":" MOVES");
-            }
-            int k=RuleEngine.EventIndex(level,e),floor=RuleEngine.FloorMovesLeft(level,state,e);
-            if(rivalClock==null||!rivalClock.Expired(k))
-            {
-                int secs=Mathf.CeilToInt((float)(rivalClock?.Remaining(k)??e.timerSeconds));
-                return secs+"s"+(floor>1?" · "+floor+"M":"");
-            }
-            if(floor>1)return floor+" MOVES";
-            return RuleEngine.IsImmediate(e)&&floor==0?"NOW!":"NEXT MOVE";
-        }));
+        // The tag has its own read-only countdown, while actual warnings still drive the red zone and urgency.
+        private string CountdownText()=>RivalCountdownDisplay.Text(level,state,rivalClock);
         private bool IsWarningUrgent(RivalEvent[] warnings)
         {
             if(warnings==null||warnings.Length==0)return false;
@@ -740,7 +725,7 @@ namespace SupermarketRush.Mobile
                         CancelTutorialSearch();busy=true;StartCoroutine(Animate(grab,0,true));return;
                     }
             var warnings=RuleEngine.Warnings(level,state);
-            var text=WarningText(warnings);
+            var text=CountdownText();
             if(text!=timerText){timerText=text;SetWarningDisplay(warnings,text);RenderTutorial();RenderRedZone(warnings);}
             RenderTimerBar();
         }
@@ -901,7 +886,8 @@ namespace SupermarketRush.Mobile
             }
             if(lastVsCollected>=0&&(collected>lastVsCollected||state.Stolen>lastVsStolen))vsClashTime=Time.unscaledTime;
             lastVsCollected=collected;lastVsStolen=state.Stolen;
-            SetWarningDisplay(warnings,WarningText(warnings));RenderTimerBar();
+            timerText=CountdownText();
+            SetWarningDisplay(warnings,timerText);RenderTimerBar();
             if(updateSaleTracker)RenderSaleTracker(false);
             RenderRedZone(warnings);
             if(!busy&&!showingReaction)SetIdleFaces(warnings);

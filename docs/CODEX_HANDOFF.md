@@ -1,5 +1,7 @@
 # Codex handoff — open repository, not an assumed live session
 
+Rival Countdown (21/12/2026): `RivalCountdownChecks.Run` được gọi từ Expanded Checks và CI .NET trên sáu catalog đang dùng. HUD hiện MOVES/WAIT/SAFE ngay cả khi warning trống; timer, urgency và Red Zone vẫn lấy trạng thái thật. Play Mode Smoke kiểm tra HUD Level 2 (2 → 1 → SAFE), Level 3, 5, 6 và dọn legacy attempt ở L506/L517/L520; Unity batchmode hiện lỗi license 198. Khi quay về Main và Play lại, bộ đếm bắt đầu từ state lượt 0 theo quyết định 18/12. Debug Undo/Pause/Resume đọc lại state/clock của phiên đang chơi.
+
 Rival retarget (21/12/2026, `codex/rival-retarget-empty-zone`): kiểm tra `node tests/rival-retarget.test.mjs`, `node tests/initial-board.test.mjs`, các suite timed/FLASH SALE/V5 và Expanded Unit Checks. Trong Play Mode, làm trống vùng Rival trước khi hết countdown; xác nhận HUD chuyển vùng còn hàng và countdown đầy đủ, lấy hàng đúng vùng mới khi tới lượt, Continue/Undo giữ cảnh báo. Không sửa style Red Zone đang được Antigravity xử lý. Unity batchmode của worktree này bị chặn bởi license exit 198.
 
 Repository: 2uangnaru/Supermarket_Rush, branch main. Before changing anything: git status, check for local edits, git pull --ff-only origin main if clean; do not reset/overwrite user changes. Read AGENTS.md, docs/MASTER_CONTEXT.md, unity/README.md, docs/VISUAL_ASSET_ANIMATION_MAP.md, docs/MOBILE_FLOW.md. Git is the shared source of truth, not automatic transfer of conversation context. Use latest actual HEAD, not a historical hash.

@@ -67,6 +67,33 @@ namespace SupermarketRush.EditorTools
         static void Log(string m)=>Debug.Log("[V5 smoke] "+m);
         static void Fail(string m){if(failure==null)failure=m;}
 
+        static void CheckCountdown(MobilePrototype app,string expected)
+        {
+            var root=Get<RectTransform>(app,"rivalCountdownRoot");
+            var text=Get<TMPro.TMP_Text>(app,"warning").text;
+            var plain=System.Text.RegularExpressions.Regex.Replace(text,"<[^>]+>","");
+            if(!root.gameObject.activeSelf||plain!=expected)
+                Fail("Rival countdown expected "+expected+", displayed "+plain);
+            if(expected==RivalCountdownDisplay.Safe&&Get<bool>(app,"rivalUrgent"))
+                Fail("SAFE must not pulse");
+        }
+
+        static void CheckDiscardedRetunedAttempts(MobilePrototype app)
+        {
+            const string attemptKey="rush.attempt.v1.production";
+            const string progressKey="rush.progress.v1.production";
+            int cleared=PlayerPrefs.GetInt(progressKey),streak=PlayerPrefs.GetInt(progressKey+".streak");
+            // Recorded first moves on the boards before the retarget balance commit.
+            foreach(var (id,move) in new[]{(506,new Move(2,1,3,1)),(517,new Move(5,4,5,5)),(520,new Move(3,5,4,5))})
+            {
+                var old=new AttemptReplay{levelId=id,moves=new List<Move>{move},firstZoneGrabStep=1,firstZoneRetuneStep=1};
+                PlayerPrefs.SetString(attemptKey,JsonUtility.ToJson(old));
+                Call(app,"DiscardLegacyAttempt");
+                if(PlayerPrefs.HasKey(attemptKey)||PlayerPrefs.GetInt(progressKey)!=cleared||PlayerPrefs.GetInt(progressKey+".streak")!=streak)
+                    Fail("Legacy attempt cleanup L"+id+" changed player progression");
+            }
+        }
+
         static bool HasStamp(MobilePrototype app,int cell)
         {
             var stamp=Get<List<SoldOutStamp>>(app,"soldOutStamps")[cell];
@@ -108,6 +135,7 @@ namespace SupermarketRush.EditorTools
                         else if(PlayerPrefs.GetInt("rush.progress.v1",-1)!=3)Fail("legacy progress key modified");
                         else if(PlayerPrefs.HasKey("rush.attempt.v1.production"))Fail("legacy attempt still exists after boot");
                         else if(Get<RectTransform>(app,"mapChrome").Find("MAP_CONTINUE")!=null)Fail("Continue button present at boot");
+                        CheckDiscardedRetunedAttempts(app);
                         Log("catalog "+meta?.catalogVersion+" "+catalog.levels.Length+" levels, screen "+screen+", migrated progress 3");
                         var mapError=DifficultySmoke.CheckMap(app,out int baskets);
                         if(mapError!=null)Fail(mapError);else Log(baskets+" Checkout basket(s) follow the measured class");
@@ -155,6 +183,30 @@ namespace SupermarketRush.EditorTools
                         else if(PlayerPrefs.GetInt("rush.progress.v1.production",-1)!=4)Fail("win not saved: production progress "+PlayerPrefs.GetInt("rush.progress.v1.production",-1));
                         else if(PlayerPrefs.GetInt("rush.progress.v1",-1)!=3)Fail("legacy progress key modified by the production run");
                         Log("L"+level.id+" won in Play Mode, "+landed+" restocked item(s) landed, progress saved 4");
+                        Call(app,"Load",1,"normal");stage=10;return;
+                    }
+                    case 10:
+                    {
+                        if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="game")return;
+                        var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
+                        if(level.id!=2||state.Turn!=0||RuleEngine.Warnings(level,state).Length!=0)Fail("Level 2 initial warning state");
+                        CheckCountdown(app,"2 MOVES");
+                        Call(app,"TryMove",level.expectedSolution[0]);stage=11;return;
+                    }
+                    case 11:
+                    {
+                        if(Get<bool>(app,"busy"))return;
+                        var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
+                        if(state.Turn!=1||RuleEngine.Warnings(level,state).Length!=1)Fail("Level 2 warning activation");
+                        CheckCountdown(app,"1 MOVE");
+                        Call(app,"TryMove",level.expectedSolution[1]);stage=12;return;
+                    }
+                    case 12:
+                    {
+                        if(Get<bool>(app,"busy"))return;
+                        var state=Get<State>(app,"state");
+                        if(state.Turn!=2||state.Stolen!=4)Fail("Level 2 Rival pickup turn");
+                        CheckCountdown(app,RivalCountdownDisplay.Safe);
                         // Production Level 3 (id 3, measured Normal; the Balanced V5.2 candidate has id 3 as Easy).
                         Call(app,"Load",2,"normal");stage=3;return;
                     }
@@ -168,6 +220,7 @@ namespace SupermarketRush.EditorTools
                         else if(badge!=LevelDifficultyClass.Normal||level.GetDifficulty()!=LevelDifficulty.Normal)Fail("production Level 3 should show Normal, shows "+badge);
                         Log("production Level 3: gameplay badge "+badge+", Checkout basket "+level.GetDifficulty());
                         CheckSettledStamps(app,Get<State>(app,"state").Board);
+                        CheckCountdown(app,"2 MOVES");
                         Get<FeelSettings>(app,"feel").reducedMotion=false;
                         Call(app,"Load",4,"normal");stage=4;return;
                     }
@@ -176,6 +229,7 @@ namespace SupermarketRush.EditorTools
                         if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="game")return;
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
                         if(level.id!=505||state.Turn!=0)Fail("expected fresh production Level 5");
+                        CheckCountdown(app,RivalCountdownDisplay.Safe);
                         CheckSettledStamps(app,state.Board);
                         Call(app,"TryMove",new Move(3,4,3,5));stage=5;return;
                     }
@@ -230,6 +284,7 @@ namespace SupermarketRush.EditorTools
                         if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="game")return;
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
                         if(level.id!=506)Fail("expected production Level 6 cascade scenario");
+                        if(cascadeMoveIndex==0)CheckCountdown(app,"3 MOVES");
                         CheckSettledStamps(app,state.Board);
                         var move=LongCascadeMoves[cascadeMoveIndex++];
                         if(cascadeMoveIndex==LongCascadeMoves.Length)
