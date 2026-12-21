@@ -226,6 +226,7 @@ namespace SupermarketRush.Mobile
             {
                 ProjectBoard();
                 CancelGesture();visualEpoch++;ResetVisualTransforms();
+                RefreshProgressVisualsForLayout();
                 if(mapView!=null)reaction.gameObject.SetActive(false);
             };
             // Pickup hands are reserved for Rival grabs. Player matches use the match FX and collection flights.
@@ -436,9 +437,10 @@ namespace SupermarketRush.Mobile
             var image=track.GetComponent<Image>();
             SkinPanel(image,id,Purple);
             var interior=Panel(track,"TrackInterior",Color.clear,false);
-            // Exact measured dark inner slot of HUD_12/HUD_13 (Y=0.296..0.758 inside cream bevel; X starts tucked just behind
-            // each Avatar inner rim with zero dark gap and ends flush at the VS-side rounded cap: Player 0.255..0.942, Rival 0.058..0.745).
-            if(image.sprite!=null)Stretch(interior,isRival?.058f:.255f,.296f,isRival?.745f:.942f,.758f);
+            // Exact measured dark inner slot of HUD_12/HUD_13 (Y=0.286..0.765 inside cream bevel; Avatar-side end tucked
+            // at 0.085/0.915 = 0.138/0.862 in VersusRow so it stays 100% behind the Avatar rim across ALL screens from
+            // 3:4 iPad/Foldable to 9:22 ultra-tall phones, while VS-side ends flush with the inner cap at 0.930/0.070).
+            if(image.sprite!=null)Stretch(interior,isRival?.070f:.085f,.286f,isRival?.915f:.930f,.765f);
             else Stretch(interior,0,0,1,1);
             var fill=Panel(interior,id+"_FILL",color);
             VisualSlot.Mark(fill,id+"_FILL");
@@ -464,7 +466,7 @@ namespace SupermarketRush.Mobile
             string slotId=VisualIds.ProgressCart(isRival,0);
             var cart=SpriteSlot(row,slotId,0,0,0,0);
             cart.preserveAspect=true;
-            cart.rectTransform.pivot=new Vector2(.5f,.42f);
+            cart.rectTransform.pivot=new Vector2(.5f,.5f);
             return cart;
         }
         private void AddBoosterSlot(string id,float left,float right)
