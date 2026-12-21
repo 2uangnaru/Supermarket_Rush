@@ -843,19 +843,24 @@ namespace SupermarketRush.Mobile
                 }
             }
 
-            // === Phase C (Option A - Dải lụa Cam-Vàng liền mạch): Solid tapered high-contrast ribbons to target columns ===
-            var targetCols = new List<int>(level.columns);
+            // === Phase C (Option B - Tia sét FLASH trúng ô): Crisp 3-layer zigzag FLASH lightning zapping each target SOLD OUT cell ===
+            var targetCells = new List<int>();
             if (drops != null)
             {
                 for (int k = 0; k < drops.Length; k++)
                 {
-                    int col = drops[k].To % level.columns;
-                    if (col >= 0 && col < level.columns && !targetCols.Contains(col))
-                        targetCols.Add(col);
+                    int cell = drops[k].To;
+                    if (cell >= 0 && cell < tileImages.Count && !targetCells.Contains(cell))
+                        targetCells.Add(cell);
                 }
             }
-            if (targetCols.Count == 0) targetCols.Add(level.columns / 2);
-            targetCols.Sort((a, b) => b.CompareTo(a));
+            if (targetCells.Count == 0 && tileImages.Count > 0) targetCells.Add(level.columns / 2);
+            // Sort right-to-left (closest to tag first), then top-to-bottom
+            targetCells.Sort((a, b) =>
+            {
+                int colCmp = (b % level.columns).CompareTo(a % level.columns);
+                return colCmp != 0 ? colCmp : a.CompareTo(b);
+            });
 
             Vector3 boardLeft = tileImages[0].rectTransform.position;
             Vector3 boardRight = tileImages[level.columns - 1].rectTransform.position;
@@ -865,138 +870,97 @@ namespace SupermarketRush.Mobile
                 ? saleTagRoot.position
                 : boardCenterTop + Vector3.up * (unitPx * 1.4f);
 
-            // Highlight target SOLD OUT cells with crisp amber-orange rim telegraph right as ribbons arrive!
-            if (drops != null && epoch == visualEpoch)
-            {
-                for (int k = 0; k < drops.Length; k++)
-                    SpawnSaleCellTelegraph(drops[k].To, epoch);
-            }
-
             if (flightLayer != null && epoch == visualEpoch)
             {
                 var starSp = GetSaleStarSprite();
-                int beamCount = targetCols.Count;
-                var ribbons = new SaleRibbonGraphic[beamCount];
-                var heads = new Image[beamCount];
-                var colTwinkles = new Image[beamCount];
-                var p0s = new Vector2[beamCount];
-                var p1s = new Vector2[beamCount];
-                var p2s = new Vector2[beamCount];
-                var createdBeams = new List<GameObject>(beamCount * 3);
+                int zapCount = targetCells.Count;
+                var zaps = new SaleZapGraphic[zapCount];
+                var hitStars = new Image[zapCount];
+                var dstLocals = new Vector2[zapCount];
+                var telegraphed = new bool[zapCount];
+                var createdZaps = new List<GameObject>(zapCount * 2);
 
                 Vector2 originLocal = flightLayer.InverseTransformPoint(origin);
-                float maxWidth = Mathf.Max(6.0f, layout.CellSize * 0.12f);
-                float rimPad = Mathf.Max(3.4f, layout.CellSize * 0.06f);
-                Color32 rimCol = new Color32(234, 88, 12, 242);
-                Color32 coreCol = new Color32(255, 253, 240, 255);
+                float baseWidth = Mathf.Max(8.5f, layout.CellSize * 0.145f);
 
-                for (int b = 0; b < beamCount; b++)
+                for (int z = 0; z < zapCount; z++)
                 {
-                    int col = targetCols[b];
-                    Vector3 dstWorld = tileImages[col].rectTransform.position + Vector3.up * (unitPx * 0.44f);
-                    Vector2 dstLocal = flightLayer.InverseTransformPoint(dstWorld);
-                    p0s[b] = originLocal;
-                    p2s[b] = dstLocal;
-                    float archLift = layout.CellSize * (0.24f + 0.08f * b);
-                    p1s[b] = new Vector2(
-                        Mathf.Lerp(originLocal.x, dstLocal.x, 0.45f),
-                        Mathf.Max(originLocal.y, dstLocal.y) + archLift * 0.20f - (originLocal.y - dstLocal.y) * 0.18f);
+                    Vector3 dstWorld = tileImages[targetCells[z]].rectTransform.position;
+                    dstLocals[z] = flightLayer.InverseTransformPoint(dstWorld);
 
-                    var rr = Panel(flightLayer, "SaleColRibbon_" + b, Color.clear, false);
-                    Stretch(rr, 0f, 0f, 1f, 1f);
-                    rr.gameObject.AddComponent<CanvasRenderer>();
-                    var rib = rr.gameObject.AddComponent<SaleRibbonGraphic>();
-                    rib.raycastTarget = false;
-                    rr.SetAsLastSibling();
-                    ribbons[b] = rib;
-                    createdBeams.Add(rr.gameObject);
-                    activeSaleBurstObjects.Add(rr.gameObject);
+                    var zr = Panel(flightLayer, "SaleFlashZap_" + z, Color.clear, false);
+                    Stretch(zr, 0f, 0f, 1f, 1f);
+                    zr.gameObject.AddComponent<CanvasRenderer>();
+                    var zap = zr.gameObject.AddComponent<SaleZapGraphic>();
+                    zap.raycastTarget = false;
+                    zr.SetAsLastSibling();
+                    zaps[z] = zap;
+                    createdZaps.Add(zr.gameObject);
+                    activeSaleBurstObjects.Add(zr.gameObject);
 
-                    var hr = Panel(flightLayer, "SaleColHead_" + b, Color.white);
+                    var hr = Panel(flightLayer, "SaleZapHit_" + z, Color.clear);
                     hr.anchorMin = hr.anchorMax = hr.pivot = new Vector2(.5f, .5f);
+                    hr.position = dstWorld;
                     var hImg = hr.GetComponent<Image>();
                     hImg.sprite = starSp;
                     hImg.preserveAspect = true;
                     hImg.enabled = false;
                     hr.SetAsLastSibling();
-                    heads[b] = hImg;
-                    createdBeams.Add(hr.gameObject);
+                    hitStars[z] = hImg;
+                    createdZaps.Add(hr.gameObject);
                     activeSaleBurstObjects.Add(hr.gameObject);
-
-                    var br = Panel(flightLayer, "SaleColTwinkle_" + b, Color.clear);
-                    br.anchorMin = br.anchorMax = br.pivot = new Vector2(.5f, .5f);
-                    br.position = dstWorld;
-                    var bImg = br.GetComponent<Image>();
-                    bImg.sprite = starSp;
-                    bImg.preserveAspect = true;
-                    bImg.enabled = false;
-                    br.SetAsLastSibling();
-                    colTwinkles[b] = bImg;
-                    createdBeams.Add(br.gameObject);
-                    activeSaleBurstObjects.Add(br.gameObject);
                 }
 
-                float totalBeamTime = SaleColumnBeamDuration + Mathf.Min(3, beamCount - 1) * SaleColumnBeamStagger;
-                float stagger = beamCount > 1 ? Mathf.Min(SaleColumnBeamStagger, 0.08f / (beamCount - 1)) : 0f;
+                const float zapDur = 0.21f;
+                float stagger = zapCount > 1 ? Mathf.Min(0.028f, 0.085f / (zapCount - 1)) : 0f;
+                float totalZapTime = zapDur + (zapCount - 1) * stagger;
 
-                for (float t = 0f; t < totalBeamTime && epoch == visualEpoch; t += Time.unscaledDeltaTime)
+                for (float t = 0f; t < totalZapTime && epoch == visualEpoch; t += Time.unscaledDeltaTime)
                 {
-                    float overallP = Mathf.Clamp01(t / totalBeamTime);
+                    float overallP = Mathf.Clamp01(t / totalZapTime);
                     if (saleTagGlow != null && saleTagGlow.enabled)
-                        saleTagGlow.color = new Color(1f, 0.88f, 0.36f, (1f - overallP) * 0.40f);
+                        saleTagGlow.color = new Color(1f, 0.88f, 0.36f, (1f - overallP) * 0.42f);
 
-                    for (int b = 0; b < beamCount; b++)
+                    for (int z = 0; z < zapCount; z++)
                     {
-                        float delay = b * stagger;
-                        float p = Mathf.Clamp01((t - delay) / SaleColumnBeamDuration);
-                        if (p <= 0f) continue;
-
-                        float ease = 1f - (1f - p) * (1f - p);
-                        float fade = p > 0.82f ? Mathf.Clamp01((1f - p) / 0.18f) : Mathf.Clamp01(p * 6f);
-                        float uStart = Mathf.Max(0f, ease - 0.44f);
-                        ribbons[b]?.SetRibbon(p0s[b], p1s[b], p2s[b], uStart, ease, maxWidth, rimPad, rimCol, coreCol, fade);
-
-                        var hImg = heads[b];
-                        if (hImg != null)
+                        float p = Mathf.Clamp01((t - z * stagger) / zapDur);
+                        if (p <= 0f || p >= 1f)
                         {
-                            if (p < 0.96f && fade > 0.02f)
-                            {
-                                hImg.enabled = true;
-                                hImg.rectTransform.anchoredPosition = SaleRibbonGraphic.EvalBezier(p0s[b], p1s[b], p2s[b], ease);
-                                float hSz = layout.CellSize * 0.44f;
-                                hImg.rectTransform.sizeDelta = new Vector2(hSz, hSz);
-                                hImg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, p * 220f);
-                                hImg.color = new Color(1f, 1f, 1f, fade);
-                            }
-                            else
-                            {
-                                hImg.enabled = false;
-                            }
+                            zaps[z]?.ClearZap();
+                            if (hitStars[z] != null) hitStars[z].enabled = false;
+                            continue;
                         }
 
-                        var tw = colTwinkles[b];
-                        if (tw != null)
+                        if (!telegraphed[z])
                         {
-                            if (p >= 0.70f)
-                            {
-                                float ip = Mathf.Clamp01((p - 0.70f) / 0.30f);
-                                tw.enabled = true;
-                                float bSz = layout.CellSize * Mathf.Lerp(0.28f, 0.78f, 1f - (1f - ip) * (1f - ip));
-                                tw.rectTransform.sizeDelta = new Vector2(bSz, bSz);
-                                tw.rectTransform.localRotation = Quaternion.Euler(0f, 0f, ip * 55f);
-                                tw.color = new Color(1f, 1f, 1f, (1f - ip));
-                            }
-                            else
-                            {
-                                tw.enabled = false;
-                            }
+                            telegraphed[z] = true;
+                            SpawnSaleCellTelegraph(targetCells[z], epoch);
+                        }
+
+                        // Crisp electric arc shoots out on first 22%, cracks brightly, then snaps away
+                        float drawProgress = Mathf.Clamp01(p / 0.22f);
+                        float alpha = Mathf.Sin(p * Mathf.PI);
+                        float wPx = Mathf.Lerp(baseWidth, baseWidth * 0.36f, p);
+                        float jagSign = (z % 2 == 0) ? 1f : -1f;
+                        // Subtle live crackle flicker halfway through the zap
+                        float jitter = (p > 0.38f && p < 0.68f) ? 1.18f : 0.88f;
+                        zaps[z]?.SetZap(originLocal, dstLocals[z], drawProgress, wPx, jagSign * jitter, alpha);
+
+                        var hs = hitStars[z];
+                        if (hs != null && drawProgress >= 0.75f)
+                        {
+                            hs.enabled = true;
+                            float sz = layout.CellSize * Mathf.Lerp(0.38f, 0.92f, p);
+                            hs.rectTransform.sizeDelta = new Vector2(sz, sz);
+                            hs.rectTransform.localRotation = Quaternion.Euler(0f, 0f, p * 120f + z * 28f);
+                            hs.color = new Color(1f, 1f, 1f, alpha);
                         }
                     }
 
                     yield return null;
                 }
 
-                foreach (var go in createdBeams)
+                foreach (var go in createdZaps)
                 {
                     if (go != null)
                     {
@@ -1021,26 +985,22 @@ namespace SupermarketRush.Mobile
         private IEnumerator AnimateSaleCellTelegraph(Vector3 center, int expectedEpoch)
         {
             if (flightLayer == null) yield break;
-            // Brief wait until ribbon approaches board, then crisp amber-orange tile outline pulse!
-            for (float w = 0f; w < 0.12f && expectedEpoch == visualEpoch; w += Time.unscaledDeltaTime) yield return null;
-            if (expectedEpoch != visualEpoch) yield break;
-
-            var r = Panel(flightLayer, "SaleCellTelegraph", new Color(1f, 0.84f, 0.24f, 0f));
+            var r = Panel(flightLayer, "SaleCellTelegraph", new Color(1f, 1f, 1f, 0f));
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
             r.position = center;
-            float sz = layout.CellSize * 0.94f;
+            float sz = layout.CellSize * 0.96f;
             r.sizeDelta = new Vector2(sz, sz);
             var img = r.GetComponent<Image>();
             img.sprite = GetSaleRingSprite();
             r.SetAsLastSibling();
             activeSaleBurstObjects.Add(r.gameObject);
 
-            const float dur = 0.28f;
+            const float dur = 0.26f;
             for (float t = 0f; t < dur && expectedEpoch == visualEpoch; t += Time.unscaledDeltaTime)
             {
                 float p = Mathf.Clamp01(t / dur);
-                float a = Mathf.Sin(p * Mathf.PI) * 0.85f;
-                float sc = Mathf.Lerp(0.86f, 1.06f, p);
+                float a = Mathf.Sin(p * Mathf.PI) * 0.92f;
+                float sc = Mathf.Lerp(0.84f, 1.08f, p);
                 r.localScale = Vector3.one * sc;
                 img.color = new Color(1f, 1f, 1f, a);
                 yield return null;
@@ -2091,6 +2051,85 @@ namespace SupermarketRush.Mobile
                 int v0 = baseIdx + i * 2;
                 vh.AddTriangle(v0, v0 + 1, v0 + 3);
                 vh.AddTriangle(v0, v0 + 3, v0 + 2);
+            }
+        }
+    }
+
+    // Crisp 3-layer zigzag FLASH lightning bolt (vivid Orange-Red outer rim + Gold mid + blinding White core)
+    // striking directly from the FLASH SALE tag onto each target SOLD OUT cell!
+    public sealed class SaleZapGraphic : MaskableGraphic
+    {
+        private Vector2 pStart, pEnd;
+        private float progress, widthPx, jagScale, alpha;
+        private bool visible;
+
+        public void SetZap(Vector2 start, Vector2 end, float drawProg, float wPx, float jag, float a)
+        {
+            pStart = start;
+            pEnd = end;
+            progress = Mathf.Clamp01(drawProg);
+            widthPx = Mathf.Max(2f, wPx);
+            jagScale = jag;
+            alpha = Mathf.Clamp01(a);
+            visible = alpha > 0.01f && progress > 0.02f;
+            SetVerticesDirty();
+        }
+
+        public void ClearZap()
+        {
+            if (!visible) return;
+            visible = false;
+            SetVerticesDirty();
+        }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            if (!visible) return;
+
+            Vector2 d = pEnd - pStart;
+            Vector2 perp = new Vector2(-d.y, d.x) * (0.085f * jagScale);
+            var full = new[]
+            {
+                pStart,
+                Vector2.Lerp(pStart, pEnd, 0.34f) + perp,
+                Vector2.Lerp(pStart, pEnd, 0.67f) - perp * 0.92f,
+                pEnd
+            };
+
+            // Clip polyline smoothly at current draw progress (0..1 -> 3 segments)
+            float scaled = progress * 3f;
+            var pts = new List<Vector2>(4) { full[0] };
+            for (int i = 0; i < 3; i++)
+            {
+                if (scaled >= i + 1f) pts.Add(full[i + 1]);
+                else if (scaled > i) { pts.Add(Vector2.Lerp(full[i], full[i + 1], scaled - i)); break; }
+            }
+            if (pts.Count < 2) return;
+
+            // 3 crisp stacked passes: Orange-Red glow rim -> Gold mid -> Razor White core
+            AddPolyline(vh, pts, widthPx * 0.56f, new Color32(234, 88, 12, (byte)Mathf.RoundToInt(238f * alpha)));
+            AddPolyline(vh, pts, widthPx * 0.34f, new Color32(250, 204, 21, (byte)Mathf.RoundToInt(250f * alpha)));
+            AddPolyline(vh, pts, widthPx * 0.16f, new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * alpha)));
+        }
+
+        private static void AddPolyline(VertexHelper vh, List<Vector2> pts, float halfW, Color32 col)
+        {
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                Vector2 a = pts[i], b = pts[i + 1];
+                Vector2 dir = b - a;
+                if (dir.sqrMagnitude < 1e-4f) continue;
+                dir.Normalize();
+                Vector2 n = new Vector2(-dir.y, dir.x) * halfW;
+                Vector2 ext = dir * (halfW * 0.45f); // clean miter overlap at zigzag joints
+                int idx = vh.currentVertCount;
+                vh.AddVert(a - ext - n, col, Vector2.zero);
+                vh.AddVert(a - ext + n, col, Vector2.zero);
+                vh.AddVert(b + ext + n, col, Vector2.zero);
+                vh.AddVert(b + ext - n, col, Vector2.zero);
+                vh.AddTriangle(idx, idx + 1, idx + 2);
+                vh.AddTriangle(idx, idx + 2, idx + 3);
             }
         }
     }
