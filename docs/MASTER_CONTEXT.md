@@ -538,3 +538,9 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 21/12/2026 — ĐÃ DUYỆT video B và merge nhánh `codex/board-warning-animation` (`db889ae`): giữ viền bo tròn cùng nền Mận Berry Ấm từ baseline `9623cd7` của main `9b88792`. Renderer H2-T4 trong `ProjectedBoardGraphics.cs` dùng đúng bản B đã quay. Các thay đổi FLASH SALE cập nhật trên `main` tiếp tục được tích hợp.
 - ĐÃ TRIỂN KHAI: fade-in 200 ms, fade-out 160 ms, retarget chuyển vùng mới ngay và viền cũ fade trong 100 ms. Nhịp thở chuyển mượt từ 1,95 sang 3,4 rad/s trong 280 ms, highlight nhẹ 320 ms một lần khi vào trạng thái khẩn cấp. HUD và Board dùng chung urgency/phase. Reduced Motion chuyển ngay, `BOARD_03_OUTGOING` không nhận input.
 - ĐÃ KIỂM CHỨNG trên branch `db889ae`: CI run `50809268877` PASS với 27.605 assertions C#, 350 trường hợp layout, chín suite JS; Unity 6000.0.80f1 compile và quay A/B Level 2, 15 ở 390×844, 30 fps. Owner duyệt merge và yêu cầu bỏ qua vòng test lại.
+
+## Decision Log — Main Current Basket Focus
+
+- 21/12/2026 — ĐÃ DUYỆT: Current Basket to hơn nhẹ, viền vàng trắng rõ và glow mềm quanh giỏ; Locked Basket giảm độ tương phản để lùi về thị giác. Giữ bố cục checkout và chữ Play.
+- ĐÃ TRIỂN KHAI trên `codex/main-current-focus`: slot Current 26,5% → 27,9% chiều rộng hiển thị (+5,3%), điểm tiếp xúc và bốn slot Locked giữ nguyên. Material rim/halo dùng đúng `MAP_CURRENT_GLOW`; shader Locked giảm contrast thân/bảng số, nhãn và số được làm dịu và trở về màu Current theo crossfade unlock.
+- ĐÃ KIỂM CHỨNG: compile Player/runtime Editor/Editor scripts, C# 27.609 assertions (350 layout), countdown 143.103 assertions, chín suite JS. Chụp Unity 6000.0.80f1 runtime thật ở 450×800 cho production Level 1/15/17 và Balanced Level 20 (Super Hard); giữ khoảng hở xe đẩy, ray và giỏ Locked. Play Mode smoke production và Balanced V5.2 đều PASS.

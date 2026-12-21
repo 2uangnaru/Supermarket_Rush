@@ -20,6 +20,13 @@ namespace SupermarketRush.Mobile
         private const float CompleteEnd = .33f, DispatchEnd = .88f, AdvanceEnd = 1.71f, UnlockEnd = 2.10f;
         private const float DispatchWindup = .095f;
         private static readonly Color MapPurple = new Color32(110, 53, 126, 255);
+        private static readonly Color MapNumberColor = new Color32(78, 14, 110, 255);
+        private static readonly Color MapLockedNumberColor = new Color32(104, 60, 124, 255);
+        private static readonly Color MapNumberOutline = new Color32(255, 244, 223, 160);
+        private static readonly Color MapLockedNumberOutline = new Color32(238, 220, 214, 96);
+        private static readonly Color MapNumberShadow = new Color32(76, 37, 95, 56);
+        private static readonly Color MapLockedNumberShadow = new Color32(76, 37, 95, 42);
+        private static readonly Color MapLockedLabelColor = new Color(.84f, .84f, .87f, 1);
         private static readonly (string Current, string Locked, string Label)[] DifficultyBasketArt =
         {
             ("MAP_BASKET_CURRENT_NORMAL", "MAP_BASKET_LOCKED_NORMAL", "MAP_DIFFICULTY_BADGE_NORMAL"),
@@ -50,7 +57,7 @@ namespace SupermarketRush.Mobile
         private RawImage mapBackground;
         private CheckoutBeltGraphic mapBeltSurface;
         private Image mapCharacter;
-        private Material mapRimMaterial, mapHaloMaterial;
+        private Material mapRimMaterial, mapHaloMaterial, mapLockedMaterial;
         private Font mapNumberFont;
         private Rect mapSafeRect;
         private Vector2 mapCanvasSize, mapSafeOrigin;
@@ -68,7 +75,7 @@ namespace SupermarketRush.Mobile
             public RectTransform Rect;
             public CanvasGroup Group;
             public Button Button;
-            public Image Face, Glow, Halo, Badge, PreviousFace, Scan, Spark, Trail, Ground;
+            public Image Face, Glow, Halo, Badge, DifficultyLabel, PreviousFace, Scan, Spark, Trail, Ground;
             public Text Number;
             public Outline NumberStroke;
             public Shadow NumberShadow;
@@ -255,25 +262,29 @@ namespace SupermarketRush.Mobile
 
             if (mapHaloMaterial == null) mapHaloMaterial = Resources.Load<Material>("Visuals/CheckoutBasketHalo");
             if (mapRimMaterial == null) mapRimMaterial = Resources.Load<Material>("Visuals/CheckoutBasketRim");
+            if (mapLockedMaterial == null) mapLockedMaterial = Resources.Load<Material>("Visuals/CheckoutBasketLocked");
             node.Halo = SpriteSlot(rect, CurrentGlow, 0, 0, 1, 1);
             node.Halo.material = mapHaloMaterial;
             VisualSlot.Mark(node.Halo, "MAP_CURRENT_HALO");
             node.Face = SpriteSlot(rect, "MAP_BASKET_FACE", 0, 0, 1, 1);
             if (previousState.HasValue)
+            {
                 node.PreviousFace = SpriteSlot(rect, BasketArt(node.Difficulty, previousState.Value), 0, 0, 1, 1);
+                if (previousState == MapNodeState.Locked) node.PreviousFace.material = mapLockedMaterial;
+            }
             node.Glow = SpriteSlot(rect, CurrentGlow, 0, 0, 1, 1);
             node.Glow.material = mapRimMaterial;
             if (mapNumberFont == null) mapNumberFont = Resources.Load<Font>("Fonts/LilitaOne-Regular");
-            node.Number = CheckoutNumberLabel(rect, "MAP_LEVEL_NUMBER", new Color32(78, 14, 110, 255), 168);
+            node.Number = CheckoutNumberLabel(rect, "MAP_LEVEL_NUMBER", MapNumberColor, 168);
             if (mapNumberFont != null) node.Number.font = mapNumberFont;
             node.Number.text = (index + 1).ToString();
             Stretch(node.Number.rectTransform, .234f, .281f, .766f, .613f);
             node.Number.fontStyle = mapNumberFont != null ? FontStyle.Normal : FontStyle.Bold;
             node.NumberStroke = node.Number.gameObject.AddComponent<Outline>();
-            node.NumberStroke.effectColor = new Color32(255, 244, 223, 160);
+            node.NumberStroke.effectColor = MapNumberOutline;
             node.NumberShadow = node.Number.gameObject.AddComponent<Shadow>();
-            node.NumberShadow.effectColor = new Color32(76, 37, 95, 56);
-            SpriteSlot(rect, DifficultyBasketArt[(int)node.Difficulty].Label, .205f, .075f, .765f, .284f);
+            node.NumberShadow.effectColor = MapNumberShadow;
+            node.DifficultyLabel = SpriteSlot(rect, DifficultyBasketArt[(int)node.Difficulty].Label, .205f, .075f, .765f, .284f);
             node.Badge = SpriteSlot(rect, "MAP_LEVEL_BADGE", .753f, .13f, .983f, .36f);
             if (dispatching)
                 node.Scan = SpriteSlot(rect, CheckoutScan, -.08f, -.08f, 1.08f, 1.08f);
@@ -313,6 +324,7 @@ namespace SupermarketRush.Mobile
             string art = BasketArt(node.Difficulty, state);
             node.Face.sprite = VisualSlot.Find(art);
             node.Face.enabled = node.Face.sprite != null;
+            node.Face.material = state == MapNodeState.Locked ? mapLockedMaterial : null;
             VisualSlot.Mark(node.Face, art);
             if (completed) Stretch(node.Badge.rectTransform, .710f, .50f, .954f, .744f);
             else Stretch(node.Badge.rectTransform, .753f, .13f, .983f, .36f);
@@ -411,6 +423,14 @@ namespace SupermarketRush.Mobile
                     unlocking && reveal <= 0 ? MapNodeState.Locked : LevelMapLayout.State(progress, node.Index);
                 ApplyMapNodeState(node, state);
 
+                // Lower the visual prominence of locked baskets without fading their food or lock icon.
+                // The same contrast blends back during the existing unlock crossfade.
+                float lockedWeight = state == MapNodeState.Locked ? 1 : unlocking ? 1 - reveal : 0;
+                node.Number.color = Color.Lerp(MapNumberColor, MapLockedNumberColor, lockedWeight);
+                node.NumberStroke.effectColor = Color.Lerp(MapNumberOutline, MapLockedNumberOutline, lockedWeight);
+                node.NumberShadow.effectColor = Color.Lerp(MapNumberShadow, MapLockedNumberShadow, lockedWeight);
+                node.DifficultyLabel.color = Color.Lerp(Color.white, MapLockedLabelColor, lockedWeight);
+
                 if (node.PreviousFace != null) SetMapOpacity(node.PreviousFace, 1 - reveal);
                 float badgeOpacity = state == MapNodeState.Locked ? 1 :
                     departing && state == MapNodeState.Completed ? Ease(.11f, .23f, elapsed) :
@@ -444,8 +464,8 @@ namespace SupermarketRush.Mobile
 
         private static void SetMapGlow(MapNode node, float intensity, float pulse)
         {
-            SetMapOpacity(node.Glow, .96f * intensity * Mathf.Lerp(.93f, 1, pulse));
-            SetMapOpacity(node.Halo, .92f * intensity * pulse);
+            SetMapOpacity(node.Glow, .99f * intensity * Mathf.Lerp(.97f, 1, pulse));
+            SetMapOpacity(node.Halo, .97f * intensity * pulse);
         }
 
         private static void SetMapOpacity(Image image, float opacity)
