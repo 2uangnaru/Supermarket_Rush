@@ -410,14 +410,13 @@ namespace SupermarketRush.Mobile
             Vector3 mid = Vector3.zero;
             for (int i = 0; i < cells.Length; i++) mid += tileImages[cells[i]].rectTransform.position;
             mid /= cells.Length;
-            // High-visibility golden energy comet (solid glowing orb head + 10-orb tail) curving cleanly
-            // across open center-right space (curveLeft: true avoids hugging the right phone bezel) into the FLASH SALE tag.
+            // V1 Crisp Slender Golden Spark (sharp 4-point star head + 6 tiny airy trail orbs — never thick or blocking Rival)
             TrackPulse(AnimateSingleEnergyBolt(mid, saleTagRoot.position, SaleSparkFlightDuration,
-                new Color(1f, 0.78f, 0.14f, 1f), new Color(1f, 0.99f, 0.94f, 1f),
+                new Color(1f, 0.84f, 0.24f, 0.92f), new Color(1f, 0.99f, 0.94f, 1f),
                 curveLeft: true, expectedEpoch, onArrive: () =>
                 {
                     TriggerSaleChargeImpact(targetSaleProgress, expectedEpoch);
-                }, sizeScale: 1.55f, dotCount: 10, useSolidOrb: true));
+                }, sizeScale: 0.62f, dotCount: 7, useSolidOrb: true));
         }
 
         private void TrackPulse(IEnumerator routine)
@@ -433,12 +432,18 @@ namespace SupermarketRush.Mobile
             int count = Mathf.Max(2, dotCount);
             var dots = new Image[count];
             Sprite orbSprite = useSolidOrb ? GetSaleOrbSprite() : null;
+            Sprite headSprite = useSolidOrb ? GetSaleStarSprite() : null;
             for (int i = 0; i < count; i++)
             {
                 var r = Panel(flightLayer, "EnergyBoltDot_" + i, glowColor);
                 r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
                 var img = r.GetComponent<Image>();
-                if (orbSprite != null)
+                if (i == 0 && headSprite != null)
+                {
+                    img.sprite = headSprite;
+                    img.preserveAspect = true;
+                }
+                else if (orbSprite != null)
                 {
                     img.sprite = orbSprite;
                     img.preserveAspect = true;

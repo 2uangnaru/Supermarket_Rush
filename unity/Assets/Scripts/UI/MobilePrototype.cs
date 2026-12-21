@@ -1168,10 +1168,15 @@ namespace SupermarketRush.Mobile
                             soldOutStamps[drops[k].To]?.Show(false);
                             SpawnSaleLandingBurst(drops[k].To,epoch);
                         }
-                        if(localP>0.78f)
+                        if(localP>0.74f)
                         {
-                            float lp=(localP-0.78f)/0.22f;
-                            itemVisuals[drops[k].To].localScale=Vector3.one*(1f+Mathf.Sin(lp*Mathf.PI)*0.11f);
+                            float lp=(localP-0.74f)/0.26f;
+                            float bounce=Mathf.Sin(lp*Mathf.PI);
+                            itemVisuals[drops[k].To].localScale=new Vector3(1f+0.14f*bounce,1f-0.12f*bounce,1f);
+                        }
+                        else if(localP>0.02f)
+                        {
+                            itemVisuals[drops[k].To].localScale=new Vector3(0.94f,1.07f,1f);
                         }
                         else
                         {
