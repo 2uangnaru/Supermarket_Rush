@@ -1124,12 +1124,12 @@ namespace SupermarketRush.Mobile
             }
             else if(frame.Kind==FrameKind.Sale)
             {
-                // The board is settled before a SALE wave. Stamp its gaps during the burst/beams,
-                // rather than leaving them blank until the entire restock and its cascades finish.
+                // The board is settled before a SALE wave. Stamp its gaps first, then wait a brief beat so eyes
+                // naturally shift from the finished SOLD OUT stamps right up to the FLASH SALE tag burst!
                 StampSettledGaps(before);
                 var drops=FeelPlanner.SaleDrops(current,frame);
-                // ANIM_17 (Opt 1): snappy tag swell & burst -> multi-column golden-peach beams to exact target columns
-                // -> launches parallel FLASH SALE! pop badge and immediately transitions into item drop!
+                if(duration>0f)yield return WaitFeelBeat(0.15f,epoch);
+                // ANIM_17 (Option A): implosion charge -> crisp high-contrast burst -> solid orange-gold column ribbons!
                 yield return SaleSweep(epoch,saleWavesAfter,drops);
                 activeAnimationId=id;
                 FinishStampWaves();
@@ -1146,7 +1146,7 @@ namespace SupermarketRush.Mobile
                     Vector2 top=tileImages[col].rectTransform.anchoredPosition;
                     Vector2 rise=current.rows>1?top-tileImages[col+current.columns].rectTransform.anchoredPosition:new Vector2(0,layout.CellSize);
                     starts[k]=top+rise-tileImages[drops[k].To].rectTransform.anchoredPosition;
-                    // Right-to-left column order (matching Opt 1 beam arrival from top-right tag) + bottom rows first.
+                    // Right-to-left column order (matching Option A ribbon arrival from top-right tag) + bottom rows first.
                     float order=(1f-(float)row/maxRow)*.60f+((float)(maxCol-col)/maxCol)*.40f;
                     delays[k]=order*.24f;
                     itemVisuals[drops[k].To].anchoredPosition=starts[k];
@@ -1160,23 +1160,24 @@ namespace SupermarketRush.Mobile
                     {
                         float d=delays[k];
                         float localP=Mathf.Clamp01((p-d)/Mathf.Max(.01f,1f-d));
-                        float q=localP-1f,back=1f+1.8f*q*q*q+.8f*q*q; // easeOutBack, small overshoot
+                        float q=localP-1f,back=1f+1.9f*q*q*q+.9f*q*q; // easeOutBack, crisp punchy settle
                         itemVisuals[drops[k].To].anchoredPosition=starts[k]*(1f-back);
                         if(back>=1f&&!landed[k])
                         {
                             landed[k]=true;
                             soldOutStamps[drops[k].To]?.Show(false);
                             SpawnSaleLandingBurst(drops[k].To,epoch);
+                            SpawnSaleFreshItemFlash(drops[k].To,epoch);
                         }
-                        if(localP>0.74f)
+                        if(localP>0.72f)
                         {
-                            float lp=(localP-0.74f)/0.26f;
+                            float lp=(localP-0.72f)/0.28f;
                             float bounce=Mathf.Sin(lp*Mathf.PI);
-                            itemVisuals[drops[k].To].localScale=new Vector3(1f+0.14f*bounce,1f-0.12f*bounce,1f);
+                            itemVisuals[drops[k].To].localScale=new Vector3(1f+0.17f*bounce,1f-0.14f*bounce,1f);
                         }
                         else if(localP>0.02f)
                         {
-                            itemVisuals[drops[k].To].localScale=new Vector3(0.94f,1.07f,1f);
+                            itemVisuals[drops[k].To].localScale=new Vector3(0.93f,1.09f,1f);
                         }
                         else
                         {
@@ -1459,7 +1460,17 @@ namespace SupermarketRush.Mobile
                     if(!rivalOnly&&!sentSaleSpark&&saleWavesRemainingAnim>0)
                     {
                         sentSaleSpark=true;
-                        LaunchSaleChargeSpark(f.Cells,postMoveSaleProgress,animEpoch);
+                        bool hitShoppingList=CollectedCount(f.Remaining)>CollectedCount(priorGoals);
+                        if(hitShoppingList)
+                        {
+                            // Goal items already fly to Shopping List -> Progress bar: fill FLASH SALE smoothly in place without a competing flight!
+                            TriggerSaleChargeQuiet(postMoveSaleProgress,animEpoch);
+                        }
+                        else
+                        {
+                            // Non-goal match: fire crisp Option A orange-gold ribbon straight to the FLASH SALE tag.
+                            LaunchSaleChargeSpark(f.Cells,postMoveSaleProgress,animEpoch);
+                        }
                     }
                 }
                 if(f.Kind==FrameKind.Miss)result.text="Nice Save!";

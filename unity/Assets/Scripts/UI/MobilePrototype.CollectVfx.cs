@@ -137,12 +137,13 @@ namespace SupermarketRush.Mobile
                 VisualSlot.Optional(cart, id);
                 VisualSlot.Mark(cart, id);
             }
-            // Track the exact leading tip of TrackInterior in VersusRow space (Player 0.195..0.422, Rival 0.805..0.578),
-            // clamped gently so the chunky 3D trolley never overlaps the Avatar face at low % or covers VS at 100%.
+            // Track the leading tip of TrackInterior in VersusRow space (Player 0.195..0.422, Rival 0.805..0.578),
+            // clamped strictly so P2 round badge clears BOTH Avatar rims at low % AND stays cleanly separated from VS at 100%.
+            // (At 100%: Player right edge 0.378 + 0.039 = 0.417 < VS 0.425; Rival left edge 0.622 - 0.039 = 0.583 > VS 0.575.)
             float tipX = isRival ? Mathf.Lerp(0.805f, 0.578f, clamped) : Mathf.Lerp(0.195f, 0.422f, clamped);
-            float cx = isRival ? Mathf.Clamp(tipX, 0.588f, 0.746f) : Mathf.Clamp(tipX, 0.254f, 0.412f);
-            const float halfW = 0.056f;
-            Stretch(cart.rectTransform, cx - halfW, 0.19f, cx + halfW, 0.89f);
+            float cx = isRival ? Mathf.Clamp(tipX, 0.622f, 0.758f) : Mathf.Clamp(tipX, 0.242f, 0.378f);
+            const float halfW = 0.039f;
+            Stretch(cart.rectTransform, cx - halfW, 0.27f, cx + halfW, 0.73f);
         }
 
         private void SetPlayerFillVisual(float ratio)
@@ -410,13 +411,12 @@ namespace SupermarketRush.Mobile
             Vector3 mid = Vector3.zero;
             for (int i = 0; i < cells.Length; i++) mid += tileImages[cells[i]].rectTransform.position;
             mid /= cells.Length;
-            // V1 Crisp Slender Golden Spark (sharp 4-point star head + 6 tiny airy trail orbs — never thick or blocking Rival)
-            TrackPulse(AnimateSingleEnergyBolt(mid, saleTagRoot.position, SaleSparkFlightDuration,
-                new Color(1f, 0.84f, 0.24f, 0.92f), new Color(1f, 0.99f, 0.94f, 1f),
+            // Option A: Solid tapered high-contrast orange-gold ribbon + outlined 4-point star head (reads razor-sharp on bright pastel BG!)
+            TrackPulse(AnimateSaleRibbonFlight(mid, saleTagRoot.position, SaleSparkFlightDuration,
                 curveLeft: true, expectedEpoch, onArrive: () =>
                 {
                     TriggerSaleChargeImpact(targetSaleProgress, expectedEpoch);
-                }, sizeScale: 0.62f, dotCount: 7, useSolidOrb: true));
+                }));
         }
 
         private void TrackPulse(IEnumerator routine)
