@@ -18,7 +18,7 @@ namespace SupermarketRush.Mobile
         private const float SaleChargeDuration = 0.30f;
         private const float SaleSwellIntactDuration = 0.30f;
         private const float SaleSwellShatterDuration = 0.32f;
-        private const float SaleExplosionBeatDuration = 0.09f;
+        private const float SaleExplosionBeatDuration = 0.04f;
         private const float SaleColumnBeamDuration = 0.24f;
         private const float SaleColumnBeamStagger = 0.030f;
         private static readonly Color SaleExhaustedTint = new Color32(150, 148, 158, 255);

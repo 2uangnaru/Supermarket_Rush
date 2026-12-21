@@ -1148,23 +1148,30 @@ namespace SupermarketRush.Mobile
                 FinishStampWaves();
                 RenderFrame(frame.Board,frame.Remaining,updateSaleTracker:false);
 
-                // Option 2 (Hộp quà siêu thị rơi -> nén -> Bung mở "PÓP!" để lộ món hàng mới):
-                const float boxDropDur=0.18f;
-                const float boxSquashEnd=0.25f;
-                const float itemPopDur=0.24f;
+                // Option 2 (Hộp quà siêu thị BẮN THẲNG TỪ TEM FLASH SALE theo vòng cung -> đáp từng ô -> nén -> Bung mở "PÓP!"):
+                const float boxArcDur=0.30f;
+                const float boxSquashEnd=0.37f;
+                const float itemPopDur=0.22f;
                 const float singleBoxTotal=boxSquashEnd+itemPopDur;
-                float perCellStep=drops.Length>1?Mathf.Min(0.11f,0.42f/(drops.Length-1)):0f;
+                const int trailPerBox=3;
+                float perCellStep=drops.Length>1?Mathf.Min(0.08f,0.32f/(drops.Length-1)):0f;
                 float totalAnimDur=duration>0f?(singleBoxTotal+Mathf.Max(0,drops.Length-1)*perCellStep):0f;
 
                 var boxImages=new Image[drops.Length];
+                var trailDots=new Image[drops.Length,trailPerBox];
                 var delays=new float[drops.Length];
                 var clearedStamp=new bool[drops.Length];
                 var popped=new bool[drops.Length];
                 var boxStartPos=new Vector3[drops.Length];
+                var boxCtrlPos=new Vector3[drops.Length];
                 var boxEndPos=new Vector3[drops.Length];
                 float boxSize=layout.CellSize*0.88f;
-                float dropOffsetPx=layout.CellSize*canvas.scaleFactor*0.95f;
+                float unitPx=layout.CellSize*canvas.scaleFactor;
+                Vector3 tagOrigin=(saleTagRoot!=null&&saleTagRoot.gameObject.activeSelf)
+                    ?saleTagRoot.position
+                    :(tileImages[0].rectTransform.position+tileImages[current.columns-1].rectTransform.position)*0.5f+Vector3.up*(unitPx*1.4f);
                 var boxSprite=totalAnimDur>0f?GetSaleBoxSprite():null;
+                var starSprite=totalAnimDur>0f?GetSaleStarSprite():null;
 
                 for(int k=0;k<drops.Length;k++)
                 {
@@ -1177,8 +1184,29 @@ namespace SupermarketRush.Mobile
                         soldOutStamps[cell]?.Show(true);
                         if(flightLayer!=null&&boxSprite!=null)
                         {
+                            boxStartPos[k]=tagOrigin;
                             boxEndPos[k]=tileImages[cell].rectTransform.position;
-                            boxStartPos[k]=boxEndPos[k]+Vector3.up*dropOffsetPx;
+                            // Lively outward parabolic arc leaping right out of the exploding FLASH SALE tag!
+                            float lateralFan=unitPx*(0.26f+(k%3)*0.16f);
+                            float arcLift=unitPx*(0.52f+(k%2)*0.18f);
+                            boxCtrlPos[k]=new Vector3(
+                                Mathf.Lerp(boxStartPos[k].x,boxEndPos[k].x,0.38f)-lateralFan,
+                                Mathf.Max(boxStartPos[k].y,boxEndPos[k].y)+arcLift,
+                                boxStartPos[k].z);
+
+                            for(int td=0;td<trailPerBox;td++)
+                            {
+                                var tr=Panel(flightLayer,"SaleBoxTrail_"+k+"_"+td,Color.white);
+                                tr.anchorMin=tr.anchorMax=tr.pivot=new Vector2(.5f,.5f);
+                                var tImg=tr.GetComponent<Image>();
+                                tImg.sprite=starSprite;
+                                tImg.preserveAspect=true;
+                                tImg.enabled=false;
+                                tr.SetAsLastSibling();
+                                trailDots[k,td]=tImg;
+                                activeSaleBurstObjects.Add(tr.gameObject);
+                            }
+
                             var br=Panel(flightLayer,"SaleGiftBox_"+k,Color.white);
                             br.anchorMin=br.anchorMax=br.pivot=new Vector2(.5f,.5f);
                             br.position=boxStartPos[k];
@@ -1210,8 +1238,8 @@ namespace SupermarketRush.Mobile
 
                         if(lt<boxSquashEnd)
                         {
-                            // Phase 1: Cute pastel Sale Box drops onto tile (0..0.18s) then anticipates squash (0.18..0.25s)
-                            if(!clearedStamp[k]&&lt>=boxDropDur*0.72f)
+                            // Phase 1: Cute pastel Sale Box arcs directly OUT OF THE FLASH SALE TAG onto tile (0..0.30s) then squashes (0.30..0.37s)
+                            if(!clearedStamp[k]&&lt>=boxArcDur*0.86f)
                             {
                                 clearedStamp[k]=true;
                                 soldOutStamps[cell]?.Show(false);
@@ -1219,19 +1247,46 @@ namespace SupermarketRush.Mobile
                             if(bImg!=null)
                             {
                                 bImg.enabled=true;
-                                if(lt<boxDropDur)
+                                if(lt<boxArcDur)
                                 {
-                                    float dp=Mathf.Clamp01(lt/boxDropDur);
-                                    float ease=1f-(1f-dp)*(1f-dp)*(1f-dp);
-                                    bImg.rectTransform.position=Vector3.Lerp(boxStartPos[k],boxEndPos[k],ease);
-                                    float fadeIn=Mathf.Clamp01(dp*5f);
-                                    bImg.rectTransform.localScale=new Vector3(0.94f,1.08f,1f)*Mathf.Lerp(0.75f,1f,fadeIn);
-                                    bImg.color=new Color(1f,1f,1f,fadeIn);
+                                    float dp=Mathf.Clamp01(lt/boxArcDur);
+                                    float ease=dp<0.5f?2f*dp*dp:1f-Mathf.Pow(-2f*dp+2f,2f)*0.5f; // smooth ballistic toss
+                                    bImg.rectTransform.position=QuadraticBezier(boxStartPos[k],boxCtrlPos[k],boxEndPos[k],ease);
+                                    float sc=dp<0.55f
+                                        ?Mathf.Lerp(0.36f,1.08f,dp/0.55f)
+                                        :Mathf.Lerp(1.08f,1.00f,(dp-0.55f)/0.45f);
+                                    bImg.rectTransform.localScale=Vector3.one*sc;
+                                    float spinDir=(k%2==0)?1f:-1f;
+                                    bImg.rectTransform.localRotation=Quaternion.Euler(0f,0f,spinDir*26f*(1f-ease));
+                                    bImg.color=new Color(1f,1f,1f,Mathf.Clamp01(dp*8f));
+
+                                    // Delicate trailing pastel sparkle dots guiding the eye from FLASH SALE tag -> tile!
+                                    for(int td=0;td<trailPerBox;td++)
+                                    {
+                                        var tImg=trailDots[k,td];
+                                        if(tImg==null)continue;
+                                        float lag=ease-(td+1)*0.075f;
+                                        if(lag<=0.02f||dp>0.92f)
+                                        {
+                                            tImg.enabled=false;
+                                            continue;
+                                        }
+                                        tImg.enabled=true;
+                                        tImg.rectTransform.position=QuadraticBezier(boxStartPos[k],boxCtrlPos[k],boxEndPos[k],lag);
+                                        float tSz=layout.CellSize*Mathf.Lerp(0.24f,0.12f,(float)td/trailPerBox);
+                                        tImg.rectTransform.sizeDelta=new Vector2(tSz,tSz);
+                                        tImg.rectTransform.localRotation=Quaternion.Euler(0f,0f,(dp*180f)+td*40f);
+                                        float ta=Mathf.Clamp01((1f-dp)*4f)*(1f-td*0.24f)*0.88f;
+                                        tImg.color=new Color(1f,1f,1f,ta);
+                                    }
                                 }
                                 else
                                 {
-                                    float sq=Mathf.Clamp01((lt-boxDropDur)/(boxSquashEnd-boxDropDur));
+                                    for(int td=0;td<trailPerBox;td++)
+                                        if(trailDots[k,td]!=null)trailDots[k,td].enabled=false;
+                                    float sq=Mathf.Clamp01((lt-boxArcDur)/(boxSquashEnd-boxArcDur));
                                     bImg.rectTransform.position=boxEndPos[k];
+                                    bImg.rectTransform.localRotation=Quaternion.identity;
                                     bImg.rectTransform.localScale=new Vector3(1f+0.24f*sq,1f-0.22f*sq,1f);
                                     bImg.color=Color.white;
                                 }
@@ -1245,6 +1300,15 @@ namespace SupermarketRush.Mobile
                             {
                                 popped[k]=true;
                                 soldOutStamps[cell]?.Show(false);
+                                for(int td=0;td<trailPerBox;td++)
+                                {
+                                    if(trailDots[k,td]!=null)
+                                    {
+                                        activeSaleBurstObjects.Remove(trailDots[k,td].gameObject);
+                                        Destroy(trailDots[k,td].gameObject);
+                                        trailDots[k,td]=null;
+                                    }
+                                }
                                 if(bImg!=null)
                                 {
                                     bImg.enabled=false;
@@ -1266,6 +1330,14 @@ namespace SupermarketRush.Mobile
 
                 for(int k=0;k<boxImages.Length;k++)
                 {
+                    for(int td=0;td<trailPerBox;td++)
+                    {
+                        if(trailDots[k,td]!=null)
+                        {
+                            activeSaleBurstObjects.Remove(trailDots[k,td].gameObject);
+                            Destroy(trailDots[k,td].gameObject);
+                        }
+                    }
                     if(boxImages[k]!=null)
                     {
                         activeSaleBurstObjects.Remove(boxImages[k].gameObject);
