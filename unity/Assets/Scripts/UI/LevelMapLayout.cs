@@ -16,7 +16,7 @@ namespace SupermarketRush.Mobile
         // Contact points on the slats of MAIN_CHECKOUT_BG, measured from its top edge.
         // The last point is the entry approach, beyond the five resting positions.
         private static readonly double[] SlotY = { 1260, 995, 810, 651, 509, 467 };
-        private static readonly double[] SlotWidth = { .265, .196, .161, .139, .112, .084 };
+        private static readonly double[] SlotWidth = { .279, .196, .161, .139, .112, .084 };
         private static readonly (double Y, double X)[] Belt =
         {
             (467, 550), (480, 543), (500, 548), (530, 596), (550, 617), (573, 626), (600, 625),

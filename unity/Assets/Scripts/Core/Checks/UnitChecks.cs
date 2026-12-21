@@ -516,8 +516,17 @@ namespace SupermarketRush.Checks
             }
             var mapFocus=LevelMapLayout.Placement(0);
             Check(Math.Abs(mapFocus.X-508.0/941)<1e-6&&Math.Abs(mapFocus.Y-(1-1260.0/1672))<1e-6&&
-                Math.Abs(mapFocus.Width*663/768-.265)<1e-6&&Math.Abs(LevelMapLayout.BasketPivotY-1.0/12)<1e-6,
+                Math.Abs(mapFocus.Width*663/768-.279)<1e-6&&Math.Abs(LevelMapLayout.BasketPivotY-1.0/12)<1e-6,
                 "Current basket registers the visible silhouette and contact point at the bottom of the belt");
+            var lockedWidths=new[]{.196,.161,.139,.112};
+            var lockedCenters=new[]{995,810,651,509};
+            for(int slot=1;slot<=4;slot++)
+            {
+                var position=LevelMapLayout.Placement(slot);
+                Check(Math.Abs(position.Width*663/768-lockedWidths[slot-1])<1e-6&&
+                    Math.Abs(position.Y-(1-lockedCenters[slot-1]/1672.0))<1e-6,
+                    "Locked basket retains its existing scale and position");
+            }
             for(int slot=1;slot<=5;slot++)
             {
                 var p0=LevelMapLayout.Placement(slot-1);

@@ -75,29 +75,37 @@ Shader "SupermarketRush/UI/Checkout Basket Polish"
                 half4 art = tex2D(_MainTex, i.uv);
                 if (_Variant < .5)
                 {
-                    // Keep the hue and alpha of the gray-lavender material and leave the goods alone.
+                    // Compress contrast in the basket body and cream number plate. Protect saturated produce
+                    // in the upper half, and keep the original alpha so the basket stays grounded.
                     half chroma = max(art.r, max(art.g, art.b)) - min(art.r, min(art.g, art.b));
-                    half body = (1 - smoothstep(.54, .64, i.uv.y)) * (1 - smoothstep(.19, .31, chroma));
-                    half luminance = dot(art.rgb, half3(.2126, .7152, .0722));
-                    art.rgb = saturate(art.rgb + body * (luminance - .59) * .36);
+                    half groceries = smoothstep(.33, .55, chroma) * smoothstep(.44, .60, i.uv.y);
+                    half body = (1 - smoothstep(.62, .70, i.uv.y)) * (1 - groceries);
+                    half3 subdued = art.rgb * .81 + .08;
+                    art.rgb = lerp(art.rgb, subdued, body);
                 }
                 else
                 {
                     bool rim = _Variant < 1.5;
-                    float2 d = _MainTex_TexelSize.xy * (rim ? 3.5 : 13);
+                    float2 d = _MainTex_TexelSize.xy * (rim ? 5 : 17);
                     half a = tex2D(_MainTex, i.uv + float2(d.x, 0)).a;
                     half b = tex2D(_MainTex, i.uv - float2(d.x, 0)).a;
                     half c = tex2D(_MainTex, i.uv + float2(0, d.y)).a;
                     half e = tex2D(_MainTex, i.uv - float2(0, d.y)).a;
                     if (rim)
                     {
-                        half edge = max(art.a, max(max(a, b), max(c, e)) * .57);
-                        art = half4(1, .94, .60, smoothstep(.10, .73, edge) * .90);
+                        half edge = max(art.a, max(max(a, b), max(c, e)) * .78);
+                        half3 goldWhite = lerp(half3(1, .78, .28), half3(1, .99, .88), smoothstep(.32, .82, edge));
+                        art = half4(goldWhite, smoothstep(.10, .64, edge) * .98);
                     }
                     else
                     {
-                        half bloom = (art.a * .38 + (a + b + c + e) * .155);
-                        art = half4(1, .71, .12, saturate(bloom * 1.26));
+                        float2 diagonal = d * .7071;
+                        half diagonals = tex2D(_MainTex, i.uv + diagonal).a
+                            + tex2D(_MainTex, i.uv - diagonal).a
+                            + tex2D(_MainTex, i.uv + float2(diagonal.x, -diagonal.y)).a
+                            + tex2D(_MainTex, i.uv + float2(-diagonal.x, diagonal.y)).a;
+                        half bloom = saturate(art.a * .62 + (a + b + c + e + diagonals) * .085);
+                        art = half4(1, .75, .20, smoothstep(.008, .44, bloom) * .76);
                     }
                 }
                 art *= i.color;
