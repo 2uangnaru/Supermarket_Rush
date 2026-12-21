@@ -17,7 +17,7 @@ namespace SupermarketRush.Mobile
         private const float ProgressRelayDuration = 0.24f;
         private const float ProgressSmoothDuration = 0.24f;
         private const float RivalBoltDuration = 0.32f;
-        private const float SaleSparkFlightDuration = 0.36f;
+        private const float SaleSparkFlightDuration = 0.48f;
         private const float BeatAfterSwap = 0.045f;
         private const float BeatBeforeCascade = 0.055f;
         private const float BeatBeforeRivalGrab = 0.18f;
@@ -410,14 +410,14 @@ namespace SupermarketRush.Mobile
             Vector3 mid = Vector3.zero;
             for (int i = 0; i < cells.Length; i++) mid += tileImages[cells[i]].rectTransform.position;
             mid /= cells.Length;
-            // Bright, unmistakable golden energy comet arcing directly into the FLASH SALE tag;
-            // triggers impact flash, tag pop, sparkles, and immediate fill rise right on arrival.
+            // High-visibility golden energy comet (solid glowing orb head + 10-orb tail) arcing directly into the FLASH SALE tag;
+            // triggers expanding ring, flash, tag pop, sparkles, and immediate fill rise right on arrival.
             TrackPulse(AnimateSingleEnergyBolt(mid, saleTagRoot.position, SaleSparkFlightDuration,
-                new Color(1f, 0.80f, 0.18f, 1f), new Color(1f, 0.99f, 0.88f, 1f),
+                new Color(1f, 0.74f, 0.12f, 1f), new Color(1f, 0.99f, 0.92f, 1f),
                 curveLeft: false, expectedEpoch, onArrive: () =>
                 {
                     TriggerSaleChargeImpact(targetSaleProgress, expectedEpoch);
-                }, sizeScale: 1.18f, dotCount: 8));
+                }, sizeScale: 1.55f, dotCount: 10, useSolidOrb: true));
         }
 
         private void TrackPulse(IEnumerator routine)
@@ -427,41 +427,50 @@ namespace SupermarketRush.Mobile
         }
 
         private IEnumerator AnimateSingleEnergyBolt(Vector3 from, Vector3 to, float duration, Color glowColor,
-            Color coreColor, bool curveLeft, int expectedEpoch, Action onArrive, float sizeScale = 1f, int dotCount = RelayTrailDots)
+            Color coreColor, bool curveLeft, int expectedEpoch, Action onArrive, float sizeScale = 1f, int dotCount = RelayTrailDots, bool useSolidOrb = false)
         {
             if (flightLayer == null || duration <= 0f) yield break;
             int count = Mathf.Max(2, dotCount);
             var dots = new Image[count];
+            Sprite orbSprite = useSolidOrb ? GetSaleOrbSprite() : null;
             for (int i = 0; i < count; i++)
             {
                 var r = Panel(flightLayer, "EnergyBoltDot_" + i, glowColor);
                 r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
                 var img = r.GetComponent<Image>();
-                VisualSlot.Skin(img, VisualIds.VfxSaleSparkle, glowColor, true);
+                if (orbSprite != null)
+                {
+                    img.sprite = orbSprite;
+                    img.preserveAspect = true;
+                }
+                else
+                {
+                    VisualSlot.Skin(img, VisualIds.VfxSaleSparkle, glowColor, true);
+                }
                 img.rectTransform.SetAsLastSibling();
                 dots[i] = img;
                 activeRelayObjects.Add(r.gameObject);
             }
 
-            float bend = layout.CellSize * canvas.scaleFactor * (curveLeft ? -0.52f : 0.56f);
+            float bend = layout.CellSize * canvas.scaleFactor * (curveLeft ? -0.52f : 0.62f);
             Vector3 ctrl = new Vector3((from.x + to.x) * 0.5f + bend, (from.y + to.y) * 0.5f, from.z);
             float baseSz = layout.CellSize * 0.54f * sizeScale;
-            float lagStep = 0.275f / count;
+            float lagStep = (useSolidOrb ? 0.36f : 0.275f) / count;
 
             for (float t = 0f; t < duration && expectedEpoch == visualEpoch; t += Time.unscaledDeltaTime)
             {
                 float p = Mathf.Clamp01(t / duration);
                 float ease = p < 0.5f ? 2f * p * p : 1f - Mathf.Pow(-2f * p + 2f, 2f) * 0.5f;
-                float fade = Mathf.Clamp01(Mathf.Min(p * 7.5f, (1f - p) * 6.5f));
+                float fade = Mathf.Clamp01(Mathf.Min(p * 8f, (1f - p) * 7f));
                 for (int i = 0; i < count; i++)
                 {
                     float tp = Mathf.Clamp01(ease - i * lagStep);
                     dots[i].rectTransform.position = QuadraticBezier(from, ctrl, to, tp);
                     float frac = (float)i / count;
-                    float sz = baseSz * (i == 0 ? 1.12f : (1f - frac * 0.72f));
+                    float sz = baseSz * (i == 0 ? 1.24f : (1f - frac * 0.70f));
                     dots[i].rectTransform.sizeDelta = new Vector2(sz, sz);
                     Color c = i == 0 ? coreColor : glowColor;
-                    c.a = fade * (1f - frac * 0.78f);
+                    c.a = fade * (i == 0 ? 1f : (1f - frac * 0.72f));
                     dots[i].color = c;
                 }
                 yield return null;

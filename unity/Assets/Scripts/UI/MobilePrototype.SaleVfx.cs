@@ -15,10 +15,11 @@ namespace SupermarketRush.Mobile
         // Measured white-body V bounds of T2 FLASH_SALE_MASK.png (316x447: y=90..423 => Unity bottom-up V=0.0537..0.7987)
         private const float SaleMaskBottomV = 0.0537f;
         private const float SaleMaskTopV = 0.7987f;
-        private const float SaleChargeDuration = 0.28f;
-        private const float SaleSwellIntactDuration = 0.36f;
-        private const float SaleSwellShatterDuration = 0.44f;
-        private const float SaleTrailDuration = 0.40f;
+        private const float SaleChargeDuration = 0.30f;
+        private const float SaleSwellIntactDuration = 0.38f;
+        private const float SaleSwellShatterDuration = 0.46f;
+        private const float SaleExplosionBeatDuration = 0.20f;
+        private const float SaleTrailDuration = 0.42f;
         private static readonly Color SaleExhaustedTint = new Color32(150, 148, 158, 255);
         private static readonly Color SaleUnchargedCountColor = new Color32(232, 230, 240, 255);
         private static readonly Color SaleUnchargedOutlineColor = new Color32(76, 74, 90, 255);
@@ -29,6 +30,8 @@ namespace SupermarketRush.Mobile
 
         private static Sprite cachedSaleRingSprite;
         private static Sprite cachedSaleShardSprite;
+        private static Sprite cachedSaleOrbSprite;
+        private static Sprite cachedSaleGlowSprite;
 
         private RectTransform saleTagRoot, saleTagBody, saleTagFillEdge;
         private Image saleTagGlow, saleTagGray, saleTagGold, saleTagEdgeImg, saleTagFlashOverlay, saleTagCountGoldMask;
@@ -53,19 +56,24 @@ namespace SupermarketRush.Mobile
             Stretch(saleTagRoot, box.X0, box.Y0, box.X1, box.Y1);
             VisualSlot.Mark(saleTagRoot, VisualIds.SaleTracker);
 
-            // Soft golden bloom behind tag (idle charging aura + impact flash + 100% burst)
-            saleTagGlow = SpriteSlot(saleTagRoot, VisualIds.VfxSaleBurst, -.46f, -.32f, 1.46f, 1.24f);
+            // Rich golden bloom behind tag (idle charging aura + impact flash + 100% burst)
+            saleTagGlow = SpriteSlot(saleTagRoot, VisualIds.VfxSaleBurst, -.56f, -.40f, 1.56f, 1.32f);
+            saleTagGlow.sprite = GetSaleGlowSprite();
             saleTagGlow.preserveAspect = true;
-            saleTagGlow.color = new Color(1f, 0.90f, 0.45f, 0f);
+            saleTagGlow.color = new Color(1f, 0.86f, 0.22f, 0f);
             saleTagGlow.enabled = false;
 
-            // Aspect-locked container matching 316x447 (0.7069); top-pin pivot (0.5, 0.78) gives natural pendulum sway
-            saleTagBody = Panel(saleTagRoot, "SaleTagAspect", Color.clear, false);
-            saleTagBody.pivot = new Vector2(0.5f, 0.78f);
-            Stretch(saleTagBody, 0f, 0f, 1f, 1f);
-            var fitter = saleTagBody.gameObject.AddComponent<AspectRatioFitter>();
+            // Aspect-locked frame matching 316x447 (0.7069); child saleTagBody is free from AspectRatioFitter
+            // so anchoredPosition pressure shake, mega-swell scale, and top-pin pendulum sway all animate unblocked!
+            var aspectBox = Panel(saleTagRoot, "SaleTagAspect", Color.clear, false);
+            Stretch(aspectBox, 0f, 0f, 1f, 1f);
+            var fitter = aspectBox.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fitter.aspectRatio = GameplayHudLayout.SaleTagAspect;
+
+            saleTagBody = Panel(aspectBox, "SaleTagMotion", Color.clear, false);
+            saleTagBody.pivot = new Vector2(0.5f, 0.78f);
+            Stretch(saleTagBody, 0f, 0f, 1f, 1f);
 
             // Layer 1: Gray base body (swaps to FLASH_SALE_BODY_BROKEN Kiểu 2 when last wave shatters)
             saleTagGray = Panel(saleTagBody, VisualIds.SaleBodyGray, new Color32(190, 190, 198, 255)).GetComponent<Image>();
@@ -94,10 +102,11 @@ namespace SupermarketRush.Mobile
             var mask = maskRect.gameObject.AddComponent<Mask>();
             mask.showMaskGraphic = false;
 
-            saleTagFillEdge = Panel(maskRect, VisualIds.SaleFillEdge, new Color(1f, 0.97f, 0.78f, 0.95f));
+            saleTagFillEdge = Panel(maskRect, VisualIds.SaleFillEdge, Color.white);
             saleTagEdgeImg = saleTagFillEdge.GetComponent<Image>();
             VisualSlot.Mark(saleTagEdgeImg, VisualIds.SaleFillEdge);
-            VisualSlot.Skin(saleTagEdgeImg, VisualIds.SaleFillEdge, new Color(1f, 0.97f, 0.78f, 0.95f));
+            saleTagEdgeImg.sprite = null; // Pure crisp bright foam meniscus band inside FLASH_SALE_MASK
+            saleTagEdgeImg.color = new Color(1f, 0.99f, 0.92f, 0.95f);
             saleTagFillEdge.gameObject.SetActive(false);
 
             var flashRect = Panel(maskRect, "SaleTagFlashOverlay", new Color(1f, 0.98f, 0.86f, 0f));
@@ -310,11 +319,11 @@ namespace SupermarketRush.Mobile
                 saleTagFillEdge.gameObject.SetActive(showEdge);
                 if (showEdge)
                 {
-                    float halfH = 0.028f;
+                    float halfH = 0.020f;
                     float cy = Mathf.Clamp(v + edgeBobV, SaleMaskBottomV, SaleMaskTopV);
                     Stretch(saleTagFillEdge, 0.02f, Mathf.Clamp01(cy - halfH), 0.98f, Mathf.Clamp01(cy + halfH));
                     if (saleTagEdgeImg != null)
-                        saleTagEdgeImg.color = new Color(1f, 0.98f, 0.78f, Mathf.Clamp01(edgeAlpha));
+                        saleTagEdgeImg.color = new Color(1f, 1f, 0.92f, Mathf.Clamp01(edgeAlpha));
                 }
             }
         }
@@ -333,35 +342,40 @@ namespace SupermarketRush.Mobile
             {
                 if (!saleBurstActive && saleImpactCoroutine == null && saleChargeCoroutine == null && saleTagGlow != null && saleTagGlow.enabled)
                     saleTagGlow.enabled = false;
-                if (!saleBurstActive && saleImpactCoroutine == null && saleSwayCoroutine == null && saleTagBody != null && saleTagBody.localScale != Vector3.one)
-                    saleTagBody.localScale = Vector3.one;
+                if (!saleBurstActive && saleImpactCoroutine == null && saleSwayCoroutine == null && saleTagBody != null)
+                {
+                    if (saleTagBody.localScale != Vector3.one) saleTagBody.localScale = Vector3.one;
+                    if (saleTagBody.localRotation != Quaternion.identity) saleTagBody.localRotation = Quaternion.identity;
+                }
                 return;
             }
 
             bool readyNextMove = IsSaleOneMoveAway();
             float now = Time.unscaledTime;
-            float speed = readyNextMove ? 3.2f : 2.3f;
+            float speed = readyNextMove ? 3.5f : 2.4f;
             float wave = 0.5f + 0.5f * Mathf.Sin(now * speed);
 
-            // Soft golden aura behind tag (warmer & brighter when 1 move away from 100%)
-            if (saleTagGlow != null && saleTagGlow.sprite != null)
+            // Vivid saturated golden aura behind tag (clearly readable on purple supermarket background!)
+            if (saleTagGlow != null)
             {
                 saleTagGlow.enabled = true;
-                float minA = readyNextMove ? 0.24f : 0.14f;
-                float maxA = readyNextMove ? 0.48f : 0.30f;
-                saleTagGlow.color = new Color(1f, 0.88f, 0.38f, Mathf.Lerp(minA, maxA, wave));
+                float minA = readyNextMove ? 0.52f : 0.30f;
+                float maxA = readyNextMove ? 0.96f : 0.62f;
+                saleTagGlow.color = new Color(1f, 0.84f, 0.18f, Mathf.Lerp(minA, maxA, wave));
             }
 
-            // Gentle living liquid meniscus shimmer right at the gold fill line
-            float bob = Mathf.Sin(now * 4.4f) * (readyNextMove ? 0.0085f : 0.0055f);
-            float edgeA = Mathf.Lerp(readyNextMove ? 0.76f : 0.64f, 1f, 0.5f + 0.5f * Mathf.Sin(now * 4.0f));
+            // Crisp bright shimmering liquid meniscus right at the gold fill line
+            float bob = Mathf.Sin(now * 4.8f) * (readyNextMove ? 0.013f : 0.008f);
+            float edgeA = Mathf.Lerp(readyNextMove ? 0.82f : 0.68f, 1f, 0.5f + 0.5f * Mathf.Sin(now * 4.4f));
             SetSaleFillVisual(displayedSaleFill, bob, edgeA);
 
-            // Subtle breathing scale on the body (stronger cue on the final move before 100%)
+            // Noticeable excited breathing + gentle pin wiggle when 1 move away from 100%!
             if (saleTagBody != null && saleSwayCoroutine == null)
             {
-                float breathAmp = readyNextMove ? 0.028f : 0.014f;
+                float breathAmp = readyNextMove ? 0.052f : 0.022f;
                 saleTagBody.localScale = Vector3.one * (1f + breathAmp * wave);
+                float swayDeg = readyNextMove ? (Mathf.Sin(now * 2.8f) * 2.6f) : 0f;
+                saleTagBody.localRotation = Quaternion.Euler(0f, 0f, swayDeg);
             }
         }
 
@@ -447,21 +461,21 @@ namespace SupermarketRush.Mobile
         {
             if (saleTagBody == null) { saleImpactCoroutine = null; yield break; }
             Vector3 center = saleTagRoot.position;
-            saleBurstCoroutines.Add(StartCoroutine(SpawnSaleImpactSparkles(center, 6, 0.34f, expectedEpoch)));
+            saleBurstCoroutines.Add(StartCoroutine(SpawnSaleImpactSparkles(center, 8, 0.42f, expectedEpoch)));
 
-            if (saleTagGlow != null && saleTagGlow.sprite != null) saleTagGlow.enabled = true;
+            if (saleTagGlow != null) saleTagGlow.enabled = true;
             if (saleTagFlashOverlay != null) saleTagFlashOverlay.enabled = true;
 
-            const float dur = 0.34f;
+            const float dur = 0.40f;
             for (float t = 0f; t < dur && expectedEpoch == visualEpoch && !saleBurstActive; t += Time.unscaledDeltaTime)
             {
                 float p = Mathf.Clamp01(t / dur);
                 float pop = Mathf.Sin(p * Mathf.PI);
-                saleTagBody.localScale = Vector3.one * (1f + 0.16f * pop);
-                float tilt = Mathf.Sin(p * Mathf.PI * 2f) * 6.5f * (1f - p);
+                saleTagBody.localScale = Vector3.one * (1f + 0.22f * pop);
+                float tilt = Mathf.Sin(p * Mathf.PI * 2f) * 9.5f * (1f - p);
                 saleTagBody.localRotation = Quaternion.Euler(0f, 0f, tilt);
-                if (saleTagGlow != null) saleTagGlow.color = new Color(1f, 0.92f, 0.48f, pop * 0.95f);
-                if (saleTagFlashOverlay != null) saleTagFlashOverlay.color = new Color(1f, 0.99f, 0.88f, pop * 0.45f);
+                if (saleTagGlow != null) saleTagGlow.color = new Color(1f, 0.88f, 0.24f, pop);
+                if (saleTagFlashOverlay != null) saleTagFlashOverlay.color = new Color(1f, 0.99f, 0.90f, pop * 0.72f);
                 yield return null;
             }
 
@@ -505,16 +519,19 @@ namespace SupermarketRush.Mobile
                 var bf = Panel(flightLayer, "SaleBoardEntryFlash", new Color(1f, 0.96f, 0.72f, 0f));
                 bf.anchorMin = bf.anchorMax = bf.pivot = new Vector2(.5f, .5f);
                 saleBoardFlashImg = bf.GetComponent<Image>();
-                VisualSlot.Skin(saleBoardFlashImg, VisualIds.VfxSaleBurst, new Color(1f, 0.96f, 0.72f, 1f), true);
+                saleBoardFlashImg.sprite = GetSaleGlowSprite();
+                saleBoardFlashImg.preserveAspect = true;
                 saleBoardFlashImg.enabled = false;
             }
 
             while (saleSparkles.Count < 8 && flightLayer != null)
             {
-                var sp = Panel(flightLayer, VisualIds.VfxSaleSparkle + "_" + saleSparkles.Count, Color.white);
+                int idx = saleSparkles.Count;
+                var sp = Panel(flightLayer, VisualIds.VfxSaleSparkle + "_" + idx, Color.white);
                 sp.anchorMin = sp.anchorMax = sp.pivot = new Vector2(.5f, .5f);
                 var img = sp.GetComponent<Image>();
-                VisualSlot.Skin(img, VisualIds.VfxSaleSparkle, Gold, true);
+                img.sprite = (idx == 0 || idx % 2 == 0) ? GetSaleOrbSprite() : (VisualSlot.Find(VisualIds.VfxSaleSparkle) ?? GetSaleOrbSprite());
+                img.preserveAspect = true;
                 img.enabled = false;
                 saleSparkles.Add(img);
             }
@@ -543,10 +560,10 @@ namespace SupermarketRush.Mobile
             {
                 float startFill = displayedSaleFill;
                 float swellDur = finalWaveShatter ? SaleSwellShatterDuration : SaleSwellIntactDuration;
-                float peakScale = finalWaveShatter ? 1.42f : 1.34f;
-                float shakeAmp = (finalWaveShatter ? 6.5f : 4.5f) * Mathf.Max(0.75f, layout.CellSize / 85f);
+                float peakScale = finalWaveShatter ? 1.52f : 1.38f;
+                float shakeAmp = (finalWaveShatter ? 10.5f : 6.5f) * Mathf.Max(0.8f, layout.CellSize / 85f);
 
-                if (saleTagGlow != null && saleTagGlow.sprite != null) saleTagGlow.enabled = true;
+                if (saleTagGlow != null) saleTagGlow.enabled = true;
                 if (saleTagFlashOverlay != null) saleTagFlashOverlay.enabled = true;
 
                 for (float t = 0f; t < swellDur && epoch == visualEpoch; t += Time.unscaledDeltaTime)
@@ -559,14 +576,14 @@ namespace SupermarketRush.Mobile
                     saleTagBody.localScale = Vector3.one * sc;
                     float jitter = p * p * shakeAmp;
                     saleTagBody.anchoredPosition = new Vector2(
-                        Mathf.Sin(p * Mathf.PI * 13f) * jitter,
-                        Mathf.Cos(p * Mathf.PI * 11f) * jitter * 0.6f);
-                    saleTagBody.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(p * Mathf.PI * 9f) * 4.5f * p);
+                        Mathf.Sin(p * Mathf.PI * 15f) * jitter,
+                        Mathf.Cos(p * Mathf.PI * 13f) * jitter * 0.65f);
+                    saleTagBody.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(p * Mathf.PI * 11f) * (finalWaveShatter ? 8.5f : 5.5f) * p);
 
                     if (saleTagGlow != null)
-                        saleTagGlow.color = new Color(1f, 0.92f, 0.48f, Mathf.Lerp(0.35f, 1f, p));
+                        saleTagGlow.color = new Color(1f, 0.88f, 0.26f, Mathf.Lerp(0.55f, 1f, p));
                     if (saleTagFlashOverlay != null)
-                        saleTagFlashOverlay.color = new Color(1f, 0.99f, 0.90f, Mathf.Pow(p, 2.0f) * (finalWaveShatter ? 0.86f : 0.72f));
+                        saleTagFlashOverlay.color = new Color(1f, 0.99f, 0.92f, Mathf.Pow(p, 1.8f) * (finalWaveShatter ? 0.94f : 0.78f));
                     yield return null;
                 }
 
@@ -575,11 +592,11 @@ namespace SupermarketRush.Mobile
                     saleTagBody.anchoredPosition = Vector2.zero;
                     Vector3 blastCenter = saleTagRoot.position;
                     saleBurstCoroutines.Add(StartCoroutine(PlaySaleExplosionVfx(blastCenter, finalWaveShatter, epoch)));
-                    TriggerBoardShake(finalWaveShatter ? 5.2f : 3.4f, 0.24f, epoch);
+                    TriggerBoardShake(finalWaveShatter ? 6.5f : 4.2f, 0.28f, epoch);
 
                     if (finalWaveShatter)
                     {
-                        // Instantly crack/chip into Kiểu 2 broken remnant with muted "0" swaying from the blast!
+                        // Instantly crack/chip into Kiểu 2 broken remnant with muted "0" swinging boldly from the blast!
                         SetSaleFillVisual(0f);
                         SetSaleCountText("0");
                         ApplySaleBodySprite(true);
@@ -587,15 +604,19 @@ namespace SupermarketRush.Mobile
                         ApplySaleCountStyle(true);
                         saleTagBody.localScale = Vector3.one;
                         if (saleTagFlashOverlay != null) saleTagFlashOverlay.enabled = false;
-                        saleSwayCoroutine = StartCoroutine(AnimateSalePendulumSway(15f, 1.45f, epoch));
+                        saleSwayCoroutine = StartCoroutine(AnimateSalePendulumSway(22f, 1.55f, epoch));
                     }
                     else
                     {
-                        // Intact energy discharge: elastic recoil pop + gentle sway (tag never disappears!)
+                        // Intact energy discharge: elastic recoil pop + lively sway (tag never disappears!)
                         SetSaleFillVisual(1f);
                         if (saleTagFlashOverlay != null) saleTagFlashOverlay.enabled = false;
                         saleSwayCoroutine = StartCoroutine(AnimateSaleRecoilAndSway(peakScale, epoch));
                     }
+
+                    // Dedicated 0.20s beat right at detonation so the player clearly sees the shockwave, shards, and break before eyes track the comet down!
+                    for (float bt = 0f; bt < SaleExplosionBeatDuration && epoch == visualEpoch; bt += Time.unscaledDeltaTime)
+                        yield return null;
                 }
             }
 
@@ -761,15 +782,25 @@ namespace SupermarketRush.Mobile
         private IEnumerator SpawnSaleImpactSparkles(Vector3 center, int count, float duration, int expectedEpoch)
         {
             if (flightLayer == null || duration <= 0f) yield break;
+            var ringRect = Panel(flightLayer, "SaleImpactRing", new Color(1f, 0.96f, 0.68f, 0.95f));
+            ringRect.anchorMin = ringRect.anchorMax = ringRect.pivot = new Vector2(.5f, .5f);
+            ringRect.position = center;
+            var ringImg = ringRect.GetComponent<Image>();
+            ringImg.sprite = GetSaleRingSprite();
+            ringRect.SetAsLastSibling();
+            activeSaleBurstObjects.Add(ringRect.gameObject);
+
             var imgs = new Image[count];
-            float spread = layout.CellSize * canvas.scaleFactor * 0.72f;
-            float baseSz = layout.CellSize * 0.34f;
+            float spread = layout.CellSize * canvas.scaleFactor * 0.95f;
+            float baseSz = layout.CellSize * 0.48f;
+            var orbSp = GetSaleOrbSprite();
             for (int i = 0; i < count; i++)
             {
                 var r = Panel(flightLayer, "SaleImpactSpark_" + i, Gold);
                 r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
                 var img = r.GetComponent<Image>();
-                VisualSlot.Skin(img, VisualIds.VfxSaleSparkle, Gold, true);
+                img.sprite = i % 2 == 0 ? orbSp : (VisualSlot.Find(VisualIds.VfxSaleSparkle) ?? orbSp);
+                img.preserveAspect = true;
                 img.rectTransform.SetAsLastSibling();
                 imgs[i] = img;
                 activeSaleBurstObjects.Add(r.gameObject);
@@ -779,20 +810,31 @@ namespace SupermarketRush.Mobile
             {
                 float p = Mathf.Clamp01(t / duration);
                 float ease = 1f - (1f - p) * (1f - p) * (1f - p);
-                float a = Mathf.Sin(p * Mathf.PI);
+                float a = Mathf.Clamp01(1f - p * p);
+                if (ringImg != null)
+                {
+                    float rSz = layout.CellSize * Mathf.Lerp(0.55f, 2.05f, ease);
+                    ringImg.rectTransform.sizeDelta = new Vector2(rSz, rSz);
+                    ringImg.color = new Color(1f, 0.96f, 0.72f, a * 0.92f);
+                }
                 for (int i = 0; i < count; i++)
                 {
                     if (imgs[i] == null) continue;
                     float ang = (i / (float)count) * Mathf.PI * 2f + 0.32f;
                     float dist = spread * (0.28f + 0.72f * ease);
                     imgs[i].rectTransform.position = center + new Vector3(Mathf.Cos(ang) * dist, Mathf.Sin(ang) * dist, 0f);
-                    float sz = baseSz * Mathf.Lerp(1.15f, 0.35f, p);
+                    float sz = baseSz * Mathf.Lerp(1.22f, 0.35f, p);
                     imgs[i].rectTransform.sizeDelta = new Vector2(sz, sz);
-                    imgs[i].color = i % 2 == 0 ? new Color(1f, 0.99f, 0.86f, a) : new Color(1f, 0.82f, 0.24f, a);
+                    imgs[i].color = i % 2 == 0 ? new Color(1f, 0.99f, 0.88f, a) : new Color(1f, 0.78f, 0.16f, a);
                 }
                 yield return null;
             }
 
+            if (ringRect != null)
+            {
+                activeSaleBurstObjects.Remove(ringRect.gameObject);
+                Destroy(ringRect.gameObject);
+            }
             for (int i = 0; i < count; i++)
             {
                 if (imgs[i] != null)
@@ -828,28 +870,29 @@ namespace SupermarketRush.Mobile
             }
 
             // Blinding core flash + Double shockwave rings
-            var flashBall = MakeObj("SaleBlastFlash", VisualSlot.Find(VisualIds.VfxSaleBurst), new Color(1f, 0.99f, 0.88f, 1f));
-            var ring1 = MakeObj("SaleBlastRing1", ringSprite, new Color(1f, 0.98f, 0.78f, 0.96f));
-            var ring2 = MakeObj("SaleBlastRing2", ringSprite, new Color(1f, 0.78f, 0.18f, 0.90f));
+            var flashBall = MakeObj("SaleBlastFlash", GetSaleOrbSprite(), new Color(1f, 0.99f, 0.90f, 1f));
+            var ring1 = MakeObj("SaleBlastRing1", ringSprite, new Color(1f, 0.99f, 0.84f, 1f));
+            var ring2 = MakeObj("SaleBlastRing2", ringSprite, new Color(1f, 0.74f, 0.12f, 0.96f));
 
             // Outward sparkling star burst
-            int sparkCount = shatterShards ? 14 : 12;
+            int sparkCount = shatterShards ? 16 : 12;
             var sparks = new Image[sparkCount];
             var sparkAng = new float[sparkCount];
             var sparkDist = new float[sparkCount];
             var sparkSize = new float[sparkCount];
             float unitPx = layout.CellSize * canvas.scaleFactor;
+            var orbSp = GetSaleOrbSprite();
             for (int i = 0; i < sparkCount; i++)
             {
                 sparkAng[i] = (i / (float)sparkCount) * Mathf.PI * 2f + (i % 2 == 0 ? 0.08f : -0.08f);
-                sparkDist[i] = unitPx * (shatterShards ? (1.15f + (i % 4) * 0.28f) : (0.95f + (i % 3) * 0.24f));
-                sparkSize[i] = layout.CellSize * (0.34f + (i % 3) * 0.11f);
-                var spImg = MakeObj("SaleBlastSpark_" + i, VisualSlot.Find(VisualIds.VfxSaleSparkle), Gold);
+                sparkDist[i] = unitPx * (shatterShards ? (1.35f + (i % 4) * 0.34f) : (1.10f + (i % 3) * 0.28f));
+                sparkSize[i] = layout.CellSize * (0.46f + (i % 3) * 0.14f);
+                var spImg = MakeObj("SaleBlastSpark_" + i, i % 2 == 0 ? orbSp : (VisualSlot.Find(VisualIds.VfxSaleSparkle) ?? orbSp), Gold);
                 sparks[i] = spImg;
             }
 
-            // 10 Tumbling Golden Shards (only on final wave V1 shatter!)
-            int shardCount = shatterShards ? 10 : 0;
+            // 12 Bold High-Contrast Tumbling Golden Shards (only on final wave V1 shatter!)
+            int shardCount = shatterShards ? 12 : 0;
             var shards = new Image[shardCount];
             var shardVx = new float[shardCount];
             var shardVy = new float[shardCount];
@@ -860,23 +903,23 @@ namespace SupermarketRush.Mobile
             for (int i = 0; i < shardCount; i++)
             {
                 float ang = (i / (float)shardCount) * Mathf.PI * 2f + 0.12f;
-                float spd = unitPx * (1.45f + (i % 3) * 0.58f);
+                float spd = unitPx * (1.75f + (i % 3) * 0.65f);
                 shardVx[i] = Mathf.Cos(ang) * spd;
-                shardVy[i] = Mathf.Sin(ang) * spd + unitPx * 0.52f; // slight upward burst before gravity pulls down
-                shardSpin[i] = (i % 2 == 0 ? 1f : -1f) * (360f + (i % 4) * 145f);
-                shardW[i] = layout.CellSize * (0.24f + (i % 3) * 0.10f);
-                shardH[i] = layout.CellSize * (0.18f + ((i + 1) % 3) * 0.09f);
+                shardVy[i] = Mathf.Sin(ang) * spd + unitPx * 0.65f;
+                shardSpin[i] = (i % 2 == 0 ? 1f : -1f) * (380f + (i % 4) * 150f);
+                shardW[i] = layout.CellSize * (0.34f + (i % 3) * 0.12f);
+                shardH[i] = layout.CellSize * (0.26f + ((i + 1) % 3) * 0.10f);
                 shardCol[i] = i % 3 == 0
-                    ? new Color(1f, 0.97f, 0.76f, 1f)
-                    : (i % 3 == 1 ? new Color(1f, 0.82f, 0.20f, 1f) : new Color(1f, 0.60f, 0.10f, 1f));
+                    ? new Color(1f, 0.96f, 0.72f, 1f)
+                    : (i % 3 == 1 ? new Color(1f, 0.80f, 0.16f, 1f) : new Color(1f, 0.56f, 0.08f, 1f));
                 shards[i] = MakeObj("SaleBlastShard_" + i, shardSprite, shardCol[i]);
                 shards[i].rectTransform.sizeDelta = new Vector2(shardW[i], shardH[i]);
             }
 
-            const float dur = 0.68f;
-            float gravity = unitPx * 3.1f;
-            float maxRing1 = layout.CellSize * (shatterShards ? 3.55f : 3.05f);
-            float maxRing2 = layout.CellSize * (shatterShards ? 2.55f : 2.15f);
+            const float dur = 0.76f;
+            float gravity = unitPx * 3.2f;
+            float maxRing1 = layout.CellSize * (shatterShards ? 4.20f : 3.50f);
+            float maxRing2 = layout.CellSize * (shatterShards ? 3.05f : 2.50f);
 
             for (float t = 0f; t < dur && expectedEpoch == visualEpoch; t += Time.unscaledDeltaTime)
             {
@@ -968,9 +1011,9 @@ namespace SupermarketRush.Mobile
                 {
                     float dx = (x - half) / half, dy = (y - half) / half;
                     float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    // Crisp glowing ring band centered at r = 0.82
-                    float band = Mathf.Clamp01(1f - Mathf.Abs(r - 0.82f) / 0.14f);
-                    float alpha = band * band * (3f - 2f * band);
+                    // Thick, unmistakable glowing shockwave ring band centered at r = 0.80
+                    float band = Mathf.Clamp01(1f - Mathf.Abs(r - 0.80f) / 0.18f);
+                    float alpha = Mathf.Pow(band, 0.75f);
                     px[y * sz + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
                 }
             }
@@ -992,17 +1035,73 @@ namespace SupermarketRush.Mobile
                 for (int x = 0; x < sz; x++)
                 {
                     float u = (x - half) / half, v = (y - half) / half;
-                    // Asymmetric angular crystal shard silhouette with crisp anti-aliased edge + bright inner bevel
-                    float d = Mathf.Abs(u) * 0.88f + Mathf.Abs(v + u * 0.18f) * 1.08f;
-                    float alpha = Mathf.Clamp01((0.92f - d) / 0.10f);
-                    byte lum = (byte)Mathf.RoundToInt(Mathf.Lerp(215f, 255f, Mathf.Clamp01(1f - d)));
-                    px[y * sz + x] = new Color32(255, lum, (byte)(lum * 0.92f), (byte)Mathf.RoundToInt(alpha * 255f));
+                    // Bold angular crystal shard with crisp dark-amber outline so it pops sharply against any background!
+                    float d = Mathf.Abs(u) * 0.86f + Mathf.Abs(v + u * 0.18f) * 1.06f;
+                    float alpha = Mathf.Clamp01((0.94f - d) / 0.08f);
+                    bool rim = d > 0.72f;
+                    byte r = rim ? (byte)165 : (byte)255;
+                    byte g = rim ? (byte)75 : (byte)Mathf.RoundToInt(Mathf.Lerp(218f, 255f, Mathf.Clamp01(1f - d)));
+                    byte b = rim ? (byte)18 : (byte)Mathf.RoundToInt(Mathf.Lerp(170f, 245f, Mathf.Clamp01(1f - d)));
+                    px[y * sz + x] = new Color32(r, g, b, (byte)Mathf.RoundToInt(alpha * 255f));
                 }
             }
             tex.SetPixels32(px);
             tex.Apply(false, true);
             cachedSaleShardSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
             return cachedSaleShardSprite;
+        }
+
+        private static Sprite GetSaleOrbSprite()
+        {
+            if (cachedSaleOrbSprite != null) return cachedSaleOrbSprite;
+            const int sz = 96;
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[sz * sz];
+            float half = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x - half) / half, dy = (y - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    // Solid white-hot core (r < 0.42) surrounded by a vivid glowing halo (0.42..1.0)
+                    float core = Mathf.Clamp01((0.46f - r) / 0.18f);
+                    float halo = Mathf.Clamp01(1f - r);
+                    float alpha = Mathf.Clamp01(core + halo * halo * 0.88f);
+                    byte g = (byte)Mathf.RoundToInt(Mathf.Lerp(210f, 255f, core));
+                    byte b = (byte)Mathf.RoundToInt(Mathf.Lerp(90f, 248f, core));
+                    px[y * sz + x] = new Color32(255, g, b, (byte)Mathf.RoundToInt(alpha * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedSaleOrbSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
+            return cachedSaleOrbSprite;
+        }
+
+        private static Sprite GetSaleGlowSprite()
+        {
+            if (cachedSaleGlowSprite != null) return cachedSaleGlowSprite;
+            const int sz = 128;
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[sz * sz];
+            float half = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x - half) / half, dy = (y - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    // Rich radial golden-amber bloom that stays bold and visible behind the tag on bright backgrounds
+                    float falloff = Mathf.Clamp01(1f - r);
+                    float alpha = Mathf.Pow(falloff, 1.45f);
+                    px[y * sz + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedSaleGlowSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
+            return cachedSaleGlowSprite;
         }
 
         private void ShowSaleRefillStreaks(ItemMotion[] drops, float progress)
