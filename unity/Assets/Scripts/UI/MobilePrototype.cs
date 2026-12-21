@@ -1116,10 +1116,16 @@ namespace SupermarketRush.Mobile
                 bool hasGoalFlights=flights.Length>0&&!feel.reducedMotion&&epoch==visualEpoch;
                 RenderFrame(frame.Board,frame.Remaining,updateSaleTracker:false,snapProgressBars:!hasGoalFlights);
                 // Option 1 (Consolidated Relay): N matched items arrive at Shopping List -> fire 1 single blue energy bolt into Player Progress.
+                // Cách 2 (Synced Resonance): FLASH SALE tag pops & fills right on Shopping List arrival with zero competing flight!
                 if(hasGoalFlights)
                 {
                     float targetPlayerRatio=goalTotal==0?0f:Mathf.Clamp01((float)CollectedCount(frame.Remaining)/goalTotal);
                     TriggerOption1ProgressRelay(flights,targetPlayerRatio,epoch);
+                    if(pendingSaleResonanceProgress>=0f)
+                    {
+                        TriggerSaleChargeResonance(pendingSaleResonanceProgress,epoch);
+                        pendingSaleResonanceProgress=-1f;
+                    }
                 }
             }
             else if(frame.Kind==FrameKind.Sale)
@@ -1463,12 +1469,13 @@ namespace SupermarketRush.Mobile
                         bool hitShoppingList=CollectedCount(f.Remaining)>CollectedCount(priorGoals);
                         if(hitShoppingList)
                         {
-                            // Goal items already fly to Shopping List -> Progress bar: fill FLASH SALE smoothly in place without a competing flight!
-                            TriggerSaleChargeQuiet(postMoveSaleProgress,animEpoch);
+                            // Cách 2: wait until items arrive at Shopping List, then resonate & fill FLASH SALE tag in lockstep!
+                            if(feel.reducedMotion) TriggerSaleChargeQuiet(postMoveSaleProgress,animEpoch);
+                            else pendingSaleResonanceProgress=postMoveSaleProgress;
                         }
                         else
                         {
-                            // Non-goal match: fire crisp Option A orange-gold ribbon straight to the FLASH SALE tag.
+                            // Non-goal match: fire crisp high-contrast orange-gold ribbon straight to the FLASH SALE tag.
                             LaunchSaleChargeSpark(f.Cells,postMoveSaleProgress,animEpoch);
                         }
                     }

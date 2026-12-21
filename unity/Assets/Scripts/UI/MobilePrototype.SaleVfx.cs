@@ -56,6 +56,7 @@ namespace SupermarketRush.Mobile
         private float displayedSaleFill;
         private float saleWaveSlosh;
         private int saleWaveStartTurn;
+        private float pendingSaleResonanceProgress = -1f;
         private bool saleBurstActive;
         private bool salePopBadgeActive;
 
@@ -320,6 +321,7 @@ namespace SupermarketRush.Mobile
 
             saleBurstActive = false;
             salePopBadgeActive = false;
+            pendingSaleResonanceProgress = -1f;
             if (saleBanner != null) saleBanner.gameObject.SetActive(false);
             if (saleChargeCoroutine != null) { StopCoroutine(saleChargeCoroutine); saleChargeCoroutine = null; }
             if (saleImpactCoroutine != null) { StopCoroutine(saleImpactCoroutine); saleImpactCoroutine = null; }
@@ -546,7 +548,7 @@ namespace SupermarketRush.Mobile
             }
         }
 
-        // Quiet in-place fill when a Shopping List goal item was matched (no competing flight bolt over the board!)
+        // Quiet in-place fill fallback (Reduced Motion)
         private void TriggerSaleChargeQuiet(float targetProgress, int expectedEpoch)
         {
             if (expectedEpoch != visualEpoch || saleTagRoot == null || !saleTagRoot.gameObject.activeSelf) return;
@@ -556,6 +558,21 @@ namespace SupermarketRush.Mobile
             if (saleChargeCoroutine != null) StopCoroutine(saleChargeCoroutine);
             if (targetProgress > displayedSaleFill + 0.004f)
                 saleChargeCoroutine = StartCoroutine(AnimateSaleCharge(displayedSaleFill, targetProgress, SaleChargeDuration, expectedEpoch));
+        }
+
+        // Cách 2 (Nổ cộng hưởng tại tem): triggered in exact lockstep when Shopping List items land (zero competing flight!)
+        private void TriggerSaleChargeResonance(float targetProgress, int expectedEpoch)
+        {
+            if (expectedEpoch != visualEpoch || saleTagRoot == null || !saleTagRoot.gameObject.activeSelf) return;
+            if (saleBurstActive) return;
+
+            saleWaveSlosh = 1f;
+            if (saleChargeCoroutine != null) StopCoroutine(saleChargeCoroutine);
+            if (targetProgress > displayedSaleFill + 0.004f)
+                saleChargeCoroutine = StartCoroutine(AnimateSaleCharge(displayedSaleFill, targetProgress, SaleChargeDuration, expectedEpoch));
+
+            if (saleImpactCoroutine != null) StopCoroutine(saleImpactCoroutine);
+            saleImpactCoroutine = StartCoroutine(AnimateSaleImpactFeedback(expectedEpoch));
         }
 
         // Option A: Solid tapered high-contrast orange-gold ribbon flight (used for off-goal Match -> Tag charge!)
