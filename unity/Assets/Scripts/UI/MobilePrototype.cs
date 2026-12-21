@@ -499,7 +499,18 @@ namespace SupermarketRush.Mobile
         }
         private void ResetVisualTransforms()
         {
-            foreach(var r in itemVisuals){if(r!=null){r.anchoredPosition=Vector2.zero;r.localScale=Vector3.one;}}
+            for(int k=0;k<itemVisuals.Count;k++)
+            {
+                var r=itemVisuals[k];
+                if(r==null)continue;
+                if(k<tileImages.Count&&tileImages[k]!=null&&r.parent!=tileImages[k].rectTransform)
+                {
+                    r.SetParent(tileImages[k].rectTransform,false);
+                    r.anchorMin=r.anchorMax=new Vector2(.5f,.5f);
+                }
+                r.anchoredPosition=Vector2.zero;
+                r.localScale=Vector3.one;
+            }
             foreach(var pickup in rivalPickups)pickup.Root.gameObject.SetActive(false);
             if(matchFx!=null)matchFx.enabled=false;
             if(saleBanner!=null&&!salePopBadgeActive)saleBanner.gameObject.SetActive(false);
@@ -1022,21 +1033,78 @@ namespace SupermarketRush.Mobile
         private IEnumerator InvalidFeedback(Move move)
         {
             int i=RuleEngine.Index(level,move.r1,move.c1),j=RuleEngine.Index(level,move.r2,move.c2);
-            if(i<0||j<0||i==j||feel.reducedMotion)yield break;
-            // C1 Candy Crush Classic (slightly calmer 0.38s): straight 100% full swap -> brief readable beat -> straight 100% return.
+            if(i<0||j<0||i==j||feel.reducedMotion||state==null||flightLayer==null)yield break;
+            if(i>=state.Board.Length||j>=state.Board.Length)yield break;
+            bool emptyI=state.Board[i]=='.',emptyJ=state.Board[j]=='.';
+            if(emptyI&&emptyJ)yield break;
+
             ResetVisualTransforms();int epoch=++visualEpoch;
-            float duration=Mathf.Max(.38f,feel.Duration(VisualIds.Invalid)),elapsed=0f;
-            Vector2 delta=tileImages[j].rectTransform.anchoredPosition-tileImages[i].rectTransform.anchoredPosition;
-            Transform tileI=tileImages[i].rectTransform;
-            int origSibling=tileI.GetSiblingIndex();
-            tileI.SetAsLastSibling();
             try
             {
-                while(elapsed<duration&&!busy&&epoch==visualEpoch)
+                if(emptyI||emptyJ)
                 {
-                    elapsed+=Time.unscaledDeltaTime;
-                    float p=Mathf.Clamp01(elapsed/duration);
-                    float prog, scA=1f, scB=1f;
+                    // Blocked against a SOLD OUT / empty cell: crisp 22% wall bump + directional squash + recoil (never flies onto SOLD OUT!).
+                    int occ=emptyI?j:i;
+                    int blk=emptyI?i:j;
+                    var itemOcc=itemVisuals[occ];
+                    Vector3 posOcc=tileImages[occ].rectTransform.position;
+                    Vector3 posBlk=tileImages[blk].rectTransform.position;
+                    Vector3 dir=posBlk-posOcc;
+                    bool horiz=Mathf.Abs(dir.x)>=Mathf.Abs(dir.y);
+
+                    itemOcc.SetParent(flightLayer,true);
+                    itemOcc.SetAsLastSibling();
+
+                    const float bumpDur=0.26f;
+                    for(float elapsed=0f;elapsed<bumpDur&&!busy&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+                    {
+                        float p=Mathf.Clamp01(elapsed/bumpDur);
+                        float bump,squash;
+                        if(p<0.38f)
+                        {
+                            float k=p/0.38f;
+                            float ease=1f-(1f-k)*(1f-k)*(1f-k);
+                            bump=ease;
+                            squash=Mathf.Sin(ease*Mathf.PI);
+                        }
+                        else
+                        {
+                            float k=(p-0.38f)/0.62f;
+                            float q=k-1f;
+                            float back=1f+1.7f*q*q*q+0.7f*q*q;
+                            bump=Mathf.Max(-0.04f,1f-back);
+                            squash=0f;
+                        }
+                        itemOcc.position=posOcc+dir*(0.22f*bump);
+                        float sx=horiz?(1f-0.09f*squash):(1f+0.07f*squash);
+                        float sy=horiz?(1f+0.07f*squash):(1f-0.09f*squash);
+                        itemOcc.localScale=new Vector3(sx,sy,1f);
+                        yield return null;
+                    }
+                    yield break;
+                }
+
+                // Normal invalid swap between two occupied items (C1 Candy Crush Classic 0.38s):
+                // Elevate ONLY itemVisuals (never tileImages/tileFaces!) onto flightLayer so BOTH items stay 100% visible
+                // above all tile floors and red-zone overlays never lose Z-order!
+                float duration=Mathf.Max(.38f,feel.Duration(VisualIds.Invalid)),elapsed2=0f;
+                Vector3 posI=tileImages[i].rectTransform.position;
+                Vector3 posJ=tileImages[j].rectTransform.position;
+                float sideI=Mathf.Max(1f,CellSide(i)),sideJ=Mathf.Max(1f,CellSide(j));
+                float scaleItoJ=sideJ/sideI,scaleJtoI=sideI/sideJ;
+
+                var itemI=itemVisuals[i];
+                var itemJ=itemVisuals[j];
+                itemJ.SetParent(flightLayer,true);
+                itemJ.SetAsLastSibling();
+                itemI.SetParent(flightLayer,true);
+                itemI.SetAsLastSibling();
+
+                while(elapsed2<duration&&!busy&&epoch==visualEpoch)
+                {
+                    elapsed2+=Time.unscaledDeltaTime;
+                    float p=Mathf.Clamp01(elapsed2/duration);
+                    float prog,scA=1f,scB=1f;
                     if(p<.43f)
                     {
                         float k=p/.43f;
@@ -1057,16 +1125,15 @@ namespace SupermarketRush.Mobile
                         prog=1f-ease;
                         scA=1f+.04f*Mathf.Sin(ease*Mathf.PI);
                     }
-                    itemVisuals[i].anchoredPosition=delta*prog;
-                    itemVisuals[j].anchoredPosition=-delta*prog;
-                    itemVisuals[i].localScale=Vector3.one*scA;
-                    itemVisuals[j].localScale=Vector3.one*scB;
+                    itemI.position=Vector3.Lerp(posI,posJ,prog);
+                    itemJ.position=Vector3.Lerp(posJ,posI,prog);
+                    itemI.localScale=Vector3.one*(Mathf.Lerp(1f,scaleItoJ,prog)*scA);
+                    itemJ.localScale=Vector3.one*(Mathf.Lerp(1f,scaleJtoI,prog)*scB);
                     yield return null;
                 }
             }
             finally
             {
-                if(tileI!=null)tileI.SetSiblingIndex(origSibling);
                 if(epoch==visualEpoch&&!busy)ResetVisualTransforms();
             }
         }
@@ -1361,10 +1428,27 @@ namespace SupermarketRush.Mobile
                 RenderFrame(frame.Board,frame.Remaining,updateSaleTracker:false,snapProgressBars:false);
                 if(frame.Kind==FrameKind.Miss&&duration>0&&epoch==visualEpoch)TriggerRivalMissCue(epoch);
                 var offsets=MotionOffsets(motions);
+                bool elevateSwap=frame.Kind==FrameKind.Swap&&duration>0f&&flightLayer!=null&&motions.Length==2;
+                Vector3[] swapFromWorld=null,swapToWorld=null;
+                if(elevateSwap)
+                {
+                    swapFromWorld=new Vector3[2];
+                    swapToWorld=new Vector3[2];
+                    // Elevate swapped items onto flightLayer so neither ever clips beneath a neighbor's opaque tile face!
+                    for(int k=1;k>=0;k--)
+                    {
+                        swapFromWorld[k]=tileImages[motions[k].From].rectTransform.position;
+                        swapToWorld[k]=tileImages[motions[k].To].rectTransform.position;
+                        var it=itemVisuals[motions[k].To];
+                        it.SetParent(flightLayer,true);
+                        it.SetAsLastSibling();
+                    }
+                }
                 for(float elapsed=0;elapsed<duration&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
                 {
                     float p=Mathf.Clamp01(elapsed/duration);
-                    if(frame.Kind==FrameKind.Swap)MoveSwapItems(motions,offsets,p);
+                    if(elevateSwap)MoveSwapItemsElevated(motions,swapFromWorld,swapToWorld,p);
+                    else if(frame.Kind==FrameKind.Swap)MoveSwapItems(motions,offsets,p);
                     else if(frame.Kind==FrameKind.Gravity)MoveGravityItems(current,motions,offsets,p);
                     else MoveItems(motions,offsets,p);
                     yield return null;
@@ -1390,6 +1474,25 @@ namespace SupermarketRush.Mobile
                 var item=itemVisuals[motion.To];
                 item.anchoredPosition=offsets[k]*(1-ease);
                 item.localScale=Vector3.one*Mathf.Lerp(CellSide(motion.From)/CellSide(motion.To),1,ease);
+            }
+        }
+
+        private void MoveSwapItemsElevated(ItemMotion[] motions,Vector3[] fromWorld,Vector3[] toWorld,float progress)
+        {
+            float ease=progress<.5f?2f*progress*progress:1f-Mathf.Pow(-2f*progress+2f,2f)*.5f;
+            float arch=Mathf.Sin(progress*Mathf.PI);
+            float scaleF=canvas!=null?canvas.scaleFactor:1f;
+            for(int k=0;k<motions.Length;k++)
+            {
+                var motion=motions[k];
+                var item=itemVisuals[motion.To];
+                Vector3 delta=toWorld[k]-fromWorld[k];
+                Vector3 perp=delta.sqrMagnitude>0.01f?new Vector3(-delta.y,delta.x,0f).normalized:Vector3.up;
+                float sign=k==0?1f:-1f;
+                item.position=Vector3.Lerp(fromWorld[k],toWorld[k],ease)+perp*(sign*arch*CellSide(motion.To)*scaleF*.10f);
+                float baseScale=Mathf.Lerp(CellSide(motion.From)/CellSide(motion.To),1f,ease);
+                float depthPop=k==0?(1f+.11f*arch):(1f-.06f*arch);
+                item.localScale=Vector3.one*(baseScale*depthPop);
             }
         }
 
