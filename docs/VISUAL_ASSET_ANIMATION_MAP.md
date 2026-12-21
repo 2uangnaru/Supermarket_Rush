@@ -15,8 +15,8 @@
 | HUD_05 | Tutorial hint | Text node |
 | BOARD_01 | Lòng khay | Mesh bo góc và bóng trong theo BoardProjection |
 | BOARD_02 | Mặt gỗ của mọi ô | Sprite tách từ một ô của board 6×6 đã duyệt, chỉnh sắc độ và chiếu theo từng hàng |
-| BOARD_03 | Rival Threat Zone H2-T4 | Vùng cảnh báo Mận Berry Ấm (không viền ngoài theo duyệt Owner, tô nền ô sau món hàng). Animation polish (`BoardWarningMotion`) dùng opacity fade-in/out/retarget và cùng nhịp với HUD_04. |
-| BOARD_03_OUTGOING | Vùng warning đang kết thúc/chuyển vùng | Layer runtime dùng đúng `BoardZoneGraphic`, chỉ fade-out ngắn và bỏ qua raycast. Không có PNG hoặc màu/viền mới. |
+| BOARD_03 | Rival Threat Zone H2-T4 | Viền bo tròn ngoài cụm ô và nền Mận Berry Ấm sau món hàng theo video B đã duyệt. Animation polish (`BoardWarningMotion`) dùng opacity fade-in/out/retarget và cùng nhịp với HUD_04. |
+| BOARD_03_OUTGOING | Viền warning đang kết thúc/chuyển vùng | Layer runtime dùng đúng `BoardZoneGraphic` H2-T4, chỉ fade-out ngắn và bỏ qua raycast. Không có PNG hoặc màu/viền mới. |
 | BOARD_04 | Khung ngoài | Mesh theo phối cảnh, bevel mỏng và cạnh trước có độ dày |
 | BOARD_SOLD_OUT_01 | Mực in trên ô cạn hàng | PNG V2 với một vòng dày, hai sao và chữ SOLD OUT đậm, hẹp trên băng đỏ sẫm. Cùng mặt gỗ BOARD_02 |
 | BOARD_SOLD_OUT_01_Imprint | Vết hằn dưới mực | Viền hằn khớp silhouette dấu V2, phối shadow trong và highlight nhẹ theo ánh sáng của gỗ |
