@@ -16,10 +16,11 @@ namespace SupermarketRush.Mobile
         private const float SaleMaskBottomV = 0.0537f;
         private const float SaleMaskTopV = 0.7987f;
         private const float SaleChargeDuration = 0.30f;
-        private const float SaleSwellIntactDuration = 0.38f;
-        private const float SaleSwellShatterDuration = 0.46f;
-        private const float SaleExplosionBeatDuration = 0.20f;
-        private const float SaleTrailDuration = 0.42f;
+        private const float SaleSwellIntactDuration = 0.32f;
+        private const float SaleSwellShatterDuration = 0.36f;
+        private const float SaleExplosionBeatDuration = 0.06f;
+        private const float SaleColumnBeamDuration = 0.22f;
+        private const float SaleColumnBeamStagger = 0.025f;
         private static readonly Color SaleExhaustedTint = new Color32(150, 148, 158, 255);
         private static readonly Color SaleUnchargedCountColor = new Color32(232, 230, 240, 255);
         private static readonly Color SaleUnchargedOutlineColor = new Color32(76, 74, 90, 255);
@@ -32,6 +33,7 @@ namespace SupermarketRush.Mobile
         private static Sprite cachedSaleShardSprite;
         private static Sprite cachedSaleOrbSprite;
         private static Sprite cachedSaleGlowSprite;
+        private static Sprite cachedSalePopBadgeSprite;
 
         private RectTransform saleTagRoot, saleTagBody, saleTagFillEdge;
         private Image saleTagGlow, saleTagGray, saleTagGold, saleTagFlashOverlay, saleTagCountGoldMask;
@@ -50,6 +52,7 @@ namespace SupermarketRush.Mobile
         private float saleWaveSlosh;
         private int saleWaveStartTurn;
         private bool saleBurstActive;
+        private bool salePopBadgeActive;
 
         private void BuildSaleTag(RectTransform headerPanel)
         {
@@ -241,6 +244,8 @@ namespace SupermarketRush.Mobile
             if (!clearActiveEffects) return;
 
             saleBurstActive = false;
+            salePopBadgeActive = false;
+            if (saleBanner != null) saleBanner.gameObject.SetActive(false);
             if (saleChargeCoroutine != null) { StopCoroutine(saleChargeCoroutine); saleChargeCoroutine = null; }
             if (saleImpactCoroutine != null) { StopCoroutine(saleImpactCoroutine); saleImpactCoroutine = null; }
             if (saleSwayCoroutine != null) { StopCoroutine(saleSwayCoroutine); saleSwayCoroutine = null; }
@@ -549,7 +554,7 @@ namespace SupermarketRush.Mobile
             }
         }
 
-        private IEnumerator SaleSweep(int epoch, int wavesRemainingAfter)
+        private IEnumerator SaleSweep(int epoch, int wavesRemainingAfter, ItemMotion[] drops)
         {
             if (level == null || !RuleEngine.HasSale(level)) yield break;
             float sweepDuration = feel.Duration(VisualIds.SaleSweep);
@@ -564,16 +569,16 @@ namespace SupermarketRush.Mobile
 
             bool finalWaveShatter = wavesRemainingAfter <= 0;
 
-            // === Phase B: Big Swell -> Explosive Burst ===
-            // - Remaining waves > 0: swell 1.34x + shake -> energy discharge burst (2 shockwaves + 12 sparkles), tag stays intact!
-            // - Final wave (0 left): V1 mega swell 1.42x + shake + white-gold flash -> full shatter (2 shockwaves + 10 golden shards + 14 sparkles)
+            // === Phase B: Snappy Big Swell -> Explosive Burst ===
+            // - Remaining waves > 0: swell 1.38x + shake -> intact energy discharge burst (2 shockwaves + 12 sparkles).
+            // - Final wave (0 left): V1 mega swell 1.50x + shake -> full shatter (2 shockwaves + 12 golden shards + 16 sparkles)
             //   and immediately swaps tag to FLASH_SALE_BODY_BROKEN (Kiểu 2) swaying naturally on the pin!
             if (saleTagRoot != null && saleTagRoot.gameObject.activeSelf && saleTagBody != null)
             {
                 float startFill = displayedSaleFill;
                 float swellDur = finalWaveShatter ? SaleSwellShatterDuration : SaleSwellIntactDuration;
-                float peakScale = finalWaveShatter ? 1.52f : 1.38f;
-                float shakeAmp = (finalWaveShatter ? 10.5f : 6.5f) * Mathf.Max(0.8f, layout.CellSize / 85f);
+                float peakScale = finalWaveShatter ? 1.50f : 1.38f;
+                float shakeAmp = (finalWaveShatter ? 10.0f : 6.2f) * Mathf.Max(0.8f, layout.CellSize / 85f);
 
                 if (saleTagGlow != null) saleTagGlow.enabled = true;
                 if (saleTagFlashOverlay != null) saleTagFlashOverlay.enabled = true;
@@ -582,7 +587,7 @@ namespace SupermarketRush.Mobile
                 {
                     float p = Mathf.Clamp01(t / swellDur);
                     float easeOut = 1f - (1f - p) * (1f - p) * (1f - p);
-                    SetSaleFillVisual(Mathf.Lerp(startFill, 1f, Mathf.Clamp01(p * 2.1f)), Time.unscaledTime * 8.5f, 1f);
+                    SetSaleFillVisual(Mathf.Lerp(startFill, 1f, Mathf.Clamp01(p * 2.2f)), Time.unscaledTime * 8.5f, 1f);
 
                     float sc = Mathf.Lerp(1f, peakScale, easeOut);
                     saleTagBody.localScale = Vector3.one * sc;
@@ -604,7 +609,7 @@ namespace SupermarketRush.Mobile
                     saleTagBody.anchoredPosition = Vector2.zero;
                     Vector3 blastCenter = saleTagRoot.position;
                     saleBurstCoroutines.Add(StartCoroutine(PlaySaleExplosionVfx(blastCenter, finalWaveShatter, epoch)));
-                    TriggerBoardShake(finalWaveShatter ? 6.5f : 4.2f, 0.28f, epoch);
+                    TriggerBoardShake(finalWaveShatter ? 6.2f : 4.0f, 0.24f, epoch);
 
                     if (finalWaveShatter)
                     {
@@ -616,7 +621,7 @@ namespace SupermarketRush.Mobile
                         ApplySaleCountStyle(true);
                         saleTagBody.localScale = Vector3.one;
                         if (saleTagFlashOverlay != null) saleTagFlashOverlay.enabled = false;
-                        saleSwayCoroutine = StartCoroutine(AnimateSalePendulumSway(22f, 1.55f, epoch));
+                        saleSwayCoroutine = StartCoroutine(AnimateSalePendulumSway(22f, 1.45f, epoch));
                     }
                     else
                     {
@@ -626,134 +631,325 @@ namespace SupermarketRush.Mobile
                         saleSwayCoroutine = StartCoroutine(AnimateSaleRecoilAndSway(peakScale, epoch));
                     }
 
-                    // Dedicated 0.20s beat right at detonation so the player clearly sees the shockwave, shards, and break before eyes track the comet down!
+                    // Crisp 0.06s beat right at detonation before launching Opt 1 column beams directly into the board!
                     for (float bt = 0f; bt < SaleExplosionBeatDuration && epoch == visualEpoch; bt += Time.unscaledDeltaTime)
                         yield return null;
                 }
             }
 
-            // === Phase C.1: Radiant Golden Comet launches from the explosion along a curved arc to the board ===
+            // === Phase C (Opt 1 - Chùm tia cột): Fan of sleek golden-peach energy arcs directly to target columns ===
+            var targetCols = new List<int>(level.columns);
+            if (drops != null)
+            {
+                for (int k = 0; k < drops.Length; k++)
+                {
+                    int col = drops[k].To % level.columns;
+                    if (col >= 0 && col < level.columns && !targetCols.Contains(col))
+                        targetCols.Add(col);
+                }
+            }
+            if (targetCols.Count == 0) targetCols.Add(level.columns / 2);
+            // Sort right-to-left so columns closest to the top-right FLASH SALE tag ignite first!
+            targetCols.Sort((a, b) => b.CompareTo(a));
+
             Vector3 boardLeft = tileImages[0].rectTransform.position;
             Vector3 boardRight = tileImages[level.columns - 1].rectTransform.position;
             Vector3 boardCenterTop = (boardLeft + boardRight) * 0.5f;
+            float unitPx = layout.CellSize * canvas.scaleFactor;
             Vector3 origin = saleTagRoot != null && saleTagRoot.gameObject.activeSelf
                 ? saleTagRoot.position
-                : boardCenterTop + Vector3.up * (layout.CellSize * canvas.scaleFactor * 1.4f);
-            Vector3 target = Vector3.Lerp(boardLeft, boardCenterTop, 0.35f);
-            Vector3 control = new Vector3(
-                Mathf.Lerp(origin.x, target.x, 0.30f),
-                Mathf.Min(origin.y, target.y) + (origin.y - target.y) * 0.58f,
-                origin.z);
+                : boardCenterTop + Vector3.up * (unitPx * 1.4f);
 
-            if (saleTrailImg != null && epoch == visualEpoch)
+            if (flightLayer != null && epoch == visualEpoch)
             {
-                saleTrailImg.enabled = true;
-                saleTrailImg.rectTransform.SetAsLastSibling();
-                float trailWidth = layout.CellSize * 2.55f;
-                saleTrailImg.rectTransform.sizeDelta = new Vector2(trailWidth, trailWidth * 0.32f);
+                const int dotsPerBeam = 8;
+                var orbSp = GetSaleOrbSprite();
+                var glowSp = GetSaleGlowSprite();
+                int beamCount = targetCols.Count;
+                var beamDots = new Image[beamCount, dotsPerBeam];
+                var colBlooms = new Image[beamCount];
+                var targets = new Vector3[beamCount];
+                var controls = new Vector3[beamCount];
+                var createdBeams = new List<GameObject>(beamCount * (dotsPerBeam + 1));
 
-                for (int i = 0; i < saleSparkles.Count; i++)
+                for (int b = 0; b < beamCount; b++)
                 {
-                    saleSparkles[i].enabled = saleSparkles[i].sprite != null;
-                    float frac = (float)i / saleSparkles.Count;
-                    saleSparkles[i].rectTransform.sizeDelta = Vector2.one * (layout.CellSize * (i == 0 ? 0.96f : Mathf.Lerp(0.68f, 0.28f, frac)));
-                    saleSparkles[i].rectTransform.SetAsLastSibling();
+                    int col = targetCols[b];
+                    Vector3 dst = tileImages[col].rectTransform.position + Vector3.up * (unitPx * 0.44f);
+                    targets[b] = dst;
+                    float archLift = unitPx * (0.28f + 0.10f * b);
+                    controls[b] = new Vector3(
+                        Mathf.Lerp(origin.x, dst.x, 0.46f),
+                        Mathf.Max(origin.y, dst.y) + archLift * 0.25f - (origin.y - dst.y) * 0.16f,
+                        origin.z);
+
+                    for (int d = 0; d < dotsPerBeam; d++)
+                    {
+                        var r = Panel(flightLayer, "SaleColBeam_" + b + "_" + d, Color.white);
+                        r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
+                        var img = r.GetComponent<Image>();
+                        img.sprite = orbSp;
+                        img.preserveAspect = true;
+                        img.enabled = false;
+                        r.SetAsLastSibling();
+                        beamDots[b, d] = img;
+                        createdBeams.Add(r.gameObject);
+                        activeSaleBurstObjects.Add(r.gameObject);
+                    }
+
+                    var br = Panel(flightLayer, "SaleColBloom_" + b, Color.clear);
+                    br.anchorMin = br.anchorMax = br.pivot = new Vector2(.5f, .5f);
+                    br.position = dst;
+                    var bImg = br.GetComponent<Image>();
+                    bImg.sprite = glowSp;
+                    bImg.preserveAspect = true;
+                    bImg.enabled = false;
+                    br.SetAsLastSibling();
+                    colBlooms[b] = bImg;
+                    createdBeams.Add(br.gameObject);
+                    activeSaleBurstObjects.Add(br.gameObject);
                 }
 
-                for (float t = 0f; t < SaleTrailDuration && epoch == visualEpoch; t += Time.unscaledDeltaTime)
+                float totalBeamTime = SaleColumnBeamDuration + Mathf.Min(3, beamCount - 1) * SaleColumnBeamStagger;
+                float stagger = beamCount > 1 ? Mathf.Min(SaleColumnBeamStagger, 0.08f / (beamCount - 1)) : 0f;
+
+                for (float t = 0f; t < totalBeamTime && epoch == visualEpoch; t += Time.unscaledDeltaTime)
                 {
-                    float p = Mathf.Clamp01(t / SaleTrailDuration);
-                    float ease = p * p * (3f - 2f * p);
-                    Vector3 pos = QuadraticBezier(origin, control, target, ease);
-                    Vector3 tangent = QuadraticBezierTangent(origin, control, target, ease);
-                    float angle = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg;
-
-                    saleTrailImg.rectTransform.position = pos;
-                    saleTrailImg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
-                    float alpha = Mathf.Clamp01(Mathf.Min(p * 5f, (1f - p) * 4f));
-                    saleTrailImg.color = new Color(1f, 0.96f, 0.74f, alpha);
-
+                    float overallP = Mathf.Clamp01(t / totalBeamTime);
                     if (saleTagGlow != null && saleTagGlow.enabled)
-                        saleTagGlow.color = new Color(1f, 0.90f, 0.45f, (1f - p) * 0.85f);
+                        saleTagGlow.color = new Color(1f, 0.90f, 0.45f, (1f - overallP) * 0.85f);
 
-                    for (int i = 0; i < saleSparkles.Count; i++)
+                    for (int b = 0; b < beamCount; b++)
                     {
-                        float lag = Mathf.Clamp01(ease - i * 0.048f);
-                        Vector3 spPos = QuadraticBezier(origin, control, target, lag);
-                        float jitter = (i % 2 == 0 ? 1f : -1f) * layout.CellSize * canvas.scaleFactor * (i == 0 ? 0f : 0.12f);
-                        saleSparkles[i].rectTransform.position = spPos + new Vector3(0f, jitter * (1f - p), 0f);
-                        Color sc = i == 0 ? new Color(1f, 0.99f, 0.90f, alpha) : new Color(1f, 0.86f, 0.34f, alpha * (1f - i * 0.09f));
-                        saleSparkles[i].color = sc;
+                        float delay = b * stagger;
+                        float p = Mathf.Clamp01((t - delay) / SaleColumnBeamDuration);
+                        if (p <= 0f) continue;
+
+                        float ease = 1f - (1f - p) * (1f - p); // snappy fast launch into column
+                        float headFade = p > 0.84f ? Mathf.Clamp01((1f - p) / 0.16f) : Mathf.Clamp01(p * 7f);
+
+                        for (int d = 0; d < dotsPerBeam; d++)
+                        {
+                            var img = beamDots[b, d];
+                            if (img == null) continue;
+                            float frac = (float)d / (dotsPerBeam - 1);
+                            float lag = Mathf.Clamp01(ease - frac * 0.34f);
+                            if (lag <= 0.001f || headFade <= 0.01f)
+                            {
+                                img.enabled = false;
+                                continue;
+                            }
+                            img.enabled = true;
+                            img.rectTransform.position = QuadraticBezier(origin, controls[b], targets[b], lag);
+                            float sz = layout.CellSize * (d == 0 ? 0.56f : Mathf.Lerp(0.42f, 0.16f, frac));
+                            img.rectTransform.sizeDelta = new Vector2(sz, sz);
+                            Color colTint = d == 0
+                                ? new Color(1f, 0.99f, 0.92f, headFade)
+                                : Color.Lerp(new Color(1f, 0.88f, 0.32f, headFade * 0.92f),
+                                             new Color(0.98f, 0.62f, 0.78f, headFade * 0.55f), frac);
+                            img.color = colTint;
+                        }
+
+                        var bloom = colBlooms[b];
+                        if (bloom != null)
+                        {
+                            if (p >= 0.70f)
+                            {
+                                float ip = Mathf.Clamp01((p - 0.70f) / 0.30f);
+                                bloom.enabled = true;
+                                float bSz = layout.CellSize * Mathf.Lerp(0.65f, 1.85f, 1f - (1f - ip) * (1f - ip));
+                                bloom.rectTransform.sizeDelta = new Vector2(bSz, bSz);
+                                bloom.color = new Color(1f, 0.96f, 0.74f, Mathf.Sin(ip * Mathf.PI) * 0.95f);
+                            }
+                            else
+                            {
+                                bloom.enabled = false;
+                            }
+                        }
                     }
+
                     yield return null;
                 }
 
-                saleTrailImg.enabled = false;
-                foreach (var sp in saleSparkles) sp.enabled = false;
+                foreach (var go in createdBeams)
+                {
+                    if (go != null)
+                    {
+                        activeSaleBurstObjects.Remove(go);
+                        Destroy(go);
+                    }
+                }
                 if (saleTagGlow != null) saleTagGlow.enabled = false;
             }
 
-            // === Phase C.2: Board entry impact flash + "FLASH SALE!" sweep art ===
+            // === Phase C.2 (Parallel): Warm Gold-Coral-Pink Supermarket "FLASH SALE!" Pop Badge ===
+            // Runs IN PARALLEL with item drop (does NOT block!) so items fall the instant the beams hit!
+            if (epoch == visualEpoch && flightLayer != null)
+            {
+                saleBurstCoroutines.Add(StartCoroutine(PlaySalePopBadge(epoch, sweepDuration)));
+            }
+        }
+
+        private IEnumerator PlaySalePopBadge(int expectedEpoch, float duration)
+        {
+            if (flightLayer == null || tileImages.Count == 0 || duration <= 0f) yield break;
+
             if (saleBanner == null)
             {
-                saleBanner = Panel(flightLayer, VisualIds.SaleSweep, Color.clear);
+                saleBanner = Panel(flightLayer, VisualIds.SaleSweep, Color.white);
                 saleBanner.anchorMin = saleBanner.anchorMax = saleBanner.pivot = new Vector2(.5f, .5f);
                 VisualSlot.Mark(saleBanner, VisualIds.SaleSweep);
                 var img = saleBanner.GetComponent<Image>();
-                VisualSlot.Skin(img, VisualIds.VfxSaleSweepText, new Color32(255, 219, 90, 220), true);
+                img.sprite = GetSalePopBadgeSprite();
+                img.preserveAspect = true;
+                img.color = Color.white;
                 var caption = Label(saleBanner, "SaleSweepText", TypographyPresetId.FlashSale,
-                    img.sprite != null ? "" : "FLASH SALE!", maxSize: 88f);
-                Stretch(caption.rectTransform, 0f, 0f, 1f, 1f);
+                    "FLASH SALE!",
+                    outline: new Color32(131, 24, 67, 255),
+                    color: TypographyPalette.TextWhite,
+                    maxSize: 52f);
+                typography.Apply(caption, TypographyPresetId.FlashSale,
+                    outlineOverride: new Color32(131, 24, 67, 255),
+                    colorOverride: TypographyPalette.TextWhite,
+                    shadowOverride: new Color32(92, 16, 48, 170),
+                    outlineWidthOverride: 0.24f,
+                    faceDilateOverride: 0.08f,
+                    maxSizeOverride: 52f);
+                Stretch(caption.rectTransform, 0.08f, 0.14f, 0.92f, 0.88f);
+            }
+            else
+            {
+                // Ensure existing banner uses the cohesive Opt 1 warm supermarket pill art
+                var img = saleBanner.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.sprite = GetSalePopBadgeSprite();
+                    img.preserveAspect = true;
+                }
+                var caption = saleBanner.GetComponentInChildren<TMP_Text>();
+                if (caption != null) caption.text = "FLASH SALE!";
             }
 
             var bannerImg = saleBanner.GetComponent<Image>();
             var bannerLabel = saleBanner.GetComponentInChildren<TMP_Text>();
-            float bannerW = layout.CellSize * Mathf.Min(level.columns, 3.6f);
-            saleBanner.sizeDelta = new Vector2(bannerW, bannerW * (229f / 499f));
+            float bannerW = layout.CellSize * Mathf.Min(Mathf.Max(level.columns * 0.72f, 2.8f), 3.65f);
+            saleBanner.sizeDelta = new Vector2(bannerW, bannerW * (96f / 320f));
 
-            Vector3 span = level.columns > 1 ? (boardRight - boardLeft) : Vector3.right * layout.CellSize * canvas.scaleFactor;
-            Vector3 from = boardLeft - span * 0.35f;
-            Vector3 to = boardRight + span * 0.45f;
-            Vector3 boardMid = Vector3.Lerp(boardLeft, boardRight, 0.5f);
+            Vector3 boardLeft = tileImages[0].rectTransform.position;
+            Vector3 boardRight = tileImages[level.columns - 1].rectTransform.position;
+            Vector3 centerPos = (boardLeft + boardRight) * 0.5f + Vector3.down * (layout.CellSize * canvas.scaleFactor * 0.12f);
+
+            salePopBadgeActive = true;
             saleBanner.gameObject.SetActive(true);
             saleBanner.SetAsLastSibling();
 
-            if (saleBoardFlashImg != null && saleBoardFlashImg.sprite != null)
+            for (float elapsed = 0f; elapsed < duration && expectedEpoch == visualEpoch; elapsed += Time.unscaledDeltaTime)
             {
-                saleBoardFlashImg.enabled = true;
-                saleBoardFlashImg.rectTransform.position = boardMid;
-                saleBoardFlashImg.rectTransform.SetAsLastSibling();
-                saleBanner.SetAsLastSibling();
+                float p = Mathf.Clamp01(elapsed / duration);
+                float inP = Mathf.Clamp01(p / 0.22f);
+                float outP = Mathf.Clamp01((1f - p) / 0.24f);
+                float alpha = Mathf.Min(inP, outP);
+
+                float q = inP - 1f;
+                float popBack = 1f + 2.1f * q * q * q + 1.1f * q * q;
+                float sc = p < 0.22f
+                    ? Mathf.Lerp(0.45f, 1f, popBack)
+                    : (p > 0.76f ? Mathf.Lerp(1f, 0.88f, 1f - outP) : 1f + Mathf.Sin(p * Mathf.PI) * 0.05f);
+
+                float lift = Mathf.Lerp(-8f, 6f, p) * canvas.scaleFactor;
+                saleBanner.position = centerPos + new Vector3(0f, lift, 0f);
+                saleBanner.localScale = Vector3.one * sc;
+
+                if (bannerImg != null) bannerImg.color = new Color(1f, 1f, 1f, alpha);
+                if (bannerLabel != null) bannerLabel.alpha = alpha;
+                yield return null;
             }
 
-            for (float elapsed = 0f; elapsed < sweepDuration && epoch == visualEpoch; elapsed += Time.unscaledDeltaTime)
+            salePopBadgeActive = false;
+            if (saleBanner != null)
             {
-                float p = Mathf.Clamp01(elapsed / sweepDuration);
-                float alpha = Mathf.Clamp01(Mathf.Min(p * 6.5f, (1f - p) * 6.5f));
-                float scale = (p > 0.26f && p < 0.74f)
-                    ? 1.06f + 0.04f * Mathf.Sin(((p - 0.26f) / 0.48f) * Mathf.PI)
-                    : Mathf.Lerp(0.80f, 1.06f, Mathf.Sin(p * Mathf.PI));
-                saleBanner.position = Vector3.Lerp(from, to, SaleSweepHoldProgress(p));
-                saleBanner.localScale = Vector3.one * scale;
-                var c = bannerImg.color; c.a = alpha; bannerImg.color = c;
-                if (bannerLabel != null) bannerLabel.alpha = alpha;
+                saleBanner.localScale = Vector3.one;
+                saleBanner.gameObject.SetActive(false);
+            }
+        }
 
-                if (saleBoardFlashImg != null && saleBoardFlashImg.enabled)
+        private void SpawnSaleLandingBurst(int cellIdx, int expectedEpoch)
+        {
+            if (feel.reducedMotion || flightLayer == null || cellIdx < 0 || cellIdx >= tileImages.Count) return;
+            Vector3 pos = tileImages[cellIdx].rectTransform.position;
+            saleBurstCoroutines.Add(StartCoroutine(AnimateSaleLandingBurst(pos, expectedEpoch)));
+        }
+
+        private IEnumerator AnimateSaleLandingBurst(Vector3 center, int expectedEpoch)
+        {
+            if (flightLayer == null) yield break;
+            var ringRect = Panel(flightLayer, "SaleLandRing", new Color(1f, 0.94f, 0.56f, 0.92f));
+            ringRect.anchorMin = ringRect.anchorMax = ringRect.pivot = new Vector2(.5f, .5f);
+            ringRect.position = center;
+            var ringImg = ringRect.GetComponent<Image>();
+            ringImg.sprite = GetSaleRingSprite();
+            ringRect.SetAsLastSibling();
+            activeSaleBurstObjects.Add(ringRect.gameObject);
+
+            const int sparkCount = 4;
+            var sparks = new Image[sparkCount];
+            var orbSp = GetSaleOrbSprite();
+            for (int i = 0; i < sparkCount; i++)
+            {
+                var r = Panel(flightLayer, "SaleLandSpark_" + i, new Color(1f, 0.98f, 0.82f, 1f));
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
+                r.position = center;
+                var img = r.GetComponent<Image>();
+                img.sprite = orbSp;
+                img.preserveAspect = true;
+                r.SetAsLastSibling();
+                sparks[i] = img;
+                activeSaleBurstObjects.Add(r.gameObject);
+            }
+
+            const float dur = 0.28f;
+            float spread = layout.CellSize * canvas.scaleFactor * 0.54f;
+            float sparkBase = layout.CellSize * 0.28f;
+
+            for (float t = 0f; t < dur && expectedEpoch == visualEpoch; t += Time.unscaledDeltaTime)
+            {
+                float p = Mathf.Clamp01(t / dur);
+                float ease = 1f - (1f - p) * (1f - p) * (1f - p);
+                float a = Mathf.Clamp01(1f - p);
+
+                if (ringImg != null)
                 {
-                    float fp = Mathf.Clamp01(p / 0.38f);
-                    float fa = fp < 1f ? Mathf.Sin(fp * Mathf.PI) * 0.85f : 0f;
-                    float fsz = layout.CellSize * Mathf.Lerp(1.6f, 3.8f, fp);
-                    saleBoardFlashImg.rectTransform.sizeDelta = new Vector2(fsz, fsz);
-                    saleBoardFlashImg.color = new Color(1f, 0.96f, 0.72f, fa);
-                    if (fp >= 1f) saleBoardFlashImg.enabled = false;
+                    float rSz = layout.CellSize * Mathf.Lerp(0.28f, 1.12f, ease);
+                    ringImg.rectTransform.sizeDelta = new Vector2(rSz, rSz);
+                    ringImg.color = new Color(1f, 0.90f, 0.34f, a * 0.90f);
+                }
+
+                for (int i = 0; i < sparkCount; i++)
+                {
+                    if (sparks[i] == null) continue;
+                    float ang = (i / (float)sparkCount) * Mathf.PI * 2f + 0.55f;
+                    float dist = spread * (0.18f + 0.82f * ease);
+                    sparks[i].rectTransform.position = center + new Vector3(Mathf.Cos(ang) * dist, Mathf.Sin(ang) * dist, 0f);
+                    float sz = sparkBase * Mathf.Lerp(1.1f, 0.25f, p);
+                    sparks[i].rectTransform.sizeDelta = new Vector2(sz, sz);
+                    sparks[i].color = i % 2 == 0 ? new Color(1f, 0.99f, 0.88f, a) : new Color(1f, 0.82f, 0.24f, a);
                 }
                 yield return null;
             }
 
-            if (saleBoardFlashImg != null) saleBoardFlashImg.enabled = false;
-            saleBanner.localScale = Vector3.one;
-            saleBanner.gameObject.SetActive(false);
-            saleBurstActive = false;
+            if (ringRect != null)
+            {
+                activeSaleBurstObjects.Remove(ringRect.gameObject);
+                Destroy(ringRect.gameObject);
+            }
+            for (int i = 0; i < sparkCount; i++)
+            {
+                if (sparks[i] != null)
+                {
+                    activeSaleBurstObjects.Remove(sparks[i].gameObject);
+                    Destroy(sparks[i].gameObject);
+                }
+            }
         }
 
         private IEnumerator AnimateSaleRecoilAndSway(float fromScale, int expectedEpoch)
@@ -1117,6 +1313,68 @@ namespace SupermarketRush.Mobile
             return cachedSaleGlowSprite;
         }
 
+        private static Sprite GetSalePopBadgeSprite()
+        {
+            if (cachedSalePopBadgeSprite != null) return cachedSalePopBadgeSprite;
+            const int w = 320, h = 96;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            float halfW = (w - 1) * 0.5f, halfH = (h - 1) * 0.5f;
+            float innerHalfW = halfW - 44f;
+            float pillR = 40f;
+            float borderW = 6f;
+
+            for (int y = 0; y < h; y++)
+            {
+                float v = y / (float)(h - 1); // 0 bottom -> 1 top
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Abs(x - halfW) - innerHalfW);
+                    float dy = y - halfH;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+
+                    // Soft warm plum drop shadow slightly below pill
+                    float sdy = (y + 3.5f) - halfH;
+                    float sd = Mathf.Sqrt(dx * dx + sdy * sdy);
+                    float shadowA = Mathf.Clamp01((pillR + 4.5f - sd) / 5.5f) * 0.30f;
+
+                    float outerA = Mathf.Clamp01((pillR - d) / 1.8f);
+                    if (outerA <= 0.001f)
+                    {
+                        px[y * w + x] = new Color32(74, 18, 52, (byte)Mathf.RoundToInt(shadowA * 255f));
+                        continue;
+                    }
+
+                    // Crisp cream-white border matching Shopping List & Level Badge
+                    float innerMask = Mathf.Clamp01((pillR - borderW - d) / 1.6f);
+                    // Vertical Supermarket Gold -> Coral -> Rose-Pink gradient (top v=1 -> bottom v=0)
+                    Color topCol = new Color(0.992f, 0.878f, 0.278f, 1f); // #FDE047
+                    Color midCol = new Color(0.984f, 0.573f, 0.235f, 1f); // #FB923C
+                    Color botCol = new Color(0.925f, 0.282f, 0.600f, 1f); // #EC4899
+                    Color fill = v > 0.52f
+                        ? Color.Lerp(midCol, topCol, Mathf.Clamp01((v - 0.52f) / 0.48f))
+                        : Color.Lerp(botCol, midCol, Mathf.Clamp01(v / 0.52f));
+
+                    // Glossy top sheen highlight inside upper third
+                    float gloss = Mathf.Clamp01((v - 0.62f) / 0.24f) * Mathf.Clamp01((pillR - borderW - 4f - d) / 6f) * 0.34f;
+                    fill = Color.Lerp(fill, Color.white, gloss);
+
+                    Color borderCol = new Color(1f, 0.984f, 0.922f, 1f); // #FFFBEB
+                    Color c = Color.Lerp(borderCol, fill, innerMask);
+                    px[y * w + x] = new Color32(
+                        (byte)Mathf.RoundToInt(c.r * 255f),
+                        (byte)Mathf.RoundToInt(c.g * 255f),
+                        (byte)Mathf.RoundToInt(c.b * 255f),
+                        (byte)Mathf.RoundToInt(Mathf.Max(outerA, shadowA) * 255f));
+                }
+            }
+
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedSalePopBadgeSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+            return cachedSalePopBadgeSprite;
+        }
+
         private void ShowSaleRefillStreaks(ItemMotion[] drops, float progress)
         {
             if (drops == null || drops.Length == 0 || flightLayer == null) return;
@@ -1137,7 +1395,7 @@ namespace SupermarketRush.Mobile
                 saleRefillStreaks.Add(img);
             }
 
-            float alpha = Mathf.Sin(Mathf.Clamp01(progress) * Mathf.PI) * 0.52f;
+            float alpha = Mathf.Sin(Mathf.Clamp01(progress) * Mathf.PI) * 0.26f;
             for (int i = 0; i < saleRefillStreaks.Count; i++)
             {
                 var img = saleRefillStreaks[i];
