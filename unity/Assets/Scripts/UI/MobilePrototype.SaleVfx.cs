@@ -32,6 +32,7 @@ namespace SupermarketRush.Mobile
         private static Sprite cachedSaleShardSprite;
         private static Sprite cachedSaleOrbSprite;
         private static Sprite cachedSaleGlowSprite;
+        private static Sprite cachedSaleMeniscusSprite;
 
         private RectTransform saleTagRoot, saleTagBody, saleTagFillEdge;
         private Image saleTagGlow, saleTagGray, saleTagGold, saleTagEdgeImg, saleTagFlashOverlay, saleTagCountGoldMask;
@@ -105,8 +106,8 @@ namespace SupermarketRush.Mobile
             saleTagFillEdge = Panel(maskRect, VisualIds.SaleFillEdge, Color.white);
             saleTagEdgeImg = saleTagFillEdge.GetComponent<Image>();
             VisualSlot.Mark(saleTagEdgeImg, VisualIds.SaleFillEdge);
-            saleTagEdgeImg.sprite = null; // Pure crisp bright foam meniscus band inside FLASH_SALE_MASK
-            saleTagEdgeImg.color = new Color(1f, 0.99f, 0.92f, 0.95f);
+            saleTagEdgeImg.sprite = GetSaleMeniscusSprite(); // Soft wavy feathered liquid highlight (no harsh white rectangle!)
+            saleTagEdgeImg.color = new Color(1f, 0.96f, 0.72f, 0.72f);
             saleTagFillEdge.gameObject.SetActive(false);
 
             var flashRect = Panel(maskRect, "SaleTagFlashOverlay", new Color(1f, 0.98f, 0.86f, 0f));
@@ -319,11 +320,11 @@ namespace SupermarketRush.Mobile
                 saleTagFillEdge.gameObject.SetActive(showEdge);
                 if (showEdge)
                 {
-                    float halfH = 0.020f;
+                    float halfH = 0.022f;
                     float cy = Mathf.Clamp(v + edgeBobV, SaleMaskBottomV, SaleMaskTopV);
                     Stretch(saleTagFillEdge, 0.02f, Mathf.Clamp01(cy - halfH), 0.98f, Mathf.Clamp01(cy + halfH));
                     if (saleTagEdgeImg != null)
-                        saleTagEdgeImg.color = new Color(1f, 1f, 0.92f, Mathf.Clamp01(edgeAlpha));
+                        saleTagEdgeImg.color = new Color(1f, 0.96f, 0.74f, Mathf.Clamp01(edgeAlpha * 0.76f));
                 }
             }
         }
@@ -644,7 +645,7 @@ namespace SupermarketRush.Mobile
                 {
                     saleSparkles[i].enabled = saleSparkles[i].sprite != null;
                     float frac = (float)i / saleSparkles.Count;
-                    saleSparkles[i].rectTransform.sizeDelta = Vector2.one * (layout.CellSize * Mathf.Lerp(0.58f, 0.24f, frac));
+                    saleSparkles[i].rectTransform.sizeDelta = Vector2.one * (layout.CellSize * (i == 0 ? 0.96f : Mathf.Lerp(0.68f, 0.28f, frac)));
                     saleSparkles[i].rectTransform.SetAsLastSibling();
                 }
 
@@ -904,14 +905,15 @@ namespace SupermarketRush.Mobile
             {
                 float ang = (i / (float)shardCount) * Mathf.PI * 2f + 0.12f;
                 float spd = unitPx * (1.75f + (i % 3) * 0.65f);
-                shardVx[i] = Mathf.Cos(ang) * spd;
-                shardVy[i] = Mathf.Sin(ang) * spd + unitPx * 0.65f;
+                // Bias velocity slightly left so shards near the right phone bezel fan clearly across the visible HUD!
+                shardVx[i] = Mathf.Cos(ang) * spd - unitPx * 0.42f;
+                shardVy[i] = Mathf.Sin(ang) * spd + unitPx * 0.60f;
                 shardSpin[i] = (i % 2 == 0 ? 1f : -1f) * (380f + (i % 4) * 150f);
                 shardW[i] = layout.CellSize * (0.34f + (i % 3) * 0.12f);
                 shardH[i] = layout.CellSize * (0.26f + ((i + 1) % 3) * 0.10f);
                 shardCol[i] = i % 3 == 0
-                    ? new Color(1f, 0.96f, 0.72f, 1f)
-                    : (i % 3 == 1 ? new Color(1f, 0.80f, 0.16f, 1f) : new Color(1f, 0.56f, 0.08f, 1f));
+                    ? new Color(1f, 0.98f, 0.80f, 1f)
+                    : (i % 3 == 1 ? new Color(1f, 0.88f, 0.28f, 1f) : new Color(1f, 0.74f, 0.16f, 1f));
                 shards[i] = MakeObj("SaleBlastShard_" + i, shardSprite, shardCol[i]);
                 shards[i].rectTransform.sizeDelta = new Vector2(shardW[i], shardH[i]);
             }
@@ -1035,13 +1037,13 @@ namespace SupermarketRush.Mobile
                 for (int x = 0; x < sz; x++)
                 {
                     float u = (x - half) / half, v = (y - half) / half;
-                    // Bold angular crystal shard with crisp dark-amber outline so it pops sharply against any background!
+                    // Glossy bright golden crystal shard with warm amber-gold edge (no muddy brown!)
                     float d = Mathf.Abs(u) * 0.86f + Mathf.Abs(v + u * 0.18f) * 1.06f;
                     float alpha = Mathf.Clamp01((0.94f - d) / 0.08f);
-                    bool rim = d > 0.72f;
-                    byte r = rim ? (byte)165 : (byte)255;
-                    byte g = rim ? (byte)75 : (byte)Mathf.RoundToInt(Mathf.Lerp(218f, 255f, Mathf.Clamp01(1f - d)));
-                    byte b = rim ? (byte)18 : (byte)Mathf.RoundToInt(Mathf.Lerp(170f, 245f, Mathf.Clamp01(1f - d)));
+                    bool rim = d > 0.76f;
+                    byte r = rim ? (byte)228 : (byte)255;
+                    byte g = rim ? (byte)138 : (byte)Mathf.RoundToInt(Mathf.Lerp(232f, 255f, Mathf.Clamp01(1f - d)));
+                    byte b = rim ? (byte)24 : (byte)Mathf.RoundToInt(Mathf.Lerp(186f, 250f, Mathf.Clamp01(1f - d)));
                     px[y * sz + x] = new Color32(r, g, b, (byte)Mathf.RoundToInt(alpha * 255f));
                 }
             }
@@ -1102,6 +1104,33 @@ namespace SupermarketRush.Mobile
             tex.Apply(false, true);
             cachedSaleGlowSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
             return cachedSaleGlowSprite;
+        }
+
+        private static Sprite GetSaleMeniscusSprite()
+        {
+            if (cachedSaleMeniscusSprite != null) return cachedSaleMeniscusSprite;
+            const int w = 128, h = 32;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float ny = (y / (float)(h - 1)) * 2f - 1f; // -1..+1
+                for (int x = 0; x < w; x++)
+                {
+                    float nx = x / (float)(w - 1);
+                    // Soft gentle sine liquid crest across width, smoothly feathered to 0 at top & bottom edges
+                    float crest = Mathf.Sin(nx * Mathf.PI * 2f) * 0.22f;
+                    float dist = Mathf.Abs(ny - crest);
+                    float vBand = Mathf.Clamp01(1f - dist / 0.68f);
+                    float edgeFade = Mathf.Sin(nx * Mathf.PI); // taper softly at left/right tag walls
+                    float alpha = vBand * vBand * Mathf.Lerp(0.45f, 1f, edgeFade);
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedSaleMeniscusSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+            return cachedSaleMeniscusSprite;
         }
 
         private void ShowSaleRefillStreaks(ItemMotion[] drops, float progress)
