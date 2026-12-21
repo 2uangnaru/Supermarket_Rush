@@ -326,7 +326,7 @@ namespace SupermarketRush.Mobile
             if (saleTagGold != null && saleTagGold.enabled) saleTagGold.fillAmount = fillV;
 
             bool animateWave = !feel.reducedMotion && displayedSaleFill > 0.02f && displayedSaleFill < 0.992f;
-            float waveAmp = animateWave ? (0.028f + Mathf.Clamp01(sloshBoost) * 0.028f) : 0f;
+            float waveAmp = animateWave ? (0.015f + Mathf.Clamp01(sloshBoost) * 0.016f) : 0f;
             float phase = animateWave ? wavePhase : 0f;
             if (saleLiquidFill != null) saleLiquidFill.SetWave(fillV, waveAmp, phase);
             if (saleLiquidOverlay != null) saleLiquidOverlay.SetWave(fillV, waveAmp, phase, Time.unscaledTime, animateWave);
@@ -352,8 +352,8 @@ namespace SupermarketRush.Mobile
 
             if (hasLiquid && saleChargeCoroutine == null)
             {
-                // Keep the liquid surface & shimmer alive smoothly at all times (even during non-sale animations!)
-                SetSaleFillVisual(displayedSaleFill, Time.unscaledTime * 4.8f, saleWaveSlosh);
+                // Keep the liquid surface & shimmer alive smoothly at all times (calm 3.2 rad/s rolling swell!)
+                SetSaleFillVisual(displayedSaleFill, Time.unscaledTime * 3.2f, saleWaveSlosh);
             }
 
             bool activeIdle = hasLiquid && !busy && saleImpactCoroutine == null && saleChargeCoroutine == null;
@@ -1221,7 +1221,8 @@ namespace SupermarketRush.Mobile
         internal static float EvaluateWaveV(float u, float baseV, float amp, float ph)
         {
             if (amp <= 0.0001f || baseV <= 0.001f || baseV >= 0.999f) return baseV;
-            float w = Mathf.Sin(u * 6.8f + ph) + 0.32f * Mathf.Sin(u * 12.2f - ph * 1.35f);
+            // Smooth single rolling liquid swell (no choppy jagged double-peaks across the narrow tag!)
+            float w = 0.78f * Mathf.Sin(u * 3.8f + ph) + 0.22f * Mathf.Sin(u * 6.2f - ph * 0.75f);
             return Mathf.Clamp01(baseV + amp * w);
         }
 
@@ -1300,50 +1301,58 @@ namespace SupermarketRush.Mobile
             Rect rect = GetPixelAdjustedRect();
             if (rect.width <= 0.5f || rect.height <= 0.5f) return;
 
-            float backPhase = -phase * 0.78f + 1.9f;
+            // Stay strictly inside the glossy inner glass cavity (u = 0.12..0.88, v >= 0.085) with smooth wall feathering
+            const float uMin = 0.12f, uMax = 0.88f, vMin = 0.085f;
+            float backPhase = -phase * 0.72f + 2.1f;
 
-            // 1. Translucent deeper-amber back slosh crest peeking cleanly behind front wave troughs (3D depth!)
-            Color32 backTopCol = new Color32(255, 198, 42, 130);
+            // 1. Subtle warm-amber back slosh crest strictly inside the cavity walls (gentle 3D liquid depth)
+            Color32 backTopCol = new Color32(255, 194, 42, 92);
             Color32 backBotCol = new Color32(245, 152, 14, 0);
             for (int i = 0; i < Segments; i++)
             {
-                float u0 = (float)i / Segments, u1 = (float)(i + 1) / Segments;
+                float s0 = (float)i / Segments, s1 = (float)(i + 1) / Segments;
+                float u0 = Mathf.Lerp(uMin, uMax, s0), u1 = Mathf.Lerp(uMin, uMax, s1);
                 float f0 = SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV, waveAmp, phase);
                 float f1 = SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV, waveAmp, phase);
-                float b0 = Mathf.Max(f0, SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV + 0.008f, waveAmp * 0.92f, backPhase));
-                float b1 = Mathf.Max(f1, SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV + 0.008f, waveAmp * 0.92f, backPhase));
-                if (b0 <= f0 + 0.0005f && b1 <= f1 + 0.0005f) continue;
+                float b0 = Mathf.Max(f0, SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV + 0.005f, waveAmp * 0.85f, backPhase));
+                float b1 = Mathf.Max(f1, SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV + 0.005f, waveAmp * 0.85f, backPhase));
+                if (b0 <= f0 + 0.0004f && b1 <= f1 + 0.0004f) continue;
 
+                float e0 = Mathf.Sin(s0 * Mathf.PI), e1 = Mathf.Sin(s1 * Mathf.PI);
                 float x0 = rect.xMin + rect.width * u0, x1 = rect.xMin + rect.width * u1;
                 AddQuad(vh,
                     new Vector2(x0, rect.yMin + rect.height * f0),
                     new Vector2(x0, rect.yMin + rect.height * b0),
                     new Vector2(x1, rect.yMin + rect.height * b1),
                     new Vector2(x1, rect.yMin + rect.height * f1),
-                    backBotCol, backTopCol, backTopCol, backBotCol);
+                    backBotCol, WithAlpha(backTopCol, e0), WithAlpha(backTopCol, e1), backBotCol);
             }
 
-            // 2. Diagonal glossy glass shimmer sweeping smoothly left-to-right across the filled golden liquid
-            float sweepCycle = (timeSec * 0.44f) % 1.65f; // 1.0s sweep + 0.65s pause
+            // 2. Sleek diagonal glass shimmer sweeping smoothly inside the filled golden cavity
+            float sweepCycle = (timeSec * 0.42f) % 1.85f;
             if (sweepCycle < 1.0f)
             {
-                float cx = Mathf.Lerp(-0.35f, 1.35f, sweepCycle);
-                float halfBand = 0.14f;
-                Color32 shPeak = new Color32(255, 253, 228, 92);
+                float cx = Mathf.Lerp(-0.25f, 1.25f, sweepCycle);
+                float halfBand = 0.13f;
+                Color32 shPeak = new Color32(255, 252, 224, 68);
                 for (int i = 0; i < Segments; i++)
                 {
-                    float u0 = (float)i / Segments, u1 = (float)(i + 1) / Segments;
+                    float s0 = (float)i / Segments, s1 = (float)(i + 1) / Segments;
+                    float u0 = Mathf.Lerp(uMin, uMax, s0), u1 = Mathf.Lerp(uMin, uMax, s1);
                     float f0 = SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV, waveAmp, phase);
                     float f1 = SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV, waveAmp, phase);
-                    float x0 = rect.xMin + rect.width * u0, x1 = rect.xMin + rect.width * u1;
-                    float yBot = rect.yMin + rect.height * 0.05f;
-                    float yTop0 = rect.yMin + rect.height * f0;
-                    float yTop1 = rect.yMin + rect.height * f1;
+                    if (f0 <= vMin + 0.01f && f1 <= vMin + 0.01f) continue;
 
-                    float aBot0 = ShimmerAlpha(u0, 0.05f, cx, halfBand);
-                    float aBot1 = ShimmerAlpha(u1, 0.05f, cx, halfBand);
-                    float aTop0 = ShimmerAlpha(u0, f0, cx, halfBand);
-                    float aTop1 = ShimmerAlpha(u1, f1, cx, halfBand);
+                    float e0 = Mathf.Sin(s0 * Mathf.PI), e1 = Mathf.Sin(s1 * Mathf.PI);
+                    float x0 = rect.xMin + rect.width * u0, x1 = rect.xMin + rect.width * u1;
+                    float yBot = rect.yMin + rect.height * vMin;
+                    float yTop0 = rect.yMin + rect.height * Mathf.Max(vMin, f0);
+                    float yTop1 = rect.yMin + rect.height * Mathf.Max(vMin, f1);
+
+                    float aBot0 = ShimmerAlpha(u0, vMin, cx, halfBand) * e0;
+                    float aBot1 = ShimmerAlpha(u1, vMin, cx, halfBand) * e1;
+                    float aTop0 = ShimmerAlpha(u0, f0, cx, halfBand) * e0;
+                    float aTop1 = ShimmerAlpha(u1, f1, cx, halfBand) * e1;
                     if (aBot0 + aBot1 + aTop0 + aTop1 <= 0.01f) continue;
 
                     AddQuad(vh,
@@ -1352,39 +1361,41 @@ namespace SupermarketRush.Mobile
                 }
             }
 
-            // 3. Soft translucent warm-gold liquid highlight right under the wave curve (zero harsh white line over "SALE"!)
-            float glowH = rect.height * 0.028f;
-            Color32 glowTop = new Color32(255, 238, 132, 115);
+            // 3. Soft feathered golden surface sheen strictly inside the cavity walls
+            float glowH = rect.height * 0.024f;
+            Color32 glowTop = new Color32(255, 244, 156, 108);
             Color32 glowBot = new Color32(255, 206, 56, 0);
             for (int i = 0; i < Segments; i++)
             {
-                float u0 = (float)i / Segments, u1 = (float)(i + 1) / Segments;
+                float s0 = (float)i / Segments, s1 = (float)(i + 1) / Segments;
+                float u0 = Mathf.Lerp(uMin, uMax, s0), u1 = Mathf.Lerp(uMin, uMax, s1);
+                float e0 = Mathf.Sin(s0 * Mathf.PI), e1 = Mathf.Sin(s1 * Mathf.PI);
                 float x0 = rect.xMin + rect.width * u0, x1 = rect.xMin + rect.width * u1;
                 float y0 = rect.yMin + rect.height * SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV, waveAmp, phase);
                 float y1 = rect.yMin + rect.height * SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV, waveAmp, phase);
 
                 AddQuad(vh,
                     new Vector2(x0, y0 - glowH), new Vector2(x0, y0), new Vector2(x1, y1), new Vector2(x1, y1 - glowH),
-                    glowBot, glowTop, glowTop, glowBot);
+                    glowBot, WithAlpha(glowTop, e0), WithAlpha(glowTop, e1), glowBot);
             }
 
-            // 4. Four tiny softly rising bubbles drifting upward inside the golden liquid toward the wave surface
-            float[] bubbleU = { 0.24f, 0.48f, 0.68f, 0.80f };
-            float[] bubbleSpd = { 0.34f, 0.28f, 0.40f, 0.31f };
+            // 4. Four tiny softly rising bubbles strictly inside the inner golden liquid
+            float[] bubbleU = { 0.28f, 0.46f, 0.62f, 0.74f };
+            float[] bubbleSpd = { 0.30f, 0.24f, 0.34f, 0.27f };
             float[] bubbleOff = { 0.00f, 0.37f, 0.64f, 0.85f };
-            float[] bubbleR = { 0.032f, 0.026f, 0.036f, 0.024f };
+            float[] bubbleR = { 0.024f, 0.020f, 0.027f, 0.019f };
             for (int b = 0; b < 4; b++)
             {
                 float progress = (timeSec * bubbleSpd[b] + bubbleOff[b]) % 1f;
-                float u = bubbleU[b] + Mathf.Sin(progress * Mathf.PI * 2f + b) * 0.025f;
-                float maxV = SaleLiquidWaveGraphic.EvaluateWaveV(u, fillV, waveAmp, phase) - 0.025f;
-                if (maxV <= 0.10f) continue;
-                float v = Mathf.Lerp(0.08f, maxV, progress);
+                float u = bubbleU[b] + Mathf.Sin(progress * Mathf.PI * 2f + b) * 0.018f;
+                float maxV = SaleLiquidWaveGraphic.EvaluateWaveV(u, fillV, waveAmp, phase) - 0.03f;
+                if (maxV <= 0.12f) continue;
+                float v = Mathf.Lerp(0.10f, maxV, progress);
                 float fade = Mathf.Sin(progress * Mathf.PI);
                 float cx = rect.xMin + rect.width * u;
                 float cy = rect.yMin + rect.height * v;
-                float rad = rect.width * bubbleR[b] * (0.75f + 0.35f * progress);
-                AddDisc(vh, cx, cy, rad, new Color32(255, 252, 224, (byte)Mathf.RoundToInt(fade * 155f)));
+                float rad = rect.width * bubbleR[b] * (0.75f + 0.30f * progress);
+                AddDisc(vh, cx, cy, rad, new Color32(255, 252, 224, (byte)Mathf.RoundToInt(fade * 130f)));
             }
         }
 
