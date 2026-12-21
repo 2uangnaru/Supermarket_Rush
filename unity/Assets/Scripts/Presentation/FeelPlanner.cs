@@ -68,7 +68,7 @@ namespace SupermarketRush.Presentation
     {
         public float swap=.18f, invalid=.38f, match=.24f, square=.28f, gravity=.28f,
             grab=.56f, miss=.34f, reaction=.75f, majorReaction=1.00f, collect=.40f,
-            saleSweep=.52f, saleDrop=.42f;
+            saleSweep=.44f, saleDrop=.42f;
         public bool reducedMotion;
         public float Duration(string id)
         {
