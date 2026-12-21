@@ -872,122 +872,42 @@ namespace SupermarketRush.Mobile
                 if (saleTagGlow != null) saleTagGlow.enabled = false;
             }
 
-            // === Phase C.2 (Cách C - Chữ nổi bay lên): Zero-box floating outlined "FLASH SALE!" rising off top board rim ===
-            // Runs IN PARALLEL with item drop so Row 0 and SOLD OUT tiles remain 100% unobstructed!
+            // === Phase C.2 (Cách B - Sạch không popup chữ): Crisp warm golden top-rim flash along the pink board frame ===
+            // Runs IN PARALLEL with item drop; zero text popup over the board so every column drop & landing burst reads cleanly!
             if (epoch == visualEpoch && flightLayer != null)
             {
-                saleBurstCoroutines.Add(StartCoroutine(PlaySaleFloatingTitle(epoch, sweepDuration)));
+                if (saleBanner != null) saleBanner.gameObject.SetActive(false);
+                salePopBadgeActive = false;
+                saleBurstCoroutines.Add(StartCoroutine(PlaySaleBoardTopRimFlash(epoch, Mathf.Min(sweepDuration, 0.40f))));
             }
         }
 
-        private IEnumerator PlaySaleFloatingTitle(int expectedEpoch, float duration)
+        private IEnumerator PlaySaleBoardTopRimFlash(int expectedEpoch, float duration)
         {
             if (flightLayer == null || tileImages.Count == 0 || duration <= 0f) yield break;
+            if (saleBoardFlashImg == null || saleBoardFlashImg.sprite == null) yield break;
 
-            if (saleBanner == null)
-            {
-                saleBanner = Panel(flightLayer, VisualIds.SaleSweep, Color.clear);
-                saleBanner.anchorMin = saleBanner.anchorMax = saleBanner.pivot = new Vector2(.5f, .5f);
-                VisualSlot.Mark(saleBanner, VisualIds.SaleSweep);
-                var img = saleBanner.GetComponent<Image>();
-                img.sprite = null;
-                img.color = Color.clear;
-                img.raycastTarget = false;
-                var caption = Label(saleBanner, "SaleSweepText", TypographyPresetId.FlashSale,
-                    "FLASH SALE!",
-                    outline: new Color32(131, 24, 67, 255),
-                    color: TypographyPalette.TextWhite,
-                    maxSize: 56f);
-                typography.Apply(caption, TypographyPresetId.FlashSale,
-                    outlineOverride: new Color32(131, 24, 67, 255),
-                    colorOverride: TypographyPalette.TextWhite,
-                    shadowOverride: new Color32(82, 16, 46, 185),
-                    outlineWidthOverride: 0.28f,
-                    faceDilateOverride: 0.10f,
-                    maxSizeOverride: 56f);
-                caption.enableVertexGradient = true;
-                caption.colorGradient = new VertexGradient(
-                    new Color32(255, 252, 232, 255),
-                    new Color32(255, 252, 232, 255),
-                    new Color32(253, 212, 64, 255),
-                    new Color32(251, 146, 60, 255));
-                Stretch(caption.rectTransform, 0f, 0f, 1f, 1f);
-            }
-            else
-            {
-                // Transparent container — no opaque box blocking Row 0 tiles!
-                var img = saleBanner.GetComponent<Image>();
-                if (img != null) { img.sprite = null; img.color = Color.clear; }
-                var caption = saleBanner.GetComponentInChildren<TMP_Text>();
-                if (caption != null)
-                {
-                    caption.text = "FLASH SALE!";
-                    caption.enableVertexGradient = true;
-                    caption.colorGradient = new VertexGradient(
-                        new Color32(255, 252, 232, 255),
-                        new Color32(255, 252, 232, 255),
-                        new Color32(253, 212, 64, 255),
-                        new Color32(251, 146, 60, 255));
-                }
-            }
-
-            var bannerLabel = saleBanner.GetComponentInChildren<TMP_Text>();
             float unitPx = layout.CellSize * canvas.scaleFactor;
-            float bannerW = layout.CellSize * Mathf.Min(Mathf.Max(level.columns * 0.78f, 3.0f), 4.0f);
-            saleBanner.sizeDelta = new Vector2(bannerW, layout.CellSize * 0.72f);
-
             Vector3 boardLeft = tileImages[0].rectTransform.position;
             Vector3 boardRight = tileImages[level.columns - 1].rectTransform.position;
-            // Start cleanly ON the top pink rim of the board (strictly ABOVE Row 0!) and float UPWARD out of the board!
-            Vector3 startPos = (boardLeft + boardRight) * 0.5f + Vector3.up * (unitPx * 0.58f);
+            Vector3 rimCenter = (boardLeft + boardRight) * 0.5f + Vector3.up * (unitPx * 0.52f);
 
-            // Subtle warm golden glow pulsing across the pink top frame rim alongside the floating text
-            if (saleBoardFlashImg != null && saleBoardFlashImg.sprite != null)
-            {
-                saleBoardFlashImg.enabled = true;
-                saleBoardFlashImg.rectTransform.position = (boardLeft + boardRight) * 0.5f + Vector3.up * (unitPx * 0.50f);
-                saleBoardFlashImg.rectTransform.SetAsLastSibling();
-            }
-
-            salePopBadgeActive = true;
-            saleBanner.gameObject.SetActive(true);
-            saleBanner.SetAsLastSibling();
+            saleBoardFlashImg.enabled = true;
+            saleBoardFlashImg.rectTransform.position = rimCenter;
+            saleBoardFlashImg.rectTransform.SetAsLastSibling();
 
             for (float elapsed = 0f; elapsed < duration && expectedEpoch == visualEpoch; elapsed += Time.unscaledDeltaTime)
             {
                 float p = Mathf.Clamp01(elapsed / duration);
-                float inP = Mathf.Clamp01(p / 0.22f);
-                float outP = Mathf.Clamp01((1f - p) / 0.32f);
-                float alpha = Mathf.Min(inP, outP);
-
-                float q = inP - 1f;
-                float popBack = 1f + 1.8f * q * q * q + 0.8f * q * q;
-                float sc = p < 0.22f
-                    ? Mathf.Lerp(0.74f, 1.08f, popBack)
-                    : Mathf.Lerp(1.08f, 0.98f, (p - 0.22f) / 0.78f);
-
-                float riseEase = 1f - (1f - p) * (1f - p) * (1f - p);
-                saleBanner.position = startPos + Vector3.up * (unitPx * 0.50f * riseEase);
-                saleBanner.localScale = Vector3.one * sc;
-
-                if (bannerLabel != null) bannerLabel.alpha = alpha;
-
-                if (saleBoardFlashImg != null && saleBoardFlashImg.enabled)
-                {
-                    float rimA = Mathf.Sin(p * Mathf.PI) * 0.68f;
-                    saleBoardFlashImg.rectTransform.sizeDelta = new Vector2(layout.CellSize * (level.columns + 0.6f), layout.CellSize * 0.55f);
-                    saleBoardFlashImg.color = new Color(1f, 0.96f, 0.72f, rimA);
-                }
+                float rimA = Mathf.Sin(p * Mathf.PI) * 0.85f;
+                float rimW = layout.CellSize * (level.columns + Mathf.Lerp(0.15f, 0.85f, p));
+                float rimH = layout.CellSize * Mathf.Lerp(0.42f, 0.62f, Mathf.Sin(p * Mathf.PI));
+                saleBoardFlashImg.rectTransform.sizeDelta = new Vector2(rimW, rimH);
+                saleBoardFlashImg.color = new Color(1f, 0.96f, 0.72f, rimA);
                 yield return null;
             }
 
             if (saleBoardFlashImg != null) saleBoardFlashImg.enabled = false;
-            salePopBadgeActive = false;
-            if (saleBanner != null)
-            {
-                saleBanner.localScale = Vector3.one;
-                saleBanner.gameObject.SetActive(false);
-            }
         }
 
         private void SpawnSaleLandingBurst(int cellIdx, int expectedEpoch)
