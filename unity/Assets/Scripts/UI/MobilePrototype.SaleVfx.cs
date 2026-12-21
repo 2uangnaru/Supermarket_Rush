@@ -32,10 +32,11 @@ namespace SupermarketRush.Mobile
         private static Sprite cachedSaleShardSprite;
         private static Sprite cachedSaleOrbSprite;
         private static Sprite cachedSaleGlowSprite;
-        private static Sprite cachedSaleMeniscusSprite;
 
         private RectTransform saleTagRoot, saleTagBody, saleTagFillEdge;
-        private Image saleTagGlow, saleTagGray, saleTagGold, saleTagEdgeImg, saleTagFlashOverlay, saleTagCountGoldMask;
+        private Image saleTagGlow, saleTagGray, saleTagGold, saleTagFlashOverlay, saleTagCountGoldMask;
+        private SaleLiquidWaveGraphic saleLiquidFill;
+        private SaleLiquidOverlayGraphic saleLiquidOverlay;
         private TMP_Text saleTagCount, saleTagCountGold;
         private bool? saleTagCountInactive;
         private bool? saleTagBrokenVisual;
@@ -46,6 +47,7 @@ namespace SupermarketRush.Mobile
         private readonly List<Coroutine> saleBurstCoroutines = new List<Coroutine>();
         private Coroutine saleChargeCoroutine, saleImpactCoroutine, saleSwayCoroutine;
         private float displayedSaleFill;
+        private float saleWaveSlosh;
         private int saleWaveStartTurn;
         private bool saleBurstActive;
 
@@ -84,7 +86,7 @@ namespace SupermarketRush.Mobile
             saleTagGray.preserveAspect = false;
             saleTagBrokenVisual = false;
 
-            // Layer 2: Gold energy fill revealed smoothly bottom-to-top over the exact registered sprite
+            // Layer 2: Gold energy fill — real animated wavy liquid mesh sampling FLASH_SALE_BODY_GOLD.png directly!
             saleTagGold = Panel(saleTagBody, VisualIds.SaleBodyGold, Gold).GetComponent<Image>();
             Stretch(saleTagGold.rectTransform, 0f, 0f, 1f, 1f);
             VisualSlot.Mark(saleTagGold, VisualIds.SaleBodyGold);
@@ -94,7 +96,14 @@ namespace SupermarketRush.Mobile
             saleTagGold.fillOrigin = (int)Image.OriginVertical.Bottom;
             saleTagGold.fillAmount = 0f;
 
-            // Layer 3: Silhouette-masked rising liquid meniscus highlight + inner white-gold pressure flash
+            var liquidFillRect = Panel(saleTagBody, "SaleLiquidWaveFill", Color.clear, false);
+            Stretch(liquidFillRect, 0f, 0f, 1f, 1f);
+            saleLiquidFill = liquidFillRect.gameObject.AddComponent<SaleLiquidWaveGraphic>();
+            saleLiquidFill.raycastTarget = false;
+            saleLiquidFill.SetSprite(saleTagGold.sprite);
+            if (saleTagGold.sprite != null) saleTagGold.enabled = false; // SaleLiquidWaveGraphic renders the exact gold sprite with real sinusoidal waves!
+
+            // Layer 3: Silhouette-masked back slosh wave, glossy wavy foam crest, diagonal shimmer, rising bubbles & pressure flash
             var maskRect = Panel(saleTagBody, VisualIds.SaleMask, Color.white);
             Stretch(maskRect, 0f, 0f, 1f, 1f);
             var maskImg = maskRect.GetComponent<Image>();
@@ -103,12 +112,12 @@ namespace SupermarketRush.Mobile
             var mask = maskRect.gameObject.AddComponent<Mask>();
             mask.showMaskGraphic = false;
 
-            saleTagFillEdge = Panel(maskRect, VisualIds.SaleFillEdge, Color.white);
-            saleTagEdgeImg = saleTagFillEdge.GetComponent<Image>();
-            VisualSlot.Mark(saleTagEdgeImg, VisualIds.SaleFillEdge);
-            saleTagEdgeImg.sprite = GetSaleMeniscusSprite(); // Soft wavy feathered liquid highlight (no harsh white rectangle!)
-            saleTagEdgeImg.color = new Color(1f, 0.96f, 0.72f, 0.72f);
-            saleTagFillEdge.gameObject.SetActive(false);
+            var liquidFxRect = Panel(maskRect, VisualIds.SaleFillEdge, Color.clear, false);
+            Stretch(liquidFxRect, 0f, 0f, 1f, 1f);
+            VisualSlot.Mark(liquidFxRect, VisualIds.SaleFillEdge);
+            saleLiquidOverlay = liquidFxRect.gameObject.AddComponent<SaleLiquidOverlayGraphic>();
+            saleLiquidOverlay.raycastTarget = false;
+            saleTagFillEdge = liquidFxRect;
 
             var flashRect = Panel(maskRect, "SaleTagFlashOverlay", new Color(1f, 0.98f, 0.86f, 0f));
             Stretch(flashRect, 0f, 0f, 1f, 1f);
@@ -293,53 +302,58 @@ namespace SupermarketRush.Mobile
             return (level.saleWaves[waveIdx].turn - state.Turn) <= 1;
         }
 
-        private void SetSaleFillVisual(float progress, float edgeBobV = 0f, float edgeAlpha = 0.94f)
+        private void SetSaleFillVisual(float progress, float wavePhase = 0f, float sloshBoost = 0f)
         {
             displayedSaleFill = Mathf.Clamp01(progress);
-            if (saleTagGold == null) return;
+            if (saleTagGold == null && saleLiquidFill == null) return;
 
             if (displayedSaleFill <= 0.001f)
             {
-                saleTagGold.fillAmount = 0f;
+                if (saleTagGold != null) saleTagGold.fillAmount = 0f;
+                if (saleLiquidFill != null) saleLiquidFill.SetWave(0f, 0f, 0f);
+                if (saleLiquidOverlay != null) saleLiquidOverlay.SetWave(0f, 0f, 0f, 0f, false);
                 if (saleTagCountGoldMask != null) saleTagCountGoldMask.fillAmount = 0f;
                 if (saleTagCountGold != null) saleTagCountGold.gameObject.SetActive(false);
-                if (saleTagFillEdge != null) saleTagFillEdge.gameObject.SetActive(false);
                 return;
             }
 
             float v = Mathf.Lerp(SaleMaskBottomV, SaleMaskTopV, displayedSaleFill);
             float fillV = displayedSaleFill >= 0.999f ? 1f : v;
-            saleTagGold.fillAmount = fillV;
+            if (saleTagGold != null && saleTagGold.enabled) saleTagGold.fillAmount = fillV;
+
+            bool animateWave = !feel.reducedMotion && displayedSaleFill > 0.02f && displayedSaleFill < 0.992f;
+            float waveAmp = animateWave ? (0.028f + Mathf.Clamp01(sloshBoost) * 0.028f) : 0f;
+            float phase = animateWave ? wavePhase : 0f;
+            if (saleLiquidFill != null) saleLiquidFill.SetWave(fillV, waveAmp, phase);
+            if (saleLiquidOverlay != null) saleLiquidOverlay.SetWave(fillV, waveAmp, phase, Time.unscaledTime, animateWave);
+
             if (saleTagCountGoldMask != null) saleTagCountGoldMask.fillAmount = fillV;
             if (saleTagCountGold != null && !saleTagCountGold.gameObject.activeSelf)
                 saleTagCountGold.gameObject.SetActive(true);
-
-            if (saleTagFillEdge != null)
-            {
-                bool showEdge = displayedSaleFill > 0.02f && displayedSaleFill < 0.97f;
-                saleTagFillEdge.gameObject.SetActive(showEdge);
-                if (showEdge)
-                {
-                    float halfH = 0.022f;
-                    float cy = Mathf.Clamp(v + edgeBobV, SaleMaskBottomV, SaleMaskTopV);
-                    Stretch(saleTagFillEdge, 0.02f, Mathf.Clamp01(cy - halfH), 0.98f, Mathf.Clamp01(cy + halfH));
-                    if (saleTagEdgeImg != null)
-                        saleTagEdgeImg.color = new Color(1f, 0.96f, 0.74f, Mathf.Clamp01(edgeAlpha * 0.76f));
-                }
-            }
         }
 
-        // Lively but refined idle energy cue while the tag is partially charged (0% < fill < 100%).
+        // Living golden liquid wave + moving diagonal shimmer + rising bubbles + warm aura while partially charged.
         // Completely static at 0%, exhausted/broken, or when Reduced Motion is enabled.
         private void TickSaleTagIdle()
         {
             if (saleTagRoot == null || !saleTagRoot.gameObject.activeSelf) return;
-            bool activeCharge = screen == "game" && !busy && modal == null && loadingView == null &&
-                !feel.reducedMotion && !saleBurstActive && saleImpactCoroutine == null && saleChargeCoroutine == null &&
-                displayedSaleFill > 0.02f && displayedSaleFill < 0.99f &&
+
+            if (saleWaveSlosh > 0f)
+                saleWaveSlosh = Mathf.Max(0f, saleWaveSlosh - Time.unscaledDeltaTime * 1.15f);
+
+            bool hasLiquid = screen == "game" && modal == null && loadingView == null &&
+                !feel.reducedMotion && !saleBurstActive &&
+                displayedSaleFill > 0.02f && displayedSaleFill < 0.992f &&
                 level != null && state != null && RuleEngine.HasSale(level) && RuleEngine.SaleWavesLeft(level, state) > 0;
 
-            if (!activeCharge)
+            if (hasLiquid && saleChargeCoroutine == null)
+            {
+                // Keep the liquid surface & shimmer alive smoothly at all times (even during non-sale animations!)
+                SetSaleFillVisual(displayedSaleFill, Time.unscaledTime * 4.8f, saleWaveSlosh);
+            }
+
+            bool activeIdle = hasLiquid && !busy && saleImpactCoroutine == null && saleChargeCoroutine == null;
+            if (!activeIdle)
             {
                 if (!saleBurstActive && saleImpactCoroutine == null && saleChargeCoroutine == null && saleTagGlow != null && saleTagGlow.enabled)
                     saleTagGlow.enabled = false;
@@ -353,30 +367,23 @@ namespace SupermarketRush.Mobile
 
             bool readyNextMove = IsSaleOneMoveAway();
             float now = Time.unscaledTime;
-            float speed = readyNextMove ? 3.5f : 2.4f;
+            float speed = readyNextMove ? 3.0f : 2.2f;
             float wave = 0.5f + 0.5f * Mathf.Sin(now * speed);
 
-            // Vivid saturated golden aura behind tag (clearly readable on purple supermarket background!)
+            // Warm golden aura behind tag (matches the HTML demo: steady upright tag, glowing & breathing gently!)
             if (saleTagGlow != null)
             {
                 saleTagGlow.enabled = true;
-                float minA = readyNextMove ? 0.52f : 0.30f;
-                float maxA = readyNextMove ? 0.96f : 0.62f;
-                saleTagGlow.color = new Color(1f, 0.84f, 0.18f, Mathf.Lerp(minA, maxA, wave));
+                float minA = readyNextMove ? 0.42f : 0.24f;
+                float maxA = readyNextMove ? 0.78f : 0.48f;
+                saleTagGlow.color = new Color(1f, 0.85f, 0.22f, Mathf.Lerp(minA, maxA, wave));
             }
 
-            // Crisp bright shimmering liquid meniscus right at the gold fill line
-            float bob = Mathf.Sin(now * 4.8f) * (readyNextMove ? 0.013f : 0.008f);
-            float edgeA = Mathf.Lerp(readyNextMove ? 0.82f : 0.68f, 1f, 0.5f + 0.5f * Mathf.Sin(now * 4.4f));
-            SetSaleFillVisual(displayedSaleFill, bob, edgeA);
-
-            // Noticeable excited breathing + gentle pin wiggle when 1 move away from 100%!
             if (saleTagBody != null && saleSwayCoroutine == null)
             {
-                float breathAmp = readyNextMove ? 0.052f : 0.022f;
+                float breathAmp = readyNextMove ? 0.032f : 0.016f;
                 saleTagBody.localScale = Vector3.one * (1f + breathAmp * wave);
-                float swayDeg = readyNextMove ? (Mathf.Sin(now * 2.8f) * 2.6f) : 0f;
-                saleTagBody.localRotation = Quaternion.Euler(0f, 0f, swayDeg);
+                saleTagBody.localRotation = Quaternion.identity; // Stay upright & calm — let the liquid inside move!
             }
         }
 
@@ -450,6 +457,7 @@ namespace SupermarketRush.Mobile
             if (expectedEpoch != visualEpoch || saleTagRoot == null || !saleTagRoot.gameObject.activeSelf) return;
             if (saleBurstActive) return;
 
+            saleWaveSlosh = 1f;
             if (saleChargeCoroutine != null) StopCoroutine(saleChargeCoroutine);
             if (targetProgress > displayedSaleFill + 0.004f)
                 saleChargeCoroutine = StartCoroutine(AnimateSaleCharge(displayedSaleFill, targetProgress, SaleChargeDuration, expectedEpoch));
@@ -495,11 +503,10 @@ namespace SupermarketRush.Mobile
             {
                 float p = Mathf.Clamp01(elapsed / duration);
                 float ease = 1f - (1f - p) * (1f - p) * (1f - p); // ease-out cubic
-                float bob = Mathf.Sin(p * Mathf.PI) * 0.012f;
-                SetSaleFillVisual(Mathf.Lerp(from, to, ease), bob, 1f);
+                SetSaleFillVisual(Mathf.Lerp(from, to, ease), Time.unscaledTime * 6.5f, 1f - p * 0.25f);
                 yield return null;
             }
-            if (expectedEpoch == visualEpoch) SetSaleFillVisual(to);
+            if (expectedEpoch == visualEpoch) SetSaleFillVisual(to, Time.unscaledTime * 4.8f, saleWaveSlosh);
             saleChargeCoroutine = null;
         }
 
@@ -571,7 +578,7 @@ namespace SupermarketRush.Mobile
                 {
                     float p = Mathf.Clamp01(t / swellDur);
                     float easeOut = 1f - (1f - p) * (1f - p) * (1f - p);
-                    SetSaleFillVisual(Mathf.Lerp(startFill, 1f, Mathf.Clamp01(p * 2.1f)), 0f, 1f);
+                    SetSaleFillVisual(Mathf.Lerp(startFill, 1f, Mathf.Clamp01(p * 2.1f)), Time.unscaledTime * 8.5f, 1f);
 
                     float sc = Mathf.Lerp(1f, peakScale, easeOut);
                     saleTagBody.localScale = Vector3.one * sc;
@@ -1106,33 +1113,6 @@ namespace SupermarketRush.Mobile
             return cachedSaleGlowSprite;
         }
 
-        private static Sprite GetSaleMeniscusSprite()
-        {
-            if (cachedSaleMeniscusSprite != null) return cachedSaleMeniscusSprite;
-            const int w = 128, h = 32;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[w * h];
-            for (int y = 0; y < h; y++)
-            {
-                float ny = (y / (float)(h - 1)) * 2f - 1f; // -1..+1
-                for (int x = 0; x < w; x++)
-                {
-                    float nx = x / (float)(w - 1);
-                    // Soft gentle sine liquid crest across width, smoothly feathered to 0 at top & bottom edges
-                    float crest = Mathf.Sin(nx * Mathf.PI * 2f) * 0.22f;
-                    float dist = Mathf.Abs(ny - crest);
-                    float vBand = Mathf.Clamp01(1f - dist / 0.68f);
-                    float edgeFade = Mathf.Sin(nx * Mathf.PI); // taper softly at left/right tag walls
-                    float alpha = vBand * vBand * Mathf.Lerp(0.45f, 1f, edgeFade);
-                    px[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply(false, true);
-            cachedSaleMeniscusSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
-            return cachedSaleMeniscusSprite;
-        }
-
         private void ShowSaleRefillStreaks(ItemMotion[] drops, float progress)
         {
             if (drops == null || drops.Length == 0 || flightLayer == null) return;
@@ -1207,6 +1187,254 @@ namespace SupermarketRush.Mobile
         private static Vector3 QuadraticBezierTangent(Vector3 a, Vector3 b, Vector3 c, float t)
         {
             return 2f * (1f - t) * (b - a) + 2f * t * (c - b);
+        }
+    }
+
+    // Textured sinusoidal liquid fill graphic: renders FLASH_SALE_BODY_GOLD.png cut by a real traveling wave surface
+    // instead of a flat horizontal Image.Type.Filled line.
+    internal sealed class SaleLiquidWaveGraphic : MaskableGraphic
+    {
+        private const int Segments = 28;
+        private Sprite sprite;
+        private float fillV, waveAmp, phase;
+
+        public override Texture mainTexture => sprite != null && sprite.texture != null ? sprite.texture : s_WhiteTexture;
+
+        public void SetSprite(Sprite value)
+        {
+            sprite = value;
+            SetAllDirty();
+        }
+
+        public void SetWave(float targetFillV, float amplitude, float wavePhase)
+        {
+            fillV = Mathf.Clamp01(targetFillV);
+            waveAmp = amplitude;
+            phase = wavePhase;
+            SetVerticesDirty();
+        }
+
+        internal static float EvaluateWaveV(float u, float baseV, float amp, float ph)
+        {
+            if (amp <= 0.0001f || baseV <= 0.001f || baseV >= 0.999f) return baseV;
+            float w = Mathf.Sin(u * 6.8f + ph) + 0.32f * Mathf.Sin(u * 12.2f - ph * 1.35f);
+            return Mathf.Clamp01(baseV + amp * w);
+        }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            if (fillV <= 0.001f || sprite == null) return;
+
+            Rect rect = GetPixelAdjustedRect();
+            if (rect.width <= 0.5f || rect.height <= 0.5f) return;
+
+            Vector4 uv = UnityEngine.Sprites.DataUtility.GetOuterUV(sprite);
+            Color32 col = color;
+
+            if (fillV >= 0.999f || waveAmp <= 0.0001f)
+            {
+                float topY = rect.yMin + rect.height * fillV;
+                float topV = Mathf.Lerp(uv.y, uv.w, fillV);
+                vh.AddVert(new Vector3(rect.xMin, rect.yMin), col, new Vector2(uv.x, uv.y));
+                vh.AddVert(new Vector3(rect.xMin, topY), col, new Vector2(uv.x, topV));
+                vh.AddVert(new Vector3(rect.xMax, topY), col, new Vector2(uv.z, topV));
+                vh.AddVert(new Vector3(rect.xMax, rect.yMin), col, new Vector2(uv.z, uv.y));
+                vh.AddTriangle(0, 1, 2);
+                vh.AddTriangle(0, 2, 3);
+                return;
+            }
+
+            for (int i = 0; i <= Segments; i++)
+            {
+                float u = (float)i / Segments;
+                float x = rect.xMin + rect.width * u;
+                float vTop = EvaluateWaveV(u, fillV, waveAmp, phase);
+                float yTop = rect.yMin + rect.height * vTop;
+                float texU = Mathf.Lerp(uv.x, uv.z, u);
+                float texVTop = Mathf.Lerp(uv.y, uv.w, vTop);
+
+                vh.AddVert(new Vector3(x, rect.yMin), col, new Vector2(texU, uv.y));
+                vh.AddVert(new Vector3(x, yTop), col, new Vector2(texU, texVTop));
+
+                if (i > 0)
+                {
+                    int b0 = (i - 1) * 2;
+                    int t0 = b0 + 1;
+                    int b1 = i * 2;
+                    int t1 = b1 + 1;
+                    vh.AddTriangle(b0, t0, t1);
+                    vh.AddTriangle(b0, t1, b1);
+                }
+            }
+        }
+    }
+
+    // Masked inside FLASH_SALE_MASK: adds 3D back-wave slosh depth, crisp glossy cream-white curved meniscus foam,
+    // moving diagonal glass shimmer sweep, and tiny gently rising bubbles inside the filled liquid.
+    internal sealed class SaleLiquidOverlayGraphic : MaskableGraphic
+    {
+        private const int Segments = 28;
+        private float fillV, waveAmp, phase, timeSec;
+        private bool animated;
+
+        public void SetWave(float targetFillV, float amplitude, float wavePhase, float nowSec, bool isAnimated)
+        {
+            fillV = Mathf.Clamp01(targetFillV);
+            waveAmp = amplitude;
+            phase = wavePhase;
+            timeSec = nowSec;
+            animated = isAnimated;
+            SetVerticesDirty();
+        }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            if (!animated || fillV <= 0.03f || fillV >= 0.985f) return;
+
+            Rect rect = GetPixelAdjustedRect();
+            if (rect.width <= 0.5f || rect.height <= 0.5f) return;
+
+            float backPhase = -phase * 0.78f + 1.9f;
+
+            // 1. Translucent deeper-amber back slosh crest peeking cleanly behind front wave troughs (3D depth!)
+            Color32 backTopCol = new Color32(255, 198, 42, 130);
+            Color32 backBotCol = new Color32(245, 152, 14, 0);
+            for (int i = 0; i < Segments; i++)
+            {
+                float u0 = (float)i / Segments, u1 = (float)(i + 1) / Segments;
+                float f0 = SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV, waveAmp, phase);
+                float f1 = SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV, waveAmp, phase);
+                float b0 = Mathf.Max(f0, SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV + 0.008f, waveAmp * 0.92f, backPhase));
+                float b1 = Mathf.Max(f1, SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV + 0.008f, waveAmp * 0.92f, backPhase));
+                if (b0 <= f0 + 0.0005f && b1 <= f1 + 0.0005f) continue;
+
+                float x0 = rect.xMin + rect.width * u0, x1 = rect.xMin + rect.width * u1;
+                AddQuad(vh,
+                    new Vector2(x0, rect.yMin + rect.height * f0),
+                    new Vector2(x0, rect.yMin + rect.height * b0),
+                    new Vector2(x1, rect.yMin + rect.height * b1),
+                    new Vector2(x1, rect.yMin + rect.height * f1),
+                    backBotCol, backTopCol, backTopCol, backBotCol);
+            }
+
+            // 2. Diagonal glossy glass shimmer sweeping smoothly left-to-right across the filled golden liquid
+            float sweepCycle = (timeSec * 0.44f) % 1.65f; // 1.0s sweep + 0.65s pause
+            if (sweepCycle < 1.0f)
+            {
+                float cx = Mathf.Lerp(-0.35f, 1.35f, sweepCycle);
+                float halfBand = 0.14f;
+                Color32 shPeak = new Color32(255, 253, 228, 92);
+                for (int i = 0; i < Segments; i++)
+                {
+                    float u0 = (float)i / Segments, u1 = (float)(i + 1) / Segments;
+                    float f0 = SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV, waveAmp, phase);
+                    float f1 = SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV, waveAmp, phase);
+                    float x0 = rect.xMin + rect.width * u0, x1 = rect.xMin + rect.width * u1;
+                    float yBot = rect.yMin + rect.height * 0.05f;
+                    float yTop0 = rect.yMin + rect.height * f0;
+                    float yTop1 = rect.yMin + rect.height * f1;
+
+                    float aBot0 = ShimmerAlpha(u0, 0.05f, cx, halfBand);
+                    float aBot1 = ShimmerAlpha(u1, 0.05f, cx, halfBand);
+                    float aTop0 = ShimmerAlpha(u0, f0, cx, halfBand);
+                    float aTop1 = ShimmerAlpha(u1, f1, cx, halfBand);
+                    if (aBot0 + aBot1 + aTop0 + aTop1 <= 0.01f) continue;
+
+                    AddQuad(vh,
+                        new Vector2(x0, yBot), new Vector2(x0, yTop0), new Vector2(x1, yTop1), new Vector2(x1, yBot),
+                        WithAlpha(shPeak, aBot0), WithAlpha(shPeak, aTop0), WithAlpha(shPeak, aTop1), WithAlpha(shPeak, aBot1));
+                }
+            }
+
+            // 3. Soft glowing butter-cream under-band + crisp bright white-cream wavy foam crest hugging the exact sine curve
+            float glowH = rect.height * 0.032f;
+            float crestH = Mathf.Max(2.2f, rect.height * 0.015f);
+            Color32 glowTop = new Color32(255, 250, 196, 175);
+            Color32 glowBot = new Color32(255, 224, 96, 0);
+            Color32 crestCol = new Color32(255, 254, 244, 238);
+            for (int i = 0; i < Segments; i++)
+            {
+                float u0 = (float)i / Segments, u1 = (float)(i + 1) / Segments;
+                float x0 = rect.xMin + rect.width * u0, x1 = rect.xMin + rect.width * u1;
+                float y0 = rect.yMin + rect.height * SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV, waveAmp, phase);
+                float y1 = rect.yMin + rect.height * SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV, waveAmp, phase);
+
+                // Soft downward luminous glow under the wave crest
+                AddQuad(vh,
+                    new Vector2(x0, y0 - glowH), new Vector2(x0, y0), new Vector2(x1, y1), new Vector2(x1, y1 - glowH),
+                    glowBot, glowTop, glowTop, glowBot);
+
+                // Crisp specular liquid meniscus line right along the wave crest
+                AddQuad(vh,
+                    new Vector2(x0, y0 - crestH * 0.55f), new Vector2(x0, y0 + crestH * 0.45f),
+                    new Vector2(x1, y1 + crestH * 0.45f), new Vector2(x1, y1 - crestH * 0.55f),
+                    crestCol, crestCol, crestCol, crestCol);
+            }
+
+            // 4. Four tiny softly rising bubbles drifting upward inside the golden liquid toward the wave surface
+            float[] bubbleU = { 0.24f, 0.48f, 0.68f, 0.80f };
+            float[] bubbleSpd = { 0.34f, 0.28f, 0.40f, 0.31f };
+            float[] bubbleOff = { 0.00f, 0.37f, 0.64f, 0.85f };
+            float[] bubbleR = { 0.032f, 0.026f, 0.036f, 0.024f };
+            for (int b = 0; b < 4; b++)
+            {
+                float progress = (timeSec * bubbleSpd[b] + bubbleOff[b]) % 1f;
+                float u = bubbleU[b] + Mathf.Sin(progress * Mathf.PI * 2f + b) * 0.025f;
+                float maxV = SaleLiquidWaveGraphic.EvaluateWaveV(u, fillV, waveAmp, phase) - 0.025f;
+                if (maxV <= 0.10f) continue;
+                float v = Mathf.Lerp(0.08f, maxV, progress);
+                float fade = Mathf.Sin(progress * Mathf.PI);
+                float cx = rect.xMin + rect.width * u;
+                float cy = rect.yMin + rect.height * v;
+                float rad = rect.width * bubbleR[b] * (0.75f + 0.35f * progress);
+                AddDisc(vh, cx, cy, rad, new Color32(255, 252, 224, (byte)Mathf.RoundToInt(fade * 155f)));
+            }
+        }
+
+        private static float ShimmerAlpha(float u, float v, float cx, float halfBand)
+        {
+            float diag = u - v * 0.55f;
+            float d = Mathf.Abs(diag - cx) / halfBand;
+            if (d >= 1f) return 0f;
+            float s = 1f - d;
+            return s * s;
+        }
+
+        private static Color32 WithAlpha(Color32 baseCol, float factor)
+        {
+            return new Color32(baseCol.r, baseCol.g, baseCol.b, (byte)Mathf.RoundToInt(baseCol.a * Mathf.Clamp01(factor)));
+        }
+
+        private static void AddQuad(VertexHelper vh, Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br,
+            Color32 cbl, Color32 ctl, Color32 ctr, Color32 cbr)
+        {
+            int idx = vh.currentVertCount;
+            vh.AddVert(bl, cbl, Vector2.zero);
+            vh.AddVert(tl, ctl, Vector2.zero);
+            vh.AddVert(tr, ctr, Vector2.zero);
+            vh.AddVert(br, cbr, Vector2.zero);
+            vh.AddTriangle(idx, idx + 1, idx + 2);
+            vh.AddTriangle(idx, idx + 2, idx + 3);
+        }
+
+        private static void AddDisc(VertexHelper vh, float cx, float cy, float r, Color32 col)
+        {
+            const int sides = 8;
+            int center = vh.currentVertCount;
+            vh.AddVert(new Vector3(cx, cy), col, Vector2.zero);
+            Color32 rim = new Color32(col.r, col.g, col.b, (byte)(col.a / 2));
+            for (int i = 0; i < sides; i++)
+            {
+                float a = (i / (float)sides) * Mathf.PI * 2f;
+                vh.AddVert(new Vector3(cx + Mathf.Cos(a) * r, cy + Mathf.Sin(a) * r), rim, Vector2.zero);
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int next = (i + 1) % sides;
+                vh.AddTriangle(center, center + 1 + i, center + 1 + next);
+            }
         }
     }
 }
