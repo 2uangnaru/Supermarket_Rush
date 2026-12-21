@@ -1134,75 +1134,143 @@ namespace SupermarketRush.Mobile
                 // naturally shift from the finished SOLD OUT stamps right up to the FLASH SALE tag burst!
                 StampSettledGaps(before);
                 var drops=FeelPlanner.SaleDrops(current,frame);
-                // Sort cleanly: right-to-left by column, bottom-to-top within each column so items drop cleanly one-by-one!
+                // Sort cleanly: right-to-left by column, bottom-to-top within each column so boxes unbox one-by-one!
                 Array.Sort(drops,(a,b)=>
                 {
                     int colA=a.To%current.columns,colB=b.To%current.columns;
                     if(colA!=colB)return colB.CompareTo(colA);
-                    return b.To.CompareTo(a.To); // higher cell index = lower row drops first
+                    return b.To.CompareTo(a.To); // higher cell index = lower row unboxes first
                 });
                 if(duration>0f)yield return WaitFeelBeat(0.15f,epoch);
-                // Hướng 3 timing: compute exact staggered drop window + 0.25s settle beat so golden tile pedestals stay synced!
-                const float singleDropDur=0.26f;
-                float perCellStep=drops.Length>1?Mathf.Min(0.12f,0.44f/(drops.Length-1)):0f;
-                float totalDropDur=duration>0f?(singleDropDur+Mathf.Max(0,drops.Length-1)*perCellStep):0f;
-                float pedestalHold=totalDropDur+0.25f;
-                // ANIM_17 (Hướng 3): tag implosion & shatter -> lights up dedicated Golden Pedestal Tiles on target SOLD OUT cells!
-                yield return SaleSweep(epoch,saleWavesAfter,drops,pedestalHold);
+                // ANIM_17 (Option 2): tag implosion & shatter cleanly (no orange debug boxes!), then drop pastel Sale Boxes!
+                yield return SaleSweep(epoch,saleWavesAfter,drops);
                 activeAnimationId=id;
                 FinishStampWaves();
                 RenderFrame(frame.Board,frame.Remaining,updateSaleTracker:false);
-                var starts=new Vector2[drops.Length];
+
+                // Option 2 (Hộp quà siêu thị rơi -> nén -> Bung mở "PÓP!" để lộ món hàng mới):
+                const float boxDropDur=0.18f;
+                const float boxSquashEnd=0.25f;
+                const float itemPopDur=0.24f;
+                const float singleBoxTotal=boxSquashEnd+itemPopDur;
+                float perCellStep=drops.Length>1?Mathf.Min(0.11f,0.42f/(drops.Length-1)):0f;
+                float totalAnimDur=duration>0f?(singleBoxTotal+Mathf.Max(0,drops.Length-1)*perCellStep):0f;
+
+                var boxImages=new Image[drops.Length];
                 var delays=new float[drops.Length];
-                var landed=new bool[drops.Length];
+                var clearedStamp=new bool[drops.Length];
+                var popped=new bool[drops.Length];
+                var boxStartPos=new Vector3[drops.Length];
+                var boxEndPos=new Vector3[drops.Length];
+                float boxSize=layout.CellSize*0.88f;
+                float dropOffsetPx=layout.CellSize*canvas.scaleFactor*0.95f;
+                var boxSprite=totalAnimDur>0f?GetSaleBoxSprite():null;
+
                 for(int k=0;k<drops.Length;k++)
                 {
-                    int col=drops[k].To%current.columns;
-                    Vector2 top=tileImages[col].rectTransform.anchoredPosition;
-                    Vector2 rise=current.rows>1?top-tileImages[col+current.columns].rectTransform.anchoredPosition:new Vector2(0,layout.CellSize);
-                    starts[k]=top+rise-tileImages[drops[k].To].rectTransform.anchoredPosition;
                     delays[k]=k*perCellStep;
-                    itemVisuals[drops[k].To].anchoredPosition=starts[k];
-                    // Hide waiting items above the board until their individual staggered turn starts!
-                    if(totalDropDur>0f)
+                    int cell=drops[k].To;
+                    itemVisuals[cell].anchoredPosition=Vector2.zero;
+                    if(totalAnimDur>0f)
                     {
-                        itemVisuals[drops[k].To].localScale=Vector3.zero;
-                        soldOutStamps[drops[k].To]?.Show(true);
+                        itemVisuals[cell].localScale=Vector3.zero;
+                        soldOutStamps[cell]?.Show(true);
+                        if(flightLayer!=null&&boxSprite!=null)
+                        {
+                            boxEndPos[k]=tileImages[cell].rectTransform.position;
+                            boxStartPos[k]=boxEndPos[k]+Vector3.up*dropOffsetPx;
+                            var br=Panel(flightLayer,"SaleGiftBox_"+k,Color.white);
+                            br.anchorMin=br.anchorMax=br.pivot=new Vector2(.5f,.5f);
+                            br.position=boxStartPos[k];
+                            br.sizeDelta=new Vector2(boxSize,boxSize);
+                            var bImg=br.GetComponent<Image>();
+                            bImg.sprite=boxSprite;
+                            bImg.preserveAspect=true;
+                            bImg.enabled=false;
+                            br.SetAsLastSibling();
+                            boxImages[k]=bImg;
+                            activeSaleBurstObjects.Add(br.gameObject);
+                        }
                     }
                 }
-                for(float elapsed=0;elapsed<totalDropDur&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
+
+                for(float elapsed=0f;elapsed<totalAnimDur&&epoch==visualEpoch;elapsed+=Time.unscaledDeltaTime)
                 {
                     for(int k=0;k<drops.Length;k++)
                     {
-                        float d=delays[k];
-                        if(elapsed<d)
+                        float lt=elapsed-delays[k];
+                        int cell=drops[k].To;
+                        var bImg=boxImages[k];
+                        if(lt<0f)
                         {
-                            itemVisuals[drops[k].To].localScale=Vector3.zero;
+                            itemVisuals[cell].localScale=Vector3.zero;
+                            if(bImg!=null)bImg.enabled=false;
                             continue;
                         }
-                        float localP=Mathf.Clamp01((elapsed-d)/singleDropDur);
-                        float q=localP-1f,back=1f+1.9f*q*q*q+.9f*q*q; // easeOutBack, crisp punchy settle
-                        itemVisuals[drops[k].To].anchoredPosition=starts[k]*(1f-back);
-                        if(back>=1f&&!landed[k])
+
+                        if(lt<boxSquashEnd)
                         {
-                            landed[k]=true;
-                            soldOutStamps[drops[k].To]?.Show(false);
-                            SpawnSaleLandingBurst(drops[k].To,epoch);
-                            SpawnSaleFreshItemFlash(drops[k].To,epoch);
-                        }
-                        if(localP>0.72f)
-                        {
-                            float lp=(localP-0.72f)/0.28f;
-                            float bounce=Mathf.Sin(lp*Mathf.PI);
-                            itemVisuals[drops[k].To].localScale=new Vector3(1f+0.18f*bounce,1f-0.14f*bounce,1f);
+                            // Phase 1: Cute pastel Sale Box drops onto tile (0..0.18s) then anticipates squash (0.18..0.25s)
+                            if(!clearedStamp[k]&&lt>=boxDropDur*0.72f)
+                            {
+                                clearedStamp[k]=true;
+                                soldOutStamps[cell]?.Show(false);
+                            }
+                            if(bImg!=null)
+                            {
+                                bImg.enabled=true;
+                                if(lt<boxDropDur)
+                                {
+                                    float dp=Mathf.Clamp01(lt/boxDropDur);
+                                    float ease=1f-(1f-dp)*(1f-dp)*(1f-dp);
+                                    bImg.rectTransform.position=Vector3.Lerp(boxStartPos[k],boxEndPos[k],ease);
+                                    float fadeIn=Mathf.Clamp01(dp*5f);
+                                    bImg.rectTransform.localScale=new Vector3(0.94f,1.08f,1f)*Mathf.Lerp(0.75f,1f,fadeIn);
+                                    bImg.color=new Color(1f,1f,1f,fadeIn);
+                                }
+                                else
+                                {
+                                    float sq=Mathf.Clamp01((lt-boxDropDur)/(boxSquashEnd-boxDropDur));
+                                    bImg.rectTransform.position=boxEndPos[k];
+                                    bImg.rectTransform.localScale=new Vector3(1f+0.24f*sq,1f-0.22f*sq,1f);
+                                    bImg.color=Color.white;
+                                }
+                            }
+                            itemVisuals[cell].localScale=Vector3.zero;
                         }
                         else
                         {
-                            float fadeIn=Mathf.Clamp01(localP*6f);
-                            itemVisuals[drops[k].To].localScale=new Vector3(0.92f*fadeIn,1.10f*fadeIn,1f);
+                            // Phase 2: Box POPS OPEN -> reveals elastic popping grocery item + pastel sparkles & lid flaps!
+                            if(!popped[k])
+                            {
+                                popped[k]=true;
+                                soldOutStamps[cell]?.Show(false);
+                                if(bImg!=null)
+                                {
+                                    bImg.enabled=false;
+                                    activeSaleBurstObjects.Remove(bImg.gameObject);
+                                    Destroy(bImg.gameObject);
+                                    boxImages[k]=null;
+                                }
+                                SpawnSaleBoxPopBurst(cell,epoch);
+                                SpawnSaleFreshItemFlash(cell,epoch);
+                            }
+                            float pp=Mathf.Clamp01((lt-boxSquashEnd)/itemPopDur);
+                            float q=pp-1f,back=1f+2.0f*q*q*q+1.0f*q*q; // snappy juicy pop-out!
+                            float sc=Mathf.Lerp(0.24f,1f,back);
+                            itemVisuals[cell].localScale=Vector3.one*Mathf.Max(0.05f,sc);
                         }
                     }
                     yield return null;
+                }
+
+                for(int k=0;k<boxImages.Length;k++)
+                {
+                    if(boxImages[k]!=null)
+                    {
+                        activeSaleBurstObjects.Remove(boxImages[k].gameObject);
+                        Destroy(boxImages[k].gameObject);
+                    }
                 }
                 foreach(var drop in drops)
                 {
@@ -1211,8 +1279,8 @@ namespace SupermarketRush.Mobile
                     itemVisuals[drop.To].localScale=Vector3.one;
                 }
                 HideSaleRefillStreaks();
-                // Dedicated 0.25s readable settle beat while golden pedestals frame the newly refilled tiles BEFORE any cascade!
-                if(totalDropDur>0f)yield return WaitFeelBeat(0.25f,epoch);
+                // Dedicated 0.25s readable settle beat so eyes admire all newly unboxed items BEFORE any cascade!
+                if(totalAnimDur>0f)yield return WaitFeelBeat(0.25f,epoch);
                 saleBurstActive=false;
                 ResetVisualTransforms();
             }

@@ -34,7 +34,7 @@ namespace SupermarketRush.Mobile
         private static Sprite cachedSaleOrbSprite;
         private static Sprite cachedSaleStarSprite;
         private static Sprite cachedSaleGlowSprite;
-        private static Sprite cachedSaleTilePedestalSprite;
+        private static Sprite cachedSaleBoxSprite;
         private static Sprite cachedSaleCrackStage1Sprite;
         private static Sprite cachedSaleCrackStage2Sprite;
         private static Sprite cachedSaleCrackGlowStage1Sprite;
@@ -861,70 +861,120 @@ namespace SupermarketRush.Mobile
                 }
             }
 
-            // === Phase C (Hướng 3 - Đèn rọi từng ô đích): Light up dedicated Golden Pedestal Tiles on target SOLD OUT cells ===
-            // Cleanly separates the exact cells about to refill from untouched SOLD OUT cells (zero messy overlapping beams!),
-            // holding for a brief 0.14s spotlight anticipation so eyes immediately lock onto the golden target tiles before drops begin!
-            if (drops != null && drops.Length > 0 && epoch == visualEpoch)
-            {
-                const float spotlightLead = 0.14f;
-                float totalPedestalDur = spotlightLead + Mathf.Max(0.45f, pedestalHoldAfterSweep);
-                for (int k = 0; k < drops.Length; k++)
-                {
-                    SpawnSaleTilePedestal(drops[k].To, totalPedestalDur, epoch);
-                }
-                for (float st = 0f; st < spotlightLead && epoch == visualEpoch; st += Time.unscaledDeltaTime)
-                {
-                    if (saleTagGlow != null && saleTagGlow.enabled)
-                        saleTagGlow.color = new Color(1f, 0.88f, 0.36f, (1f - st / spotlightLead) * 0.42f);
-                    yield return null;
-                }
-            }
-
+            // === Phase C (Option 2 - Hộp quà siêu thị): Keep the cream board 100% clean (no orange boxes!) ===
+            // Immediately hands off to staggered glossy pink-gold Supermarket Sale Boxes dropping & popping open!
             if (saleTagGlow != null) saleTagGlow.enabled = false;
             if (saleBanner != null) saleBanner.gameObject.SetActive(false);
             if (saleBoardFlashImg != null) saleBoardFlashImg.enabled = false;
             salePopBadgeActive = false;
         }
 
-        private void SpawnSaleTilePedestal(int cellIdx, float holdDuration, int expectedEpoch)
+        private void SpawnSaleBoxPopBurst(int cellIdx, int expectedEpoch)
         {
-            if (feel.reducedMotion || cellIdx < 0 || cellIdx >= tileImages.Count || cellIdx >= itemVisuals.Count) return;
-            saleBurstCoroutines.Add(StartCoroutine(AnimateSaleTilePedestal(cellIdx, holdDuration, expectedEpoch)));
+            if (feel.reducedMotion || flightLayer == null || cellIdx < 0 || cellIdx >= tileImages.Count) return;
+            saleBurstCoroutines.Add(StartCoroutine(AnimateSaleBoxPopBurst(tileImages[cellIdx].rectTransform.position, expectedEpoch)));
         }
 
-        private IEnumerator AnimateSaleTilePedestal(int cellIdx, float holdDuration, int expectedEpoch)
+        private IEnumerator AnimateSaleBoxPopBurst(Vector3 center, int expectedEpoch)
         {
-            if (cellIdx < 0 || cellIdx >= tileImages.Count || cellIdx >= itemVisuals.Count) yield break;
-            var parent = tileImages[cellIdx].rectTransform;
-            if (parent == null) yield break;
-
-            var r = Panel(parent, "SaleTilePedestal", new Color(1f, 1f, 1f, 0f));
-            Stretch(r, 0.02f, 0.02f, 0.98f, 0.98f);
-            // Place strictly BEHIND itemVisuals[cell] and ABOVE tileFaces[cell] so the refilled grocery sits 100% crisp on top!
-            int itemIdx = itemVisuals[cellIdx] != null ? itemVisuals[cellIdx].GetSiblingIndex() : parent.childCount - 1;
-            r.SetSiblingIndex(Math.Max(1, itemIdx));
-            var img = r.GetComponent<Image>();
-            img.sprite = GetSaleTilePedestalSprite();
-            img.raycastTarget = false;
-            activeSaleBurstObjects.Add(r.gameObject);
-
-            const float fadeIn = 0.10f;
-            const float fadeOut = 0.22f;
-            float totalDur = Mathf.Max(fadeIn + fadeOut + 0.05f, holdDuration);
-
-            for (float t = 0f; t < totalDur && expectedEpoch == visualEpoch && img != null; t += Time.unscaledDeltaTime)
+            if (flightLayer == null) yield break;
+            // Pastel supermarket pop burst: 5 glossy rose-pink/gold/cream stars + 2 cute tumbling lid flaps!
+            const int starCount = 5;
+            var stars = new Image[starCount];
+            var starSp = GetSaleStarSprite();
+            Color[] pastelCols =
             {
-                float inA = Mathf.Clamp01(t / fadeIn);
-                float outA = Mathf.Clamp01((totalDur - t) / fadeOut);
-                float a = Mathf.Min(inA, outA);
-                img.color = new Color(1f, 1f, 1f, a);
+                new Color(1f, 0.99f, 0.90f, 1f),
+                new Color(1f, 0.85f, 0.25f, 1f),
+                new Color(0.98f, 0.56f, 0.74f, 1f),
+                new Color(1f, 0.94f, 0.76f, 1f),
+                new Color(0.99f, 0.70f, 0.42f, 1f)
+            };
+            for (int i = 0; i < starCount; i++)
+            {
+                var r = Panel(flightLayer, "SaleBoxStar_" + i, pastelCols[i]);
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
+                r.position = center;
+                var img = r.GetComponent<Image>();
+                img.sprite = starSp;
+                img.preserveAspect = true;
+                r.SetAsLastSibling();
+                stars[i] = img;
+                activeSaleBurstObjects.Add(r.gameObject);
+            }
+
+            // Two cute pink-gold box lid flaps popping outward left & right with gravity
+            var flaps = new Image[2];
+            var shardSp = GetSaleShardSprite();
+            for (int f = 0; f < 2; f++)
+            {
+                var r = Panel(flightLayer, "SaleBoxFlap_" + f, new Color(0.97f, 0.66f, 0.78f, 1f));
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
+                r.position = center + Vector3.up * (layout.CellSize * canvas.scaleFactor * 0.14f);
+                r.sizeDelta = new Vector2(layout.CellSize * 0.32f, layout.CellSize * 0.18f);
+                var img = r.GetComponent<Image>();
+                img.sprite = shardSp;
+                img.preserveAspect = false;
+                r.SetAsLastSibling();
+                flaps[f] = img;
+                activeSaleBurstObjects.Add(r.gameObject);
+            }
+
+            const float dur = 0.34f;
+            float unitPx = layout.CellSize * canvas.scaleFactor;
+            float spread = unitPx * 0.60f;
+            float starBase = layout.CellSize * 0.34f;
+            float angleOff = (center.x * 0.03f + center.y * 0.02f) % 6.28f;
+            float grav = unitPx * 2.8f;
+
+            for (float t = 0f; t < dur && expectedEpoch == visualEpoch; t += Time.unscaledDeltaTime)
+            {
+                float p = Mathf.Clamp01(t / dur);
+                float ease = 1f - (1f - p) * (1f - p) * (1f - p);
+                float a = Mathf.Clamp01(1f - p * p);
+
+                for (int i = 0; i < starCount; i++)
+                {
+                    if (stars[i] == null) continue;
+                    float ang = (i / (float)starCount) * Mathf.PI * 2f + angleOff;
+                    float dist = spread * (0.18f + 0.82f * ease);
+                    stars[i].rectTransform.position = center + new Vector3(Mathf.Cos(ang) * dist, Mathf.Sin(ang) * dist, 0f);
+                    float sz = starBase * Mathf.Lerp(1.12f, 0.28f, p);
+                    stars[i].rectTransform.sizeDelta = new Vector2(sz, sz);
+                    stars[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 150f : -150f) * p);
+                    Color c = pastelCols[i];
+                    c.a = a;
+                    stars[i].color = c;
+                }
+
+                for (int f = 0; f < 2; f++)
+                {
+                    if (flaps[f] == null) continue;
+                    float dirX = f == 0 ? -1f : 1f;
+                    float dx = dirX * unitPx * 0.72f * t * 2.2f;
+                    float dy = unitPx * 1.15f * t - 0.5f * grav * t * t;
+                    flaps[f].rectTransform.position = center + new Vector3(dx, dy + unitPx * 0.14f, 0f);
+                    flaps[f].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -dirX * (25f + p * 220f));
+                    flaps[f].color = new Color(0.98f, 0.68f, 0.80f, a);
+                }
                 yield return null;
             }
 
-            if (r != null)
+            for (int i = 0; i < starCount; i++)
             {
-                activeSaleBurstObjects.Remove(r.gameObject);
-                Destroy(r.gameObject);
+                if (stars[i] != null)
+                {
+                    activeSaleBurstObjects.Remove(stars[i].gameObject);
+                    Destroy(stars[i].gameObject);
+                }
+            }
+            for (int f = 0; f < 2; f++)
+            {
+                if (flaps[f] != null)
+                {
+                    activeSaleBurstObjects.Remove(flaps[f].gameObject);
+                    Destroy(flaps[f].gameObject);
+                }
             }
         }
 
@@ -1443,45 +1493,154 @@ namespace SupermarketRush.Mobile
             return cachedSaleGlowSprite;
         }
 
-        // Hướng 3 Dedicated Golden Pedestal Tile sprite (128x128 rounded tile with warm golden-cream interior #FEF08A
-        // and vivid Orange-Red contrast border #EA580C so refilled cells separate 100% clearly from untouched SOLD OUT cells!)
-        private static Sprite GetSaleTilePedestalSprite()
+        // Option 2 Glossy 3D Pastel Supermarket Sale Gift Box sprite (192x192):
+        // Peach-pink & cream rounded body matching the board frame + warm golden ribbon cross & top bow!
+        private static Sprite GetSaleBoxSprite()
         {
-            if (cachedSaleTilePedestalSprite != null) return cachedSaleTilePedestalSprite;
-            const int sz = 128;
+            if (cachedSaleBoxSprite != null) return cachedSaleBoxSprite;
+            const int sz = 192;
             var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var px = new Color32[sz * sz];
             float half = (sz - 1) * 0.5f;
-            float cornerR = 18f;
-            float innerHalf = half - cornerR - 2f;
-            float borderW = 7.5f;
+
+            // Unity bottom-up y: 0=bottom, 191=top
+            static float RoundedBoxSdf(float px0, float py0, float cx, float cy, float hw, float hh, float r)
+            {
+                float dx = Mathf.Max(0f, Mathf.Abs(px0 - cx) - (hw - r));
+                float dy = Mathf.Max(0f, Mathf.Abs(py0 - cy) - (hh - r));
+                return Mathf.Sqrt(dx * dx + dy * dy) - r;
+            }
 
             for (int y = 0; y < sz; y++)
             {
                 for (int x = 0; x < sz; x++)
                 {
-                    float dx = Mathf.Max(0f, Mathf.Abs(x - half) - innerHalf);
-                    float dy = Mathf.Max(0f, Mathf.Abs(y - half) - innerHalf);
-                    float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    float outerA = Mathf.Clamp01((cornerR - d) / 1.8f);
-                    if (outerA <= 0.004f) continue;
+                    Color col = Color.clear;
 
-                    float innerMask = Mathf.Clamp01((cornerR - borderW - d) / 1.8f);
-                    // Crisp vivid Orange-Red rim (#EA580C, 96% alpha) + warm golden-cream pedestal interior (#FEF08A, 66% alpha)
-                    Color rimCol = new Color(0.918f, 0.345f, 0.047f, 0.96f);
-                    Color fillCol = new Color(0.996f, 0.941f, 0.541f, 0.66f);
-                    Color c = Color.Lerp(rimCol, fillCol, innerMask);
+                    // 1) Soft plum contact shadow under box
+                    float shDx = (x - half) / 62f;
+                    float shDy = (y - 24f) / 14f;
+                    float shD = Mathf.Sqrt(shDx * shDx + shDy * shDy);
+                    if (shD < 1f)
+                    {
+                        float shA = Mathf.Pow(1f - shD, 1.4f) * 0.30f;
+                        col = new Color(0.45f, 0.16f, 0.34f, shA);
+                    }
+
+                    // 2) Main pastel pink-cream box body (y: 26..132, x: 34..158)
+                    float bodyD = RoundedBoxSdf(x, y, half, 78f, 60f, 52f, 16f);
+                    float bodyA = Mathf.Clamp01((-bodyD) / 2.2f);
+                    if (bodyA > 0.004f)
+                    {
+                        float v = Mathf.Clamp01((y - 26f) / 104f);
+                        float borderMask = Mathf.Clamp01((-bodyD - 5.5f) / 2.0f);
+                        Color rim = new Color(0.745f, 0.282f, 0.471f, 1f); // #BE4878
+                        Color fill = Color.Lerp(
+                            new Color(0.910f, 0.424f, 0.604f, 1f), // #E86C9A bottom
+                            new Color(0.996f, 0.855f, 0.898f, 1f), // #FEDAE5 soft upper
+                            v);
+                        // Soft lid overhang shadow right under lid bottom (y ~ 110..124)
+                        float lidSh = Mathf.Clamp01((y - 106f) / 16f) * 0.20f;
+                        fill = Color.Lerp(fill, rim, lidSh);
+
+                        // Warm gold vertical & horizontal ribbon across body
+                        float ribV = Mathf.Clamp01((13.5f - Mathf.Abs(x - half)) / 2.0f);
+                        float ribH = Mathf.Clamp01((12.5f - Mathf.Abs(y - 76f)) / 2.0f);
+                        float ribM = Mathf.Max(ribV, ribH);
+                        if (ribM > 0.01f)
+                        {
+                            float hi = Mathf.Clamp01((6.5f - Mathf.Min(Mathf.Abs(x - half), Mathf.Abs(y - 76f))) / 4.5f);
+                            Color goldRib = Color.Lerp(new Color(0.960f, 0.720f, 0.070f, 1f), new Color(1f, 0.960f, 0.620f, 1f), hi);
+                            fill = Color.Lerp(fill, goldRib, ribM);
+                        }
+
+                        Color c = Color.Lerp(rim, fill, borderMask);
+                        c.a = bodyA;
+                        float outA = c.a + col.a * (1f - c.a);
+                        col = outA > 1e-4f
+                            ? new Color((c.r * c.a + col.r * col.a * (1f - c.a)) / outA,
+                                        (c.g * c.a + col.g * col.a * (1f - c.a)) / outA,
+                                        (c.b * c.a + col.b * col.a * (1f - c.a)) / outA, outA)
+                            : Color.clear;
+                    }
+
+                    // 3) Slightly wider glossy rounded box lid (y: 114..152, x: 26..166)
+                    float lidD = RoundedBoxSdf(x, y, half, 133f, 67f, 19f, 11f);
+                    float lidA = Mathf.Clamp01((-lidD) / 2.0f);
+                    if (lidA > 0.004f)
+                    {
+                        float lv = Mathf.Clamp01((y - 114f) / 38f);
+                        float borderMask = Mathf.Clamp01((-lidD - 5.0f) / 1.8f);
+                        Color rim = new Color(0.745f, 0.282f, 0.471f, 1f);
+                        Color fill = Color.Lerp(
+                            new Color(0.965f, 0.600f, 0.745f, 1f),
+                            new Color(1f, 0.945f, 0.875f, 1f), // #FFF1DF warm cream highlight top!
+                            lv);
+                        // Glossy top-left highlight pill
+                        float gloss = Mathf.Clamp01((lv - 0.55f) / 0.35f) * Mathf.Clamp01((52f - Mathf.Abs(x - 64f)) / 24f) * 0.45f;
+                        fill = Color.Lerp(fill, Color.white, gloss);
+
+                        // Gold ribbon continuing up across lid
+                        float ribV = Mathf.Clamp01((14.5f - Mathf.Abs(x - half)) / 2.0f);
+                        if (ribV > 0.01f)
+                        {
+                            float hi = Mathf.Clamp01((7f - Mathf.Abs(x - half)) / 5f);
+                            Color goldRib = Color.Lerp(new Color(0.960f, 0.720f, 0.070f, 1f), new Color(1f, 0.970f, 0.680f, 1f), hi);
+                            fill = Color.Lerp(fill, goldRib, ribV);
+                        }
+
+                        Color c = Color.Lerp(rim, fill, borderMask);
+                        c.a = lidA;
+                        float outA = c.a + col.a * (1f - c.a);
+                        col = outA > 1e-4f
+                            ? new Color((c.r * c.a + col.r * col.a * (1f - c.a)) / outA,
+                                        (c.g * c.a + col.g * col.a * (1f - c.a)) / outA,
+                                        (c.b * c.a + col.b * col.a * (1f - c.a)) / outA, outA)
+                            : Color.clear;
+                    }
+
+                    // 4) Cute sculpted 2-loop golden ribbon bow on top of lid (y: 148..182)
+                    float lx = (x - (half - 20f));
+                    float ly = (y - 163f);
+                    float lRotX = lx * 0.92f + ly * 0.38f, lRotY = -lx * 0.38f + ly * 0.92f;
+                    float leftBow = Mathf.Sqrt((lRotX * lRotX) / (23f * 23f) + (lRotY * lRotY) / (13f * 13f));
+
+                    float rx = (x - (half + 20f));
+                    float ry = (y - 163f);
+                    float rRotX = rx * 0.92f - ry * 0.38f, rRotY = rx * 0.38f + ry * 0.92f;
+                    float rightBow = Mathf.Sqrt((rRotX * rRotX) / (23f * 23f) + (rRotY * rRotY) / (13f * 13f));
+
+                    float knotD = Mathf.Sqrt(((x - half) * (x - half) + (y - 157f) * (y - 157f))) / 12.5f;
+                    float bowD = Mathf.Min(Mathf.Min(leftBow, rightBow), knotD);
+                    float bowA = Mathf.Clamp01((1.0f - bowD) / 0.14f);
+                    if (bowA > 0.004f)
+                    {
+                        float innerBow = Mathf.Clamp01((0.76f - bowD) / 0.16f);
+                        Color bowRim = new Color(0.760f, 0.450f, 0.040f, 1f);
+                        Color bowFill = Color.Lerp(new Color(0.985f, 0.800f, 0.120f, 1f), new Color(1f, 0.985f, 0.780f, 1f), innerBow);
+                        Color c = Color.Lerp(bowRim, bowFill, innerBow);
+                        c.a = bowA;
+                        float outA = c.a + col.a * (1f - c.a);
+                        col = outA > 1e-4f
+                            ? new Color((c.r * c.a + col.r * col.a * (1f - c.a)) / outA,
+                                        (c.g * c.a + col.g * col.a * (1f - c.a)) / outA,
+                                        (c.b * c.a + col.b * col.a * (1f - c.a)) / outA, outA)
+                            : Color.clear;
+                    }
+
+                    if (col.a <= 0.004f) continue;
                     px[y * sz + x] = new Color32(
-                        (byte)Mathf.RoundToInt(c.r * 255f),
-                        (byte)Mathf.RoundToInt(c.g * 255f),
-                        (byte)Mathf.RoundToInt(c.b * 255f),
-                        (byte)Mathf.RoundToInt(c.a * outerA * 255f));
+                        (byte)Mathf.RoundToInt(col.r * 255f),
+                        (byte)Mathf.RoundToInt(col.g * 255f),
+                        (byte)Mathf.RoundToInt(col.b * 255f),
+                        (byte)Mathf.RoundToInt(col.a * 255f));
                 }
             }
+
             tex.SetPixels32(px);
             tex.Apply(false, true);
-            cachedSaleTilePedestalSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
-            return cachedSaleTilePedestalSprite;
+            cachedSaleBoxSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
+            return cachedSaleBoxSprite;
         }
 
         // Builds realistic beveled ceramic/glass fracture sprites (316x447) tracing the EXACT jagged fracture contour
