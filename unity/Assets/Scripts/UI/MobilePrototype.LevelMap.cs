@@ -159,7 +159,7 @@ namespace SupermarketRush.Mobile
             mapCanvasSize = Vector2.zero;
             Canvas.ForceUpdateCanvases();
             ResizeLevelMap();
-            if (mapUnlockAnimating) mapMotion = StartCoroutine(AnimateMapUnlock());
+            if (mapUnlockAnimating && loadingView == null) mapMotion = StartCoroutine(AnimateMapUnlock());
         }
 
         private void BuildFixedMapChrome(int current)

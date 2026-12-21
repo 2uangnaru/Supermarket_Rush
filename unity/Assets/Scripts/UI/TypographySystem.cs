@@ -163,7 +163,7 @@ namespace SupermarketRush.Mobile
         {
             if (fontAsset == null) return;
             if (!string.IsNullOrEmpty(fontAsset.name))
-                fontAsset.hashCode = TMP_TextUtilities.GetSimpleHashCode(fontAsset.name);
+                fontAsset.hashCode = TMP_TextUtilities.GetHashCode(fontAsset.name);
             if (fontAsset.material != null)
             {
                 if (string.IsNullOrEmpty(fontAsset.material.name) ||
@@ -171,7 +171,7 @@ namespace SupermarketRush.Mobile
                 {
                     fontAsset.material.name = fontAsset.name + " Material";
                 }
-                fontAsset.materialHashCode = TMP_TextUtilities.GetSimpleHashCode(fontAsset.material.name);
+                fontAsset.materialHashCode = TMP_TextUtilities.GetHashCode(fontAsset.material.name);
             }
         }
 
@@ -237,7 +237,7 @@ namespace SupermarketRush.Mobile
             if (sdf != null)
             {
                 sdf.hideFlags = HideFlags.DontSave;
-                sdf.name = ttf.name + " SDF (Runtime)";
+                sdf.name = ttf.name + "_SDF_Runtime";
                 if (sdf.material != null)
                 {
                     sdf.material.hideFlags = HideFlags.DontSave;
@@ -495,11 +495,7 @@ namespace SupermarketRush.Mobile
         public void FormatLoadingStatus(TMP_Text status, int percent)
         {
             if (status == null) return;
-            var display = GetFont(TypographyFontRole.LilitaOne);
-            if (IsFontAlive(display) && MaterialReferenceManager.TryGetFontAsset(display.hashCode, out var reg) && reg == display)
-                status.text = $"Loading… <font=\"{display.name}\"><size=114%>{percent}%</size></font>";
-            else
-                status.text = $"Loading… <size=114%>{percent}%</size>";
+            status.text = $"LOADING… {percent}%";
         }
 
         public void FormatRivalWarning(TMP_Text label, string message, string highlightToken)
@@ -510,14 +506,7 @@ namespace SupermarketRush.Mobile
                 label.text = message ?? "";
                 return;
             }
-            var displayRole = RequiresVietnameseDisplayFont(GetFont(TypographyFontRole.LilitaOne), highlightToken)
-                ? TypographyFontRole.Baloo2ExtraBold
-                : TypographyFontRole.LilitaOne;
-            var display = GetFont(displayRole);
-            if (IsFontAlive(display) && MaterialReferenceManager.TryGetFontAsset(display.hashCode, out var reg) && reg == display)
-                label.text = $"{message} <font=\"{display.name}\"><size=114%><color=#C8232C>{highlightToken}</color></size></font>";
-            else
-                label.text = $"{message} <size=114%><color=#C8232C>{highlightToken}</color></size>";
+            label.text = $"{message} <size=114%><color=#C8232C><b>{highlightToken}</b></color></size>";
         }
 
         private Material GetSharedMaterial(

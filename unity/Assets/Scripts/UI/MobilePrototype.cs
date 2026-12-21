@@ -1970,7 +1970,8 @@ namespace SupermarketRush.Mobile
         private void ShowHome()
         {
             if(busy)return;
-            ShowLevelMap();
+            if(debugPlayMode)ShowLevelMap();
+            else ReturnToMapWithLoading();
         }
         private void DiscardLegacyAttempt()
         {
@@ -2012,8 +2013,8 @@ namespace SupermarketRush.Mobile
             ModalButton(p,"SET_05","Close",.83f,1,BackFromSettings,.83f,.985f,"UI_BUTTON_CLOSE",true);
             if(inGame)
             {
-                ModalButton(p,"SET_06","Restart",.10f,.255f,()=>Load(levelIndex,"restart"),.12f,.67f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"SET_07","Map",.10f,.255f,ShowHome,.72f,.88f,"UI_BUTTON_HOME",true);
+                ModalButton(p,"SET_06","Restart",.10f,.255f,()=>RestartLevelWithLoading(levelIndex),.12f,.67f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"SET_07","Map",.10f,.255f,ReturnToMapWithLoading,.72f,.88f,"UI_BUTTON_HOME",true);
             }
         }
         private void BackFromSettings()
@@ -2035,14 +2036,30 @@ namespace SupermarketRush.Mobile
             VisualSlot.Mark(summaryCard,summaryCard.name);
             ModalText(summaryCard,won?"WIN_02":"LOSE_02",summary,.18f,.82f,TypographyPresetId.BodyText,44f);
             BuildResultArt(p,won);
+            const int ReturnHomeFromLevel=5;
             bool finalWin=won&&levelIndex+1==progress.Total;
-            if(won&&!finalWin)ModalButton(p,"WIN_03","Next Level",.075f,.193f,()=>Load(levelIndex+1),.10f,.70f,preset:TypographyPresetId.PrimaryButton);
-            else if(finalWin)ModalButton(p,"WIN_04","Map",.075f,.193f,ShowHome,.10f,.50f,preset:TypographyPresetId.PrimaryButton);
-            else ModalButton(p,"LOSE_03","Retry",.075f,.193f,()=>Load(levelIndex,"restart"),.10f,.70f,preset:TypographyPresetId.PrimaryButton);
-            ModalButton(p,won?"WIN_05":"LOSE_04",finalWin?"Replay":"Map",.075f,.193f,
-                ()=>{if(finalWin)Load(levelIndex,"restart");else ShowHome();},
-                finalWin?.52f:.74f,.90f,finalWin?"UI_BUTTON_PRIMARY":"UI_BUTTON_HOME",!finalWin,
-                preset:finalWin?TypographyPresetId.PrimaryButton:TypographyPresetId.SecondaryButton);
+            bool returnHomeOnWin=won&&!finalWin&&levelIndex+1>=ReturnHomeFromLevel;
+            if(won&&!finalWin&&!returnHomeOnWin)
+            {
+                ModalButton(p,"WIN_03","Next Level",.075f,.193f,()=>Load(levelIndex+1),.10f,.70f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"WIN_05","Map",.075f,.193f,ShowHome,.74f,.90f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+            }
+            else if(returnHomeOnWin)
+            {
+                // From Level 5 onward, winning returns to Home so the Checkout Conveyor progression
+                // animation (ANIM_15) plays cleanly right after the BG-A transition finishes.
+                ModalButton(p,"WIN_04","Continue",.075f,.193f,ShowHome,.20f,.80f,preset:TypographyPresetId.PrimaryButton);
+            }
+            else if(finalWin)
+            {
+                ModalButton(p,"WIN_04","Map",.075f,.193f,ShowHome,.10f,.50f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"WIN_05","Replay",.075f,.193f,()=>RestartLevelWithLoading(levelIndex),.52f,.90f,"UI_BUTTON_PRIMARY",false,preset:TypographyPresetId.PrimaryButton);
+            }
+            else
+            {
+                ModalButton(p,"LOSE_03","Retry",.075f,.193f,()=>RestartLevelWithLoading(levelIndex),.10f,.70f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"LOSE_04","Map",.075f,.193f,ShowHome,.74f,.90f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+            }
         }
         private void Update()
         {
