@@ -138,11 +138,11 @@ namespace SupermarketRush.Mobile
                 VisualSlot.Mark(cart, id);
             }
             // Track the exact leading tip of TrackInterior in VersusRow space (Player 0.195..0.422, Rival 0.805..0.578),
-            // clamped gently so the trolley never overlaps the Avatar face at low % or covers VS at 100%.
+            // clamped gently so the chunky 3D trolley never overlaps the Avatar face at low % or covers VS at 100%.
             float tipX = isRival ? Mathf.Lerp(0.805f, 0.578f, clamped) : Mathf.Lerp(0.195f, 0.422f, clamped);
-            float cx = isRival ? Mathf.Clamp(tipX, 0.590f, 0.752f) : Mathf.Clamp(tipX, 0.248f, 0.410f);
-            const float halfW = 0.048f;
-            Stretch(cart.rectTransform, cx - halfW, 0.26f, cx + halfW, 0.82f);
+            float cx = isRival ? Mathf.Clamp(tipX, 0.588f, 0.746f) : Mathf.Clamp(tipX, 0.254f, 0.412f);
+            const float halfW = 0.056f;
+            Stretch(cart.rectTransform, cx - halfW, 0.19f, cx + halfW, 0.89f);
         }
 
         private void SetPlayerFillVisual(float ratio)

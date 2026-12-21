@@ -212,8 +212,8 @@ Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) im
 | `VFX_SALE_SWEEP_TEXT` | `VFX_SALE_SWEEP_TEXT.png` | 499×229 | Art V2 | Chữ nghệ thuật `FLASH SALE!` vụt ngang board (`ANIM_17`) | Đã bind |
 | `BOOSTER_SHELF_WOOD` | `BOOSTER_SHELF_WOOD.png` | 1024×400 | Option 1 elevated 2.5D trapezoid blush-cream & glossy pastel strawberry-pink supermarket counter (sculpted rounded 3D ends + tall banner-safe lower cabinet) | Bàn quầy thu ngân đặc cao 2.5D có 2 đầu bo tròn 3D khớp phối cảnh Board `PastelPinkTray`, đẩy 3 booster lùi sâu vào giữa mặt kem và chừa khoảng mặt trước cao (~54–60dp) an toàn cho Ad Banner tương lai | Đã bind |
 | `BOOSTER_CONTACT_SHADOW` | `BOOSTER_CONTACT_SHADOW.png` | 287×103 | `Three Soft Oval Contact Shadows.webp` (tách 1 oval giữa) | Bóng tiếp xúc tái sử dụng dưới cả 3 booster `HUD_14/15/16` | Đã bind |
-| `HUD_12_CART_0..3` | `HUD_12_CART_0..3.png` | 192×168 | M1 3D Trolley (20/12/2026) | Xe đẩy siêu thị 3D xanh dương của Player chạy dọc đầu thanh tiến trình `HUD_12` với 4 nấc đầy hàng (`0%` trống → `1–44%` ít → `45–84%` nửa → `85–100%` đầy ắp + sao sáng) | Đã bind |
-| `HUD_13_CART_0..3` | `HUD_13_CART_0..3.png` | 192×168 | M1 3D Trolley (20/12/2026) | Xe đẩy siêu thị 3D tím của Rival AI (hướng trái về `VS`) chạy dọc đầu thanh tiến trình `HUD_13` với 4 nấc đầy hàng tương ứng | Đã bind |
+| `HUD_12_CART_0..3` | `HUD_12_CART_0..3.png` | 256×256 | Chunky 3D molded-plastic candy-pink trolley + real `ITEM_01..06` groceries (21/12/2026) | Xe đẩy nhựa 3D bóng màu hồng kẹo của Player (đồng bộ `HOME_PLAYER_CART`/`MAP_DECOR_CART_01`) chạy dọc đầu thanh tiến trình `HUD_12` với 4 nấc đồ ăn thật `ITEM_01..06` + `VFX_SALE_SPARKLE` | Đã bind |
+| `HUD_13_CART_0..3` | `HUD_13_CART_0..3.png` | 256×256 | Chunky 3D molded-plastic orchid-purple trolley + real `ITEM_01..06` groceries (21/12/2026) | Xe đẩy nhựa 3D bóng màu tím của Rival AI (đồng bộ `LOSE_RIVAL_CART_AWAY`/`MAP_DECOR_CART_02`, hướng trái về `VS`) chạy dọc đầu thanh tiến trình `HUD_13` với 4 nấc đồ ăn thật tương ứng | Đã bind |
 
 ### Bóng, đường và hiệu ứng bản polish
 
