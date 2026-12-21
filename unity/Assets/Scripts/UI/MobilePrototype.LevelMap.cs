@@ -53,7 +53,7 @@ namespace SupermarketRush.Mobile
         private string MainCharacterStateKey => ProgressKey + ".character-state";
 
         private readonly List<MapNode> mapNodes = new List<MapNode>();
-        private RectTransform mapBackdrop, mapView, mapFrame, mapViewport, mapChrome, mapNavBleed;
+        private RectTransform mapBackdrop, mapView, mapFrame, mapViewport, mapChrome, mapNav, mapNavBleed, mapPlay, mapLogo, mapSettings;
         private RawImage mapBackground;
         private CheckoutBeltGraphic mapBeltSurface;
         private Image mapCharacter;
@@ -169,18 +169,24 @@ namespace SupermarketRush.Mobile
             var logo = SpriteSlot(header, MainLogo, .027f, .923f, .321f, .995f);
             if (logo.sprite == null) VisualSlot.Skin(logo, VisualIds.Logo, Color.white, true);
             logo.enabled = logo.sprite != null;
+            mapLogo = logo.rectTransform;
             ModalButton(header, "MAP_SETTINGS", "Settings", .943f, .992f, () => ShowSettings("map"),
-                .881f, .976f, VisualSlot.Find(MainSettings) != null ? MainSettings : VisualIds.Settings, true);
+                .865f, .978f, VisualSlot.Find(MainSettings) != null ? MainSettings : VisualIds.Settings, true);
+            mapSettings = header.Find("MAP_SETTINGS") as RectTransform;
 
-            mapNavBleed = Panel(mapBackdrop, "MAIN_NAV_BLEED", new Color32(120, 52, 188, 255));
             var nav = SpriteSlot(mapChrome, MainNav, 0, 0, 1, .102f);
             nav.enabled = true;
             nav.preserveAspect = false;
             if (nav.sprite == null) nav.color = MapPurple;
+            mapNav = nav.rectTransform;
+            mapNavBleed = Panel(mapNav, "MAIN_NAV_BLEED", nav.sprite != null ? new Color32(128, 54, 209, 255) : MapPurple);
+            mapNavBleed.gameObject.SetActive(false);
+
             string action = progress.Complete ? "Replay" : "Play";
             string playArt = action == "Play" && VisualSlot.Find(MainPlay) != null ? MainPlay : "UI_BUTTON_PRIMARY";
             ModalButton(mapChrome, "MAP_PLAY", action, .017f, .126f, () => SelectMapLevel(current),
                 .284f, .716f, playArt, playArt == MainPlay, TypographyPresetId.PrimaryButton);
+            mapPlay = mapChrome.Find("MAP_PLAY") as RectTransform;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (mainVisualPreview) BuildMainVisualPreview();
@@ -368,8 +374,55 @@ namespace SupermarketRush.Mobile
             float characterWidth = mapWidth * LevelMapLayout.ShopperWidth;
             character.sizeDelta = new Vector2(characterWidth, characterWidth * 425f / 360f);
 
-            Stretch(mapNavBleed, 0, 0, 1, safe.anchorMin.y);
-            mapNavBleed.offsetMax = new Vector2(0, 2);
+            if (mapNav != null)
+            {
+                // Keep bottom bar at its native 941x170 proportion across 16:9..21:9 phones and 3:4 tablets.
+                mapNav.anchorMin = new Vector2(0f, 0f);
+                mapNav.anchorMax = new Vector2(1f, 0f);
+                mapNav.pivot = new Vector2(.5f, 0f);
+                mapNav.anchoredPosition = Vector2.zero;
+                mapNav.sizeDelta = new Vector2(0f, mapWidth * (170f / LevelMapLayout.ReferenceWidth));
+            }
+            if (mapPlay != null)
+            {
+                mapPlay.anchorMin = new Vector2(.284f, 0f);
+                mapPlay.anchorMax = new Vector2(.716f, 0f);
+                mapPlay.pivot = new Vector2(.5f, 0f);
+                mapPlay.anchoredPosition = new Vector2(0f, mapWidth * .0302f);
+                mapPlay.sizeDelta = new Vector2(0f, mapWidth * .1937f);
+            }
+            if (mapLogo != null)
+            {
+                mapLogo.anchorMin = new Vector2(.027f, 1f);
+                mapLogo.anchorMax = new Vector2(.321f, 1f);
+                mapLogo.pivot = new Vector2(.5f, 1f);
+                mapLogo.anchoredPosition = new Vector2(0f, -mapWidth * .0089f);
+                mapLogo.sizeDelta = new Vector2(0f, mapWidth * .1280f);
+            }
+            if (mapSettings != null)
+            {
+                mapSettings.anchorMin = new Vector2(.865f, 1f);
+                mapSettings.anchorMax = new Vector2(.978f, 1f);
+                mapSettings.pivot = new Vector2(.5f, 1f);
+                mapSettings.anchoredPosition = new Vector2(0f, -mapWidth * .0142f);
+                mapSettings.sizeDelta = new Vector2(0f, mapWidth * .1026f);
+            }
+            if (mapNavBleed != null)
+            {
+                // Bleed downward strictly matching mapNav width so 3:4 tablets with a Home Indicator
+                // never get stray purple side strips outside the centered bottom bar.
+                float bottomBleed = safeOrigin.y - mapBackdrop.rect.yMin;
+                bool showBleed = bottomBleed > .5f;
+                mapNavBleed.gameObject.SetActive(showBleed);
+                if (showBleed)
+                {
+                    mapNavBleed.anchorMin = new Vector2(0f, 0f);
+                    mapNavBleed.anchorMax = new Vector2(1f, 0f);
+                    mapNavBleed.pivot = new Vector2(.5f, 1f);
+                    mapNavBleed.anchoredPosition = new Vector2(0f, 2f);
+                    mapNavBleed.sizeDelta = new Vector2(0f, bottomBleed + 4f);
+                }
+            }
             mapFrame.ForceUpdateRectTransforms();
             // The conveyor is part of the fixed backdrop. Blank space beyond the frame
             // samples the texture edge instead of cropping the artwork or distorting its perspective.
@@ -545,7 +598,7 @@ namespace SupermarketRush.Mobile
             mapView.gameObject.SetActive(false);
             Destroy(mapBackdrop.gameObject);
             Destroy(mapView.gameObject);
-            mapBackdrop = mapView = mapFrame = mapViewport = mapChrome = mapNavBleed = null;
+            mapBackdrop = mapView = mapFrame = mapViewport = mapChrome = mapNav = mapNavBleed = mapPlay = mapLogo = mapSettings = null;
             mapBackground = null;
             mapBeltSurface = null;
             mapCharacter = null;
