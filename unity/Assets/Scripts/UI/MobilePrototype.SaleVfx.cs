@@ -98,7 +98,9 @@ namespace SupermarketRush.Mobile
 
             var liquidFillRect = Panel(saleTagBody, "SaleLiquidWaveFill", Color.clear, false);
             Stretch(liquidFillRect, 0f, 0f, 1f, 1f);
+            liquidFillRect.gameObject.AddComponent<CanvasRenderer>();
             saleLiquidFill = liquidFillRect.gameObject.AddComponent<SaleLiquidWaveGraphic>();
+            saleLiquidFill.color = Color.white;
             saleLiquidFill.raycastTarget = false;
             saleLiquidFill.SetSprite(saleTagGold.sprite);
             if (saleTagGold.sprite != null) saleTagGold.enabled = false; // SaleLiquidWaveGraphic renders the exact gold sprite with real sinusoidal waves!
@@ -115,7 +117,9 @@ namespace SupermarketRush.Mobile
             var liquidFxRect = Panel(maskRect, VisualIds.SaleFillEdge, Color.clear, false);
             Stretch(liquidFxRect, 0f, 0f, 1f, 1f);
             VisualSlot.Mark(liquidFxRect, VisualIds.SaleFillEdge);
+            liquidFxRect.gameObject.AddComponent<CanvasRenderer>();
             saleLiquidOverlay = liquidFxRect.gameObject.AddComponent<SaleLiquidOverlayGraphic>();
+            saleLiquidOverlay.color = Color.white;
             saleLiquidOverlay.raycastTarget = false;
             saleTagFillEdge = liquidFxRect;
 
@@ -1192,7 +1196,7 @@ namespace SupermarketRush.Mobile
 
     // Textured sinusoidal liquid fill graphic: renders FLASH_SALE_BODY_GOLD.png cut by a real traveling wave surface
     // instead of a flat horizontal Image.Type.Filled line.
-    internal sealed class SaleLiquidWaveGraphic : MaskableGraphic
+    public sealed class SaleLiquidWaveGraphic : MaskableGraphic
     {
         private const int Segments = 28;
         private Sprite sprite;
@@ -1272,7 +1276,7 @@ namespace SupermarketRush.Mobile
 
     // Masked inside FLASH_SALE_MASK: adds 3D back-wave slosh depth, crisp glossy cream-white curved meniscus foam,
     // moving diagonal glass shimmer sweep, and tiny gently rising bubbles inside the filled liquid.
-    internal sealed class SaleLiquidOverlayGraphic : MaskableGraphic
+    public sealed class SaleLiquidOverlayGraphic : MaskableGraphic
     {
         private const int Segments = 28;
         private float fillV, waveAmp, phase, timeSec;
