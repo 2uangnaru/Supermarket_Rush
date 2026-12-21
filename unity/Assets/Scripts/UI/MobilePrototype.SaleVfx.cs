@@ -1352,12 +1352,10 @@ namespace SupermarketRush.Mobile
                 }
             }
 
-            // 3. Soft glowing butter-cream under-band + crisp bright white-cream wavy foam crest hugging the exact sine curve
-            float glowH = rect.height * 0.032f;
-            float crestH = Mathf.Max(2.2f, rect.height * 0.015f);
-            Color32 glowTop = new Color32(255, 250, 196, 175);
-            Color32 glowBot = new Color32(255, 224, 96, 0);
-            Color32 crestCol = new Color32(255, 254, 244, 238);
+            // 3. Soft translucent warm-gold liquid highlight right under the wave curve (zero harsh white line over "SALE"!)
+            float glowH = rect.height * 0.028f;
+            Color32 glowTop = new Color32(255, 238, 132, 115);
+            Color32 glowBot = new Color32(255, 206, 56, 0);
             for (int i = 0; i < Segments; i++)
             {
                 float u0 = (float)i / Segments, u1 = (float)(i + 1) / Segments;
@@ -1365,16 +1363,9 @@ namespace SupermarketRush.Mobile
                 float y0 = rect.yMin + rect.height * SaleLiquidWaveGraphic.EvaluateWaveV(u0, fillV, waveAmp, phase);
                 float y1 = rect.yMin + rect.height * SaleLiquidWaveGraphic.EvaluateWaveV(u1, fillV, waveAmp, phase);
 
-                // Soft downward luminous glow under the wave crest
                 AddQuad(vh,
                     new Vector2(x0, y0 - glowH), new Vector2(x0, y0), new Vector2(x1, y1), new Vector2(x1, y1 - glowH),
                     glowBot, glowTop, glowTop, glowBot);
-
-                // Crisp specular liquid meniscus line right along the wave crest
-                AddQuad(vh,
-                    new Vector2(x0, y0 - crestH * 0.55f), new Vector2(x0, y0 + crestH * 0.45f),
-                    new Vector2(x1, y1 + crestH * 0.45f), new Vector2(x1, y1 - crestH * 0.55f),
-                    crestCol, crestCol, crestCol, crestCol);
             }
 
             // 4. Four tiny softly rising bubbles drifting upward inside the golden liquid toward the wave surface
