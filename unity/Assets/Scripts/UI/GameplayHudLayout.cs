@@ -45,7 +45,8 @@ namespace SupermarketRush.Mobile
         public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.058f, 0.285f, 0.040f);
         public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.058f, 0.955f, 0.040f);
 
-        // Footer-relative unified booster cluster anchor (height-locked to cream countertop of Option 1 elevated counter)
+        // Footer-relative counter shelf and unified booster cluster anchors (height-locked to cream countertop of Option 1 elevated counter)
+        public static readonly AnchorBox BoosterShelfBox = new AnchorBox(0.015f, -0.060f, 0.985f, 0.840f);
         public static readonly AnchorBox BoosterClusterBox = new AnchorBox(0.040f, 0.420f, 0.960f, 1.000f);
 
         public static AnchorBox LevelBadgeBox(LevelDifficultyClass diff)

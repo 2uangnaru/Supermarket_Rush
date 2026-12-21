@@ -44,7 +44,7 @@ namespace SupermarketRush.Mobile
         }
         private CatalogChoice loadedCatalogChoice=CatalogChoice.Production;
         private RectTransform saleBanner;
-        private RectTransform levelBadgeOuter, goalsInner, boosterCluster;
+        private RectTransform levelBadgeOuter, goalsInner, boosterCluster, boosterShelf, boosterShelfBleed;
         private AspectRatioFitter levelBadgeFitter;
         private Image levelBadgeImage;
         private RectTransform rivalCountdownRoot;
@@ -137,6 +137,10 @@ namespace SupermarketRush.Mobile
         private void Start()
         {
             Application.targetFrameRate=60;
+            Screen.autorotateToPortrait=true;
+            Screen.autorotateToPortraitUpsideDown=false;
+            Screen.autorotateToLandscapeLeft=false;
+            Screen.autorotateToLandscapeRight=false;
             Screen.orientation=ScreenOrientation.Portrait;
             typography=new TypographySystem(typographyConfig);
             BuildCanvas();
@@ -227,6 +231,7 @@ namespace SupermarketRush.Mobile
                 ProjectBoard();
                 CancelGesture();visualEpoch++;ResetVisualTransforms();
                 RefreshProgressVisualsForLayout();
+                UpdateFooterShelfBleed();
                 if(mapView!=null)reaction.gameObject.SetActive(false);
             };
             // Pickup hands are reserved for Rival grabs. Player matches use the match FX and collection flights.
@@ -402,11 +407,34 @@ namespace SupermarketRush.Mobile
         {
             // Elevated Option 1 solid 2.5D supermarket counter with sculpted rounded side ends and tall lower fascia
             // (provides ~54-60dp safe Ad Banner clearance below the front pink rim without touching shadows or boosters).
-            var shelf=Panel(footer,VisualIds.BoosterShelf,new Color32(238,118,158,255));
-            Stretch(shelf,0.015f,-0.06f,0.985f,.84f);
-            var img=shelf.GetComponent<Image>();
+            // Aspect-locked to native 1024x400 so 2.5D perspective never squashes on 16:9 phones or 3:4 tablets,
+            // while a bottom-edge extrusion seamlessly fills any bottom Safe Area / Home Indicator inset.
+            var shBox=GameplayHudLayout.BoosterShelfBox;
+            var shelfOuter=Panel(footer,"BoosterShelfOuter",Color.clear,false);
+            Stretch(shelfOuter,shBox.X0,shBox.Y0,shBox.X1,shBox.Y1);
+            boosterShelf=Panel(shelfOuter,VisualIds.BoosterShelf,new Color32(238,118,158,255));
+            Stretch(boosterShelf,0,0,1,1);
+            var shelfFit=boosterShelf.gameObject.AddComponent<AspectRatioFitter>();
+            shelfFit.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
+            shelfFit.aspectRatio=GameplayHudLayout.BoosterShelfAspect;
+            var img=boosterShelf.GetComponent<Image>();
             VisualSlot.Mark(img,VisualIds.BoosterShelf);
             VisualSlot.Skin(img,VisualIds.BoosterShelf,img.color,false);
+
+            boosterShelfBleed=Panel(boosterShelf,"BOOSTER_SHELF_BLEED",Color.clear,false);
+            var bleedRaw=boosterShelfBleed.gameObject.AddComponent<RawImage>();
+            bleedRaw.raycastTarget=false;
+            if(img.sprite!=null)
+            {
+                bleedRaw.texture=img.sprite.texture;
+                bleedRaw.uvRect=new Rect(0f,0.002f,1f,0.008f);
+                bleedRaw.color=Color.white;
+            }
+            else
+            {
+                bleedRaw.color=img.color;
+            }
+            boosterShelfBleed.gameObject.SetActive(false);
 
             // Unified aspect-locked cluster so contact shadows and 3 boosters stay centered and evenly spaced on the countertop.
             var clBox=GameplayHudLayout.BoosterClusterBox;
@@ -417,6 +445,25 @@ namespace SupermarketRush.Mobile
             var fitter=boosterCluster.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
             fitter.aspectRatio=GameplayHudLayout.BoosterClusterAspect;
+        }
+        private void UpdateFooterShelfBleed()
+        {
+            if(boosterShelf==null||boosterShelfBleed==null||canvas==null||footer==null||!footer.gameObject.activeInHierarchy)return;
+            var root=canvas.GetComponent<RectTransform>();
+            if(root==null)return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(footer);
+            boosterShelf.ForceUpdateRectTransforms();
+            Vector3 rootBottomWorld=root.TransformPoint(new Vector3(0f,root.rect.yMin,0f));
+            Vector3 rootBottomInShelf=boosterShelf.InverseTransformPoint(rootBottomWorld);
+            float bleedHeight=boosterShelf.rect.yMin-rootBottomInShelf.y;
+            bool show=bleedHeight>0.5f;
+            boosterShelfBleed.gameObject.SetActive(show);
+            if(!show)return;
+            boosterShelfBleed.anchorMin=new Vector2(0f,0f);
+            boosterShelfBleed.anchorMax=new Vector2(1f,0f);
+            boosterShelfBleed.pivot=new Vector2(0.5f,1f);
+            boosterShelfBleed.anchoredPosition=new Vector2(0f,2f);
+            boosterShelfBleed.sizeDelta=new Vector2(0f,bleedHeight+4f);
         }
         private Image AddAvatar(RectTransform row,string id,string initial,Color fallback,float left,float right)
         {
@@ -558,6 +605,7 @@ namespace SupermarketRush.Mobile
             CloseLevelMap();
             if(board==null)BuildGameplay();
             SetGameplayVisible(true);
+            UpdateFooterShelfBleed();
             if(debugPlayMode)source="debug_navigation";
             tracker?.Quit(source=="restart"?"restart":"level_change");
             activeAnimationId="";ResetVisualTransforms();ResetCollectVfx(clearPulses:true);ResetSaleVfxState(clearActiveEffects:true);
@@ -1855,9 +1903,16 @@ namespace SupermarketRush.Mobile
         private RectTransform OpenModal(string id,float aspect,float verticalMargin)
         {
             CloseModal();
-            modal=Panel(safe,id,new Color32(65,42,64,225));Stretch(modal,0,0,1,1);
+            var root=canvas!=null?canvas.GetComponent<RectTransform>():safe;
+            modal=Panel(root,id,new Color32(65,42,64,225));Stretch(modal,0,0,1,1);
+            modal.SetAsLastSibling();
             modal.GetComponent<Image>().raycastTarget=true;VisualSlot.Mark(modal,id);
-            var bounds=Panel(modal,"CardBounds",Color.clear,false);
+            var modalSafe=Panel(modal,"ModalSafeArea",Color.clear,false);
+            modalSafe.anchorMin=safe!=null?safe.anchorMin:Vector2.zero;
+            modalSafe.anchorMax=safe!=null?safe.anchorMax:Vector2.one;
+            modalSafe.offsetMin=Vector2.zero;modalSafe.offsetMax=Vector2.zero;
+            modal.gameObject.AddComponent<MobileResponsiveLayout>().ConfigureSafeArea(modalSafe);
+            var bounds=Panel(modalSafe,"CardBounds",Color.clear,false);
             Stretch(bounds,.06f,verticalMargin,.94f,1-verticalMargin);
             var panel=Panel(bounds,id+"_PANEL",Cream);
             Stretch(panel,0,0,1,1);
