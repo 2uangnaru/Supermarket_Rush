@@ -32,4 +32,8 @@ var scaleText=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"v5_2/Scale
 var activeCatalogs=new[]{("Prototype",catalog),("Time Rival pack",pack),("FLASH SALE pack",salePack),("Production V5.0",production),
     ("Balanced V5.2",JsonSerializer.Deserialize<LevelCatalog>(candidateText,options)),("Scale V5.2",JsonSerializer.Deserialize<LevelCatalog>(scaleText,options))};
 InitialBoardChecks.Run(activeCatalogs,Console.WriteLine);
+// FLASH SALE charge analysis and gates (22/12/2026): Production V5.0 (classifier v5.0) and the V5.2 candidates.
+ChargeChecks.Run(new[]{("Production V5.0",production,productionMeta,"v5.0"),
+    ("Balanced V5.2",JsonSerializer.Deserialize<LevelCatalog>(candidateText,options),JsonSerializer.Deserialize<CatalogMeta>(candidateText,options),"v5.2"),
+    ("Scale V5.2",JsonSerializer.Deserialize<LevelCatalog>(scaleText,options),JsonSerializer.Deserialize<CatalogMeta>(scaleText,options),"v5.2")},Console.WriteLine);
 RivalCountdownChecks.Run(activeCatalogs,production,catalog,pack,Console.WriteLine);

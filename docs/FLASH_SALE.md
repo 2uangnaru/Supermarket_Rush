@@ -380,3 +380,7 @@ Dùng catalog Production, hàng và cột tính từ 1. Hai chuỗi sau đã ch�
 - Level 5, đổi (3,4) với (3,5) để hoàn tất phô mai. Tem vẫn ở 0%. Đổi (5,5) với (6,5) để tích 50%. Đổi (2,1) với (3,1) để nạp bốn món. Tem về 0, còn thiếu năm hộp sữa. Undo trong chế độ debug phải khôi phục 50%.
 - Level 13, chạy lời giải mẫu. Nước đầu chỉ thu hàng trong danh sách. Nước hai và ba lần lượt nạp ba và sáu món. Mỗi đợt đặt lại năng lượng. Nước ba hoàn thành danh sách.
 - Bộ thử riêng 301–317 có ba màn 307, 308 và 317 mà phân tích phát hiện đường đi kẹt trước SALE. Các màn này nằm ngoài tiến trình mặc định. Màn 307 được giữ làm ca kiểm tra phát hiện đợt nạp rỗng.
+
+## Cân bằng theo năng lượng (ĐỀ XUẤT 22/12/2026)
+
+Generator đo và cân bằng level theo luật năng lượng ở trên: lựa chọn List–SALE, thiếu năng lượng, nước chỉ để tích, kẹt board và Experience. Level 5 và Level 13 của hai chuỗi kiểm tra trên giữ nguyên. Gate, bảng trước/sau và vấn đề còn lại: [FLASH_SALE_CHARGE_BALANCE_REPORT.md](FLASH_SALE_CHARGE_BALANCE_REPORT.md) và [LEVEL_DESIGN_MINDSET_V5.md](LEVEL_DESIGN_MINDSET_V5.md) §13.

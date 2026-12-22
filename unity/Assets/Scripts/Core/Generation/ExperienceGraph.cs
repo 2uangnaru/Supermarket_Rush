@@ -32,6 +32,7 @@ namespace SupermarketRush.Core.Generation
         // V5.1 frame attribution: needed items (goal as before the move) leaving the announced zones in each player frame.
         public int SavedSwap, SavedMatch, SavedGravity, SavedCascade, FellIn;
         public bool Grab, Miss;               // a rival grab / an empty-handed grab (Miss frame) happened in this move
+        public bool Charged;                  // the move earned a FLASH SALE charge point (RuleEngine SaleChargeCells, 22/12/2026 rule)
         public bool Relocated, RelocatedThreat; // an adaptive zone was announced away from its authored cells (and holds needed goods)
         public int SavedTotal=>SavedSwap+SavedMatch+SavedGravity+SavedCascade;
     }
@@ -176,6 +177,7 @@ namespace SupermarketRush.Core.Generation
             foreach(var f in frames.Where(f=>f.Kind==FrameKind.Grab))
                 foreach(var c in f.Counts)e.NeededStolen+=Math.Min(c.Value,f.Remaining.TryGetValue(c.Key,out int r)?r:0);
             e.Grab=frames.Any(f=>f.Kind==FrameKind.Grab);e.Miss=frames.Any(f=>f.Kind==FrameKind.Miss);
+            e.Charged=frames.Any(f=>f.Source=="player"&&f.SaleChargeCells.Length>0);
             Attribute(s,frames,e);
             // A rescue is credited only for needed items the player's own frames (swap, match, gravity, cascade) moved out of
             // an announced zone whose loss would matter (shortfall), at any move of the countdown. The rival not having acted

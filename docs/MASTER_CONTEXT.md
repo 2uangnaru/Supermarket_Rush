@@ -552,3 +552,15 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - Level 1–3 giữ nguyên. Từ Level 4, kiểm tra lại đường thắng, lượng hàng thực nạp, độ khó và nhịp Rival. Các fixture lịch sử trước cơ chế chuyển vùng vẫn dùng luật theo lượt cũ để đối chiếu. Chưa kiểm chứng cảm giác chơi trên thiết bị.
 - ĐÃ TRIỂN KHAI ngày 22/12/2026 trên `codex/flash-sale-charge-check`. Production giữ nguyên Level 1–3, thứ tự và lớp độ khó. Thay ô trên board ở Level 4, 8, 9, 10, 13, 16, 18. Điều chỉnh mục tiêu ở 6 và 13. Level 13 giữ hai đợt nạp, điều chỉnh vùng và lịch Rival theo board mới. Các màn khác giữ cấu hình Rival. Generator dự báo khoảng trống theo ngưỡng năng lượng và đo nhịp bằng lượt thực tế khi nạp.
 - ĐÃ KIỂM CHỨNG ngoài Unity. Chín bộ JS và .NET 8 qua kiểm tra với 28.303 assertion core, 350 ca layout, 108 level đầy hàng khi mở và 92.837 assertion Rival Countdown. Đã kiểm tra 28.960 trạng thái Production. Mọi đường thắng từ Level 4–20 có nạp hàng và không qua đợt nạp rỗng. V5.2 Balanced và Scale qua kiểm tra progression 1–50. Chưa chạy Unity Play Mode hoặc thử trên thiết bị ở lần thay đổi này.
+
+## Decision Log — Cân bằng Generator và level theo năng lượng FLASH SALE
+
+- 22/12/2026 — Owner chọn "Theo runtime main": simulator, generator và bot dùng đúng luật của `RuleEngine.Resolve`. Phần dư của lần ghép hoàn thành một loại không tích; tối đa một điểm mỗi nước. Không sửa runtime.
+- ĐỀ XUẤT 22/12/2026, nhánh `feature/flash-sale-charge-balance`:
+  - `ChargeAnalysis` đo năng lượng trên đồ thị trạng thái đầy đủ;
+  - 4 hard gate từ Level 4 (`charge-starved`, `forced-charge-moves`, `charge-grind`, `no-list-sale-choice` từ Level 5);
+  - điểm Experience; CLI `v5charge` và `v5tune`.
+- Cân bằng lại 47 level trong 3 catalog: Production 10, Balanced 12, Scale 25. Trước có 17 level có SALE trượt gate, sau còn 0. Experience trung bình 64 → 83; lựa chọn List–SALE 50 → 72%; kẹt board 18 → 10%; Casual win giữ 74%.
+- Không đổi lớp đo được, chế độ Rival hay thứ tự. Giữ nguyên Level 1–3; L505 và L513 (ví dụ luật); L511 (khóa định dạng đồng hồ hybrid); pack 301–317.
+- ĐÃ KIỂM CHỨNG ngoài Unity và trong Unity Expanded Checks, xem [báo cáo](FLASH_SALE_CHARGE_BALANCE_REPORT.md) §6.
+- CHƯA KIỂM CHỨNG: Play Mode smoke. Smoke trượt cả trên main `1eb1651` ở bước thoát về Map (điều hướng UI), không do thay đổi này. Chưa playtest người thật.

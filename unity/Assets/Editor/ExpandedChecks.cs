@@ -49,6 +49,9 @@ namespace SupermarketRush.EditorTools
             var activeCatalogs=new[]{("Prototype",prototype),("Time Rival pack",pack),("FLASH SALE pack",salePack),("Production V5.0",productionCatalog),
                 ("Balanced V5.2",candidateCatalog),("Scale V5.2",JsonUtility.FromJson<LevelCatalog>(scale))};
             InitialBoardChecks.Run(activeCatalogs,message=>Debug.Log(message));
+            // FLASH SALE charge analysis and gates (22/12/2026).
+            ChargeChecks.Run(new[]{("Production V5.0",productionCatalog,productionMeta,"v5.0"),("Balanced V5.2",candidateCatalog,candidateMeta,"v5.2"),
+                ("Scale V5.2",JsonUtility.FromJson<LevelCatalog>(scale),JsonUtility.FromJson<CatalogMeta>(scale),"v5.2")},message=>Debug.Log(message));
             RivalCountdownChecks.Run(activeCatalogs,productionCatalog,prototype,pack,message=>Debug.Log(message));
         }
     }

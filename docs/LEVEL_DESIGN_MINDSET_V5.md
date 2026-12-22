@@ -278,3 +278,49 @@ Hard gate (không có ngoại lệ cho catalog đang dùng):
 Catalog lưu trữ V5.1 (`production_v5_1_balanced.json`, `v5_1_scale_21_50_experimental.json`) và `v5_scale_21_50_experimental.json` không còn được dùng, giữ nguyên board đã ghi làm lịch sử và không qua gate này. Không dùng lại chúng làm catalog chơi nếu chưa lấp lại bằng `v5fill`.
 
 Sửa catalog cũ: `tools/timed-rival` lệnh `v5fill` (xem README) thử mọi cách lấp lỗ, giải lại và đánh giá lại với đúng intent/target/display đã ghi. Một phương án chỉ được giữ khi qua mọi gate V5, giữ lớp đo được, Casual/Skilled không giảm quá 5 điểm, số đường thắng không giảm quá một nửa, Tension lệch ≤ 15 và Quality không giảm quá 10. Không có phương án lấp trực tiếp thì retune nhỏ nhất trước (một bước trigger/countdown, một mục tiêu ±1, một lần đổi chỗ hoặc đổi màu, rồi hai lần đổi chỗ); vẫn không được thì regenerate riêng level đó. Kết quả từng level: `docs/INITIAL_BOARD_FULL_REPORT.md`.
+
+## 13. Năng lượng FLASH SALE theo Shopping List: đo và cân bằng (ĐỀ XUẤT 22/12/2026)
+
+Luật runtime (ĐÃ DUYỆT 22/12/2026, `RuleEngine.Resolve`, xem [FLASH_SALE.md](FLASH_SALE.md)): một nước của người chơi tích tối đa một điểm, khi một bước match có hàng ngoài danh sách hoặc loại đã đủ. Phần dư của chính lần ghép hoàn thành một loại không tích (owner chọn theo runtime ngày 22/12/2026). Simulator, solver, generator và bot đều gọi `RuleEngine.Play`, nên không có bản sao luật nào khác cần đồng bộ.
+
+`ChargeAnalysis` (`Core/Generation`) đo trên đúng đồ thị trạng thái của evaluator. Một cạnh là "nước tích năng lượng" khi frame của runtime có `SaleChargeCells`. `ChargeChecks` đối chiếu dấu này với bộ đếm `SaleCharge` của state trên mọi nước của mọi level.
+
+Chỉ số chính (Casual trừ khi ghi khác):
+
+- **Tỷ lệ thắng theo chiến lược:**
+  - bot thuần Random, ưu tiên Shopping List (Objective), **ưu tiên SALE** (luôn chọn nước tích năng lượng khi còn đợt), ưu tiên cứu hàng, nhìn trước 2 nước;
+  - ba mô hình Beginner, Casual, Skilled.
+- **Nhịp:** số nước trung bình, thời lượng ước tính. Mỗi nước tính 3,5 giây suy nghĩ, cộng 0,45 giây mỗi bước match, 2,0 giây mỗi đợt SALE, 1,2 giây mỗi lần Rival lấy. Đây là proxy để so sánh giữa các level, không phải thời gian người chơi thật.
+- **SALE:**
+  - tỷ lệ kích hoạt đợt đầu và đợt cuối, số nước tới đợt đầu;
+  - thắng có SALE và không có SALE (phải bằng 0 từ Level 4).
+- **Lựa chọn List–SALE:** tỷ lệ trạng thái còn thắng, còn đợt chờ, trong đó cả nước thu hàng danh sách và nước tích năng lượng đều giữ được thắng. **Có hệ quả** khi hai loại tốt nhất lệch ≥ 10 điểm Casual win.
+- **Thiếu năng lượng khi cần:** xác suất tới trạng thái mà board không đủ hàng, còn đợt chờ, và không còn đường nào kích hoạt được đợt đó.
+- **Nước chỉ để tích:** nước tích năng lượng mà không thu món cần, không cứu hàng. Gồm tỷ lệ trong lối chơi, và số tối thiểu trên mọi đường thắng (cày bắt buộc).
+- **Kẹt board:** xác suất thua vì không còn nước, trước hoặc sau SALE.
+- **Near-loss, comeback, khoảng cách kỹ năng:** lấy từ V5. RNG = 0, vì nạp hàng theo kịch bản và Rival deterministic.
+
+Gate năng lượng (`V5Config.ChargeGates`, từ Level 4 trên level có SALE; không áp cho fixture lưu trữ chạy luật cũ):
+
+| Gate | Ngưỡng |
+|---|---|
+| `charge-starved` | thiếu năng lượng khi cần ≤ 3% |
+| `forced-charge-moves` | mọi đường thắng cần tối đa 1 nước chỉ để tích |
+| `charge-grind` | nước chỉ để tích ≤ 40% số nước Casual |
+| `no-list-sale-choice` | từ Level 5, lựa chọn List–SALE ≥ 10% |
+
+**Experience** (0–100) là mục tiêu cân bằng, đặt cạnh Quality. Trọng số các phần:
+
+| Phần | Trọng số | Ý nghĩa |
+|---|---:|---|
+| choice | 0,20 | có lựa chọn List–SALE thật |
+| stakes | 0,10 | lựa chọn đó có hệ quả |
+| agency | 0,15 | thua vì Rival, thiếu hàng hoặc kế hoạch, không vì kẹt board |
+| drama | 0,15 | near-loss lật lại, comeback sau khi mất hàng (Easy luôn được 1) |
+| flow | 0,15 | ít nước chỉ để tích, ít nước vô ích |
+| depth | 0,10 | Easy: cả hai kế hoạch đơn giản đều thắng; từ Normal: ít nhất một kế hoạch đơn giản thua |
+| pace | 0,15 | số nước Casual nằm trong dải của lớp: Easy 2–4, Normal 2,5–5, Hard 3–6, Super Hard 3,5–7 |
+
+Dài hơn không được cộng điểm.
+
+Cân bằng catalog: lệnh `v5tune` (README công cụ) tìm từ phiên bản hiện tại của từng level. Nó đột biến mọi tham số: board, mục tiêu, lịch và vùng Rival, ngưỡng, số đợt, cột và thành phần SALE, với 3–4 seed mỗi level. Level chỉ được thay khi đang trượt gate hoặc fitness tăng ≥ 3. Bản thay thế không được xấu đi: kẹt board tăng tối đa 5 điểm, Casual win giảm tối đa 10 điểm; Level 1–10 bị phạt cho mọi mức giảm Casual win. Kết quả, bảng trước/sau và nghiên cứu tương quan biến: `docs/FLASH_SALE_CHARGE_BALANCE_REPORT.md`.

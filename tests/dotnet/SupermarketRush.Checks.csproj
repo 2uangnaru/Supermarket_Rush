@@ -39,6 +39,7 @@
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/GeneratorV5Checks.cs" Link="GeneratorV5Checks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/DifficultyBadgeChecks.cs" Link="DifficultyBadgeChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/InitialBoardChecks.cs" Link="InitialBoardChecks.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/Checks/ChargeChecks.cs" Link="ChargeChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/RivalCountdownChecks.cs" Link="RivalCountdownChecks.cs" />
     <None Include="../../unity/Assets/Resources/PrototypeLevels.json" Link="PrototypeLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/TimeRivalLevels.json" Link="TimeRivalLevels.json" CopyToOutputDirectory="PreserveNewest" />

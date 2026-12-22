@@ -23,6 +23,14 @@ namespace SupermarketRush.Core.Generation
         public static double[] SkilledWinFloor={.95,.85,.70,.55};
         public static double[] TrapCeiling={.01,.03,.05,.08};
         public static double PreSaleDeadlockMax=.02;
+        // FLASH SALE charge gates (ĐỀ XUẤT 22/12/2026, from Level 4 on sale levels; ChargeAnalysis): the next wave is never
+        // out of reach when the list needs it, no winning path needs more than one move made only to charge, Casual play
+        // spends at most 40% of its moves only charging, and from Level 5 the list and the SALE are a real choice.
+        public static bool ChargeGates=true;
+        // Search pre-screen only (v5tune): skip the never-expired and any-timing graphs of timed levels and their gates.
+        // Every kept level is evaluated again with this off; catalog checks never set it.
+        public static bool SkipTimingGraphs;
+        public static double StarvedMax=.03,PureChargeMax=.40,ChoiceFloor=.10;public static int ForcedChargeMax=1;
         public static double[] OpeningFloor={.5,.3,.2,.15};   // share of first moves that keep the win
         public static int MinWinningPaths=3;
         public static double FairnessFloor=.3,ClarityFloor=.5;
@@ -129,6 +137,7 @@ namespace SupermarketRush.Core.Generation
         public List<string> HardFails=new List<string>(), IntentFails=new List<string>(), Notes=new List<string>();
         public bool Pass=>HardFails.Count==0&&IntentFails.Count==0;
         public List<Timeline> Timelines=new List<Timeline>();
+        public ChargeReport Charge;   // FLASH SALE charge experience (ĐỀ XUẤT 22/12/2026), exact on the Expired graph
     }
 
     public static class LevelEvaluator
@@ -280,7 +289,7 @@ namespace SupermarketRush.Core.Generation
             r.StockMargin=Margin(l,RuleEngine.Start(l));
 
             if(r.HasSale)SaleFacts(l,g,r,casual,occ,wC);
-            if(r.HasSale&&timed)
+            if(r.HasSale&&timed&&!V5Config.SkipTimingGraphs)
             {
                 var slow=ExperienceGraph.Build(l,budget,TimingPolicy.NeverExpired);
                 r.SlowTimingChecked=slow.Complete;
@@ -292,6 +301,7 @@ namespace SupermarketRush.Core.Generation
                     r.AllWinsRefilledAnyTiming=any.Complete&&!any.WinWithoutRefill;r.NoEmptyWaveAnyTiming=any.Complete&&!any.WinAfterEmptyWave;
                 }
             }
+            r.Charge=ChargeAnalysis.Analyze(l,g,r);
             Axes(l,r);
             Gates(l,r);
             if(timelines)r.Timelines=Timelines(l,g,casual,wC);
@@ -453,8 +463,8 @@ namespace SupermarketRush.Core.Generation
                     if(!r.AllWinsRefilled)f.Add("win-without-refill ("+r.WinsWithoutRefill+"/"+r.WinStates+" win states)");
                     if(r.EmptyWaveOnWinPath)f.Add("empty-wave-on-win-path ("+r.WinsAfterEmptyWave+" win states)");
                     if(r.SlowTimingChecked&&!r.AllWinsRefilledSlowTiming)f.Add("win-without-refill-slow-timing");
-                    if((l.rivalEvents??Array.Empty<RivalEvent>()).Any(RuleEngine.IsTimed)&&!r.SlowTimingChecked)f.Add("slow-timing-incomplete");
-                    if(V5Config.V52&&(l.rivalEvents??Array.Empty<RivalEvent>()).Any(RuleEngine.IsTimed))
+                    if((l.rivalEvents??Array.Empty<RivalEvent>()).Any(RuleEngine.IsTimed)&&!r.SlowTimingChecked&&!V5Config.SkipTimingGraphs)f.Add("slow-timing-incomplete");
+                    if(V5Config.V52&&!V5Config.SkipTimingGraphs&&(l.rivalEvents??Array.Empty<RivalEvent>()).Any(RuleEngine.IsTimed))
                     {
                         if(!r.AnyTimingChecked)f.Add("any-timing-incomplete");
                         else{if(!r.AllWinsRefilledAnyTiming)f.Add("win-without-refill-some-timing");if(!r.NoEmptyWaveAnyTiming)f.Add("empty-wave-on-win-some-timing");}
@@ -464,6 +474,14 @@ namespace SupermarketRush.Core.Generation
                     // Intelligent refill: a wave the Casual player usually reaches must land most of what the HUD announces
                     // (overflow discarded or carried is waste the player sees counted down to nothing).
                     foreach(var w in r.Waves)if(w.Reach>=.5&&w.Efficiency<(r.Intent==V5Intent.Preparation?.5:.6))f.Add("refill-waste wave "+w.Wave+" "+Pc(w.Efficiency));
+                    var c=r.Charge;
+                    if(V5Config.ChargeGates&&c!=null&&!l.AnalyzePriorRetarget)
+                    {
+                        if(c.StarvedExposure>V5Config.StarvedMax)f.Add("charge-starved "+Pc(c.StarvedExposure));
+                        if(c.MinPureCharge>V5Config.ForcedChargeMax)f.Add("forced-charge-moves "+c.MinPureCharge);
+                        if(c.PureChargeShare>V5Config.PureChargeMax)f.Add("charge-grind "+Pc(c.PureChargeShare));
+                        if(r.DisplayLevel>=5&&c.ChoiceRate<V5Config.ChoiceFloor)f.Add("no-list-sale-choice "+Pc(c.ChoiceRate));
+                    }
                 }
             }
             if(r.CasualWin<V5Config.CasualWinFloor[t])f.Add("casual-win "+Pc(r.CasualWin)+" < "+Pc(V5Config.CasualWinFloor[t]));
