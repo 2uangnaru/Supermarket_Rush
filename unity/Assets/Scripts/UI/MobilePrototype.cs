@@ -480,8 +480,8 @@ namespace SupermarketRush.Mobile
         private RectTransform AddProgress(RectTransform row,string id,Color color,float left,float right,bool isRival,out Image fillImage)
         {
             var track=Panel(row,id,Purple);
-            // Progress bar track aligned with avatar medallions (user-tuned Y: 0.239..0.730).
-            Stretch(track,left,.239f,right,.730f);
+            // Progress bar track aligned with avatar medallions (user-tuned Y: 0.239..0.720).
+            Stretch(track,left,.239f,right,.720f);
             VisualSlot.Mark(track,id);
             var image=track.GetComponent<Image>();
             SkinPanel(image,id,Purple);

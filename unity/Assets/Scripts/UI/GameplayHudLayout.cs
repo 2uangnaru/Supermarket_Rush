@@ -52,8 +52,8 @@ namespace SupermarketRush.Mobile
 
         public static AnchorBox LevelBadgeBox(LevelDifficultyClass diff)
         {
-            // Same A2 capsule and center axis across the four measured classes.
-            return new AnchorBox(0.235f, 0.759f, 0.765f, 0.996f);
+            // Same A2 capsule and center axis across the four measured classes (user-tuned sleek height Y: 0.802..0.996).
+            return new AnchorBox(0.280f, 0.802f, 0.720f, 0.996f);
         }
 
         /// <summary>
