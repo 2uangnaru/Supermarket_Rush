@@ -597,22 +597,21 @@
     {
       "id": 609,
       "name": "#9 Relief — Snack Shelf",
-      "designIntent": "V5 Easy Relief: casual 93% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
-      "rows": 6,
+      "designIntent": "V5 Easy Relief: casual 99% / skilled 100% win (bot proxy); near-loss 0% recoverable 3%; SALE 2 wave(s), landed 12.5 of 16, every win restocked",
+      "rows": 5,
       "columns": 5,
       "board": [
-        "MEMEC",
-        "EMCTC",
-        "ETETM",
-        "CTEMT",
-        "CETTM",
-        "MMTEM"
+        "CEEMC",
+        "TCTET",
+        "CTMCM",
+        "CMCTM",
+        "MMTMC"
       ],
       "verification": {
-        "states": 610,
-        "winningTerminalStates": 124,
+        "states": 1344,
+        "winningTerminalStates": 408,
         "minMoves": 3,
-        "validFirstMoves": 9,
+        "validFirstMoves": 7,
         "winningStealCounts": [
           0
         ]
@@ -622,39 +621,52 @@
           "turn": 2,
           "drops": [
             {
-              "column": 5,
-              "items": "MMMM"
+              "column": 2,
+              "items": "CCCE"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 1,
+              "items": "CCCCCE"
+            },
+            {
+              "column": 3,
+              "items": "TTECMC"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L740.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2, 3. Board gốc seed L726.",
       "difficultyClass": "Easy",
       "goals": [
         {
-          "item": "M",
-          "count": 11
+          "item": "C",
+          "count": 12
         }
       ],
       "rivalEvents": [],
       "expectedSolution": [
         {
-          "r1": 1,
-          "c1": 1,
-          "r2": 1,
+          "r1": 2,
+          "c1": 2,
+          "r2": 3,
           "c2": 2
         },
         {
           "r1": 3,
-          "c1": 5,
-          "r2": 4,
-          "c2": 5
+          "c1": 2,
+          "r2": 3,
+          "c2": 3
         },
         {
-          "r1": 5,
-          "c1": 2,
-          "r2": 5,
-          "c2": 3
+          "r1": 4,
+          "c1": 4,
+          "r2": 4,
+          "c2": 5
         }
       ]
     },
@@ -1787,7 +1799,7 @@
       "arc": "Hiểu luật -> thử -> thành công",
       "confidence": "High",
       "difficulty": 15.4,
-      "quality": 67,
+      "quality": 66.9,
       "tension": 0
     },
     {
@@ -1799,7 +1811,7 @@
       "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
       "confidence": "High",
       "difficulty": 32.7,
-      "quality": 67.8,
+      "quality": 67.7,
       "tension": 0
     },
     {
@@ -1823,7 +1835,7 @@
       "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
       "confidence": "High",
       "difficulty": 36.6,
-      "quality": 83.3,
+      "quality": 80.1,
       "tension": 63.2
     },
     {
@@ -1846,8 +1858,8 @@
       "intent": "Relief",
       "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
       "confidence": "High",
-      "difficulty": 19.6,
-      "quality": 72.7,
+      "difficulty": 6.2,
+      "quality": 65.1,
       "tension": 0
     },
     {
@@ -1859,7 +1871,7 @@
       "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
       "confidence": "Medium",
       "difficulty": 52.8,
-      "quality": 45.5,
+      "quality": 45.4,
       "tension": 33.7
     },
     {
@@ -1883,7 +1895,7 @@
       "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
       "confidence": "Medium",
       "difficulty": 57.1,
-      "quality": 44.6,
+      "quality": 44.7,
       "tension": 0.9
     },
     {
@@ -1895,7 +1907,7 @@
       "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
       "confidence": "Medium",
       "difficulty": 51.1,
-      "quality": 45.9,
+      "quality": 46.5,
       "tension": 19.4
     },
     {
@@ -1907,7 +1919,7 @@
       "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
       "confidence": "High",
       "difficulty": 18.5,
-      "quality": 70,
+      "quality": 69.6,
       "tension": 0
     },
     {
@@ -1943,7 +1955,7 @@
       "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
       "confidence": "High",
       "difficulty": 31.9,
-      "quality": 68.2,
+      "quality": 68.1,
       "tension": 0.3
     },
     {
@@ -1955,7 +1967,7 @@
       "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
       "confidence": "High",
       "difficulty": 56.2,
-      "quality": 60.1,
+      "quality": 60,
       "tension": 40.2
     },
     {
@@ -1967,7 +1979,7 @@
       "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
       "confidence": "Medium",
       "difficulty": 52.6,
-      "quality": 53.5,
+      "quality": 52.6,
       "tension": 51
     },
     {
@@ -1979,7 +1991,7 @@
       "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
       "confidence": "High",
       "difficulty": 83.3,
-      "quality": 53.5,
+      "quality": 53.4,
       "tension": 72.1
     }
   ]

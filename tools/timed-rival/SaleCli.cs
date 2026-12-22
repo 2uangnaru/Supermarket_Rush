@@ -149,7 +149,7 @@ namespace SupermarketRush.Tools
             }
             var prog=progression.Split(',').Select(int.Parse).Cast<object>().ToList();
             var note="Experimental FLASH SALE / Adaptive Zone pack (schema 2). Never overrides levels/prototype_levels.json or the time pack. "+
-                "saleWaves: restock after the valid move that reaches turn (after the rival), items drop per column, first item lowest; "+
+                "saleWaves: restock after reaching the cumulative energy threshold (after the rival), items drop per column, first item lowest; "+
                 "verification = BFS under worst-case timing.";
             File.WriteAllText(outPath,TimedJson.Stringify(new TimedJson.Obj{{"schemaVersion",2},{"flashSaleNote",note},{"progression",prog},{"levels",levels}})+"\n");
             File.WriteAllText(unityPath,TimedJson.Stringify(new TimedJson.Obj{{"schemaVersion",2},{"progression",prog},{"levels",mirror}})+"\n");

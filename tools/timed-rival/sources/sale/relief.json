@@ -4,7 +4,7 @@
     {
       "id": 995,
       "name": "ReliefSale draft",
-      "designIntent": "GENERATED-DRAFT ReliefSale: ReliefSale: 1 wave(s) at move 3; without the sale the list is still finishable (min 4 moves); min 3 moves, winning openings 100%; restock cascades 86%, winnable when wave 1 lands 72%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale",
+      "designIntent": "Relief SALE. Màn thư giãn không có AI. Một điểm kích hoạt đợt nạp vào cột 3–4 để tạo cơ hội cascade.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -21,12 +21,6 @@
       "rivalEvents": [],
       "expectedSolution": [
         [
-          2,
-          4,
-          2,
-          5
-        ],
-        [
           3,
           1,
           4,
@@ -40,9 +34,9 @@
         ]
       ],
       "verification": {
-        "states": 1119,
-        "winningTerminalStates": 298,
-        "minMoves": 3,
+        "states": 1020,
+        "winningTerminalStates": 277,
+        "minMoves": 2,
         "validFirstMoves": 9,
         "winningStealCounts": [
           0
@@ -50,7 +44,7 @@
       },
       "saleWaves": [
         {
-          "turn": 3,
+          "turn": 1,
           "drops": [
             {
               "column": 3,

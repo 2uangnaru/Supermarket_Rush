@@ -83,7 +83,7 @@
     {
       "id": 971,
       "name": "LastChanceSale draft",
-      "designIntent": "GENERATED-DRAFT LastChanceSale: LastChanceSale: 3 wave(s) at move 2/3/4; without the sale the list cannot be finished: the shelf is short; min 4 moves, winning openings 82%; restock cascades 36%, winnable when wave 1 lands 63%; behind-on-stock states 20%, still winnable 46%; greedy reaches the sale 100%; Objective bot win 0% -> 100% with the sale",
+      "designIntent": "Last Chance SALE. Ba đợt lần lượt cần một điểm mỗi đợt. Đợt cuối đưa tối đa bốn hộp sữa vào cột 5. Màn thử này dùng để phát hiện đợt nạp rỗng.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -100,33 +100,33 @@
       "rivalEvents": [],
       "expectedSolution": [
         [
-          1,
-          2,
-          2,
-          2
-        ],
-        [
           4,
           2,
           5,
           2
         ],
         [
-          4,
-          5,
-          5,
-          5
-        ],
-        [
-          4,
           3,
-          4,
+          3,
+          3,
           4
+        ],
+        [
+          4,
+          4,
+          5,
+          4
+        ],
+        [
+          4,
+          1,
+          5,
+          1
         ]
       ],
       "verification": {
-        "states": 976,
-        "winningTerminalStates": 140,
+        "states": 914,
+        "winningTerminalStates": 36,
         "minMoves": 4,
         "validFirstMoves": 11,
         "winningStealCounts": [
@@ -135,7 +135,7 @@
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 5,
@@ -144,7 +144,7 @@
           ]
         },
         {
-          "turn": 3,
+          "turn": 2,
           "drops": [
             {
               "column": 2,
@@ -153,7 +153,7 @@
           ]
         },
         {
-          "turn": 4,
+          "turn": 3,
           "drops": [
             {
               "column": 2,

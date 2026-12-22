@@ -372,3 +372,11 @@ Checklist smoke test Unity để kiểm tra hồi quy
 - **Predictive refill** (`RefillDesigner`): dự báo phân phối board ở turn của wave theo hỗn hợp Casual, chọn cột/số lượng theo phân phối ô trống (efficiency 95/88/80/75% theo lớp), chọn món bằng mô phỏng rơi (cascade, goal). Goal = kệ + phần nhập dự kiến, nên thắng cần restock thật mà không khóa đường thắng giả tạo. Luật Rival trước SALE, carry/discard, SOLD OUT, Adaptive Zone giữ nguyên.
 - Báo cáo từng wave (planned, landed mean/min/max, space, carry, discard, empty Casual/graph, efficiency, goal, cascade, into-zone): [GENERATOR_V5_REPORT.md](GENERATOR_V5_REPORT.md). Mindset: [LEVEL_DESIGN_MINDSET_V5.md](LEVEL_DESIGN_MINDSET_V5.md).
 - Pack 301–317 và `includeFlashSalePack` giữ nguyên để đối chiếu; không bị catalog V5 ghi đè.
+
+## Kiểm tra sau thay đổi ngày 22/12/2026
+
+Dùng catalog Production, hàng và cột tính từ 1. Hai chuỗi sau đã chạy trên core C# và JS. Khi kiểm tra trực tiếp trong Unity, quan sát thêm đường bay, tem, Undo và Reduced Motion.
+
+- Level 5, đổi (3,4) với (3,5) để hoàn tất phô mai. Tem vẫn ở 0%. Đổi (5,5) với (6,5) để tích 50%. Đổi (2,1) với (3,1) để nạp bốn món. Tem về 0, còn thiếu năm hộp sữa. Undo trong chế độ debug phải khôi phục 50%.
+- Level 13, chạy lời giải mẫu. Nước đầu chỉ thu hàng trong danh sách. Nước hai và ba lần lượt nạp ba và sáu món. Mỗi đợt đặt lại năng lượng. Nước ba hoàn thành danh sách.
+- Bộ thử riêng 301–317 có ba màn 307, 308 và 317 mà phân tích phát hiện đường đi kẹt trước SALE. Các màn này nằm ngoài tiến trình mặc định. Màn 307 được giữ làm ca kiểm tra phát hiện đợt nạp rỗng.

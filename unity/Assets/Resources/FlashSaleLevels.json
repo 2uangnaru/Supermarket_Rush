@@ -76,7 +76,7 @@
       "id": 302,
       "name": "Fresh Eggs",
       "archetype": "Intro SALE",
-      "designIntent": "Intro SALE: kệ chỉ có 6 trứng mà cần 8. Sau nước thứ 2, SALE đổ 4 trứng vào cột 4; trứng rơi tạo cascade (46% số nước sau SALE). Không có AI: dạy SALE là hàng mới tới, ăn mừng chứ không phạt.",
+      "designIntent": "Intro SALE. Ghép các món ngoài danh sách để tích hai điểm. Đợt nạp bổ sung tối đa bốn quả trứng ở cột 4.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -142,7 +142,7 @@
       "id": 303,
       "name": "Tomato Rain",
       "archetype": "Combo SALE",
-      "designIntent": "Combo SALE: AI đòi cà chua góc phải trên ngay đầu. Nước 2 SALE đổ 7 cà chua vào cột 2-3, 73% nước sau SALE có cascade. Cứu cà chua khỏi vùng đỏ hoặc nhường 1 quả rồi bù bằng SALE: cảm giác bùng nổ.",
+      "designIntent": "Combo SALE. Cứu cà chua khỏi vùng đỏ và tạo khoảng trống ở cột 2–3 để nhận thêm cà chua khi đủ hai điểm.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -231,7 +231,7 @@
       "id": 304,
       "name": "Make Room",
       "archetype": "SALE Preparation",
-      "designIntent": "SALE Preparation: SALE nước 3 chỉ rơi vào chỗ trống của cột 1-2, phần dư bị bỏ (discard). Dọn trống cột 1-2 trước nước 3 thì nhận đủ cà chua; dọn sai chỗ là mất hàng (stakes 69%). Dạy đọc tracker và chuẩn bị.",
+      "designIntent": "SALE Preparation. Dọn cột 1–2 trước khi tích điểm đầu tiên. Phần hàng không vừa sẽ bị bỏ.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -280,21 +280,21 @@
       "expectedSolution": [
         {
           "r1": 4,
-          "c1": 4,
-          "r2": 4,
-          "c2": 5
-        },
-        {
-          "r1": 3,
-          "c1": 4,
-          "r2": 4,
-          "c2": 4
-        },
-        {
-          "r1": 5,
           "c1": 2,
           "r2": 5,
-          "c2": 3
+          "c2": 2
+        },
+        {
+          "r1": 1,
+          "c1": 2,
+          "r2": 2,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
         }
       ]
     },
@@ -302,7 +302,7 @@
       "id": 307,
       "name": "Final Call",
       "archetype": "Last Chance SALE",
-      "designIntent": "Last Chance SALE: cần cả 3 đợt SALE mới đủ sữa; đợt cuối ở nước 4 (4 hộp sữa cột 5) là cơ hội cuối. Đi lãng phí trước đó thì đợt cuối rơi vào board không còn đường ăn: cảm giác vừa kịp.",
+      "designIntent": "Last Chance SALE. Ba đợt lần lượt cần một điểm mỗi đợt. Đợt cuối đưa tối đa bốn hộp sữa vào cột 5. Màn thử này dùng để phát hiện đợt nạp rỗng.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -396,7 +396,7 @@
       "id": 308,
       "name": "Clock Sale",
       "archetype": "SALE + Rival Timer",
-      "designIntent": "SALE + Rival Timer: đồng hồ Hybrid 8 giây + 2 nước bảo đảm canh sữa góc phải; SALE nước 3 đổ 3 hộp sữa giữa board. Chậm mất 1 hộp vẫn gỡ được nhờ SALE (75% trạng thái hụt vẫn thắng). Timer không phải trừng phạt tuyệt đối.",
+      "designIntent": "SALE và Rival Timer. Đối thủ canh sữa với đồng hồ Hybrid 8 giây và hai nước bảo đảm. Tích ba điểm để nạp sữa ở cột 3.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -697,7 +697,7 @@
       "id": 312,
       "name": "Happy Hour",
       "archetype": "Relief SALE",
-      "designIntent": "Relief SALE: level giải tỏa sau đỉnh, không có AI. Kệ thiếu phô mai; sau nước 3, SALE đổ phô mai và trứng vào cột 3-4 và đa số đợt nạp tạo cascade dài. SALE là phần thưởng để thở và thấy đã mắt, không phải áp lực.",
+      "designIntent": "Relief SALE. Màn thư giãn không có AI. Một điểm kích hoạt đợt nạp vào cột 3–4 để tạo cơ hội cascade.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -761,7 +761,7 @@
       "id": 313,
       "name": "Restock Rescue",
       "archetype": "SALE Comeback",
-      "designIntent": "SALE Comeback (v2, thay L305): AI canh cà chua ở góc trái trên (vùng đỏ ba ô) ngay từ đầu và lấy hết hàng trong vùng sau nước 2. Bị lấy thì kệ thiếu cà chua, nhưng SALE sau nước 3 đổ 3 cà chua vào cột 1 nên vẫn gỡ được. Board không kẹt trước SALE.",
+      "designIntent": "SALE Comeback. AI canh cà chua ở góc trái trên. Nếu để mất hàng, tích ba điểm để bổ sung cà chua ở cột 1.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -865,7 +865,7 @@
       "id": 314,
       "name": "First Pick",
       "archetype": "Competitive SALE",
-      "designIntent": "Competitive SALE (v2, thay L306): AI xếp hàng ở cột 1 ngay từ đầu, muốn phô mai, lấy sau nước 2. Sau nước 1, SALE đổ phô mai vào đúng cột đó. Dùng phô mai mới trước khi AI lấy, hoặc chấp nhận mất một hộp rồi tìm đường khác. Không thể thắng trước khi AI ra tay.",
+      "designIntent": "Competitive SALE. AI canh cột 1. Một điểm kích hoạt SALE. Canh thời điểm nạp và ghép phô mai trước khi đối thủ lấy.",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -1055,28 +1055,28 @@
       ],
       "expectedSolution": [
         {
-          "r1": 4,
+          "r1": 1,
+          "c1": 1,
+          "r2": 1,
+          "c2": 2
+        },
+        {
+          "r1": 5,
           "c1": 1,
           "r2": 5,
-          "c2": 1
+          "c2": 2
+        },
+        {
+          "r1": 5,
+          "c1": 3,
+          "r2": 5,
+          "c2": 4
         },
         {
           "r1": 4,
           "c1": 4,
           "r2": 5,
           "c2": 4
-        },
-        {
-          "r1": 5,
-          "c1": 1,
-          "r2": 5,
-          "c2": 2
-        },
-        {
-          "r1": 5,
-          "c1": 2,
-          "r2": 6,
-          "c2": 2
         }
       ]
     },
@@ -1201,7 +1201,7 @@
       "id": 317,
       "name": "Two Waves",
       "archetype": "Multi-Wave SALE",
-      "designIntent": "Multi-Wave SALE: kệ thiếu phô mai, cần cả 2 đợt SALE (nước 2 cột 3, nước 4 cột 2) mới đủ 9. Giữa hai đợt có một nước yên để chuẩn bị: HUD đếm số đợt còn lại và nước đến đợt tiếp; nước đó quyết định đợt cuối rơi vào chỗ ăn được hay không. AI canh phô mai góc phải trên từ đầu. (review 12/12/2026 #2)",
+      "designIntent": "Multi-Wave SALE. Hai đợt, mỗi đợt cần hai điểm. Tạo khoảng trống ở cột 3 cho đợt đầu, cột 2 cho đợt sau và chú ý vùng đỏ.",
       "rows": 5,
       "columns": 5,
       "board": [

@@ -19,12 +19,14 @@ X() { "$M" tools/timed-rival/bin/timed-rival.exe "$@"; }
 O=tools/timed-rival/sources/sale
 T="${TMPDIR:-/tmp}"
 X zone levels/time_rival_levels.json 110 2 $O/second-wave-replenish.json
-X sale ReliefSale gen:Relax:6 1 800 2 $O/relief.json 995
-X sale SaleComeback gen:Sacrifice:6 1 1000 2 $O/comeback-v2.json 970
+# Frozen 22/12/2026: keep the charge-balanced L312/L313 and full-board L311 sources.
+# Historical commands only. Rebuild the catalog using salepack and these checked-in sources.
+# X sale ReliefSale gen:Relax:6 1 800 2 $O/relief.json 995
+# X sale SaleComeback gen:Sacrifice:6 1 1000 2 $O/comeback-v2.json 970
 X sale CompetitiveSale gen:Relax:6 2 1500 2 $O/competitive-v2.json 975
 # Adaptive Zone intro: a turn-based Cascade pool, then the easiest variant whose zone visibly adapts (zoneintro).
-X generate Cascade turn Intro 11 1500 16 $T/sale-zone-pool.json 7100
-X zoneintro $T/sale-zone-pool.json 7101 $O/adaptive-intro.json 311
+# X generate Cascade turn Intro 11 1500 16 $T/sale-zone-pool.json 7100
+# X zoneintro $T/sale-zone-pool.json 7101 $O/adaptive-intro.json 311
 # Review 12/12/2026 #2. Multi-Rival intro (L315 = draft 7500): two turn threats in a chain, the easiest of the Direct pool.
 X generate Direct turn Tension 6 800 3 $O/multi-rival-intro.json 7500 2 turn
 # Adaptive Zone teaching (L316): a turn-based Cascade chain, then zoneteach turns its second threat into the same shelf

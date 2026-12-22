@@ -486,7 +486,7 @@
         "measured": "Easy",
         "difficulty": 28.8,
         "confidence": "High",
-        "quality": 67.7,
+        "quality": 67.5,
         "tension": 0,
         "intent": "Relief",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
@@ -596,7 +596,7 @@
         "measured": "Normal",
         "difficulty": 50.1,
         "confidence": "Low",
-        "quality": 47.9,
+        "quality": 48,
         "tension": 1.1,
         "intent": "Preparation",
         "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
@@ -802,7 +802,7 @@
         "measured": "Easy",
         "difficulty": 30,
         "confidence": "Medium",
-        "quality": 69.4,
+        "quality": 69.2,
         "tension": 0.6,
         "intent": "Satisfaction",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
@@ -931,7 +931,7 @@
         "measured": "Normal",
         "difficulty": 52,
         "confidence": "Medium",
-        "quality": 75.5,
+        "quality": 75.6,
         "tension": 63.8,
         "intent": "Territory",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
@@ -1046,7 +1046,7 @@
         "measured": "Hard",
         "difficulty": 62.4,
         "confidence": "Low",
-        "quality": 43.7,
+        "quality": 43.8,
         "tension": 4.5,
         "intent": "CriticalRescue",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
@@ -1121,7 +1121,7 @@
         "measured": "Easy",
         "difficulty": 23.7,
         "confidence": "High",
-        "quality": 70.1,
+        "quality": 70,
         "tension": 0,
         "intent": "Release",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
@@ -1254,7 +1254,7 @@
         "measured": "Normal",
         "difficulty": 49.8,
         "confidence": "Low",
-        "quality": 42.3,
+        "quality": 42.2,
         "tension": 0.7,
         "intent": "Achievement",
         "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
@@ -1386,7 +1386,7 @@
         "measured": "Normal",
         "difficulty": 62,
         "confidence": "Low",
-        "quality": 70.9,
+        "quality": 71.2,
         "tension": 60,
         "intent": "Rescue",
         "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
@@ -1501,7 +1501,7 @@
         "measured": "Hard",
         "difficulty": 63.7,
         "confidence": "Low",
-        "quality": 42.7,
+        "quality": 41.6,
         "tension": 2,
         "intent": "CriticalRescue",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
@@ -1605,7 +1605,7 @@
         "measured": "Easy",
         "difficulty": 13.7,
         "confidence": "High",
-        "quality": 72.9,
+        "quality": 73,
         "tension": 0.1,
         "intent": "Relief",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
@@ -1618,7 +1618,7 @@
     {
       "id": 736,
       "name": "#36 Competition — Market Morning",
-      "designIntent": "V5 Normal Competition: casual 62% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 3.3 of 4, every win restocked",
+      "designIntent": "V5 Normal Competition: casual 61% / skilled 100% win (bot proxy); near-loss 0% recoverable 48%; SALE 1 wave(s), landed 2.3 of 3, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -1634,7 +1634,7 @@
       "rivalEvents": [
         {
           "triggerTurn": 0,
-          "countdown": 2,
+          "countdown": 3,
           "capacity": 1,
           "target": "E",
           "zone": [
@@ -1661,8 +1661,6 @@
           "countdown": 2,
           "capacity": 1,
           "target": "E",
-          "after": 1,
-          "rest": 0,
           "zone": [
             [
               1,
@@ -1680,32 +1678,33 @@
               2,
               4
             ]
-          ]
+          ],
+          "after": 1
         }
       ],
       "expectedSolution": [
         [
-          1,
           3,
-          1,
-          4
+          2,
+          3,
+          3
         ],
         [
+          2,
           4,
-          1,
-          4,
-          2
+          3,
+          4
         ]
       ],
       "verification": {
-        "states": 65,
-        "winningTerminalStates": 11,
+        "states": 114,
+        "winningTerminalStates": 6,
         "minMoves": 2,
         "validFirstMoves": 7,
         "winningStealCounts": [
+          0,
           1,
-          2,
-          4
+          2
         ]
       },
       "saleWaves": [
@@ -1714,7 +1713,7 @@
           "drops": [
             {
               "column": 4,
-              "items": "EEEE"
+              "items": "EEE"
             }
           ]
         }
@@ -1725,15 +1724,15 @@
         "display": 36,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 56.1,
-        "confidence": "High",
-        "quality": 35.7,
-        "tension": 1.7,
+        "difficulty": 61.7,
+        "confidence": "Low",
+        "quality": 50.4,
+        "tension": 11.5,
         "intent": "Competition",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
         "seed": "seed L732",
         "landed": [
-          3.26
+          2.29
         ]
       }
     },
@@ -1933,7 +1932,7 @@
         "measured": "Normal",
         "difficulty": 53.9,
         "confidence": "Medium",
-        "quality": 43.8,
+        "quality": 42.4,
         "tension": 0.9,
         "intent": "Preparation",
         "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
@@ -2403,7 +2402,7 @@
         "measured": "Normal",
         "difficulty": 50.3,
         "confidence": "Low",
-        "quality": 55.3,
+        "quality": 56.6,
         "tension": 4.2,
         "intent": "Competition",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
@@ -2743,70 +2742,63 @@
     {
       "id": 746,
       "name": "#46 Preparation — Market Morning",
-      "designIntent": "V5 Normal Preparation: casual 59% / skilled 100% win (bot proxy); near-loss 1% recoverable 0%; SALE 1 wave(s), landed 4.9 of 9, every win restocked",
-      "rows": 5,
+      "designIntent": "V5 Normal Preparation: casual 61% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 2 wave(s), landed 8.7 of 12, every win restocked",
+      "rows": 6,
       "columns": 5,
       "board": [
-        "CTMMT",
-        "MCCTE",
-        "TMMEE",
-        "TETMT",
-        "EECEE"
+        "TMTTM",
+        "CMCTT",
+        "MECET",
+        "ECEME",
+        "ETECC",
+        "MMTMC"
       ],
       "goal": {
-        "T": 10
+        "C": 11
       },
       "rivalEvents": [
         {
-          "triggerTurn": 1,
+          "triggerTurn": 0,
           "countdown": 2,
           "capacity": 1,
-          "target": "T",
+          "target": "C",
           "zone": [
             [
               1,
-              1
-            ],
-            [
-              1,
-              2
+              3
             ],
             [
               2,
-              1
-            ],
-            [
-              2,
-              2
+              3
             ]
           ]
         }
       ],
       "expectedSolution": [
         [
-          1,
-          1,
-          2,
-          1
-        ],
-        [
-          2,
-          1,
-          2,
-          2
-        ],
-        [
-          2,
-          4,
           3,
+          2,
+          3,
+          3
+        ],
+        [
+          6,
+          3,
+          6,
           4
+        ],
+        [
+          3,
+          3,
+          4,
+          3
         ]
       ],
       "verification": {
-        "states": 275,
-        "winningTerminalStates": 67,
+        "states": 1626,
+        "winningTerminalStates": 74,
         "minMoves": 3,
-        "validFirstMoves": 6,
+        "validFirstMoves": 13,
         "winningStealCounts": [
           0,
           1
@@ -2814,53 +2806,59 @@
       },
       "saleWaves": [
         {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 3,
+              "items": "CCCCME"
+            }
+          ]
+        },
+        {
           "turn": 2,
           "drops": [
             {
-              "column": 1,
-              "items": "TTTTT"
-            },
-            {
               "column": 3,
-              "items": "EMTC"
+              "items": "CCMCCM"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L738.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L612.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 46,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 50.7,
+        "difficulty": 51.6,
         "confidence": "Medium",
-        "quality": 51.7,
-        "tension": 0.5,
+        "quality": 46.7,
+        "tension": 0,
         "intent": "Preparation",
         "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
-        "seed": "seed L738",
+        "seed": "seed L612",
         "landed": [
-          4.87
+          3.18,
+          5.47
         ]
       }
     },
     {
       "id": 747,
       "name": "#47 Satisfaction — Market Morning",
-      "designIntent": "V5 Easy Satisfaction: casual 97% / skilled 100% win (bot proxy); near-loss 0% recoverable 1%; SALE 1 wave(s), landed 5.9 of 6, every win restocked",
+      "designIntent": "V5 Easy Satisfaction: casual 98% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 5.8 of 6, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
         "TECTM",
-        "MTCMT",
+        "TTCMT",
         "CEMTT",
-        "CTCCE",
+        "CTMCE",
         "TCTCM"
       ],
       "goal": {
         "T": 12,
-        "C": 3
+        "C": 2
       },
       "rivalEvents": [
         {
@@ -2868,9 +2866,6 @@
           "countdown": 2,
           "capacity": 1,
           "target": "T",
-          "mode": "time",
-          "timerSeconds": 10,
-          "expiry": "nextMove",
           "zone": [
             [
               2,
@@ -2888,7 +2883,10 @@
               3,
               4
             ]
-          ]
+          ],
+          "mode": "time",
+          "timerSeconds": 10,
+          "expiry": "nextMove"
         }
       ],
       "expectedSolution": [
@@ -2897,13 +2895,19 @@
           4,
           2,
           4
+        ],
+        [
+          5,
+          1,
+          5,
+          2
         ]
       ],
       "verification": {
-        "states": 146,
-        "winningTerminalStates": 44,
-        "minMoves": 1,
-        "validFirstMoves": 9,
+        "states": 110,
+        "winningTerminalStates": 43,
+        "minMoves": 2,
+        "validFirstMoves": 6,
         "winningStealCounts": [
           0,
           1,
@@ -2915,7 +2919,7 @@
           "turn": 1,
           "drops": [
             {
-              "column": 3,
+              "column": 1,
               "items": "TTT"
             },
             {
@@ -2931,15 +2935,15 @@
         "display": 47,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 7.4,
+        "difficulty": 15.6,
         "confidence": "High",
-        "quality": 71.6,
-        "tension": 15.5,
+        "quality": 71.2,
+        "tension": 15.8,
         "intent": "Satisfaction",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
         "seed": "seed L14",
         "landed": [
-          5.94
+          5.76
         ]
       }
     },

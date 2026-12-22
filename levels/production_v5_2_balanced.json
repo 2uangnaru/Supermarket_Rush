@@ -299,7 +299,7 @@
         "measured": "Easy",
         "difficulty": 15.4,
         "confidence": "High",
-        "quality": 67,
+        "quality": 66.9,
         "tension": 0,
         "intent": "IntroSale",
         "arc": "Hiểu luật -> thử -> thành công",
@@ -368,7 +368,7 @@
         "measured": "Easy",
         "difficulty": 32.7,
         "confidence": "High",
-        "quality": 67.8,
+        "quality": 67.7,
         "tension": 0,
         "intent": "Satisfaction",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
@@ -560,7 +560,7 @@
         "measured": "Easy",
         "difficulty": 36.6,
         "confidence": "High",
-        "quality": 83.3,
+        "quality": 80.1,
         "tension": 63.2,
         "intent": "Tension",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
@@ -678,46 +678,45 @@
     {
       "id": 609,
       "name": "#9 Relief — Snack Shelf",
-      "designIntent": "V5 Easy Relief: casual 93% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
-      "rows": 6,
+      "designIntent": "V5 Easy Relief: casual 99% / skilled 100% win (bot proxy); near-loss 0% recoverable 3%; SALE 2 wave(s), landed 12.5 of 16, every win restocked",
+      "rows": 5,
       "columns": 5,
       "board": [
-        "MEMEC",
-        "EMCTC",
-        "ETETM",
-        "CTEMT",
-        "CETTM",
-        "MMTEM"
+        "CEEMC",
+        "TCTET",
+        "CTMCM",
+        "CMCTM",
+        "MMTMC"
       ],
       "goal": {
-        "M": 11
+        "C": 12
       },
       "rivalEvents": [],
       "expectedSolution": [
         [
-          1,
-          1,
-          1,
+          2,
+          2,
+          3,
           2
         ],
         [
           3,
-          5,
-          4,
-          5
+          2,
+          3,
+          3
         ],
         [
-          5,
-          2,
-          5,
-          3
+          4,
+          4,
+          4,
+          5
         ]
       ],
       "verification": {
-        "states": 610,
-        "winningTerminalStates": 124,
+        "states": 1344,
+        "winningTerminalStates": 408,
         "minMoves": 3,
-        "validFirstMoves": 9,
+        "validFirstMoves": 7,
         "winningStealCounts": [
           0
         ]
@@ -727,27 +726,41 @@
           "turn": 2,
           "drops": [
             {
-              "column": 5,
-              "items": "MMMM"
+              "column": 2,
+              "items": "CCCE"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 1,
+              "items": "CCCCCE"
+            },
+            {
+              "column": 3,
+              "items": "TTECMC"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L740.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2, 3. Board gốc seed L726.",
       "v5": {
         "catalogVersion": "v5.1-balanced",
         "display": 9,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 19.6,
+        "difficulty": 6.2,
         "confidence": "High",
-        "quality": 72.7,
+        "quality": 65.1,
         "tension": 0,
         "intent": "Relief",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
-        "seed": "seed L740",
+        "seed": "seed L726",
         "landed": [
-          3.91
+          3.64,
+          8.88
         ]
       }
     },
@@ -845,7 +858,7 @@
         "measured": "Normal",
         "difficulty": 52.8,
         "confidence": "Medium",
-        "quality": 45.5,
+        "quality": 45.4,
         "tension": 33.7,
         "intent": "Achievement",
         "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
@@ -1047,7 +1060,7 @@
         "measured": "Normal",
         "difficulty": 57.1,
         "confidence": "Medium",
-        "quality": 44.6,
+        "quality": 44.7,
         "tension": 0.9,
         "intent": "Preparation",
         "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
@@ -1182,7 +1195,7 @@
         "measured": "Normal",
         "difficulty": 51.1,
         "confidence": "Medium",
-        "quality": 45.9,
+        "quality": 46.5,
         "tension": 19.4,
         "intent": "Achievement",
         "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
@@ -1252,7 +1265,7 @@
         "measured": "Easy",
         "difficulty": 18.5,
         "confidence": "High",
-        "quality": 70,
+        "quality": 69.6,
         "tension": 0,
         "intent": "Relief",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
@@ -1567,7 +1580,7 @@
         "measured": "Easy",
         "difficulty": 31.9,
         "confidence": "High",
-        "quality": 68.2,
+        "quality": 68.1,
         "tension": 0.3,
         "intent": "Release",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
@@ -1698,7 +1711,7 @@
         "measured": "Normal",
         "difficulty": 56.2,
         "confidence": "High",
-        "quality": 60.1,
+        "quality": 60,
         "tension": 40.2,
         "intent": "Competition",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
@@ -1796,7 +1809,7 @@
         "measured": "Normal",
         "difficulty": 52.6,
         "confidence": "Medium",
-        "quality": 53.5,
+        "quality": 52.6,
         "tension": 51,
         "intent": "Tension",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
@@ -1942,7 +1955,7 @@
         "measured": "SuperHard",
         "difficulty": 83.3,
         "confidence": "High",
-        "quality": 53.5,
+        "quality": 53.4,
         "tension": 72.1,
         "intent": "Climax",
         "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",

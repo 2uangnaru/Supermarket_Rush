@@ -4,11 +4,11 @@
     {
       "id": 311,
       "name": "Cascade turn #2",
-      "designIntent": "GENERATED-DRAFT intent=Cascade timing=turn seed=11: cần GD review trước khi đưa vào progression.",
+      "designIntent": "Adaptive Zone Intro: board đầy hàng từ đầu (INITIAL BOARD MUST BE FULL). Mọi nước đầu tiên đều lấy hàng ở cột 2–5, nên kệ (1,4) trong vùng đỏ thành SOLD OUT (không có SALE nạp lại). Vùng đỏ công bố sau nước 1; ở chế độ Replenish, AI không giữ ô SOLD OUT mà với sang ô còn hàng gần nhất, nên người chơi thấy ngay luật \"AI chuyển sang kệ bên cạnh\" ở mọi lối chơi. Không SALE, một mối đe dọa, cần 6 phô mai, AI lấy sau nước 3. Mục tiêu là hiểu luật, không phải độ khó.",
       "rows": 5,
       "columns": 5,
       "board": [
-        "TEE.C",
+        "TEEMC",
         "MCTEC",
         "MTMME",
         "CEMCM",
@@ -19,7 +19,7 @@
       },
       "rivalEvents": [
         {
-          "triggerTurn": 0,
+          "triggerTurn": 1,
           "countdown": 2,
           "capacity": 1,
           "target": "C",
@@ -65,12 +65,13 @@
         ]
       ],
       "verification": {
-        "states": 66,
-        "winningTerminalStates": 9,
+        "states": 127,
+        "winningTerminalStates": 15,
         "minMoves": 3,
-        "validFirstMoves": 5,
+        "validFirstMoves": 6,
         "winningStealCounts": [
-          0
+          0,
+          1
         ]
       },
       "notes": "from L7101, 1 zone shelf cell(s) empty from the start announced at move 0, countdown 2: zone adapts in 100% of announcements, greedy sees it adapt 100% (random 100%), rival acts in greedy play 100%, sure miss 0% -> 0%, greedy 100%, objective 100%, min 3"

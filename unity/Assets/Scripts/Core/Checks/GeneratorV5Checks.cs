@@ -137,6 +137,32 @@ namespace SupermarketRush.Checks
                     Check(x.id==y.id&&string.Join("/",x.board)==string.Join("/",y.board)&&string.Join(",",x.goals.Select(g=>g.item+g.count))==string.Join(",",y.goals.Select(g=>g.item+g.count))
                         &&x.rivalEvents.Length==y.rivalEvents.Length&&!RuleEngine.HasSale(x),"production L"+(k+1)+" is the approved level");
                 }
+                // Same path as the editor stamp smoke check. A list-only match delays the sale by one turn.
+                var five=ordered.levels[4];
+                var listOnly=RuleEngine.Play(five,RuleEngine.Start(five),new Move(3,4,3,5));
+                var half=RuleEngine.Play(five,listOnly.State,new Move(5,5,6,5));
+                var fired=RuleEngine.Play(five,half.State,new Move(2,1,3,1));
+                Check(listOnly.Valid&&listOnly.State.Remaining['C']==0&&RuleEngine.SaleProgress(five,listOnly.State)==0f,
+                    "L5 completing the list item gives no charge");
+                Check(half.Valid&&half.State.Turn==2&&RuleEngine.SaleProgress(five,half.State)==.5f&&half.State.NextSaleWave==0,
+                    "L5 two moves but only one charge");
+                Check(fired.Valid&&fired.Frames.Single(fr=>fr.Kind==FrameKind.Sale).Cells.Length==4&&
+                    fired.State.SaleCharge==0&&RuleEngine.SaleWavesLeft(five,fired.State)==0&&fired.State.Remaining['M']==5,
+                    "L5 third move restocks four and does not recharge from the cascade");
+                var prep=ordered.levels[12];
+                var prepState=RuleEngine.Start(prep);
+                var arrivals=new List<int>();
+                foreach(var move in prep.expectedSolution)
+                {
+                    var step=RuleEngine.Play(prep,prepState,move);
+                    if(step.Frames.Any(fr=>fr.Kind==FrameKind.Sale))
+                    {
+                        arrivals.Add(step.State.Turn);
+                        Check(step.State.SaleCharge==0&&RuleEngine.SaleProgress(prep,step.State)==0f,"L13 reset after each wave");
+                    }
+                    prepState=step.State;
+                }
+                Check(arrivals.SequenceEqual(new[]{2,3})&&prepState.Outcome==Outcome.Win,"L13 two real waves after a list-only opening");
                 var entries=new List<ProgressionEntry>();
                 for(int k=0;k<ordered.levels.Length;k++)
                 {
@@ -148,6 +174,7 @@ namespace SupermarketRush.Checks
                     var r=LevelEvaluator.Evaluate(x,intent,target,k+1,120000,false);
                     Check(r.Complete&&r.Solver=="solvable","production L"+x.id+" solvable (exhaustive)");
                     Check(r.Measured==target,"production L"+x.id+" measured "+r.Measured+" = planned "+target);
+                    if(k==4)Check(r.Waves[0].MeanTriggerTurn>2,"L5 measures actual refill timing, not the authored threshold");
                     if(k>=3)
                     {
                         Check(RuleEngine.HasSale(x)&&r.AllWinsRefilled&&!r.EmptyWaveOnWinPath,"production L"+x.id+" every win restocked, no empty wave on a winning path");
