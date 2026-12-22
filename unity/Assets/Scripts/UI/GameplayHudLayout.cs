@@ -55,6 +55,39 @@ namespace SupermarketRush.Mobile
             return new AnchorBox(0.235f, 0.759f, 0.765f, 0.996f);
         }
 
+        /// <summary>
+        /// Keeps FLASH SALE snug beside Shopping List with a consistent horizontal gap across all aspect ratios
+        /// while preserving the exact original sizes and vertical anchors of both elements.
+        /// </summary>
+        public static void ComputeSaleRowPair(double headerW, double headerH, out AnchorBox shopPair, out AnchorBox salePair)
+        {
+            if (headerW <= 1.0 || headerH <= 1.0)
+            {
+                shopPair = ShoppingListBox;
+                salePair = SaleTagBox;
+                return;
+            }
+            var headerRect = new LayoutRect(0, 0, headerW, headerH);
+            var shFit = FitAspect(ResolveAnchor(headerRect, ShoppingListBox), ShoppingListAspect);
+            var saFit = FitAspect(ResolveAnchor(headerRect, SaleTagBox), SaleTagAspect);
+            double shW = shFit.W / headerW;
+            double saW = saFit.W / headerW;
+            double gapX = 0.020;
+            double totalW = shW + gapX + saW;
+            const double maxW = 0.946;
+            if (totalW > maxW)
+            {
+                gapX = Math.Max(0.010, maxW - shW - saW);
+                totalW = shW + gapX + saW;
+            }
+            double startX = Math.Max(0.028, (1.0 - totalW) * 0.5 + 0.004);
+            double shopX1 = startX + shW;
+            double saleX0 = shopX1 + gapX;
+            double saleX1 = saleX0 + saW;
+            shopPair = new AnchorBox((float)startX, ShoppingListBox.Y0, (float)shopX1, ShoppingListBox.Y1);
+            salePair = new AnchorBox((float)saleX0, SaleTagBox.Y0, (float)saleX1, SaleTagBox.Y1);
+        }
+
         public static float LevelBadgeAspect(LevelDifficultyClass diff) => BadgeAspect;
 
         public static AnchorBox LevelBadgeTextBounds(LevelDifficultyClass diff)

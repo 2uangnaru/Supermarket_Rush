@@ -232,6 +232,7 @@ namespace SupermarketRush.Mobile
                 CancelGesture();visualEpoch++;ResetVisualTransforms();
                 RefreshProgressVisualsForLayout();
                 UpdateFooterShelfBleed();
+                UpdateSaleRowLayout();
                 if(mapView!=null)reaction.gameObject.SetActive(false);
             };
             // Pickup hands are reserved for Rival grabs. Player matches use the match FX and collection flights.
