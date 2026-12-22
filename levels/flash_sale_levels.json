@@ -88,22 +88,28 @@
       "rivalEvents": [],
       "expectedSolution": [
         [
+          2,
+          4,
           3,
+          4
+        ],
+        [
+          4,
           1,
           4,
-          1
+          2
         ],
         [
           3,
-          4,
           3,
-          5
+          4,
+          3
         ]
       ],
       "verification": {
-        "states": 502,
-        "winningTerminalStates": 47,
-        "minMoves": 2,
+        "states": 563,
+        "winningTerminalStates": 92,
+        "minMoves": 3,
         "validFirstMoves": 9,
         "winningStealCounts": [
           0
@@ -179,8 +185,8 @@
         ]
       ],
       "verification": {
-        "states": 430,
-        "winningTerminalStates": 76,
+        "states": 530,
+        "winningTerminalStates": 130,
         "minMoves": 2,
         "validFirstMoves": 12,
         "winningStealCounts": [
@@ -247,8 +253,8 @@
         ]
       ],
       "verification": {
-        "states": 899,
-        "winningTerminalStates": 148,
+        "states": 443,
+        "winningTerminalStates": 64,
         "minMoves": 3,
         "validFirstMoves": 11,
         "winningStealCounts": [
@@ -257,7 +263,7 @@
       },
       "saleWaves": [
         {
-          "turn": 3,
+          "turn": 1,
           "drops": [
             {
               "column": 1,
@@ -293,33 +299,33 @@
       "rivalEvents": [],
       "expectedSolution": [
         [
-          1,
-          2,
-          2,
-          2
-        ],
-        [
           4,
           2,
           5,
           2
         ],
         [
-          4,
-          5,
-          5,
-          5
-        ],
-        [
-          4,
           3,
-          4,
+          3,
+          3,
           4
+        ],
+        [
+          4,
+          4,
+          5,
+          4
+        ],
+        [
+          4,
+          1,
+          5,
+          1
         ]
       ],
       "verification": {
-        "states": 963,
-        "winningTerminalStates": 137,
+        "states": 914,
+        "winningTerminalStates": 36,
         "minMoves": 4,
         "validFirstMoves": 11,
         "winningStealCounts": [
@@ -328,7 +334,7 @@
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 5,
@@ -337,7 +343,7 @@
           ]
         },
         {
-          "turn": 3,
+          "turn": 2,
           "drops": [
             {
               "column": 2,
@@ -346,7 +352,7 @@
           ]
         },
         {
-          "turn": 4,
+          "turn": 3,
           "drops": [
             {
               "column": 2,
@@ -414,6 +420,12 @@
           1
         ],
         [
+          4,
+          4,
+          4,
+          5
+        ],
+        [
           3,
           1,
           4,
@@ -421,21 +433,20 @@
         ],
         [
           3,
-          5,
+          2,
           4,
-          5
+          2
         ]
       ],
       "verification": {
-        "states": 480,
-        "winningTerminalStates": 71,
-        "minMoves": 3,
+        "states": 455,
+        "winningTerminalStates": 101,
+        "minMoves": 4,
         "validFirstMoves": 10,
         "winningStealCounts": [
           0,
           1,
           2,
-          3,
           4
         ]
       },
@@ -668,12 +679,6 @@
       "rivalEvents": [],
       "expectedSolution": [
         [
-          2,
-          4,
-          2,
-          5
-        ],
-        [
           3,
           1,
           4,
@@ -687,9 +692,9 @@
         ]
       ],
       "verification": {
-        "states": 1119,
-        "winningTerminalStates": 298,
-        "minMoves": 3,
+        "states": 1020,
+        "winningTerminalStates": 277,
+        "minMoves": 2,
         "validFirstMoves": 9,
         "winningStealCounts": [
           0
@@ -697,7 +702,7 @@
       },
       "saleWaves": [
         {
-          "turn": 3,
+          "turn": 1,
           "drops": [
             {
               "column": 3,
@@ -789,8 +794,8 @@
         ]
       ],
       "verification": {
-        "states": 342,
-        "winningTerminalStates": 74,
+        "states": 484,
+        "winningTerminalStates": 123,
         "minMoves": 3,
         "validFirstMoves": 8,
         "winningStealCounts": [
@@ -873,7 +878,7 @@
         ]
       ],
       "verification": {
-        "states": 137,
+        "states": 154,
         "winningTerminalStates": 20,
         "minMoves": 3,
         "validFirstMoves": 5,
@@ -1175,33 +1180,33 @@
       ],
       "expectedSolution": [
         [
-          2,
-          2,
-          2,
-          3
-        ],
-        [
-          1,
-          1,
-          1,
-          2
-        ],
-        [
-          5,
-          3,
-          5,
-          4
-        ],
-        [
           3,
           5,
           4,
           5
+        ],
+        [
+          4,
+          1,
+          4,
+          2
+        ],
+        [
+          4,
+          3,
+          5,
+          3
+        ],
+        [
+          2,
+          3,
+          3,
+          3
         ]
       ],
       "verification": {
-        "states": 3067,
-        "winningTerminalStates": 1163,
+        "states": 2976,
+        "winningTerminalStates": 925,
         "minMoves": 4,
         "validFirstMoves": 12,
         "winningStealCounts": [

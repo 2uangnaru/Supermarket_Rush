@@ -248,7 +248,7 @@ namespace SupermarketRush.Core.Generation
         {
             var parts=new List<string>();
             var g=l.goals.Select(x=>x.item+"×"+x.count);
-            parts.Add(s.Intent+": "+l.saleWaves.Length+" wave(s) at move "+string.Join("/",l.saleWaves.Select(w=>w.turn))+
+            parts.Add(s.Intent+": "+l.saleWaves.Length+" wave(s) at cumulative charge "+string.Join("/",l.saleWaves.Select(w=>w.turn))+
                 (l.saleOverflow==SaleRule.Discard?", overflow discarded":""));
             parts.Add(r.SolvableWithoutSale?"without the sale the list is still finishable (min "+r.MinMovesWithoutSale+" moves)":"without the sale the list cannot be finished: the shelf is short");
             parts.Add("min "+r.MinMoves+" moves, winning openings "+Math.Round(r.WinningFirstMoveRatio*100)+"%");

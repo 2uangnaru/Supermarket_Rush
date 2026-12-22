@@ -10,12 +10,18 @@ Mục tiêu là game hay hơn, không phải thêm mechanic. Generator phải gi
 - Pack 301–314: bỏ 305, 306, 310; thêm 311 Adaptive Intro, 312 Relief SALE, 313 Comeback v2, 314 Competitive v2.
 - Progression Director so sánh 4 hướng đặt SALE × giới hạn tần suất. Chọn SALE ở slot 4, tổng 4 level SALE (mục 6).
 
-## 1. Luật FLASH SALE (ĐÃ TRIỂN KHAI, ĐỀ XUẤT về thiết kế)
+## 1. Luật FLASH SALE cập nhật ngày 22/12/2026
+
+Ở mỗi bước match, xét Shopping List trước khi xóa bất kỳ ô nào. Nếu còn thiếu một quả cà chua và ghép ba quả cùng lúc, chỉ một quả bay vào danh sách. Hai quả dư trong lần ghép này không tích SALE. Từ lần ghép cà chua kế tiếp, kể cả bước cascade tiếp theo của chính nước đó, cà chua được tính cho SALE.
+
+Một nước hợp lệ tích tối đa một điểm, kể cả khi có nhiều cascade. Chỉ match do người chơi tạo mới tích điểm. Rival và hàng vừa nạp không tự tích tiếp. Nếu cùng lúc có cả hai loại hàng, chỉ ô ngoài danh sách hoặc đã hoàn thành được dùng làm điểm xuất phát của tia vàng. Các ô còn thiếu giữ hiệu ứng Shopping List và thanh tiến trình xanh. HUD và Undo đọc năng lượng từ state. Khi hết đợt nạp, không còn tia vàng.
+
+Các ví dụ theo số lượt trong phần lịch sử bên dưới mô tả luật cũ.
 
 | Mục | Luật |
 |---|---|
 | Dữ liệu | `saleWaves: [{turn, drops:[{column, items}]}]`, `saleOverflow` (`carry` mặc định \| `discard`), `saleVisibility` (`count` mặc định \| `items`). Deterministic, không random. |
-| Kích hoạt | Đợt k nổ sau nước hợp lệ làm `turn ≥ wave.turn`. Swap không hợp lệ không tính. Số đợt hữu hạn, không có refill vô hạn. |
+| Kích hoạt | Trường `wave.turn` là ngưỡng năng lượng tích lũy. Ví dụ [2, 5] cần 2 điểm cho đợt đầu và thêm 3 điểm cho đợt sau. Mỗi đợt đặt lại `SaleCharge` về 0. Swap sai không tính. Lượt Rival vẫn đếm theo nước thật. |
 | Rơi hàng | Mỗi cột nhận hàng vào vùng trống liền từ đỉnh xuống, món đầu tiên nằm thấp nhất. Hàng rơi vào ô trống còn nguồn nạp, kể cả ô đang hiển thị dấu SOLD OUT, rồi resolve cascade bình thường. Cascade từ hàng SALE được tính cho người chơi (trace source `sale`). |
 | Thừa hàng | `carry`: phần không vừa được dồn vào đợt sau, ưu tiên trước hàng của đợt đó. Đợt cuối luôn bỏ phần thừa. `discard`: bỏ ngay. Không đợt nào lấp đầy board cưỡng bức. |
 | Board kẹt | Mặc định (`saleRescue` trống): không còn nước hợp lệ thì thua như mọi level khác, kể cả khi còn đợt SALE. Tùy chọn GD `saleRescue: "early"`: đợt kế tiếp đến sớm (source `sale-early`), lặp lại đến khi có nước hoặc hết đợt; tracker thêm ` \| SOONER IF STUCK`. Xem mục 1b. |

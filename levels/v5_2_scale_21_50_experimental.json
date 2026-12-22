@@ -37,7 +37,7 @@
     {
       "id": 721,
       "name": "#21 Reward — Snack Shelf",
-      "designIntent": "V5 Easy Reward: casual 97% / skilled 100% win (bot proxy); near-loss 0% recoverable 35%; SALE 1 wave(s), landed 4.9 of 5, every win restocked",
+      "designIntent": "V5 Easy Reward: casual 97% / skilled 100% win (bot proxy); near-loss 0% recoverable 43%; SALE 1 wave(s), landed 4.9 of 5, every win restocked",
       "rows": 6,
       "columns": 5,
       "board": [
@@ -55,21 +55,21 @@
       "rivalEvents": [],
       "expectedSolution": [
         [
-          1,
-          3,
-          2,
-          3
-        ],
-        [
           6,
           3,
           6,
           4
+        ],
+        [
+          3,
+          1,
+          3,
+          2
         ]
       ],
       "verification": {
-        "states": 1665,
-        "winningTerminalStates": 311,
+        "states": 2582,
+        "winningTerminalStates": 652,
         "minMoves": 2,
         "validFirstMoves": 11,
         "winningStealCounts": [
@@ -93,34 +93,33 @@
         "display": 21,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 15.9,
+        "difficulty": 14.7,
         "confidence": "High",
-        "quality": 69.2,
+        "quality": 68.3,
         "tension": 0,
         "intent": "Reward",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
         "seed": "fresh Direct",
         "landed": [
-          4.89
+          4.9
         ]
       }
     },
     {
       "id": 722,
       "name": "#22 Competition — Fruit Stand",
-      "designIntent": "V5 Normal Competition: casual 59% / skilled 100% win (bot proxy); threat 37%, rescue 100% (0% gravity); near-loss 2% recoverable 1%; comeback 37% -> win 0%; SALE 1 wave(s), landed 2.9 of 3, every win restocked",
+      "designIntent": "V5 Normal Competition: casual 61% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 2.9 of 3, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
         "TECMM",
         "CETCT",
-        "ETEEC",
-        "TTEMT",
+        "ETEET",
+        "TTEMC",
         "EMMCT"
       ],
       "goal": {
-        "C": 6,
-        "E": 4
+        "C": 4
       },
       "rivalEvents": [
         {
@@ -156,20 +155,21 @@
           2
         ],
         [
-          3,
-          2,
-          3,
-          3
+          4,
+          4,
+          4,
+          5
         ]
       ],
       "verification": {
-        "states": 106,
-        "winningTerminalStates": 5,
+        "states": 360,
+        "winningTerminalStates": 18,
         "minMoves": 2,
         "validFirstMoves": 6,
         "winningStealCounts": [
           0,
           1,
+          2,
           4
         ]
       },
@@ -184,16 +184,16 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L822. start: seed L822 W1 T1 c2: forecast space mean 1.9 floor 0, drop 2 \"CC\" -> landed 1.9, goal items 1.9, instant match 0% (reach 100%) W2 T2 c1: forecast space mean 3.9 floor 2, drop 4 \"CCCC\" -> landed 3.9, goal items 3.9, instant match 99% (reach 91%) goal Cx10: shelf 6 + 4 of the 6 restocked (expected landed 5.8), so every win needs real restock board cell change zone shift INITIAL BOARD MUST BE FULL (20/12/2026): R1C5 M.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L822.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 22,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 63.7,
-        "confidence": "Low",
-        "quality": 52.1,
-        "tension": 13.9,
+        "difficulty": 51.3,
+        "confidence": "Medium",
+        "quality": 43.5,
+        "tension": 1.7,
         "intent": "Competition",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
         "seed": "seed L822",
@@ -205,7 +205,7 @@
     {
       "id": 723,
       "name": "#23 GravityRescue — Snack Shelf",
-      "designIntent": "V5 Normal GravityRescue: casual 73% / skilled 100% win (bot proxy); threat 100%, rescue 100% (100% gravity); near-loss 100% recoverable 73%; comeback 2% -> win 0%; SALE 1 wave(s), landed 2.4 of 3, every win restocked",
+      "designIntent": "V5 Normal GravityRescue: casual 73% / skilled 100% win (bot proxy); near-loss 100% recoverable 73%; SALE 1 wave(s), landed 2.4 of 3, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -306,7 +306,7 @@
     {
       "id": 724,
       "name": "#24 CriticalRescue — Snack Shelf",
-      "designIntent": "V5 Hard CriticalRescue: casual 51% / skilled 100% win (bot proxy); threat 100%, rescue 100% (2% gravity); near-loss 100% recoverable 51%; comeback 2% -> win 0%; SALE 1 wave(s), landed 5.5 of 6, every win restocked",
+      "designIntent": "V5 Hard CriticalRescue: casual 51% / skilled 100% win (bot proxy); near-loss 100% recoverable 51%; SALE 1 wave(s), landed 5.5 of 6, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -406,7 +406,7 @@
     {
       "id": 725,
       "name": "#25 Relief — Quick Restock",
-      "designIntent": "V5 Easy Relief: casual 89% / skilled 100% win (bot proxy); near-loss 0% recoverable 2%; comeback 0% -> win 0%; SALE 1 wave(s), landed 4.9 of 5, every win restocked",
+      "designIntent": "V5 Easy Relief: casual 89% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 5 of 5, every win restocked",
       "rows": 6,
       "columns": 5,
       "board": [
@@ -441,9 +441,9 @@
       "expectedSolution": [
         [
           1,
-          3,
+          4,
           1,
-          4
+          5
         ],
         [
           3,
@@ -453,13 +453,14 @@
         ]
       ],
       "verification": {
-        "states": 1753,
-        "winningTerminalStates": 57,
+        "states": 1186,
+        "winningTerminalStates": 217,
         "minMoves": 2,
         "validFirstMoves": 10,
         "winningStealCounts": [
           0,
-          1
+          1,
+          2
         ]
       },
       "saleWaves": [
@@ -483,22 +484,22 @@
         "display": 25,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 30.7,
+        "difficulty": 28.8,
         "confidence": "High",
-        "quality": 63.6,
-        "tension": 0.8,
+        "quality": 67.7,
+        "tension": 0,
         "intent": "Relief",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
         "seed": "seed L111",
         "landed": [
-          4.94
+          4.97
         ]
       }
     },
     {
       "id": 726,
       "name": "#26 Preparation — Deli Counter",
-      "designIntent": "V5 Normal Preparation: casual 65% / skilled 100% win (bot proxy); near-loss 4% recoverable 79%; comeback 29% -> win 11%; SALE 2 wave(s), landed 3.7 of 5/6.8 of 12, every win restocked",
+      "designIntent": "V5 Normal Preparation: casual 72% / skilled 100% win (bot proxy); near-loss 2% recoverable 95%; SALE 2 wave(s), landed 10.8 of 17, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -506,7 +507,7 @@
         "ECTET",
         "CTMCM",
         "CMCTM",
-        "TMCMC"
+        "MMCMC"
       ],
       "goal": {
         "C": 14
@@ -539,23 +540,23 @@
       ],
       "expectedSolution": [
         [
-          2,
+          1,
           1,
           2,
-          2
+          1
         ],
         [
+          5,
           3,
-          3,
-          3,
+          5,
           4
         ]
       ],
       "verification": {
-        "states": 115,
-        "winningTerminalStates": 43,
+        "states": 252,
+        "winningTerminalStates": 58,
         "minMoves": 2,
-        "validFirstMoves": 6,
+        "validFirstMoves": 7,
         "winningStealCounts": [
           0,
           1,
@@ -587,34 +588,34 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L805. start: seed L805 W1 T1 c1: forecast space mean 2.9 floor 0, drop 5 \"CCCCE\" -> landed 2.9, goal items 2.9, instant match 73% (reach 100%) W2 T3 c1: forecast space mean 3.9 floor 0, drop 6 \"CCCCCE\" -> landed 3.9, goal items 3.9, instant match 95% (reach 64%) W2 T3 c3: forecast space mean 3.9 floor 2, drop 6 \"TTCCMC\" -> landed 3.9, goal items 1.6, instant match 38% (reach 64%) goal Cx14: shelf 8 + 6 of the 12 restocked (expected landed 8.4), so every win needs real restock wave turn 1",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L805.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 26,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 48.7,
+        "difficulty": 50.1,
         "confidence": "Low",
-        "quality": 52,
-        "tension": 2.2,
+        "quality": 47.9,
+        "tension": 1.1,
         "intent": "Preparation",
         "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
         "seed": "seed L805",
         "landed": [
-          3.73,
-          6.75
+          2.88,
+          7.97
         ]
       }
     },
     {
       "id": 727,
       "name": "#27 Tension — Corner Shop",
-      "designIntent": "V5 Normal Tension: casual 70% / skilled 100% win (bot proxy); threat 100%, rescue 100% (36% gravity); near-loss 100% recoverable 70%; comeback 5% -> win 0%; SALE 1 wave(s), landed 2.0 of 2, every win restocked",
+      "designIntent": "V5 Normal Tension: casual 60% / skilled 90% win (bot proxy); near-loss 100% recoverable 60%; SALE 1 wave(s), landed 2 of 2, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
         "MEECM",
-        "TMCCE",
+        "CMCCE",
         "TMMTT",
         "ETTMM",
         "TCETT"
@@ -659,6 +660,12 @@
           1
         ],
         [
+          3,
+          1,
+          4,
+          1
+        ],
+        [
           4,
           2,
           5,
@@ -666,18 +673,19 @@
         ]
       ],
       "verification": {
-        "states": 43,
-        "winningTerminalStates": 4,
-        "minMoves": 2,
-        "validFirstMoves": 9,
+        "states": 183,
+        "winningTerminalStates": 16,
+        "minMoves": 3,
+        "validFirstMoves": 10,
         "winningStealCounts": [
           1,
-          2
+          2,
+          3
         ]
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 4,
@@ -686,16 +694,16 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L816. start: seed L816 W1 T1 c1: forecast space mean 3.7 floor 0, drop 4 \"CCCC\" -> landed 3.7, goal items 3.7, instant match 92% (reach 100%) goal Cx6: shelf 4 + 2 of the 4 restocked (expected landed 3.7), so every win needs real restock wave size 3 wave turn 2 rival countdown 1 Rival retarget rebalance: R2C5 M->E.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L816.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 27,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 71.3,
-        "confidence": "Medium",
-        "quality": 65.6,
-        "tension": 78.5,
+        "difficulty": 60,
+        "confidence": "Low",
+        "quality": 71.8,
+        "tension": 77.7,
         "intent": "Tension",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
         "seed": "seed L816",
@@ -707,7 +715,7 @@
     {
       "id": 728,
       "name": "#28 Satisfaction — Market Morning",
-      "designIntent": "V5 Easy Satisfaction: casual 86% / skilled 100% win (bot proxy); comeback 8% -> win 74%; SALE 1 wave(s), landed 4.9 of 5, every win restocked",
+      "designIntent": "V5 Easy Satisfaction: casual 83% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 4.8 of 5, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -715,7 +723,7 @@
         "TEMCE",
         "CTEEM",
         "MCEME",
-        "CMTCC"
+        "CMTMC"
       ],
       "goal": {
         "M": 8
@@ -723,7 +731,7 @@
       "rivalEvents": [
         {
           "triggerTurn": 0,
-          "countdown": 1,
+          "countdown": 2,
           "capacity": 2,
           "target": "M",
           "zone": [
@@ -761,14 +769,14 @@
         ]
       ],
       "verification": {
-        "states": 28,
-        "winningTerminalStates": 10,
+        "states": 500,
+        "winningTerminalStates": 243,
         "minMoves": 2,
         "validFirstMoves": 8,
         "winningStealCounts": [
+          0,
           1,
-          2,
-          4
+          2
         ]
       },
       "saleWaves": [
@@ -777,7 +785,7 @@
           "drops": [
             {
               "column": 3,
-              "items": "MMM"
+              "items": "MME"
             },
             {
               "column": 4,
@@ -786,103 +794,104 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L808. start: seed L808 W1 T1 c5: forecast space mean 2.8 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c4: forecast space mean 1.0 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Mx7: shelf 6 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock rival countdown 1 second goal C INITIAL BOARD MUST BE FULL (20/12/2026): R1C2 C, R1C5 T.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L808.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 28,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 32.7,
-        "confidence": "High",
-        "quality": 61.8,
-        "tension": 0.4,
+        "difficulty": 30,
+        "confidence": "Medium",
+        "quality": 69.4,
+        "tension": 0.6,
         "intent": "Satisfaction",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
         "seed": "seed L808",
         "landed": [
-          4.98
+          4.76
         ]
       }
     },
     {
       "id": 729,
       "name": "#29 Territory — Deli Counter",
-      "designIntent": "V5 Normal Territory: casual 68% / skilled 100% win (bot proxy); threat 100%, rescue 100% (99% gravity); near-loss 5% recoverable 20%; comeback 21% -> win 0%; SALE 1 wave(s), landed 3.5 of 4, every win restocked",
-      "rows": 6,
+      "designIntent": "V5 Normal Territory: casual 74% / skilled 85% win (bot proxy); near-loss 100% recoverable 74%; SALE 1 wave(s), landed 2.6 of 3, every win restocked",
+      "rows": 5,
       "columns": 5,
       "board": [
-        "CMEMM",
-        "ECEET",
-        "ECMEE",
-        "MTCCM",
-        "EMMTC",
-        "MCECT"
+        "CECTM",
+        "CCTTE",
+        "ECCET",
+        "TTECT",
+        "EEMTE"
       ],
       "goal": {
-        "C": 8,
-        "M": 10
+        "T": 9
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
-          "countdown": 3,
+          "countdown": 2,
           "capacity": 1,
-          "target": "C",
+          "target": "T",
           "zone": [
             [
               1,
-              1
+              4
             ],
             [
               1,
-              2
+              5
             ],
             [
               2,
-              1
+              4
+            ],
+            [
+              2,
+              5
             ]
           ]
         },
         {
           "triggerTurn": 0,
-          "countdown": 1,
-          "capacity": 2,
-          "target": "M",
-          "after": 1,
-          "rest": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "T",
           "zone": [
             [
-              4,
+              1,
               4
             ],
             [
-              4,
+              1,
               5
             ],
             [
-              5,
+              2,
               4
             ],
             [
-              5,
+              2,
               5
             ]
           ],
+          "after": 1,
           "zoneMode": "replenish"
         }
       ],
       "expectedSolution": [
         [
-          4,
           1,
-          5,
-          1
+          3,
+          2,
+          3
         ],
         [
-          5,
-          2,
-          6,
-          2
+          3,
+          3,
+          3,
+          4
         ],
         [
           5,
@@ -892,50 +901,50 @@
         ]
       ],
       "verification": {
-        "states": 6013,
-        "winningTerminalStates": 38,
+        "states": 457,
+        "winningTerminalStates": 50,
         "minMoves": 3,
         "validFirstMoves": 14,
         "winningStealCounts": [
           0,
+          1,
           2,
-          4,
-          5
+          3
         ]
       },
       "saleWaves": [
         {
-          "turn": 3,
+          "turn": 1,
           "drops": [
             {
-              "column": 4,
-              "items": "MMMM"
+              "column": 3,
+              "items": "ETC"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L315. start: seed L315 W1 T2 c3: forecast space mean 4.6 floor 0, drop 5 \"MMMMM\" -> landed 4.6, goal items 4.6, instant match 93% (reach 98%) W1 T2 c4: forecast space mean 4.5 floor 0, drop 5 \"MMMMM\" -> landed 4.5, goal items 4.5, instant match 87% (reach 98%) goal Mx14: shelf 8 + 6 of the 10 restocked (expected landed 9.1), so every win needs real restock headroom c4 rival countdown 3 INITIAL BOARD MUST BE FULL (20/12/2026): R1C4 M, R2C4 T->E, R5C4 E->T (retune: 1 change(s) besides the holes). Rival retarget rebalance: R6C2 T->C, R6C3 C->E, R6C5 E->T.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L615.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 29,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 69.1,
+        "difficulty": 52,
         "confidence": "Medium",
-        "quality": 59.2,
-        "tension": 34.8,
+        "quality": 75.5,
+        "tension": 63.8,
         "intent": "Territory",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
-        "seed": "seed L315",
+        "seed": "seed L615",
         "landed": [
-          3.53
+          2.59
         ]
       }
     },
     {
       "id": 730,
       "name": "#30 CriticalRescue — Easy Basket",
-      "designIntent": "V5 Hard CriticalRescue: casual 42% / skilled 83% win (bot proxy); threat 12%, rescue 100% (0% gravity); near-loss 1% recoverable 73%; comeback 30% -> win 0%; SALE 2 wave(s), landed 4.1 of 5/4.2 of 4, every win restocked",
+      "designIntent": "V5 Hard CriticalRescue: casual 43% / skilled 83% win (bot proxy); near-loss 1% recoverable 73%; SALE 2 wave(s), landed 8.5 of 9, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -995,12 +1004,13 @@
         ]
       ],
       "verification": {
-        "states": 173,
-        "winningTerminalStates": 47,
+        "states": 527,
+        "winningTerminalStates": 85,
         "minMoves": 3,
         "validFirstMoves": 11,
         "winningStealCounts": [
           0,
+          1,
           2
         ]
       },
@@ -1034,15 +1044,15 @@
         "display": 30,
         "target": "Hard",
         "measured": "Hard",
-        "difficulty": 64.6,
-        "confidence": "Medium",
-        "quality": 44.1,
-        "tension": 4.6,
+        "difficulty": 62.4,
+        "confidence": "Low",
+        "quality": 43.7,
+        "tension": 4.5,
         "intent": "CriticalRescue",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
         "seed": "seed L846",
         "landed": [
-          4.15,
+          4.22,
           4.24
         ]
       }
@@ -1050,7 +1060,7 @@
     {
       "id": 731,
       "name": "#31 Release — Dairy Dash",
-      "designIntent": "V5 Easy Release: casual 97% / skilled 100% win (bot proxy); near-loss 0% recoverable 80%; SALE 1 wave(s), landed 6.9 of 7, every win restocked",
+      "designIntent": "V5 Easy Release: casual 98% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 6.8 of 7, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -1067,16 +1077,10 @@
       "rivalEvents": [],
       "expectedSolution": [
         [
-          3,
+          2,
           4,
           3,
-          5
-        ],
-        [
-          1,
-          5,
-          2,
-          5
+          4
         ],
         [
           4,
@@ -1086,9 +1090,9 @@
         ]
       ],
       "verification": {
-        "states": 222,
-        "winningTerminalStates": 65,
-        "minMoves": 3,
+        "states": 87,
+        "winningTerminalStates": 26,
+        "minMoves": 2,
         "validFirstMoves": 11,
         "winningStealCounts": [
           0
@@ -1096,7 +1100,7 @@
       },
       "saleWaves": [
         {
-          "turn": 3,
+          "turn": 1,
           "drops": [
             {
               "column": 4,
@@ -1109,7 +1113,7 @@
           ]
         }
       ],
-      "notes": "Generator V5 from fresh Direct. start: fresh Direct W1 T2 c4: forecast space mean 3.9 floor 0, drop 4 \"EEEE\" -> landed 3.9, goal items 3.9, instant match 99% (reach 99%) goal Ex11: shelf 9 + 2 of the 4 restocked (expected landed 3.9), so every win needs real restock W1 T2 c4: forecast space mean 3.9 floor 0, drop 4 \"EEEE\" -> landed 3.9, goal items 3.9, instant match 99% (reach 99%) W1 T2 c5: forecast space mean 3.8 floor 0, drop 3 \"EEE\" -> landed 2.9, goal items 2.9, instant match 95% (reach 99%) goal Ex12: shelf 9 + 3 of the 7 restocked (expected landed 6.8), so every win needs real restock INITIAL BOARD MUST BE FULL (20/12/2026): R1C1 C, R1C2 C, R2C1 E.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc fresh Direct.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 31,
@@ -1117,20 +1121,20 @@
         "measured": "Easy",
         "difficulty": 23.7,
         "confidence": "High",
-        "quality": 63.6,
+        "quality": 70.1,
         "tension": 0,
         "intent": "Release",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
         "seed": "fresh Direct",
         "landed": [
-          6.87
+          6.78
         ]
       }
     },
     {
       "id": 732,
       "name": "#32 Achievement — Dairy Dash",
-      "designIntent": "V5 Normal Achievement: casual 77% / skilled 100% win (bot proxy); threat 3%, rescue 100% (28% gravity); near-loss 1% recoverable 9%; comeback 0% -> win 0%; SALE 1 wave(s), landed 6.0 of 7, every win restocked",
+      "designIntent": "V5 Normal Achievement: casual 77% / skilled 100% win (bot proxy); near-loss 0% recoverable 51%; SALE 1 wave(s), landed 6 of 7, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -1216,16 +1220,15 @@
         ]
       ],
       "verification": {
-        "states": 374,
-        "winningTerminalStates": 78,
+        "states": 357,
+        "winningTerminalStates": 69,
         "minMoves": 3,
         "validFirstMoves": 13,
         "winningStealCounts": [
           0,
           1,
           2,
-          3,
-          4
+          3
         ]
       },
       "saleWaves": [
@@ -1249,22 +1252,22 @@
         "display": 32,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 48.6,
+        "difficulty": 49.8,
         "confidence": "Low",
-        "quality": 41.4,
-        "tension": 1.2,
+        "quality": 42.3,
+        "tension": 0.7,
         "intent": "Achievement",
         "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
         "seed": "seed L819",
         "landed": [
-          6
+          6.01
         ]
       }
     },
     {
       "id": 733,
       "name": "#33 Rescue — Corner Shop",
-      "designIntent": "V5 Normal Rescue: casual 68% / skilled 100% win (bot proxy); threat 100%, rescue 100% (39% gravity); near-loss 39% recoverable 58%; comeback 3% -> win 0%; SALE 1 wave(s), landed 4.0 of 4, every win restocked",
+      "designIntent": "V5 Normal Rescue: casual 64% / skilled 100% win (bot proxy); near-loss 25% recoverable 61%; SALE 1 wave(s), landed 4 of 4, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -1272,7 +1275,7 @@
         "CCTTC",
         "ECTCE",
         "TEECM",
-        "ECMTM"
+        "CCMTM"
       ],
       "goal": {
         "C": 9,
@@ -1335,8 +1338,8 @@
       ],
       "expectedSolution": [
         [
-          1,
-          5,
+          2,
+          4,
           2,
           5
         ],
@@ -1347,23 +1350,17 @@
           1
         ],
         [
-          2,
           4,
-          2,
-          5
-        ],
-        [
-          4,
-          1,
-          4,
-          2
+          3,
+          5,
+          3
         ]
       ],
       "verification": {
-        "states": 359,
-        "winningTerminalStates": 42,
-        "minMoves": 4,
-        "validFirstMoves": 8,
+        "states": 174,
+        "winningTerminalStates": 27,
+        "minMoves": 3,
+        "validFirstMoves": 6,
         "winningStealCounts": [
           0,
           1,
@@ -1372,7 +1369,7 @@
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 2,
@@ -1381,89 +1378,67 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L853. start: seed L853 W1 T2 c2: forecast space mean 4.1 floor 3, drop 4 \"TCCE\" -> landed 4.0, goal items 2.0, instant match 49% (reach 86%) goal Cx9: shelf 8 + 1 of the 2 restocked (expected landed 2.0), so every win needs real restock W1 T2 c2: forecast space mean 4.1 floor 3, drop 4 \"TMCC\" -> landed 4.0, goal items 2.0, instant match 49% (reach 86%) goal Cx9: shelf 8 + 1 of the 2 restocked (expected landed 2.0), so every win needs real restock board cell change",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L853.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 33,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 60.8,
+        "difficulty": 62,
         "confidence": "Low",
-        "quality": 68.3,
-        "tension": 66.3,
+        "quality": 70.9,
+        "tension": 60,
         "intent": "Rescue",
         "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
         "seed": "seed L853",
         "landed": [
-          3.97
+          4
         ]
       }
     },
     {
       "id": 734,
       "name": "#34 CriticalRescue — Deli Counter",
-      "designIntent": "V5 Hard CriticalRescue: casual 47% / skilled 90% win (bot proxy); threat 100%, rescue 100% (43% gravity); near-loss 100% recoverable 47%; comeback 4% -> win 7%; SALE 2 wave(s), landed 4.1 of 5/7.4 of 7, every win restocked",
-      "rows": 6,
-      "columns": 6,
+      "designIntent": "V5 Hard CriticalRescue: casual 55% / skilled 100% win (bot proxy); near-loss 2% recoverable 10%; SALE 2 wave(s), landed 5.3 of 6, every win restocked",
+      "rows": 5,
+      "columns": 5,
       "board": [
-        "TCTCTE",
-        "MCETCM",
-        "MECEEC",
-        "ECCMTE",
-        "ECMEET",
-        "MMETCC"
+        "MTTME",
+        "CCEEC",
+        "TETCM",
+        "CCMEC",
+        "MMEMT"
       ],
       "goal": {
-        "T": 12,
-        "C": 10
+        "C": 11
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
           "countdown": 2,
-          "capacity": 2,
-          "target": "T",
+          "capacity": 1,
+          "target": "C",
           "zone": [
             [
               1,
-              2
+              4
             ],
             [
               1,
-              3
+              5
             ],
             [
-              1,
+              2,
               4
             ],
             [
               2,
-              2
-            ],
-            [
-              2,
-              3
-            ],
-            [
-              2,
-              4
+              5
             ]
           ]
         }
       ],
       "expectedSolution": [
-        [
-          2,
-          2,
-          3,
-          2
-        ],
-        [
-          5,
-          2,
-          5,
-          3
-        ],
         [
           3,
           4,
@@ -1471,22 +1446,27 @@
           5
         ],
         [
-          5,
           4,
-          6,
-          4
+          3,
+          5,
+          3
+        ],
+        [
+          3,
+          1,
+          4,
+          1
         ]
       ],
       "verification": {
-        "states": 9307,
-        "winningTerminalStates": 221,
-        "minMoves": 4,
-        "validFirstMoves": 12,
+        "states": 228,
+        "winningTerminalStates": 18,
+        "minMoves": 3,
+        "validFirstMoves": 5,
         "winningStealCounts": [
           0,
           1,
-          2,
-          4
+          2
         ]
       },
       "saleWaves": [
@@ -1495,7 +1475,11 @@
           "drops": [
             {
               "column": 3,
-              "items": "TTMTM"
+              "items": "CE"
+            },
+            {
+              "column": 5,
+              "items": "CC"
             }
           ]
         },
@@ -1503,47 +1487,43 @@
           "turn": 2,
           "drops": [
             {
-              "column": 3,
-              "items": "TTC"
-            },
-            {
-              "column": 4,
-              "items": "TTTE"
+              "column": 5,
+              "items": "CC"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L828. start: seed L828 W1 T1 c3: forecast space mean 3.7 floor 0, drop 4 \"TTMT\" -> landed 3.7, goal items 2.8, instant match 1% (reach 100%) W2 T2 c4: forecast space mean 3.5 floor 2, drop 4 \"TTTT\" -> landed 3.5, goal items 3.5, instant match 78% (reach 76%) W2 T2 c3: forecast space mean 3.0 floor 2, drop 3 \"TTC\" -> landed 2.9, goal items 2.0, instant match 15% (reach 76%) goal Tx12: shelf 6 + 6 of the 9 restocked (expected landed 8.3), so every win needs real restock second goal C INITIAL BOARD MUST BE FULL (20/12/2026): R1C3 T, R1C5 E->T, R2C3 T->E (retune: 1 change(s) besides the holes).",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L616.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 34,
         "target": "Hard",
         "measured": "Hard",
-        "difficulty": 70.9,
-        "confidence": "High",
-        "quality": 67.8,
-        "tension": 62.7,
+        "difficulty": 63.7,
+        "confidence": "Low",
+        "quality": 42.7,
+        "tension": 2,
         "intent": "CriticalRescue",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
-        "seed": "seed L828",
+        "seed": "seed L616",
         "landed": [
-          4.06,
-          7.39
+          2.82,
+          2.45
         ]
       }
     },
     {
       "id": 735,
       "name": "#35 Relief — Bakery Run",
-      "designIntent": "V5 Easy Relief: casual 98% / skilled 100% win (bot proxy); comeback 4% -> win 45%; SALE 1 wave(s), landed 4.0 of 4, every win restocked",
+      "designIntent": "V5 Easy Relief: casual 96% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 3.9 of 4, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
         "ECTCE",
         "TTCTE",
         "CEECT",
-        "CMTME",
-        "TTEEC"
+        "CMTMC",
+        "TTEMC"
       ],
       "goal": {
         "C": 8,
@@ -1552,7 +1532,7 @@
       "rivalEvents": [
         {
           "triggerTurn": 0,
-          "countdown": 2,
+          "countdown": 3,
           "capacity": 1,
           "target": "C",
           "zone": [
@@ -1583,13 +1563,19 @@
           1,
           3,
           1
+        ],
+        [
+          3,
+          4,
+          3,
+          5
         ]
       ],
       "verification": {
-        "states": 89,
-        "winningTerminalStates": 38,
-        "minMoves": 2,
-        "validFirstMoves": 5,
+        "states": 82,
+        "winningTerminalStates": 12,
+        "minMoves": 3,
+        "validFirstMoves": 4,
         "winningStealCounts": [
           0,
           1,
@@ -1598,7 +1584,7 @@
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 2,
@@ -1611,28 +1597,28 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L314. start: seed L314 W1 T1 c3: forecast space mean 2.8 floor 0, drop 2 \"CC\" -> landed 1.9, goal items 1.9, instant match 92% (reach 100%) goal Cx7: shelf 6 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock W1 T1 c3: forecast space mean 2.8 floor 0, drop 2 \"CC\" -> landed 1.9, goal items 1.9, instant match 92% (reach 100%) W1 T1 c2: forecast space mean 1.9 floor 0, drop 2 \"CC\" -> landed 1.9, goal items 1.9, instant match 92% (reach 100%) goal Cx8: shelf 6 + 2 of the 4 restocked (expected landed 3.8), so every win needs real restock",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L314.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 35,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 13.8,
+        "difficulty": 13.7,
         "confidence": "High",
-        "quality": 70.1,
+        "quality": 72.9,
         "tension": 0.1,
         "intent": "Relief",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
         "seed": "seed L314",
         "landed": [
-          3.99
+          3.89
         ]
       }
     },
     {
       "id": 736,
       "name": "#36 Competition — Market Morning",
-      "designIntent": "V5 Normal Competition: casual 62% / skilled 100% win (bot proxy); threat 5%, rescue 100% (94% gravity); near-loss 1% recoverable 67%; comeback 3% -> win 0%; SALE 1 wave(s), landed 3.3 of 4, every win restocked",
+      "designIntent": "V5 Normal Competition: casual 62% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 3.3 of 4, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -1640,7 +1626,7 @@
         "CETCE",
         "TCECC",
         "CTMME",
-        "MCTMC"
+        "MCTME"
       ],
       "goal": {
         "E": 7
@@ -1712,14 +1698,13 @@
         ]
       ],
       "verification": {
-        "states": 76,
-        "winningTerminalStates": 8,
+        "states": 65,
+        "winningTerminalStates": 11,
         "minMoves": 2,
-        "validFirstMoves": 6,
+        "validFirstMoves": 7,
         "winningStealCounts": [
           1,
           2,
-          3,
           4
         ]
       },
@@ -1734,28 +1719,28 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L732. start: seed L732 W1 T2 c4: forecast space mean 3.9 floor 2, drop 4 \"EEEE\" -> landed 3.9, goal items 3.9, instant match 97% (reach 98%) goal Ex7: shelf 4 + 3 of the 4 restocked (expected landed 3.9), so every win needs real restock board cell change board cell change board cell change",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L732.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 36,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 48.9,
-        "confidence": "Low",
-        "quality": 53.9,
-        "tension": 2.2,
+        "difficulty": 56.1,
+        "confidence": "High",
+        "quality": 35.7,
+        "tension": 1.7,
         "intent": "Competition",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
         "seed": "seed L732",
         "landed": [
-          3.3
+          3.26
         ]
       }
     },
     {
       "id": 737,
       "name": "#37 Satisfaction — Fruit Stand",
-      "designIntent": "V5 Easy Satisfaction: casual 93% / skilled 100% win (bot proxy); threat 1%, rescue 0% (0% gravity); near-loss 1% recoverable 19%; comeback 0% -> win 0%; SALE 1 wave(s), landed 5.7 of 6, every win restocked",
+      "designIntent": "V5 Easy Satisfaction: casual 95% / skilled 100% win (bot proxy); near-loss 2% recoverable 39%; SALE 1 wave(s), landed 5.8 of 6, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -1763,7 +1748,7 @@
         "CMTMT",
         "EECCE",
         "MMETM",
-        "ETTMC"
+        "ETTMT"
       ],
       "goal": {
         "M": 10
@@ -1809,12 +1794,14 @@
         ]
       ],
       "verification": {
-        "states": 71,
-        "winningTerminalStates": 4,
+        "states": 174,
+        "winningTerminalStates": 17,
         "minMoves": 2,
-        "validFirstMoves": 2,
+        "validFirstMoves": 3,
         "winningStealCounts": [
-          0
+          0,
+          1,
+          2
         ]
       },
       "saleWaves": [
@@ -1832,28 +1819,28 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L812. start: seed L812 W1 T1 c3: forecast space mean 1.0 floor 1, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Mx7: shelf 6 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock board cell change second goal T W1 T1 c3: forecast space mean 1.0 floor 1, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%)",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L812.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 37,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 26.5,
+        "difficulty": 21.3,
         "confidence": "High",
-        "quality": 63.2,
-        "tension": 0.8,
+        "quality": 69.1,
+        "tension": 1.1,
         "intent": "Satisfaction",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
         "seed": "seed L812",
         "landed": [
-          5.73
+          5.8
         ]
       }
     },
     {
       "id": 738,
       "name": "#38 Preparation — Dairy Dash",
-      "designIntent": "V5 Normal Preparation: casual 61% / skilled 100% win (bot proxy); threat 5%, rescue 100% (16% gravity); near-loss 1% recoverable 2%; comeback 4% -> win 0%; SALE 1 wave(s), landed 4.9 of 9, every win restocked",
+      "designIntent": "V5 Normal Preparation: casual 57% / skilled 100% win (bot proxy); near-loss 1% recoverable 2%; SALE 1 wave(s), landed 4.8 of 9, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -1861,7 +1848,7 @@
         "MCCTE",
         "TMMEE",
         "TETMT",
-        "EECEE"
+        "EEMEE"
       ],
       "goal": {
         "T": 9
@@ -1913,10 +1900,10 @@
         ]
       ],
       "verification": {
-        "states": 597,
-        "winningTerminalStates": 146,
+        "states": 698,
+        "winningTerminalStates": 202,
         "minMoves": 3,
-        "validFirstMoves": 8,
+        "validFirstMoves": 9,
         "winningStealCounts": [
           0,
           1,
@@ -1938,177 +1925,178 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L823. start: seed L823 W1 T2 c1: forecast space mean 3.2 floor 2, drop 5 \"TTTTT\" -> landed 3.2, goal items 3.2, instant match 60% (reach 95%) W1 T2 c3: forecast space mean 2.0 floor 1, drop 4 \"EMTC\" -> landed 2.0, goal items 0.0, instant match 62% (reach 95%) goal Tx9: shelf 7 + 2 of the 6 restocked (expected landed 3.2), so every win needs real restock headroom c1 headroom c4 INITIAL BOARD MUST BE FULL (20/12/2026): R1C1 C, R1C4 M.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L823.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 38,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 48.2,
-        "confidence": "Low",
-        "quality": 50.4,
-        "tension": 2,
+        "difficulty": 53.9,
+        "confidence": "Medium",
+        "quality": 43.8,
+        "tension": 0.9,
         "intent": "Preparation",
         "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
         "seed": "seed L823",
         "landed": [
-          4.89
+          4.84
         ]
       }
     },
     {
       "id": 739,
       "name": "#39 Climax — Easy Basket",
-      "designIntent": "V5 SuperHard Climax: casual 24% / skilled 81% win (bot proxy); threat 100%, rescue 55% (27% gravity); near-loss 90% recoverable 26%; comeback 17% -> win 0%; SALE 2 wave(s), landed 3.4 of 4/2.5 of 2, every win restocked",
+      "designIntent": "V5 SuperHard Climax: casual 28% / skilled 80% win (bot proxy); near-loss 100% recoverable 28%; SALE 2 wave(s), landed 8.2 of 9, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
-        "MTCME",
-        "MCCTT",
-        "TMMEE",
-        "TETMT",
-        "EECEE"
+        "TCMCC",
+        "TTMTE",
+        "METCC",
+        "CCTEE",
+        "ECCET"
       ],
       "goal": {
-        "T": 10
+        "M": 10
       },
       "rivalEvents": [
         {
-          "triggerTurn": 1,
-          "countdown": 2,
+          "triggerTurn": 0,
+          "countdown": 1,
           "capacity": 1,
-          "target": "T",
+          "target": "M",
           "zone": [
             [
               1,
-              1
+              2
             ],
             [
               1,
-              2
-            ],
-            [
-              2,
-              1
+              3
             ],
             [
               2,
               2
+            ],
+            [
+              2,
+              3
             ]
           ]
         },
         {
           "triggerTurn": 0,
-          "countdown": 2,
+          "countdown": 1,
           "capacity": 1,
-          "target": "T",
-          "after": 1,
-          "rest": 0,
+          "target": "M",
           "zone": [
             [
               1,
-              5
+              2
             ],
             [
               1,
-              4
+              3
             ],
             [
               2,
-              5
+              2
             ],
             [
               2,
-              4
+              3
             ]
-          ]
+          ],
+          "after": 1
         }
       ],
       "expectedSolution": [
         [
-          3,
-          4,
-          4,
-          4
-        ],
-        [
-          5,
-          3,
-          5,
-          4
-        ],
-        [
-          3,
-          4,
-          3,
-          5
-        ],
-        [
-          4,
           2,
-          4,
+          3,
+          2,
+          4
+        ],
+        [
+          1,
+          3,
+          2,
           3
+        ],
+        [
+          4,
+          1,
+          5,
+          1
+        ],
+        [
+          3,
+          1,
+          4,
+          1
         ]
       ],
       "verification": {
-        "states": 1121,
-        "winningTerminalStates": 23,
+        "states": 74,
+        "winningTerminalStates": 7,
         "minMoves": 4,
-        "validFirstMoves": 5,
+        "validFirstMoves": 6,
         "winningStealCounts": [
-          0,
           1,
-          2,
-          3
+          2
         ]
       },
       "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 2,
+              "items": "M"
+            },
+            {
+              "column": 3,
+              "items": "MTM"
+            }
+          ]
+        },
         {
           "turn": 2,
           "drops": [
             {
               "column": 1,
-              "items": "MT"
+              "items": "MM"
             },
             {
               "column": 3,
-              "items": "TT"
-            }
-          ]
-        },
-        {
-          "turn": 3,
-          "drops": [
-            {
-              "column": 1,
-              "items": "CC"
+              "items": "MMM"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L738. start: seed L738 W1 T3 c1: forecast space mean 3.7 floor 2, drop 4 \"TTCT\" -> landed 3.7, goal items 2.8, instant match 0% (reach 86%) W1 T3 c5: forecast space mean 3.6 floor 0, drop 4 \"TETT\" -> landed 3.6, goal items 2.7, instant match 6% (reach 86%) W2 T4 c3: forecast space mean 4.3 floor 1, drop 5 \"TTETT\" -> landed 4.3, goal items 3.3, instant match 11% (reach 79%) W2 T4 c4: forecast space mean 3.2 floor 0, drop 4 \"TETT\" -> landed 3.2, goal items 2.3, instant match 12% (reach 79%) W3 T5 c2: forecast space mean 3.3 floor 2, drop 4 \"ETTT\" -> landed 3.3, goal items 2.3, instant match 35% (reach 64%)",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L749.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 39,
         "target": "SuperHard",
         "measured": "SuperHard",
-        "difficulty": 79.7,
+        "difficulty": 84.5,
         "confidence": "Medium",
-        "quality": 51.3,
-        "tension": 67.3,
+        "quality": 52.7,
+        "tension": 75.3,
         "intent": "Climax",
         "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
-        "seed": "seed L738",
+        "seed": "seed L749",
         "landed": [
-          3.44,
-          2.51
+          3.93,
+          4.27
         ]
       }
     },
     {
       "id": 740,
       "name": "#40 Relief — Quick Restock",
-      "designIntent": "V5 Easy Relief: casual 84% / skilled 100% win (bot proxy); SALE 1 wave(s), landed 3.9 of 4, every win restocked",
+      "designIntent": "V5 Easy Relief: casual 92% / skilled 100% win (bot proxy); near-loss 0% recoverable 0%; SALE 1 wave(s), landed 3.7 of 4, every win restocked",
       "rows": 6,
       "columns": 5,
       "board": [
@@ -2116,7 +2104,7 @@
         "EMCTC",
         "ETETM",
         "CTEMC",
-        "CETTM",
+        "METTM",
         "MMTEM"
       ],
       "goal": {
@@ -2125,21 +2113,21 @@
       "rivalEvents": [],
       "expectedSolution": [
         [
-          1,
-          2,
-          2,
-          2
-        ],
-        [
-          4,
-          4,
+          3,
+          5,
           4,
           5
+        ],
+        [
+          5,
+          2,
+          5,
+          3
         ]
       ],
       "verification": {
-        "states": 453,
-        "winningTerminalStates": 149,
+        "states": 499,
+        "winningTerminalStates": 203,
         "minMoves": 2,
         "validFirstMoves": 8,
         "winningStealCounts": [
@@ -2157,28 +2145,28 @@
           ]
         }
       ],
-      "notes": "Generator V5 from fresh Direct. start: fresh Direct W1 T2 c5: forecast space mean 4.4 floor 0, drop 2 \"CM\" -> landed 1.9, goal items 0.9, instant match 64% (reach 100%) W1 T2 c3: forecast space mean 3.0 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Mx10: shelf 9 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock wave size 2 single goal INITIAL BOARD MUST BE FULL (20/12/2026): R1C4 E.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc fresh Direct.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 40,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 18.3,
-        "confidence": "Medium",
-        "quality": 70,
+        "difficulty": 25.5,
+        "confidence": "High",
+        "quality": 66.5,
         "tension": 0,
         "intent": "Relief",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
         "seed": "fresh Direct",
         "landed": [
-          3.9
+          3.71
         ]
       }
     },
     {
       "id": 741,
       "name": "#41 Tension — Deli Counter",
-      "designIntent": "V5 Normal Tension: casual 75% / skilled 100% win (bot proxy); threat 100%, rescue 100% (50% gravity); near-loss 100% recoverable 75%; comeback 5% -> win 20%; SALE 1 wave(s), landed 7.9 of 8, every win restocked",
+      "designIntent": "V5 Normal Tension: casual 72% / skilled 100% win (bot proxy); near-loss 100% recoverable 72%; SALE 1 wave(s), landed 7.5 of 8, every win restocked",
       "rows": 6,
       "columns": 5,
       "board": [
@@ -2281,19 +2269,19 @@
     {
       "id": 742,
       "name": "#42 Competition — Easy Basket",
-      "designIntent": "V5 Normal Competition: casual 66% / skilled 97% win (bot proxy); threat 1%, rescue 100% (94% gravity); near-loss 0% recoverable 1%; comeback 90% -> win 63%; SALE 2 wave(s), landed 2.0 of 2/7.9 of 9, every win restocked",
+      "designIntent": "V5 Normal Competition: casual 58% / skilled 91% win (bot proxy); near-loss 3% recoverable 3%; SALE 2 wave(s), landed 10.3 of 11, every win restocked",
       "rows": 6,
       "columns": 5,
       "board": [
         "TTMME",
-        "TEECC",
+        "CEECC",
         "CCMET",
         "TMCEC",
-        "CTTMC",
+        "MTTMC",
         "MMTEE"
       ],
       "goal": {
-        "E": 6,
+        "E": 4,
         "T": 13,
         "M": 4
       },
@@ -2353,15 +2341,9 @@
       "expectedSolution": [
         [
           4,
-          1,
+          2,
           5,
-          1
-        ],
-        [
-          3,
-          4,
-          3,
-          5
+          2
         ],
         [
           5,
@@ -2370,35 +2352,28 @@
           3
         ],
         [
-          4,
-          4,
-          5,
-          4
-        ],
-        [
-          5,
           3,
-          6,
-          3
+          5,
+          4,
+          5
         ]
       ],
       "verification": {
-        "states": 3054,
-        "winningTerminalStates": 78,
-        "minMoves": 5,
-        "validFirstMoves": 7,
+        "states": 3044,
+        "winningTerminalStates": 158,
+        "minMoves": 3,
+        "validFirstMoves": 9,
         "winningStealCounts": [
           0,
           1,
           2,
           3,
-          4,
-          5
+          4
         ]
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 2,
@@ -2407,7 +2382,7 @@
           ]
         },
         {
-          "turn": 3,
+          "turn": 2,
           "drops": [
             {
               "column": 1,
@@ -2420,33 +2395,33 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L510. start: seed L510 W1 T2 c2: forecast space mean 3.9 floor 2, drop 2 \"TT\" -> landed 2.0, goal items 2.0, instant match 56% (reach 97%) W2 T3 c2: forecast space mean 4.3 floor 3, drop 4 \"TTCT\" -> landed 3.9, goal items 2.9, instant match 60% (reach 93%) W2 T3 c1: forecast space mean 4.4 floor 4, drop 5 \"TETTT\" -> landed 4.4, goal items 3.4, instant match 47% (reach 93%) goal Tx13: shelf 8 + 5 of the 9 restocked (expected landed 8.4), so every win needs real restock wave item",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L510.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 42,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 53.6,
-        "confidence": "High",
-        "quality": 53.9,
-        "tension": 1.2,
+        "difficulty": 50.3,
+        "confidence": "Low",
+        "quality": 55.3,
+        "tension": 4.2,
         "intent": "Competition",
         "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
         "seed": "seed L510",
         "landed": [
           2,
-          7.85
+          8.26
         ]
       }
     },
     {
       "id": 743,
       "name": "#43 GravityRescue — Fruit Stand",
-      "designIntent": "V5 Normal GravityRescue: casual 70% / skilled 100% win (bot proxy); threat 100%, rescue 100% (23% gravity); near-loss 100% recoverable 70%; comeback 33% -> win 10%; SALE 1 wave(s), landed 4.0 of 4, every win restocked",
+      "designIntent": "V5 Normal GravityRescue: casual 68% / skilled 100% win (bot proxy); near-loss 53% recoverable 52%; SALE 1 wave(s), landed 3.8 of 4, every win restocked",
       "rows": 6,
       "columns": 6,
       "board": [
-        "TMCMEC",
+        "TMCEEC",
         "TTCMEE",
         "EEMEMM",
         "CMETCM",
@@ -2454,7 +2429,7 @@
         "TTMEEC"
       ],
       "goal": {
-        "T": 9
+        "T": 8
       },
       "rivalEvents": [
         {
@@ -2492,38 +2467,34 @@
       ],
       "expectedSolution": [
         [
-          3,
-          3,
+          2,
+          4,
           3,
           4
         ],
         [
-          5,
-          3,
-          6,
-          3
-        ],
-        [
-          5,
           1,
-          6,
-          1
+          2,
+          1,
+          3
         ]
       ],
       "verification": {
-        "states": 1921,
-        "winningTerminalStates": 243,
-        "minMoves": 3,
-        "validFirstMoves": 10,
+        "states": 1959,
+        "winningTerminalStates": 143,
+        "minMoves": 2,
+        "validFirstMoves": 13,
         "winningStealCounts": [
           0,
           1,
-          2
+          2,
+          3,
+          4
         ]
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 3,
@@ -2536,28 +2507,28 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L826. start: seed L826 W1 T1 c5: forecast space mean 4.4 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c4: forecast space mean 3.1 floor 0, drop 3 \"TTT\" -> landed 2.9, goal items 2.9, instant match 93% (reach 100%) goal Tx9: shelf 6 + 3 of the 4 restocked (expected landed 3.9), so every win needs real restock W1 T1 c5: forecast space mean 4.4 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c4: forecast space mean 3.1 floor 0, drop 3 \"TTT\" -> landed 2.9, goal items 2.9, instant match 93% (reach 100%)",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L826.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 43,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 57.7,
-        "confidence": "Medium",
-        "quality": 76.4,
-        "tension": 63.4,
+        "difficulty": 56.6,
+        "confidence": "High",
+        "quality": 81,
+        "tension": 60.1,
         "intent": "GravityRescue",
         "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
         "seed": "seed L826",
         "landed": [
-          3.98
+          3.85
         ]
       }
     },
     {
       "id": 744,
       "name": "#44 CriticalRescue — Deli Counter",
-      "designIntent": "V5 Hard CriticalRescue: casual 52% / skilled 88% win (bot proxy); threat 37%, rescue 100% (4% gravity); near-loss 37% recoverable 27%; comeback 43% -> win 68%; SALE 1 wave(s), landed 5.7 of 7, every win restocked",
+      "designIntent": "V5 Hard CriticalRescue: casual 47% / skilled 84% win (bot proxy); near-loss 37% recoverable 15%; SALE 1 wave(s), landed 5.7 of 7, every win restocked",
       "rows": 6,
       "columns": 6,
       "board": [
@@ -2672,7 +2643,7 @@
     {
       "id": 745,
       "name": "#45 Relief — Market Morning",
-      "designIntent": "V5 Easy Relief: casual 85% / skilled 100% win (bot proxy); threat 100%, rescue 100% (2% gravity); near-loss 2% recoverable 3%; comeback 3% -> win 1%; SALE 1 wave(s), landed 3.0 of 3, every win restocked",
+      "designIntent": "V5 Easy Relief: casual 83% / skilled 100% win (bot proxy); near-loss 2% recoverable 3%; SALE 1 wave(s), landed 3 of 3, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -2726,8 +2697,8 @@
         ]
       ],
       "verification": {
-        "states": 1530,
-        "winningTerminalStates": 176,
+        "states": 1523,
+        "winningTerminalStates": 177,
         "minMoves": 2,
         "validFirstMoves": 17,
         "winningStealCounts": [
@@ -2757,9 +2728,9 @@
         "display": 45,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 44.7,
+        "difficulty": 44.5,
         "confidence": "Medium",
-        "quality": 72.7,
+        "quality": 72.8,
         "tension": 33.7,
         "intent": "Relief",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
@@ -2772,28 +2743,25 @@
     {
       "id": 746,
       "name": "#46 Preparation — Market Morning",
-      "designIntent": "V5 Normal Preparation: casual 57% / skilled 100% win (bot proxy); near-loss 0% recoverable 93%; comeback 100% -> win 57%; SALE 2 wave(s), landed 4.4 of 6/8.9 of 12, every win restocked",
-      "rows": 6,
-      "columns": 6,
+      "designIntent": "V5 Normal Preparation: casual 59% / skilled 100% win (bot proxy); near-loss 1% recoverable 0%; SALE 1 wave(s), landed 4.9 of 9, every win restocked",
+      "rows": 5,
+      "columns": 5,
       "board": [
-        "ETTCTC",
-        "MTCCMM",
-        "TEEMME",
-        "MTEMTC",
-        "EETCEE",
-        "MCTETE"
+        "CTMMT",
+        "MCCTE",
+        "TMMEE",
+        "TETMT",
+        "EECEE"
       ],
       "goal": {
-        "C": 11,
-        "T": 5,
-        "E": 6
+        "T": 10
       },
       "rivalEvents": [
         {
-          "triggerTurn": 0,
-          "countdown": 1,
-          "capacity": 2,
-          "target": "C",
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "T",
           "zone": [
             [
               1,
@@ -2804,55 +2772,44 @@
               2
             ],
             [
-              1,
-              3
-            ],
-            [
               2,
               1
             ],
             [
               2,
               2
-            ],
-            [
-              2,
-              3
             ]
           ]
         }
       ],
       "expectedSolution": [
         [
-          3,
           1,
-          3,
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          1,
+          2,
           2
         ],
         [
+          2,
           4,
-          4,
-          4,
-          5
-        ],
-        [
-          5,
-          4,
-          6,
+          3,
           4
         ]
       ],
       "verification": {
-        "states": 12184,
-        "winningTerminalStates": 536,
+        "states": 275,
+        "winningTerminalStates": 67,
         "minMoves": 3,
-        "validFirstMoves": 15,
+        "validFirstMoves": 6,
         "winningStealCounts": [
-          1,
-          2,
-          3,
-          4,
-          6
+          0,
+          1
         ]
       },
       "saleWaves": [
@@ -2860,48 +2817,38 @@
           "turn": 2,
           "drops": [
             {
-              "column": 2,
-              "items": "MMCCCC"
-            }
-          ]
-        },
-        {
-          "turn": 3,
-          "drops": [
-            {
-              "column": 4,
-              "items": "CCCCCC"
+              "column": 1,
+              "items": "TTTTT"
             },
             {
-              "column": 5,
-              "items": "ETCCCM"
+              "column": 3,
+              "items": "EMTC"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L827. start: seed L827 W1 T2 c2: forecast space mean 4.9 floor 2, drop 6 \"MCTCCT\" -> landed 4.9, goal items 2.9, instant match 27% (reach 94%) W1 T2 c3: forecast space mean 3.0 floor 2, drop 5 \"CCCCC\" -> landed 3.0, goal items 3.0, instant match 99% (reach 94%) W2 T3 c5: forecast space mean 4.2 floor 0, drop 6 \"TCMCMM\" -> landed 4.2, goal items 1.8, instant match 46% (reach 64%) goal Cx11: shelf 6 + 5 of the 10 restocked (expected landed 7.8), so every win needs real restock headroom c4 INITIAL BOARD MUST BE FULL (20/12/2026): R1C4 C, R4C6 M->C (retune: 1 change(s) besides the holes).",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L738.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 46,
         "target": "Normal",
         "measured": "Normal",
-        "difficulty": 49.2,
-        "confidence": "Low",
-        "quality": 45.4,
-        "tension": 0.9,
+        "difficulty": 50.7,
+        "confidence": "Medium",
+        "quality": 51.7,
+        "tension": 0.5,
         "intent": "Preparation",
         "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
-        "seed": "seed L827",
+        "seed": "seed L738",
         "landed": [
-          4.39,
-          8.89
+          4.87
         ]
       }
     },
     {
       "id": 747,
       "name": "#47 Satisfaction — Market Morning",
-      "designIntent": "V5 Easy Satisfaction: casual 97% / skilled 100% win (bot proxy); threat 0%, rescue 100% (0% gravity); near-loss 0% recoverable 0%; comeback 0% -> win 0%; SALE 1 wave(s), landed 5.9 of 6, every win restocked",
+      "designIntent": "V5 Easy Satisfaction: casual 97% / skilled 100% win (bot proxy); near-loss 0% recoverable 1%; SALE 1 wave(s), landed 5.9 of 6, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -2950,18 +2897,12 @@
           4,
           2,
           4
-        ],
-        [
-          4,
-          2,
-          5,
-          2
         ]
       ],
       "verification": {
-        "states": 134,
-        "winningTerminalStates": 16,
-        "minMoves": 2,
+        "states": 146,
+        "winningTerminalStates": 44,
+        "minMoves": 1,
         "validFirstMoves": 9,
         "winningStealCounts": [
           0,
@@ -2971,7 +2912,7 @@
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 3,
@@ -2984,28 +2925,28 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L14. start: seed L14 W1 T1 c3: forecast space mean 1.8 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 78% (reach 100%) goal Tx10: shelf 9 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c3: forecast space mean 1.8 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 78% (reach 100%) goal Tx10: shelf 9 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock board cell change INITIAL BOARD MUST BE FULL (20/12/2026): R1C3 C.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L14.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 47,
         "target": "Easy",
         "measured": "Easy",
-        "difficulty": 16.3,
+        "difficulty": 7.4,
         "confidence": "High",
-        "quality": 72.4,
-        "tension": 15.2,
+        "quality": 71.6,
+        "tension": 15.5,
         "intent": "Satisfaction",
         "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
         "seed": "seed L14",
         "landed": [
-          5.9
+          5.94
         ]
       }
     },
     {
       "id": 748,
       "name": "#48 Competition — Market Morning",
-      "designIntent": "V5 Normal Competition: casual 62% / skilled 100% win (bot proxy); threat 39%, rescue 99% (1% gravity); near-loss 3% recoverable 16%; comeback 23% -> win 1%; SALE 1 wave(s), landed 2.5 of 3, every win restocked",
+      "designIntent": "V5 Normal Competition: casual 62% / skilled 100% win (bot proxy); near-loss 3% recoverable 16%; SALE 1 wave(s), landed 2.5 of 3, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
@@ -3134,13 +3075,13 @@
     {
       "id": 749,
       "name": "#49 CriticalRescue — Fruit Stand",
-      "designIntent": "V5 Hard CriticalRescue: casual 46% / skilled 100% win (bot proxy); threat 100%, rescue 100% (19% gravity); near-loss 100% recoverable 46%; comeback 4% -> win 0%; SALE 2 wave(s), landed 2.6 of 4/4.8 of 5, every win restocked",
+      "designIntent": "V5 Hard CriticalRescue: casual 41% / skilled 100% win (bot proxy); near-loss 100% recoverable 41%; SALE 2 wave(s), landed 7.5 of 9, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
         "TMMCC",
         "TTMTE",
-        "METCC",
+        "MTTCC",
         "CCTEC",
         "ECCET"
       ],
@@ -3182,22 +3123,16 @@
         ],
         [
           2,
-          1,
           2,
-          2
-        ],
-        [
-          2,
-          1,
-          2,
+          3,
           2
         ]
       ],
       "verification": {
-        "states": 170,
-        "winningTerminalStates": 25,
-        "minMoves": 3,
-        "validFirstMoves": 6,
+        "states": 193,
+        "winningTerminalStates": 19,
+        "minMoves": 2,
+        "validFirstMoves": 11,
         "winningStealCounts": [
           0,
           1,
@@ -3232,40 +3167,40 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L840. start: seed L840 W1 T1 c3: forecast space mean 2.9 floor 0, drop 3 \"MTM\" -> landed 2.9, goal items 1.9, instant match 5% (reach 100%) W1 T1 c2: forecast space mean 1.0 floor 0, drop 1 \"M\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W2 T2 c3: forecast space mean 3.0 floor 2, drop 3 \"MMM\" -> landed 2.8, goal items 2.8, instant match 82% (reach 96%) W2 T2 c2: forecast space mean 2.0 floor 2, drop 2 \"MM\" -> landed 2.0, goal items 2.0, instant match 6% (reach 96%) goal Mx10: shelf 4 + 6 of the 8 restocked (expected landed 7.7), so every win needs real restock",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L840.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 49,
         "target": "Hard",
         "measured": "Hard",
-        "difficulty": 65.4,
-        "confidence": "Medium",
-        "quality": 67.8,
-        "tension": 65.5,
+        "difficulty": 70.5,
+        "confidence": "High",
+        "quality": 68.3,
+        "tension": 63,
         "intent": "CriticalRescue",
         "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
         "seed": "seed L840",
         "landed": [
-          2.62,
-          4.8
+          2.57,
+          4.91
         ]
       }
     },
     {
       "id": 750,
       "name": "#50 Achievement — Quick Restock",
-      "designIntent": "V5 SuperHard Achievement: casual 22% / skilled 68% win (bot proxy); threat 87%, rescue 99% (0% gravity); near-loss 28% recoverable 73%; comeback 18% -> win 0%; SALE 2 wave(s), landed 4.3 of 5/4.0 of 5, every win restocked",
+      "designIntent": "V5 SuperHard Achievement: casual 21% / skilled 63% win (bot proxy); near-loss 43% recoverable 44%; SALE 2 wave(s), landed 9.9 of 10, every win restocked",
       "rows": 5,
       "columns": 5,
       "board": [
-        "ETEMT",
-        "TETME",
+        "ETECM",
+        "TETMM",
         "ECMET",
         "TCCTE",
-        "MTMMT"
+        "MTMET"
       ],
       "goal": {
-        "E": 13
+        "E": 14
       },
       "rivalEvents": [
         {
@@ -3297,8 +3232,6 @@
           "countdown": 2,
           "capacity": 1,
           "target": "E",
-          "after": 1,
-          "rest": 0,
           "zone": [
             [
               1,
@@ -3316,7 +3249,8 @@
               2,
               1
             ]
-          ]
+          ],
+          "after": 1
         }
       ],
       "expectedSolution": [
@@ -3328,28 +3262,28 @@
         ],
         [
           3,
-          4,
-          3,
-          5
-        ],
-        [
-          5,
-          4,
-          5,
-          5
-        ],
-        [
-          3,
           1,
           3,
           2
+        ],
+        [
+          4,
+          4,
+          4,
+          5
+        ],
+        [
+          2,
+          4,
+          3,
+          4
         ]
       ],
       "verification": {
-        "states": 455,
-        "winningTerminalStates": 21,
+        "states": 140,
+        "winningTerminalStates": 11,
         "minMoves": 4,
-        "validFirstMoves": 6,
+        "validFirstMoves": 4,
         "winningStealCounts": [
           0,
           1,
@@ -3358,7 +3292,7 @@
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 2,
@@ -3366,12 +3300,12 @@
             },
             {
               "column": 5,
-              "items": "EET"
+              "items": "EEM"
             }
           ]
         },
         {
-          "turn": 3,
+          "turn": 2,
           "drops": [
             {
               "column": 4,
@@ -3380,22 +3314,22 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L850. start: seed L850 W1 T2 c5: forecast space mean 2.8 floor 2, drop 3 \"ETE\" -> landed 2.8, goal items 1.8, instant match 0% (reach 94%) W2 T3 c4: forecast space mean 3.1 floor 2, drop 4 \"CEET\" -> landed 3.1, goal items 1.6, instant match 47% (reach 66%) W2 T3 c5: forecast space mean 2.8 floor 0, drop 3 \"EME\" -> landed 2.5, goal items 1.7, instant match 42% (reach 66%) goal Ex11: shelf 7 + 4 of the 6 restocked (expected landed 5.1), so every win needs real restock W1 T2 c5: forecast space mean 2.8 floor 2, drop 3 \"EEM\" -> landed 2.8, goal items 2.0, instant match 24% (reach 94%)",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L850.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 50,
         "target": "SuperHard",
         "measured": "SuperHard",
-        "difficulty": 79.3,
-        "confidence": "Medium",
-        "quality": 49.9,
-        "tension": 36.7,
+        "difficulty": 86.2,
+        "confidence": "High",
+        "quality": 54.6,
+        "tension": 59.4,
         "intent": "Achievement",
         "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
         "seed": "seed L850",
         "landed": [
-          4.29,
-          4.03
+          4.8,
+          5.13
         ]
       }
     }

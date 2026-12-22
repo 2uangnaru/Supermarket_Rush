@@ -469,7 +469,7 @@ namespace SupermarketRush.Core
             return supply;
         }
         public static int SaleWavesLeft(Level l,State s)=>HasSale(l)?l.saleWaves.Length-s.SaleCursor:0;
-        // Valid moves until the next scheduled wave, or -1 when no wave is left.
+        // Qualifying moves until the next scheduled wave, or -1 when no wave is left.
         // Authored wave.turn values are cumulative. A rescue starts a fresh span, never banks free energy.
         private static int ChargeCost(Level l,int index)=>l.saleWaves[index].turn-(index==0?0:l.saleWaves[index-1].turn);
         public static int SaleMovesLeft(Level l,State s)=>SaleWavesLeft(l,s)>0?Math.Max(0,ChargeCost(l,s.SaleCursor)-s.SaleCharge):-1;

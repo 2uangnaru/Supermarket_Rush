@@ -696,7 +696,7 @@ namespace SupermarketRush.Mobile
                     goalDividers.Add(div);
                 }
             }
-            SyncSaleWaveStartTurn(true);
+            displayedSaleFill=0f;
             layout.SetBoardSize(level.rows,level.columns);
             ProjectBoard();
             SetFaces("Ready","Watching");result.text=debugPlayMode?"Tap adjacent items or swipe":"";
@@ -1235,16 +1235,10 @@ namespace SupermarketRush.Mobile
                 bool hasGoalFlights=flights.Length>0&&!feel.reducedMotion&&epoch==visualEpoch;
                 RenderFrame(frame.Board,frame.Remaining,updateSaleTracker:false,snapProgressBars:!hasGoalFlights);
                 // Option 1 (Consolidated Relay): N matched items arrive at Shopping List -> fire 1 single blue energy bolt into Player Progress.
-                // Cách 2 (Synced Resonance): FLASH SALE tag pops & fills right on Shopping List arrival with zero competing flight!
                 if(hasGoalFlights)
                 {
                     float targetPlayerRatio=goalTotal==0?0f:Mathf.Clamp01((float)CollectedCount(frame.Remaining)/goalTotal);
                     TriggerOption1ProgressRelay(flights,targetPlayerRatio,epoch);
-                    if(pendingSaleResonanceProgress>=0f)
-                    {
-                        TriggerSaleChargeResonance(pendingSaleResonanceProgress,epoch);
-                        pendingSaleResonanceProgress=-1f;
-                    }
                 }
             }
             else if(frame.Kind==FrameKind.Sale)
@@ -1763,7 +1757,7 @@ namespace SupermarketRush.Mobile
             string before=state.Board;IReadOnlyDictionary<char,int> priorGoals=state.Remaining;
             bool saleFired=false;
             bool willFireSale=next.Frames.Any(fr=>fr.Kind==FrameKind.Sale);
-            bool sentSaleSpark=false;
+            bool charged=false;
             int cascadeWave=0;
             long animatedStolen=state.Stolen;
             int saleWavesRemainingAnim=RuleEngine.SaleWavesLeft(level,state);
@@ -1776,21 +1770,12 @@ namespace SupermarketRush.Mobile
                     cascadeWave++;
                     if(cascadeWave>=2)yield return WaitFeelBeat(BeatBeforeCascade,animEpoch);
                     result.text="Match!";
-                    if(!rivalOnly&&!sentSaleSpark&&saleWavesRemainingAnim>0)
+                    // Core records the first eligible player match, even when it is a later cascade.
+                    if(f.SaleChargeCells.Length>0)
                     {
-                        sentSaleSpark=true;
-                        bool hitShoppingList=CollectedCount(f.Remaining)>CollectedCount(priorGoals);
-                        if(hitShoppingList)
-                        {
-                            // Cách 2: wait until items arrive at Shopping List, then resonate & fill FLASH SALE tag in lockstep!
-                            if(feel.reducedMotion) TriggerSaleChargeQuiet(postMoveSaleProgress,animEpoch);
-                            else pendingSaleResonanceProgress=postMoveSaleProgress;
-                        }
-                        else
-                        {
-                            // Non-goal match: fire crisp high-contrast orange-gold ribbon straight to the FLASH SALE tag.
-                            LaunchSaleChargeSpark(f.Cells,postMoveSaleProgress,animEpoch);
-                        }
+                        charged=true;
+                        if(feel.reducedMotion)SetSaleFillVisual(postMoveSaleProgress);
+                        else LaunchSaleChargeSpark(f.SaleChargeCells,postMoveSaleProgress,animEpoch);
                     }
                 }
                 if(f.Kind==FrameKind.Miss)result.text="Nice Save!";
@@ -1834,17 +1819,7 @@ namespace SupermarketRush.Mobile
             freshStampCells.Clear();
             bool barsAnimating=activeRelayObjects.Count>0||playerFillCoroutine!=null||rivalFillCoroutine!=null;
             RenderFrame(state.Board,state.Remaining,true,freshStampCells,updateSaleTracker:false,snapProgressBars:!barsAnimating);
-            if(saleFired)
-            {
-                // Phase E: after refill completes, decrement wave count and reset tag cleanly back to gray (0%).
-                saleWaveStartTurn=state.Turn;
-                RenderSaleTracker(false);
-            }
-            else
-            {
-                // Phase A: smooth 185ms upward gold charge after a valid move.
-                RenderSaleTracker(animateCharge:!rivalOnly);
-            }
+            RenderSaleTracker(animateCharge:charged&&!saleFired);
             PlaySoldOutStamps();
             typography.SetText(reactionText,plan.Caption,TypographyPresetId.ComboFeedback);
             if(plan.PopIn&&layout.CanPopIn&&!feel.reducedMotion)
@@ -2148,7 +2123,7 @@ namespace SupermarketRush.Mobile
             double[] clockAt=null;bool idle=true;
             while(idle&&undo.Count>0){state=undo.Pop();clockAt=undoClock.Pop();idle=undoIdleGrab.Pop();}
             if(idle)clockAt=null;
-            tracker?.Undo(level,state);rivalClock?.Restore(state,clockAt);SyncSaleWaveStartTurn(false);timerText="";selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();ResetSaleVfxState(clearActiveEffects:true);playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
+            tracker?.Undo(level,state);rivalClock?.Restore(state,clockAt);timerText="";selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();ResetSaleVfxState(clearActiveEffects:true);playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
             invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");result.text="Undo (GD only)";Render(state.Board,state.Remaining);
         }
         private void Hint()

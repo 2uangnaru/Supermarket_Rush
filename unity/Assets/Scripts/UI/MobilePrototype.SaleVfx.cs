@@ -56,8 +56,6 @@ namespace SupermarketRush.Mobile
         private Coroutine saleChargeCoroutine, saleImpactCoroutine, saleSwayCoroutine;
         private float displayedSaleFill;
         private float saleWaveSlosh;
-        private int saleWaveStartTurn;
-        private float pendingSaleResonanceProgress = -1f;
         private bool saleBurstActive;
         private bool salePopBadgeActive;
 
@@ -322,7 +320,6 @@ namespace SupermarketRush.Mobile
 
             saleBurstActive = false;
             salePopBadgeActive = false;
-            pendingSaleResonanceProgress = -1f;
             if (saleBanner != null) saleBanner.gameObject.SetActive(false);
             if (saleChargeCoroutine != null) { StopCoroutine(saleChargeCoroutine); saleChargeCoroutine = null; }
             if (saleImpactCoroutine != null) { StopCoroutine(saleImpactCoroutine); saleImpactCoroutine = null; }
@@ -342,52 +339,13 @@ namespace SupermarketRush.Mobile
             activeSaleBurstObjects.Clear();
         }
 
-        private void SyncSaleWaveStartTurn(bool resetToLevelStart)
-        {
-            if (level == null || state == null || !RuleEngine.HasSale(level))
-            {
-                saleWaveStartTurn = 0;
-                displayedSaleFill = 0f;
-                return;
-            }
-            if (resetToLevelStart || state.NextSaleWave <= 0)
-            {
-                saleWaveStartTurn = 0;
-                if (resetToLevelStart) displayedSaleFill = 0f;
-            }
-            else
-            {
-                int prevIdx = Math.Min(state.NextSaleWave - 1, level.saleWaves.Length - 1);
-                saleWaveStartTurn = Math.Min(state.Turn, level.saleWaves[prevIdx].turn);
-            }
-        }
-
-        private float ComputeSaleChargeProgressFor(State targetState)
-        {
-            if (level == null || targetState == null || !RuleEngine.HasSale(level)) return 0f;
-            int left = RuleEngine.SaleWavesLeft(level, targetState);
-            if (left <= 0) return 0f;
-
-            int waveIdx = targetState.NextSaleWave;
-            if (waveIdx < 0 || waveIdx >= level.saleWaves.Length) return 0f;
-            int targetTurn = level.saleWaves[waveIdx].turn;
-            int startTurn = Math.Min(saleWaveStartTurn, targetTurn - 1);
-            int span = Math.Max(1, targetTurn - startTurn);
-            int done = Mathf.Clamp(targetState.Turn - startTurn, 0, span);
-            return Mathf.Clamp01((float)done / span);
-        }
+        private float ComputeSaleChargeProgressFor(State targetState) =>
+            targetState == null ? 0f : RuleEngine.SaleProgress(level, targetState);
 
         private float ComputeSaleChargeProgress() => ComputeSaleChargeProgressFor(state);
 
-        private bool IsSaleOneMoveAway()
-        {
-            if (level == null || state == null || !RuleEngine.HasSale(level)) return false;
-            int left = RuleEngine.SaleWavesLeft(level, state);
-            if (left <= 0) return false;
-            int waveIdx = state.NextSaleWave;
-            if (waveIdx < 0 || waveIdx >= level.saleWaves.Length) return false;
-            return (level.saleWaves[waveIdx].turn - state.Turn) <= 1;
-        }
+        private bool IsSaleOneMoveAway() =>
+            state != null && RuleEngine.SaleMovesLeft(level, state) == 1;
 
         private void SetSaleFillVisual(float progress, float wavePhase = 0f, float sloshBoost = 0f)
         {
@@ -568,33 +526,6 @@ namespace SupermarketRush.Mobile
                 if (saleChargeCoroutine != null) { StopCoroutine(saleChargeCoroutine); saleChargeCoroutine = null; }
                 SetSaleFillVisual(targetProgress);
             }
-        }
-
-        // Quiet in-place fill fallback (Reduced Motion)
-        private void TriggerSaleChargeQuiet(float targetProgress, int expectedEpoch)
-        {
-            if (expectedEpoch != visualEpoch || saleTagRoot == null || !saleTagRoot.gameObject.activeSelf) return;
-            if (saleBurstActive) return;
-
-            saleWaveSlosh = 0.65f;
-            if (saleChargeCoroutine != null) StopCoroutine(saleChargeCoroutine);
-            if (targetProgress > displayedSaleFill + 0.004f)
-                saleChargeCoroutine = StartCoroutine(AnimateSaleCharge(displayedSaleFill, targetProgress, SaleChargeDuration, expectedEpoch));
-        }
-
-        // Cách 2 (Nổ cộng hưởng tại tem): triggered in exact lockstep when Shopping List items land (zero competing flight!)
-        private void TriggerSaleChargeResonance(float targetProgress, int expectedEpoch)
-        {
-            if (expectedEpoch != visualEpoch || saleTagRoot == null || !saleTagRoot.gameObject.activeSelf) return;
-            if (saleBurstActive) return;
-
-            saleWaveSlosh = 1f;
-            if (saleChargeCoroutine != null) StopCoroutine(saleChargeCoroutine);
-            if (targetProgress > displayedSaleFill + 0.004f)
-                saleChargeCoroutine = StartCoroutine(AnimateSaleCharge(displayedSaleFill, targetProgress, SaleChargeDuration, expectedEpoch));
-
-            if (saleImpactCoroutine != null) StopCoroutine(saleImpactCoroutine);
-            saleImpactCoroutine = StartCoroutine(AnimateSaleImpactFeedback(expectedEpoch));
         }
 
         // Option A: Solid tapered high-contrast orange-gold ribbon flight (used for off-goal Match -> Tag charge!)

@@ -87,9 +87,9 @@
         "CMCME"
       ],
       "verification": {
-        "states": 502,
-        "winningTerminalStates": 47,
-        "minMoves": 2,
+        "states": 563,
+        "winningTerminalStates": 92,
+        "minMoves": 3,
         "validFirstMoves": 9,
         "winningStealCounts": [
           0
@@ -119,16 +119,22 @@
       "rivalEvents": [],
       "expectedSolution": [
         {
-          "r1": 3,
+          "r1": 2,
+          "c1": 4,
+          "r2": 3,
+          "c2": 4
+        },
+        {
+          "r1": 4,
           "c1": 1,
           "r2": 4,
-          "c2": 1
+          "c2": 2
         },
         {
           "r1": 3,
-          "c1": 4,
-          "r2": 3,
-          "c2": 5
+          "c1": 3,
+          "r2": 4,
+          "c2": 3
         }
       ]
     },
@@ -147,8 +153,8 @@
         "TEMEM"
       ],
       "verification": {
-        "states": 430,
-        "winningTerminalStates": 76,
+        "states": 530,
+        "winningTerminalStates": 130,
         "minMoves": 2,
         "validFirstMoves": 12,
         "winningStealCounts": [
@@ -236,8 +242,8 @@
         "ETETM"
       ],
       "verification": {
-        "states": 899,
-        "winningTerminalStates": 148,
+        "states": 443,
+        "winningTerminalStates": 64,
         "minMoves": 3,
         "validFirstMoves": 11,
         "winningStealCounts": [
@@ -246,7 +252,7 @@
       },
       "saleWaves": [
         {
-          "turn": 3,
+          "turn": 1,
           "drops": [
             {
               "column": 1,
@@ -307,8 +313,8 @@
         "ETETM"
       ],
       "verification": {
-        "states": 963,
-        "winningTerminalStates": 137,
+        "states": 914,
+        "winningTerminalStates": 36,
         "minMoves": 4,
         "validFirstMoves": 11,
         "winningStealCounts": [
@@ -317,7 +323,7 @@
       },
       "saleWaves": [
         {
-          "turn": 2,
+          "turn": 1,
           "drops": [
             {
               "column": 5,
@@ -326,7 +332,7 @@
           ]
         },
         {
-          "turn": 3,
+          "turn": 2,
           "drops": [
             {
               "column": 2,
@@ -335,7 +341,7 @@
           ]
         },
         {
-          "turn": 4,
+          "turn": 3,
           "drops": [
             {
               "column": 2,
@@ -361,28 +367,28 @@
       "rivalEvents": [],
       "expectedSolution": [
         {
-          "r1": 1,
-          "c1": 2,
-          "r2": 2,
-          "c2": 2
-        },
-        {
           "r1": 4,
           "c1": 2,
           "r2": 5,
           "c2": 2
         },
         {
-          "r1": 4,
-          "c1": 5,
-          "r2": 5,
-          "c2": 5
-        },
-        {
-          "r1": 4,
+          "r1": 3,
           "c1": 3,
-          "r2": 4,
+          "r2": 3,
           "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 5,
+          "c2": 1
         }
       ]
     },
@@ -401,15 +407,14 @@
         "CTTEE"
       ],
       "verification": {
-        "states": 480,
-        "winningTerminalStates": 71,
-        "minMoves": 3,
+        "states": 455,
+        "winningTerminalStates": 101,
+        "minMoves": 4,
         "validFirstMoves": 10,
         "winningStealCounts": [
           0,
           1,
           2,
-          3,
           4
         ]
       },
@@ -467,6 +472,12 @@
           "c2": 1
         },
         {
+          "r1": 4,
+          "c1": 4,
+          "r2": 4,
+          "c2": 5
+        },
+        {
           "r1": 3,
           "c1": 1,
           "r2": 4,
@@ -474,9 +485,9 @@
         },
         {
           "r1": 3,
-          "c1": 5,
+          "c1": 2,
           "r2": 4,
-          "c2": 5
+          "c2": 2
         }
       ]
     },
@@ -697,9 +708,9 @@
         "CMCME"
       ],
       "verification": {
-        "states": 1119,
-        "winningTerminalStates": 298,
-        "minMoves": 3,
+        "states": 1020,
+        "winningTerminalStates": 277,
+        "minMoves": 2,
         "validFirstMoves": 9,
         "winningStealCounts": [
           0
@@ -707,7 +718,7 @@
       },
       "saleWaves": [
         {
-          "turn": 3,
+          "turn": 1,
           "drops": [
             {
               "column": 3,
@@ -732,12 +743,6 @@
       ],
       "rivalEvents": [],
       "expectedSolution": [
-        {
-          "r1": 2,
-          "c1": 4,
-          "r2": 2,
-          "c2": 5
-        },
         {
           "r1": 3,
           "c1": 1,
@@ -767,8 +772,8 @@
         "MECTM"
       ],
       "verification": {
-        "states": 342,
-        "winningTerminalStates": 74,
+        "states": 484,
+        "winningTerminalStates": 123,
         "minMoves": 3,
         "validFirstMoves": 8,
         "winningStealCounts": [
@@ -871,7 +876,7 @@
         "TTEEC"
       ],
       "verification": {
-        "states": 137,
+        "states": 154,
         "winningTerminalStates": 20,
         "minMoves": 3,
         "validFirstMoves": 5,
@@ -1207,8 +1212,8 @@
         "MMEMT"
       ],
       "verification": {
-        "states": 3067,
-        "winningTerminalStates": 1163,
+        "states": 2976,
+        "winningTerminalStates": 925,
         "minMoves": 4,
         "validFirstMoves": 12,
         "winningStealCounts": [
@@ -1273,28 +1278,28 @@
       ],
       "expectedSolution": [
         {
-          "r1": 2,
-          "c1": 2,
-          "r2": 2,
-          "c2": 3
-        },
-        {
-          "r1": 1,
-          "c1": 1,
-          "r2": 1,
-          "c2": 2
-        },
-        {
-          "r1": 5,
-          "c1": 3,
-          "r2": 5,
-          "c2": 4
-        },
-        {
           "r1": 3,
           "c1": 5,
           "r2": 4,
           "c2": 5
+        },
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 4,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 3,
+          "r2": 5,
+          "c2": 3
+        },
+        {
+          "r1": 2,
+          "c1": 3,
+          "r2": 3,
+          "c2": 3
         }
       ]
     }

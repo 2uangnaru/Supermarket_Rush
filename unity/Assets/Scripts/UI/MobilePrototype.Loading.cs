@@ -39,9 +39,9 @@ namespace SupermarketRush.Mobile
         private static readonly string[] FlashSaleLoadingTips=
         {
             "FLASH SALE refills empty SOLD OUT tiles!",
-            "Clear empty tiles before FLASH SALE hits!",
+            "Match off-list items to charge FLASH SALE!",
             "Same turn: Rival grabs before FLASH SALE!",
-            "Watch the SALE counter to time clears!"
+            "Finished an item? Match it again for SALE!"
         };
         private static readonly string[] HardLevelLoadingTips=
         {

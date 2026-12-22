@@ -262,9 +262,9 @@ namespace SupermarketRush.EditorTools
                 // FLASH SALE: finite restock waves after the valid move that reaches the turn (after the rival).
                 EditorGUILayout.LabelField("FLASH SALE",EditorStyles.boldLabel);
                 if(saleText==null){saleText=SaleAnalysis.FormatWaves(l);saleOverflow=l.saleOverflow==SaleRule.Discard?1:0;saleVisibility=l.saleVisibility==SaleRule.Items?1:0;saleRescue=l.saleRescue==SaleRule.RescueEarly?1:0;}
-                saleText=EditorGUILayout.TextField(new GUIContent("Waves","T<turn> c<column>:<items>, waves split by |, first item lands lowest. Empty = no sale."),saleText);
+                saleText=EditorGUILayout.TextField(new GUIContent("Waves","T<cumulative charge> c<column>:<items>, waves split by |, first item lands lowest. Empty = no sale."),saleText);
                 saleOverflow=EditorGUILayout.Popup("Overflow",saleOverflow,new[]{"carry to next wave","discard"});
-                saleVisibility=EditorGUILayout.Popup("Tracker shows",saleVisibility,new[]{"moves + waves left","moves + waves + item types"});
+                saleVisibility=EditorGUILayout.Popup("Tracker shows",saleVisibility,new[]{"charge + waves left","charge + waves + item types"});
                 saleRescue=EditorGUILayout.Popup(new GUIContent("If no move before SALE","Off: a dead board loses (design the level so it cannot happen; see DEADLOCK_BEFORE_SALE). Early: the next wave arrives at once, announced on the tracker; check WIN_NEEDS_DEADLOCK."),saleRescue,new[]{"lose (default)","SALE arrives early (rescue)"});
                 EditorGUILayout.BeginHorizontal();
                 if(GUILayout.Button("Apply SALE"))Edit(()=>draft.SetSale(saleText,saleOverflow==1?SaleRule.Discard:SaleRule.Carry,saleVisibility==1?SaleRule.Items:SaleRule.Count,saleRescue==1?SaleRule.RescueEarly:null));

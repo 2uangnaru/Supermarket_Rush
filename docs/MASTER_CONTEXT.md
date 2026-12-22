@@ -544,3 +544,9 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 21/12/2026 — ĐÃ DUYỆT: Current Basket to hơn nhẹ, viền vàng trắng rõ và glow mềm quanh giỏ; Locked Basket giảm độ tương phản để lùi về thị giác. Giữ bố cục checkout và chữ Play.
 - ĐÃ TRIỂN KHAI trên `codex/main-current-focus`: slot Current 26,5% → 27,9% chiều rộng hiển thị (+5,3%), điểm tiếp xúc và bốn slot Locked giữ nguyên. Material rim/halo dùng đúng `MAP_CURRENT_GLOW`; shader Locked giảm contrast thân/bảng số, nhãn và số được làm dịu và trở về màu Current theo crossfade unlock.
 - ĐÃ KIỂM CHỨNG: compile Player/runtime Editor/Editor scripts, C# 27.609 assertions (350 layout), countdown 143.103 assertions, chín suite JS. Chụp Unity 6000.0.80f1 runtime thật ở 450×800 cho production Level 1/15/17 và Balanced Level 20 (Super Hard); giữ khoảng hở xe đẩy, ray và giỏ Locked. Play Mode smoke production và Balanced V5.2 đều PASS.
+
+## Decision Log — Năng lượng FLASH SALE theo Shopping List
+
+- 22/12/2026 — ĐÃ DUYỆT thay luật cộng mọi nước. Chỉ match của người chơi với hàng ngoài danh sách hoặc loại đã đủ trước bước match mới tích SALE. Tối đa một điểm cho cả nước. Xem [luật và ví dụ](FLASH_SALE.md).
+- Giữ nguyên bố cục và asset. Ô còn thiếu đi tới Shopping List. Tia vàng chỉ chạy từ các ô được core ghi nhận. Bỏ hiệu ứng cộng hưởng SALE từ Shopping List.
+- Level 1–3 giữ nguyên. Từ Level 4, kiểm tra lại đường thắng, lượng hàng thực nạp, độ khó và nhịp Rival. Các fixture lịch sử trước cơ chế chuyển vùng vẫn dùng luật theo lượt cũ để đối chiếu. Chưa kiểm chứng cảm giác chơi trên thiết bị.

@@ -27,7 +27,7 @@ namespace SupermarketRush.EditorTools
         static readonly int[] SaleStampCells={10,16,22}; // Level 5, rows 2–4 of column 5.
         static string preSaleBoard;
         static int[] saleDropCells;
-        static readonly Move[] LongCascadeMoves={new Move(2,2,2,3),new Move(2,5,3,5),new Move(5,4,5,5)};
+        static readonly Move[] LongCascadeMoves={new Move(2,1,3,1),new Move(2,2,2,3),new Move(5,4,5,5)};
         static int cascadeMoveIndex;
         static int[] earlyCascadeCells;
         static bool sawCascadeStamps,sawRivalStamps;
@@ -149,7 +149,7 @@ namespace SupermarketRush.EditorTools
                         if(moveIndex==0)
                         {
                             var fresh=RuleEngine.Start(level);
-                            if(state.Turn!=0||state.Board!=fresh.Board||state.NextSaleWave!=fresh.NextSaleWave||
+                            if(state.Turn!=0||state.Board!=fresh.Board||state.NextSaleWave!=fresh.NextSaleWave||state.SaleCharge!=0||
                                 state.Stolen!=0||!state.Remaining.OrderBy(k=>k.Key).SequenceEqual(fresh.Remaining.OrderBy(k=>k.Key)))
                                 Fail("Play did not start a fresh level");
                             Log("playing L"+level.id+" ("+level.name+"), "+level.expectedSolution.Length+" moves, "+level.saleWaves.Length+" wave(s)");
@@ -238,11 +238,20 @@ namespace SupermarketRush.EditorTools
                         if(Get<bool>(app,"busy"))return;
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
                         CheckSettledStamps(app,state.Board);
-                        if(state.Turn!=1||RuleEngine.SaleWavesLeft(level,state)!=1||
+                        if(state.Turn!=1||state.SaleCharge!=0||RuleEngine.SaleWavesLeft(level,state)!=1||
                             !SaleStampCells.All(i=>state.CanRestock(i)&&HasStamp(app,i)))
                             Fail("Level 5 empty cells awaiting FLASH SALE must be stamped");
-                        // Same second swap as the recorded Level 5: it creates new gaps before the sale starts.
-                        var move=new Move(5,5,6,5);
+                        // The first clear finished C. It earned no energy. The next two swaps charge the sale.
+                        Call(app,"TryMove",new Move(5,5,6,5));stage=51;return;
+                    }
+                    case 51:
+                    {
+                        if(Get<bool>(app,"busy"))return;
+                        var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
+                        CheckSettledStamps(app,state.Board);
+                        if(state.Turn!=2||state.SaleCharge!=1||RuleEngine.SaleMovesLeft(level,state)!=1)
+                            Fail("Level 5 must be one charge short after the off-list match");
+                        var move=new Move(2,1,3,1);
                         var preview=RuleEngine.Play(level,state,move);
                         int saleIndex=Array.FindIndex(preview.Frames.ToArray(),f=>f.Kind==FrameKind.Sale);
                         if(saleIndex<1){Fail("recorded Level 5 sale missing");return;}
@@ -269,7 +278,7 @@ namespace SupermarketRush.EditorTools
                             return;
                         }
                         var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
-                        if(!sawPreSaleStamps||!sawHeldStamps||!sawStampedSaleRefill||state.Turn!=2||RuleEngine.SaleWavesLeft(level,state)!=0||state.Remaining['M']!=5)
+                        if(!sawPreSaleStamps||!sawHeldStamps||!sawStampedSaleRefill||state.Turn!=3||state.SaleCharge!=0||RuleEngine.SaleWavesLeft(level,state)!=0||state.Remaining['M']!=5)
                             Fail("Level 5 FLASH SALE stamp presentation did not cover charge, descent and cascade");
                         CheckSettledStamps(app,state.Board);
                         Log("Level 5: all settled gaps stamped during sale sweep, marks held during descent and cleared at landing, cascade re-stamped empty cells");

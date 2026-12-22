@@ -5,7 +5,23 @@ function gravity(b,R,C){let out=b.slice();for(let c=0;c<C;c++){let w=R-1;for(let
 
 function index(l,r,c){return Number.isInteger(r)&&Number.isInteger(c)&&r>=1&&r<=l.rows&&c>=1&&c<=l.columns?(r-1)*l.columns+c-1:-1}
 
-function resolve(l,b,g,source,trace){for(let m=matches(b,l.rows,l.columns);m.length;m=matches(b,l.rows,l.columns)){let counts={};for(let i of m){let x=b[i];counts[x]=(counts[x]||0)+1;if(x in g)g[x]=Math.max(0,g[x]-1);b[i]="."}trace.push({type:"match",source,cells:m,counts,board:b.slice(),remaining:{...g}});b=gravity(b,l.rows,l.columns);trace.push({type:"gravity",source,board:b.slice(),remaining:{...g}})}return b}
+function resolve(l,b,g,source,trace,sale=null){
+  for(let m=matches(b,l.rows,l.columns);m.length;m=matches(b,l.rows,l.columns)){
+    // Eligibility is fixed for this simultaneous clear. The next cascade sees the updated list.
+    const chargeCells=sale?m.filter(i=>!(g[b[i]]>0)):[];
+    if(chargeCells.length){sale.charge++;sale=null}
+    const counts={};
+    for(let i of m){
+      const x=b[i];counts[x]=(counts[x]||0)+1;
+      if(x in g)g[x]=Math.max(0,g[x]-1);
+      b[i]=".";
+    }
+    trace.push({type:"match",source,cells:m,chargeCells,counts,board:b.slice(),remaining:{...g}});
+    b=gravity(b,l.rows,l.columns);
+    trace.push({type:"gravity",source,board:b.slice(),remaining:{...g}});
+  }
+  return b;
+}
 
 function validMoves(l,b){let out=[];for(let r=1;r<=l.rows;r++)for(let c=1;c<=l.columns;c++)for(let [dr,dc] of [[0,1],[1,0]]){let i=index(l,r,c),j=index(l,r+dr,c+dc);if(j<0||b[i]==="."||b[j]==="."||b[i]===b[j])continue;let x=b.slice();[x[i],x[j]]=[x[j],x[i]];if(matches(x,l.rows,l.columns).length)out.push([r,c,r+dr,c+dc])}return out}
 
@@ -32,8 +48,9 @@ function resolveZone(l,e,b,lim){let zone=zoneIdx(l,e.zone),dead=i=>soldOutAt(l,b
 function zone(l,s,k){let e=l.rivalEvents[k],z=(s.zones&&s.zones[k])||zoneIdx(l,e.zone);return e.zoneMode==="shrink"?z.filter(i=>!isSoldOut(l,s,i)):z}
 function saleSupply(l,sale){let out={};if(!sale)return out;let add=x=>{for(let ch of x)out[ch]=(out[ch]||0)+1};sale.carry.forEach(add);for(let w=sale.cursor;w<l.saleWaves.length;w++)for(let d of l.saleWaves[w].drops)add(l.saleOverflow==="discard"?d.items.slice(0,l.rows):d.items);return out}
 function saleWavesLeft(l,s){return s.sale?l.saleWaves.length-s.sale.cursor:0}
-function saleMovesLeft(l,s){return saleWavesLeft(l,s)>0?Math.max(0,l.saleWaves[s.sale.cursor].turn-s.turn):-1}
-function work(s){return {b:s.board.slice(),g:{...s.remaining},turn:s.turn,stolen:s.stolen,timed:s.timed?s.timed.slice():null,resolved:s.resolved?s.resolved.slice():null,sale:s.sale?{cursor:s.sale.cursor,carry:s.sale.carry.slice()}:null,zones:s.zones?s.zones.slice():null,retargets:s.retargets?s.retargets.slice():null}}
+function chargeCost(l,i){return l.saleWaves[i].turn-(i?l.saleWaves[i-1].turn:0)}
+function saleMovesLeft(l,s){return saleWavesLeft(l,s)>0?Math.max(0,chargeCost(l,s.sale.cursor)-s.sale.charge):-1}
+function work(s){return {b:s.board.slice(),g:{...s.remaining},turn:s.turn,stolen:s.stolen,timed:s.timed?s.timed.slice():null,resolved:s.resolved?s.resolved.slice():null,sale:s.sale?{cursor:s.sale.cursor,charge:s.sale.charge,carry:s.sale.carry.slice()}:null,zones:s.zones?s.zones.slice():null,retargets:s.retargets?s.retargets.slice():null}}
 function won(w){return Object.values(w.g).every(v=>v===0)}
 function activate(l,w){let {timed,resolved,turn,g}=w;l.rivalEvents.forEach((e,k)=>{if(timed[k]!==-1||turn<e.triggerTurn)return;if(isChained(e)&&(resolved[e.after-1]<0||turn<resolved[e.after-1]+(e.rest??0)))return;if(e.mode==="triggered"&&l.goal[e.activateItem]-g[e.activateItem]<e.activateCount)return;timed[k]=turn;if(isAdaptive(e))w.zones[k]=resolveZone(l,e,w.b,limits(l,w.b,w.sale))})}
 function retargetTurn(s,k){return s.retargets?.[k]??-1}
@@ -96,10 +113,10 @@ function grab(l,k,w,trace){
     w.b=resolve(l,settled,w.g,"rival",trace);
   }
 }
-function fireWave(l,w,trace,source){let wave=l.saleWaves[w.sale.cursor++],keep=l.saleOverflow!=="discard"&&w.sale.cursor<l.saleWaves.length,q=w.sale.carry.slice(),landed=[],counts={};for(let d of wave.drops)q[d.column-1]+=d.items;for(let c=0;c<l.columns;c++){let e=0;while(e<l.rows&&w.b[e*l.columns+c]===".")e++;let n=Math.min(e,q[c].length);for(let k=0;k<n;k++){let i=(e-1-k)*l.columns+c;w.b[i]=q[c][k];landed.push(i);counts[q[c][k]]=(counts[q[c][k]]||0)+1}w.sale.carry[c]=keep?q[c].slice(n):""}landed.sort((a,b)=>a-b);trace.push({type:"sale",source,cells:landed,counts,board:w.b.slice(),remaining:{...w.g}});w.b=resolve(l,w.b,w.g,"sale",trace)}
+function fireWave(l,w,trace,source){w.sale.charge=0;let wave=l.saleWaves[w.sale.cursor++],keep=l.saleOverflow!=="discard"&&w.sale.cursor<l.saleWaves.length,q=w.sale.carry.slice(),landed=[],counts={};for(let d of wave.drops)q[d.column-1]+=d.items;for(let c=0;c<l.columns;c++){let e=0;while(e<l.rows&&w.b[e*l.columns+c]===".")e++;let n=Math.min(e,q[c].length);for(let k=0;k<n;k++){let i=(e-1-k)*l.columns+c;w.b[i]=q[c][k];landed.push(i);counts[q[c][k]]=(counts[q[c][k]]||0)+1}w.sale.carry[c]=keep?q[c].slice(n):""}landed.sort((a,b)=>a-b);trace.push({type:"sale",source,cells:landed,counts,board:w.b.slice(),remaining:{...w.g}});w.b=resolve(l,w.b,w.g,"sale",trace)}
 function finish(l,w,trace){while(!won(w)){if(w.timed)activate(l,w);if(!w.sale||l.saleRescue!=="early"||w.sale.cursor>=l.saleWaves.length||validMoves(l,w.b).length)break;fireWave(l,w,trace,"sale-early")}retargetEmptyWarnings(l,w);let [status,reason]=verdict(l,w.b,w.g,saleSupply(l,w.sale)),state={board:w.b,remaining:w.g,turn:w.turn,stolen:w.stolen};if(w.timed)state.timed=w.timed;if(w.resolved)state.resolved=w.resolved;if(w.sale)state.sale=w.sale;if(w.zones)state.zones=w.zones;if(w.retargets)state.retargets=w.retargets;return {...state,status,reason}}
 
-function start(l){validateLevel(l);let ev=l.rivalEvents||[],w={b:l.board.join("").split(""),g:{...l.goal},turn:0,stolen:0,timed:null,resolved:null,sale:null,zones:null};if(ev.some(isChained))w.resolved=ev.map(()=>-1);if(hasSale(l))w.sale={cursor:0,carry:Array(l.columns).fill("")};if(ev.some(isAdaptive))w.zones=ev.map(()=>null);if(ev.some(isTracked))w.timed=ev.map(e=>isTracked(e)?-1:-3);return finish(l,w,[])}
+function start(l){validateLevel(l);let ev=l.rivalEvents||[],w={b:l.board.join("").split(""),g:{...l.goal},turn:0,stolen:0,timed:null,resolved:null,sale:null,zones:null};if(ev.some(isChained))w.resolved=ev.map(()=>-1);if(hasSale(l))w.sale={cursor:0,charge:0,carry:Array(l.columns).fill("")};if(ev.some(isAdaptive))w.zones=ev.map(()=>null);if(ev.some(isTracked))w.timed=ev.map(e=>isTracked(e)?-1:-3);return finish(l,w,[])}
 
 function warnings(l,s){if(s.status!=="playing")return [];return (l.rivalEvents||[]).map((e,k)=>[e,activation(l,s,k),k]).filter(([,a])=>a>=0).map(([e,a,k])=>({...e,left:Math.max(0,a+warningMoves(e,retargetTurn(s,k))-s.turn),indices:zone(l,s,k)}))}
 
@@ -113,7 +130,9 @@ function play(l,s,move,expired){
   const w=work(s),trace=[];[w.b[i],w.b[j]]=[w.b[j],w.b[i]];
   if(!matches(w.b,l.rows,l.columns).length)return bad();
   trace.push({type:"swap",cells:[i,j],board:w.b.slice(),remaining:{...w.g}});
-  w.b=resolve(l,w.b,w.g,"player",trace);
+  const canCharge=saleWavesLeft(l,s)>0;
+  w.b=resolve(l,w.b,w.g,"player",trace,canCharge&&l.analysisRivalEra!==2?w.sale:null);
+  if(canCharge&&l.analysisRivalEra===2)w.sale.charge++;
   const turn=++w.turn,timed=w.timed,events=l.rivalEvents||[];
   if(!won(w))for(let k=0;k<events.length;k++){
     const e=events[k],retarget=retargetTurn(w,k),countdown=warningMoves(e,retarget);
@@ -128,11 +147,11 @@ function play(l,s,move,expired){
     if(w.resolved)w.resolved[k]=turn;
     grab(l,k,w,trace);if(won(w))break;
   }
-  while(w.sale&&!won(w)&&w.sale.cursor<l.saleWaves.length&&l.saleWaves[w.sale.cursor].turn<=turn)fireWave(l,w,trace,"sale");
+  while(w.sale&&!won(w)&&w.sale.cursor<l.saleWaves.length&&w.sale.charge>=chargeCost(l,w.sale.cursor))fireWave(l,w,trace,"sale");
   return {valid:true,state:finish(l,w,trace),trace};
 }
 
-function key(s){let k=[s.board.join(""),s.remaining,s.turn,s.stolen];if(s.timed)k.push(s.timed);if(s.resolved)k.push(s.resolved);if(s.sale)k.push("s",s.sale.cursor,s.sale.carry);if(s.zones)k.push("z",s.zones);if(s.retargets)k.push("n",s.retargets);return JSON.stringify(k)}
+function key(s){let k=[s.board.join(""),s.remaining,s.turn,s.stolen];if(s.timed)k.push(s.timed);if(s.resolved)k.push(s.resolved);if(s.sale)k.push("s",s.sale.cursor,s.sale.charge,s.sale.carry);if(s.zones)k.push("z",s.zones);if(s.retargets)k.push("n",s.retargets);return JSON.stringify(k)}
 
 
 function solve(l,initial=start(l),budget=100000){let q=[{s:initial,path:[]}],seen=new Set([key(initial)]),wins=[];let first=validMoves(l,initial.board).length;for(let k=0;k<q.length;k++){let {s,path}=q[k];if(s.status==="win"){wins.push({s,path});continue}if(s.status==="lose")continue;for(let move of validMoves(l,s.board)){let v=play(l,s,move).state,h=key(v);if(seen.has(h))continue;if(q.length>=budget)return {status:"unknown",states:q.length,minMoves:wins.length?wins[0].path.length:null,solution:wins[0]?.path||null};seen.add(h);q.push({s:v,path:[...path,move]})}}return {status:wins.length?"solvable":"unsolvable",states:q.length,winningTerminalStates:wins.length,minMoves:wins[0]?.path.length??null,solution:wins[0]?.path||null,validFirstMoves:first,winningStealCounts:[...new Set(wins.map(x=>x.s.stolen))].sort((a,b)=>a-b)}}

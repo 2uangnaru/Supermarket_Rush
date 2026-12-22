@@ -19,7 +19,7 @@ for(const l of [...base.levels,...time.levels]){
   l.rivalEvents.forEach((e,k)=>assert(JSON.stringify(zone(l,s,k).slice().sort((a,b)=>a-b))===JSON.stringify(e.zone.map(([r,c])=>(r-1)*l.columns+c-1).sort((a,b)=>a-b)),'fixed zone L'+l.id));
 }
 // Validation.
-const good=L(['....','.C..','TTCM','MMTC'],{T:6},[W(1,[1,'TTT'])]);
+const good=L(['....','.C..','TTCM','MMTC'],{E:3},[W(1,[1,'EEE'])]);
 assert(validateLevel(good),'valid sale level');
 const bad=f=>{const x=structuredClone(good);f(x);return x};
 throws(()=>validateLevel(bad(x=>x.saleWaves=[W(0,[1,'T'])])),'turn 0');
@@ -33,11 +33,28 @@ throws(()=>validateLevel({...structuredClone(good),saleWaves:undefined,rivalEven
 // Scheduled restock, cascade, win; invalid swaps do not count.
 {
   const s=start(good);
-  assert(saleMovesLeft(good,s)===1&&saleSupply(good,s.sale).T===3,'tracker and supply');
+  assert(saleMovesLeft(good,s)===1&&saleSupply(good,s.sale).E===3,'tracker and supply');
   assert(!play(good,s,[1,1,1,2]).valid,'invalid swap');
   const t=play(good,s,[3,3,4,3]),k=at(t,'sale');
   assert(t.valid&&k>0&&t.trace[k].source==='sale'&&t.state.status==='win'&&t.state.sale.cursor===1,'restock cascade wins');
   const before=t.trace[k-1].board;assert(t.trace[k].cells.every(i=>before[i]==='.'),'restock lands on empty cells only');
+}
+// A goal is checked before each simultaneous match, never midway through its cells.
+{
+  const l=L(['ETEMM','CMMEE','TMTEM','ECCME','CETMT'],{M:1,E:1,T:2},[W(3,[1,'TTT'])]);
+  const s=start(l),t=play(l,s,[1,3,2,3]);
+  assert(t.state.sale.charge===0&&t.state.remaining.M===0&&t.state.remaining.E===0,'no spill from a goal match');
+  const u=play(l,t.state,[3,4,3,5]);
+  assert(u.state.sale.charge===1&&saleMovesLeft(l,u.state)===2,'completed product charges on its next match');
+  const mixed={...l,goal:{M:1,T:2}};
+  const x=play(mixed,start(mixed),[1,3,2,3]);
+  assert(x.trace[1].chargeCells.join(',')==='7,8,9'&&x.state.sale.charge===1,'mixed match uses only off-list origins');
+  const y=play(mixed,start(mixed),[1,4,2,4]);
+  assert(!y.trace[1].chargeCells.length&&y.trace[3].chargeCells.length===3&&y.state.sale.charge===1,'later cascade can charge');
+  const z=play(mixed,start(mixed),[4,1,5,1]);
+  assert(z.state.sale.charge===1&&z.trace.filter(f=>f.chargeCells?.length).length===1,'one charge per move across cascades');
+  const a=play({...good,goal:{T:1}},start({...good,goal:{T:1}}),[3,3,4,3]);
+  assert(a.state.status==='win'&&a.state.sale.charge===0&&at(a,'sale')<0,'finish without forced charge');
 }
 // Dead board before the sale. Default: it loses (no early wave). saleRescue "early" (GD opt-in): the next wave comes at once;
 // with nothing left the level is lost.
@@ -53,14 +70,14 @@ throws(()=>validateLevel({...structuredClone(good),saleWaves:undefined,rivalEven
 }
 // Carry vs discard.
 {
-  const carry=L(['.....','.....','CCTCC','CTETM','EEMCE'],{T:3,C:9},[W(1,[5,'LSLMLS']),W(5,[1,'CCC'])]),discard={...structuredClone(carry),saleOverflow:'discard'};
+  const carry=L(['.....','.....','CCTCC','CTETM','EEMCE'],{T:3},[W(1,[5,'LSLMLS']),W(5,[1,'CCC'])]),discard={...structuredClone(carry),saleOverflow:'discard'};
   const a=play(carry,start(carry),[3,2,3,3]).state,b=play(discard,start(discard),[3,2,3,3]).state;
   assert(a.status==='playing'&&a.sale.cursor===1&&a.sale.carry.join('').length>0,'carry keeps overflow');
   assert(b.sale.carry.join('').length===0,'discard drops overflow');
 }
 // Rival before sale on the same move.
 {
-  const l=L(['....','.C..','TTCM','MMTC'],{T:6},[W(1,[1,'TTT'])],null,[{triggerTurn:0,countdown:1,capacity:1,target:'M',zone:[[4,1],[4,2]]}]);
+  const l=L(['....','.C..','TTCM','MMTC'],{E:3},[W(1,[1,'EEE'])],null,[{triggerTurn:0,countdown:1,capacity:1,target:'M',zone:[[4,1],[4,2]]}]);
   const t=play(l,start(l),[3,3,4,3]),r=Math.max(at(t,'grab'),at(t,'miss')),k=at(t,'sale');
   assert(r>=0&&k>r,'rival resolves before restock');
 }
@@ -88,13 +105,18 @@ for(const l of pack.levels){
       const t=play(l,cur,ms[rand(ms.length)]);assert(t.valid,'walk move L'+l.id);
       let prev=cur.board,lastRival=-1,firstSale=-1;
       t.trace.forEach((e,i)=>{if(e.type==='grab'||e.type==='miss')lastRival=i;
+        if(e.chargeCells?.length)assert(e.source==='player','only player cascades charge L'+l.id);
         if(e.type==='sale'){if(firstSale<0)firstSale=i;landed+=e.cells.length;assert(e.cells.every(c=>prev[c]==='.'&&!dead.has(c)),'restock target L'+l.id)}
         if(e.board)prev=e.board});
       assert(firstSale<0||lastRival<firstSale,'rival before restock L'+l.id);
       const nx=t.state;
+      if(cur.sale){
+        const gains=t.trace.filter(e=>e.chargeCells?.length).length;
+        assert(gains<=1&&nx.sale.charge===(firstSale>=0?0:cur.sale.charge+gains),'one charge or reset L'+l.id);
+      }
       for(const c of dead)assert(isSoldOut(l,nx,c)&&nx.board[c]==='.','SOLD OUT never revives L'+l.id);
       nx.board.forEach((v,c)=>{if(isSoldOut(l,nx,c)){assert(v==='.','SOLD OUT empty L'+l.id);dead.add(c)}});
-      if(hasSale(l)&&nx.status==='playing')assert(nx.sale.cursor>=l.saleWaves.filter(w=>w.turn<=nx.turn).length,'due waves fired L'+l.id);
+      if(hasSale(l)&&nx.status==='playing')assert(saleMovesLeft(l,nx)!==0&&nx.sale.charge>=0&&nx.sale.charge<=cur.sale.charge+1,'due waves fired L'+l.id);
       const live=warnings(l,nx);
       l.rivalEvents.forEach((e,k)=>{
         if(nx.status!=='playing'||activation(l,nx,k)<0){announced.delete(k);return}
