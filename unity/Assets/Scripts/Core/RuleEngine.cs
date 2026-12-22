@@ -35,11 +35,11 @@ namespace SupermarketRush.Core
         // zone is SOLD OUT the event uses altZone instead.
         public string zoneMode; public Cell[] altZone;
     }
-    // FLASH SALE: finite, scripted restock waves. A wave fires after the valid move that reaches its turn (after the
+    // FLASH SALE: finite, scripted restock waves. A wave fires on reaching the cumulative charge threshold (turn) (after the
     // rival acted), drops each column's items from the top into that column's empty cells (first item lands lowest)
     // and resolves the cascade for the player. Items that do not fit carry to the next wave (saleOverflow "carry",
     // default) or are dropped ("discard"); after the last wave nothing is kept. If the board has no valid move while
-    // waves remain, the next wave arrives at once (no deadlock before a sale).
+    // waves remain, early rescue is available only to levels explicitly opting in.
     [Serializable] public class SaleDrop { public int column; public string items; }
     [Serializable] public class SaleWave { public int turn; public SaleDrop[] drops; }
     [Serializable] public class Verification { public int states,winningTerminalStates,minMoves,validFirstMoves; public int[] winningStealCounts; }
@@ -111,6 +111,7 @@ namespace SupermarketRush.Core
         internal readonly string[] Carry;
         internal readonly int[] Limit;
         public int NextSaleWave => SaleCursor;
+        public readonly int SaleCharge; // earned in the current wave only
         public IReadOnlyList<string> SaleCarry => Carry;
         // Adaptive zones and replacement warnings: the announced zone per event.
         internal readonly int[][] Zones;
@@ -118,13 +119,13 @@ namespace SupermarketRush.Core
         internal readonly int[] RetargetTurns;
         public int RetargetTurn(int eventIndex)=>RetargetTurns==null?-1:RetargetTurns[eventIndex];
         internal State(string board, Dictionary<char,int> goal, int turn, int stolen, Outcome outcome, string reason, int[] timed=null, int[] resolved=null,
-            int saleCursor=0, string[] carry=null, int[] limit=null, int[][] zones=null,int[] retargetTurns=null)
+            int saleCursor=0, string[] carry=null, int[] limit=null, int[][] zones=null,int[] retargetTurns=null,int saleCharge=0)
         { Board=board; remaining=new Dictionary<char,int>(goal); Turn=turn; Stolen=stolen; Outcome=outcome; Reason=reason; Timed=timed; Resolved=resolved;
-          SaleCursor=saleCursor; Carry=carry; Limit=limit; Zones=zones; RetargetTurns=retargetTurns; }
+          SaleCursor=saleCursor; SaleCharge=saleCharge; Carry=carry; Limit=limit; Zones=zones; RetargetTurns=retargetTurns; }
         internal Dictionary<char,int> CopyGoal() => new Dictionary<char,int>(remaining);
         internal string Key => Board+"|"+string.Join(",",remaining.OrderBy(k=>k.Key).Select(k=>k.Key+":"+k.Value))+"|"+Turn+"|"+Stolen+
             (Timed==null?"":"|"+string.Join(",",Timed))+(Resolved==null?"":"|r"+string.Join(",",Resolved))+
-            (Carry==null?"":"|s"+SaleCursor+":"+string.Join("/",Carry))+
+            (Carry==null?"":"|s"+SaleCursor+":"+SaleCharge+":"+string.Join("/",Carry))+
             (Zones==null?"":"|z"+string.Join("/",Zones.Select(z=>z==null?"-":string.Join(".",z))))+
             (RetargetTurns==null?"":"|n"+string.Join(",",RetargetTurns));
 
@@ -148,12 +149,14 @@ namespace SupermarketRush.Core
         public readonly FrameKind Kind;
         public readonly string Board, Source;
         public readonly int[] Cells;
+        // Only the first eligible player match of a move can emit a charge. The HUD uses these exact origins.
+        public readonly int[] SaleChargeCells;
         public readonly char Target;
         public readonly IReadOnlyDictionary<char,int> Remaining, Counts;
         public readonly int Event; // rival event of a Grab/Miss frame, -1 otherwise
-        internal Frame(FrameKind kind, char[] board, Dictionary<char,int> goal, string source, int[] cells=null, char target='.', Dictionary<char,int> counts=null, int rivalEvent=-1)
+        internal Frame(FrameKind kind, char[] board, Dictionary<char,int> goal, string source, int[] cells=null, char target='.', Dictionary<char,int> counts=null, int rivalEvent=-1, int[] chargeCells=null)
         { Kind=kind; Board=new string(board); Remaining=new Dictionary<char,int>(goal); Source=source;
-          Cells=cells??Array.Empty<int>(); Target=target; Counts=counts??new Dictionary<char,int>(); Event=rivalEvent; }
+          SaleChargeCells=chargeCells??Array.Empty<int>(); Cells=cells??Array.Empty<int>(); Target=target; Counts=counts??new Dictionary<char,int>(); Event=rivalEvent; }
     }
     public sealed class TurnResult
     {
@@ -467,7 +470,10 @@ namespace SupermarketRush.Core
         }
         public static int SaleWavesLeft(Level l,State s)=>HasSale(l)?l.saleWaves.Length-s.SaleCursor:0;
         // Valid moves until the next scheduled wave, or -1 when no wave is left.
-        public static int SaleMovesLeft(Level l,State s)=>SaleWavesLeft(l,s)>0?Math.Max(0,l.saleWaves[s.SaleCursor].turn-s.Turn):-1;
+        // Authored wave.turn values are cumulative. A rescue starts a fresh span, never banks free energy.
+        private static int ChargeCost(Level l,int index)=>l.saleWaves[index].turn-(index==0?0:l.saleWaves[index-1].turn);
+        public static int SaleMovesLeft(Level l,State s)=>SaleWavesLeft(l,s)>0?Math.Max(0,ChargeCost(l,s.SaleCursor)-s.SaleCharge):-1;
+        public static float SaleProgress(Level l,State s)=>SaleWavesLeft(l,s)>0?(float)s.SaleCharge/ChargeCost(l,s.SaleCursor):0f;
         // Timed event active, floor reached and timer state irrelevant: Expire would act now.
         public static bool CanExpire(Level l,State s,int eventIndex)
         {
@@ -513,10 +519,10 @@ namespace SupermarketRush.Core
         // Mutable working copy of a turn: board, goals and every piece of state the next turns depend on.
         private sealed class Work
         {
-            public char[] B; public Dictionary<char,int> G; public int Turn,Stolen,Cursor; public int[] Timed,Resolved,RetargetTurns; public string[] Carry; public int[][] Zones;
+            public char[] B; public Dictionary<char,int> G; public int Turn,Stolen,Cursor,Charge; public int[] Timed,Resolved,RetargetTurns; public string[] Carry; public int[][] Zones;
             public Work(State s)
             {
-                B=s.Board.ToCharArray();G=s.CopyGoal();Turn=s.Turn;Stolen=s.Stolen;Cursor=s.SaleCursor;
+                B=s.Board.ToCharArray();G=s.CopyGoal();Turn=s.Turn;Stolen=s.Stolen;Cursor=s.SaleCursor;Charge=s.SaleCharge;
                 Timed=s.Timed==null?null:(int[])s.Timed.Clone();Resolved=s.Resolved==null?null:(int[])s.Resolved.Clone();
                 Carry=s.Carry==null?null:(string[])s.Carry.Clone();Zones=s.Zones==null?null:(int[][])s.Zones.Clone();
                 RetargetTurns=s.RetargetTurns==null?null:(int[])s.RetargetTurns.Clone();
@@ -528,7 +534,7 @@ namespace SupermarketRush.Core
             char[] b=w.B;var g=w.G;
             string board=new string(b);
             int[] limit=Limits(l,b,w.Cursor,w.Carry);
-            State Make(Outcome o,string reason)=>new State(board,g,w.Turn,w.Stolen,o,reason,w.Timed,w.Resolved,w.Cursor,w.Carry,limit,w.Zones,w.RetargetTurns);
+            State Make(Outcome o,string reason)=>new State(board,g,w.Turn,w.Stolen,o,reason,w.Timed,w.Resolved,w.Cursor,w.Carry,limit,w.Zones,w.RetargetTurns,w.Charge);
             if(Won(g))return Make(Outcome.Win,null);
             // A sale level only loses on stock when even every item still to come could not cover the list.
             var supply=w.Carry==null?null:SaleSupply(l,Make(Outcome.Playing,null));
@@ -587,11 +593,25 @@ namespace SupermarketRush.Core
             return list.ToArray();
         }
 
-        private static char[] Resolve(Level l,char[] b,Dictionary<char,int> g,List<Frame> frames,string source,int[] matches=null)
+        private static char[] Resolve(Level l,char[] b,Dictionary<char,int> g,List<Frame> frames,string source,int[] matches=null,Work charging=null)
         {
             matches=matches??Matches(b,l.rows,l.columns);
             while(matches.Length>0)
             {
+                // Read the goal snapshot BEFORE removing any cell. Surplus in the same match stays
+                // with the list. A later cascade sees the new remaining counts.
+                int[] origins=null;
+                if(charging!=null)
+                {
+                    foreach(int i in matches)
+                    {
+                        if(g.TryGetValue(b[i],out int need)&&need>0)continue;
+                        charging.Charge++;
+                        charging=null;
+                        if(frames!=null)origins=matches.Where(j=>!g.TryGetValue(b[j],out int left)||left==0).ToArray();
+                        break;
+                    }
+                }
                 var counts=frames==null?null:new Dictionary<char,int>();
                 foreach(int i in matches)
                 {
@@ -600,7 +620,7 @@ namespace SupermarketRush.Core
                     if(g.TryGetValue(item,out int remaining))g[item]=Math.Max(0,remaining-1);
                     b[i]='.';
                 }
-                frames?.Add(new Frame(FrameKind.Match,b,g,source,matches,counts:counts));
+                frames?.Add(new Frame(FrameKind.Match,b,g,source,matches,counts:counts,chargeCells:origins));
                 b=Gravity(b,l.rows,l.columns);
                 frames?.Add(new Frame(FrameKind.Gravity,b,g,source));
                 matches=Matches(b,l.rows,l.columns);
@@ -612,6 +632,7 @@ namespace SupermarketRush.Core
         private static void FireWave(Level l,Work w,List<Frame> frames,string source)
         {
             var wave=l.saleWaves[w.Cursor++];
+            w.Charge=0;
             bool keep=l.saleOverflow!=SaleRule.Discard&&w.Cursor<l.saleWaves.Length;
             var queue=(string[])w.Carry.Clone();
             foreach(var d in wave.drops)queue[d.column-1]+=d.items;
@@ -682,7 +703,10 @@ namespace SupermarketRush.Core
             var matches=Matches(b,l.rows,l.columns);
             if(matches.Length==0)return null;
             frames?.Add(new Frame(FrameKind.Swap,b,w.G,"player",new[]{i,j}));
-            w.B=Resolve(l,b,w.G,frames,"player",matches);w.Turn=s.Turn+1;
+            bool canCharge=SaleWavesLeft(l,s)>0;
+            w.B=Resolve(l,b,w.G,frames,"player",matches,canCharge&&!l.AnalyzePriorRetarget?w:null);
+            if(canCharge&&l.AnalyzePriorRetarget)w.Charge++; // archived fixtures with turn-based waves
+            w.Turn=s.Turn+1;
             int turn=w.Turn;int[] timed=w.Timed;
             var events=l.rivalEvents??Array.Empty<RivalEvent>();
             if(!Won(w.G))for(int k=0;k<events.Length;k++)
@@ -708,7 +732,7 @@ namespace SupermarketRush.Core
                 Grab(l,k,w,frames,era);
                 if(Won(w.G))break;
             }
-            while(w.Carry!=null&&!Won(w.G)&&w.Cursor<l.saleWaves.Length&&l.saleWaves[w.Cursor].turn<=turn)
+            while(w.Carry!=null&&!Won(w.G)&&w.Cursor<l.saleWaves.Length&&w.Charge>=ChargeCost(l,w.Cursor))
                 FireWave(l,w,frames,SaleRule.Scheduled);
             return Finish(l,w,frames,era);
         }
