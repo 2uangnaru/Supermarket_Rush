@@ -281,25 +281,25 @@ namespace SupermarketRush.Mobile
 
             // 6. Sculpted 3D Display Title perched cleanly across top rim of slim plaque:
             //    - WIN: Radiant Gold + Cherry-Brown (VictoryText)
-            //    - LOSE: Approved T1 Warm Pearl-Lavender Purple (#FFF0FF -> #D692F0) + Deep Plum Outline (#54166E)
+            //    - LOSE: Approved T3 Rose-Orchid Purple (#FFE2F8 -> #E470D8) + Deep Plum Outline (#5E145C)
             string titleId = won ? "WIN_01_TITLE" : "LOSE_01_TITLE";
             var title = Label(plaque, titleId, won ? TypographyPresetId.VictoryText : TypographyPresetId.DefeatText,
                 won ? "YOU WIN!" : "YOU LOSE!", maxSize: 112f);
             if (!won)
             {
-                Color t1Top = new Color32(255, 240, 255, 255);      // #FFF0FF warm pearl-lilac
-                Color t1Bot = new Color32(214, 146, 240, 255);      // #D692F0 soft amethyst
-                Color t1Outline = new Color32(84, 22, 110, 255);    // #54166E deep royal plum
-                Color t1Shadow = new Color32(44, 10, 68, 220);
+                Color t3Top = new Color32(255, 226, 248, 255);      // #FFE2F8 warm rose-pearl
+                Color t3Bot = new Color32(228, 112, 216, 255);      // #E470D8 rose-orchid purple
+                Color t3Outline = new Color32(94, 20, 92, 255);     // #5E145C deep orchid-plum
+                Color t3Shadow = new Color32(52, 8, 56, 210);
                 typography.Apply(title, TypographyPresetId.DefeatText,
                     colorOverride: Color.white,
-                    outlineOverride: t1Outline,
-                    shadowOverride: t1Shadow,
+                    outlineOverride: t3Outline,
+                    shadowOverride: t3Shadow,
                     outlineWidthOverride: 0.25f,
                     faceDilateOverride: 0.08f,
                     contentHint: "YOU LOSE!");
                 title.enableVertexGradient = true;
-                title.colorGradient = new VertexGradient(t1Top, t1Top, t1Bot, t1Bot);
+                title.colorGradient = new VertexGradient(t3Top, t3Top, t3Bot, t3Bot);
             }
             title.enableAutoSizing = true;
             title.fontSizeMin = 28f;
