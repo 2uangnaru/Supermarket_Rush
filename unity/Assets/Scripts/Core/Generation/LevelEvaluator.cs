@@ -67,6 +67,7 @@ namespace SupermarketRush.Core.Generation
     public sealed class WaveReport
     {
         public int Wave, Turn, Planned;
+        public double MeanTriggerTurn;
         public double Reach;                       // Casual P(wave fires)
         public double LandedMean, LandedMin, LandedMax, EmptyRate, CarryMean, DiscardMean, GoalRelevantMean, CascadeRate, IntoZoneRate, FreshTargetIntoZoneRate;
         public double Efficiency;                  // mean landed / planned (Casual-weighted, given the wave fires)
@@ -314,7 +315,7 @@ namespace SupermarketRush.Core.Generation
             r.WinsAfterEmptyWave=wins.Count(n=>(n.Hist&0b1100)!=0);  // a history with an empty wave
             r.AllWinsRefilled=r.WinsWithoutRefill==0;r.EmptyWaveOnWinPath=r.WinsAfterEmptyWave>0;
             int waves=l.saleWaves.Length;
-            var fire=new double[waves];var landed=new double[waves];var empty=new double[waves];var carryOut=new double[waves];var disc=new double[waves];
+            var triggerTurn=new double[waves];var fire=new double[waves];var landed=new double[waves];var empty=new double[waves];var carryOut=new double[waves];var disc=new double[waves];
             var rel=new double[waves];var casc=new double[waves];var into=new double[waves];var fresh=new double[waves];var space=new double[waves];
             var gMin=Enumerable.Repeat(double.MaxValue,waves).ToArray();var gArr=new double[waves];var gEmpty=new double[waves];
             var dist=new Dictionary<int,double>[waves];for(int w=0;w<waves;w++)dist[w]=new Dictionary<int,double>();
@@ -331,7 +332,7 @@ namespace SupermarketRush.Core.Generation
                     {
                         gArr[w.Wave]++;gMin[w.Wave]=Math.Min(gMin[w.Wave],w.Landed);if(w.Landed==0)gEmpty[w.Wave]++;
                         if(p==0)continue;
-                        fire[w.Wave]+=p;landed[w.Wave]+=p*w.Landed;if(w.Landed==0)empty[w.Wave]+=p;carryOut[w.Wave]+=p*w.CarryOut;disc[w.Wave]+=p*w.Discarded;
+                        triggerTurn[w.Wave]+=p*c.S.Turn;fire[w.Wave]+=p;landed[w.Wave]+=p*w.Landed;if(w.Landed==0)empty[w.Wave]+=p;carryOut[w.Wave]+=p*w.CarryOut;disc[w.Wave]+=p*w.Discarded;
                         rel[w.Wave]+=p*w.GoalRelevant;if(w.Cascade)casc[w.Wave]+=p;if(w.IntoZone)into[w.Wave]+=p;if(w.FreshTargetIntoZone)fresh[w.Wave]+=p;
                         dist[w.Wave][w.Landed]=dist[w.Wave].TryGetValue(w.Landed,out double d)?d+p:p;
                         space[w.Wave]+=p*w.Space;
@@ -350,6 +351,7 @@ namespace SupermarketRush.Core.Generation
                     GraphLandedMin=gArr[w]==0?0:gMin[w],GraphEmptyShare=gArr[w]==0?0:gEmpty[w]/gArr[w]};
                 if(f>0)
                 {
+                    x.MeanTriggerTurn=triggerTurn[w]/f;
                     x.LandedMean=landed[w]/f;x.EmptyRate=empty[w]/f;x.CarryMean=carryOut[w]/f;x.DiscardMean=disc[w]/f;x.GoalRelevantMean=rel[w]/f;
                     x.CascadeRate=casc[w]/f;x.IntoZoneRate=into[w]/f;x.FreshTargetIntoZoneRate=fresh[w]/f;x.ExpectedSpaceMean=space[w]/f;
                     x.LandedMin=dist[w].Keys.Min();x.LandedMax=dist[w].Keys.Max();
@@ -429,7 +431,7 @@ namespace SupermarketRush.Core.Generation
             q["tension"]=Clamp(r.NearLossExposure*2)*(.4+.6*r.NearLossRecoverability);
             q["fairness"]=Bell(r.Forgiveness,forgTarget[(int)r.Target],.5)*(1-Clamp(r.HiddenTrapRate*10))*(.5+.5*r.RecoverableMistakeShare);
             q["sale"]=!r.HasSale?0:.35*r.RefillEfficiency+.25*r.EffectiveSupply+.2*r.PostSaleSolvability+.2*Clamp(r.MeaningfulWaves/Math.Max(1.0,r.Waves.Length));
-            double frac=r.HasSale&&r.ExpectedTurns>0?l.saleWaves[0].turn/r.ExpectedTurns:.4;
+            double frac=r.HasSale&&r.ExpectedTurns>0?r.Waves[0].MeanTriggerTurn/r.ExpectedTurns:.4;
             q["pacing"]=!r.HasSale?.6:Bell(frac,.4,.5);
             q["clarity"]=.6*(1-Clamp(r.HiddenTrapRate*8))+.4*(hasRival&&r.RescueOpportunityRate>0?r.RescueReadability:1)-.1*Clamp(SaleAnalysis.Complexity(l)/6-.5);
             q["comeback"]=r.ComebackExposure==0?(r.HasSale&&r.StockMargin<=0?.5:0):Clamp(r.ComebackWin)*Clamp(r.ComebackExposure*4);
