@@ -1875,6 +1875,7 @@ namespace SupermarketRush.Mobile
         }
         private void CloseModal()
         {
+            StopResultPopupAnimation();
             if(modal!=null){modal.gameObject.SetActive(false);Destroy(modal.gameObject);modal=null;}
             CancelGesture();
         }
@@ -2006,38 +2007,49 @@ namespace SupermarketRush.Mobile
             screen="result";
             result.text="";
             bool won=state.Outcome==Outcome.Win;
-            var p=OpenModal(won?"WIN_01":"LOSE_01",.75f,.07f);
-            string summary=won?"Level "+(levelIndex+1)+" complete":state.Reason=="stock"?"Not enough items left":"No swaps left";
-            var summaryCard=Panel(p,won?"WIN_SUMMARY_CARD":"LOSE_SUMMARY_CARD",Cream);
-            Stretch(summaryCard,.105f,.195f,.895f,.355f);
-            VisualSlot.Skin(summaryCard.GetComponent<Image>(),"HOME_STATUS_CARD",Cream,true);
-            VisualSlot.Mark(summaryCard,summaryCard.name);
-            ModalText(summaryCard,won?"WIN_02":"LOSE_02",summary,.18f,.82f,TypographyPresetId.BodyText,44f);
-            BuildResultArt(p,won);
+            var p=OpenModal(won?"WIN_01":"LOSE_01",.68f,.045f);
+            // Open-Stage 3D Pop-Out: hide the legacy full-height rectangular panel so the character & radial glow
+            // float freely over the dimmed live gameplay board above the sculpted 3D checkout plaque.
+            var outerImg=p.GetComponent<Image>();
+            if(outerImg!=null)outerImg.enabled=false;
+
+            string stampAsset=won
+                ?"RESULT_SEAL_PAID"
+                :(state.Reason=="stock"?"RESULT_STAMP_SOLD_OUT":"RESULT_STAMP_NO_MOVES");
+            var animRefs=BuildResultOpenStage(p,won,stampAsset);
+
+            var buttonRects=new List<RectTransform>(2);
             const int ReturnHomeFromLevel=5;
             bool finalWin=won&&levelIndex+1==progress.Total;
             bool returnHomeOnWin=won&&!finalWin&&levelIndex+1>=ReturnHomeFromLevel;
             if(won&&!finalWin&&!returnHomeOnWin)
             {
-                ModalButton(p,"WIN_03","Next Level",.075f,.193f,()=>Load(levelIndex+1),.10f,.70f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"WIN_05","Map",.075f,.193f,ShowHome,.74f,.90f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+                ModalButton(p,"WIN_03","Next Level",.088f,.202f,()=>Load(levelIndex+1),.06f,.72f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"WIN_05","Map",.088f,.202f,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
             }
             else if(returnHomeOnWin)
             {
                 // From Level 5 onward, winning returns to Home so the Checkout Conveyor progression
                 // animation (ANIM_15) plays cleanly right after the BG-A transition finishes.
-                ModalButton(p,"WIN_04","Continue",.075f,.193f,ShowHome,.20f,.80f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"WIN_04","Continue",.088f,.202f,ShowHome,.16f,.84f,preset:TypographyPresetId.PrimaryButton);
             }
             else if(finalWin)
             {
-                ModalButton(p,"WIN_04","Map",.075f,.193f,ShowHome,.10f,.50f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"WIN_05","Replay",.075f,.193f,()=>RestartLevelWithLoading(levelIndex),.52f,.90f,"UI_BUTTON_PRIMARY",false,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"WIN_04","Map",.088f,.202f,ShowHome,.06f,.48f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"WIN_05","Replay",.088f,.202f,()=>RestartLevelWithLoading(levelIndex),.52f,.94f,"UI_BUTTON_PRIMARY",false,preset:TypographyPresetId.PrimaryButton);
             }
             else
             {
-                ModalButton(p,"LOSE_03","Retry",.075f,.193f,()=>RestartLevelWithLoading(levelIndex),.10f,.70f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"LOSE_04","Map",.075f,.193f,ShowHome,.74f,.90f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+                ModalButton(p,"LOSE_03","Retry",.088f,.202f,()=>RestartLevelWithLoading(levelIndex),.06f,.72f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"LOSE_04","Map",.088f,.202f,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
             }
+            for(int c=p.childCount-1;c>=0;c--)
+            {
+                var child=p.GetChild(c) as RectTransform;
+                if(child!=null&&child.GetComponent<Button>()!=null)buttonRects.Add(child);
+            }
+            animRefs.Buttons=buttonRects.ToArray();
+            StartResultPopupAnimation(modal!=null?modal.GetComponent<Image>():null,won,animRefs);
         }
         private void Update()
         {
