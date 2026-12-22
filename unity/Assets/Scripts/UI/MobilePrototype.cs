@@ -469,7 +469,7 @@ namespace SupermarketRush.Mobile
         }
         private Image AddAvatar(RectTransform row,string id,string initial,Color fallback,float left,float right)
         {
-            var avatar=SpriteSlot(row,id,left,0f,right,1f);
+            var avatar=SpriteSlot(row,id,left,-.055f,right,1f);
             if(avatar.enabled)return avatar;
             var badge=Panel(avatar.rectTransform,"AvatarFallback",fallback);
             Stretch(badge,0,0,1,1);
@@ -480,8 +480,8 @@ namespace SupermarketRush.Mobile
         private RectTransform AddProgress(RectTransform row,string id,Color color,float left,float right,bool isRival,out Image fillImage)
         {
             var track=Panel(row,id,Purple);
-            // Progress bar track aligned with avatar medallions (user-tuned Top +0.044 height lift).
-            Stretch(track,left,.300f,right,.744f);
+            // Progress bar track aligned with avatar medallions (user-tuned Y: 0.239..0.730).
+            Stretch(track,left,.239f,right,.730f);
             VisualSlot.Mark(track,id);
             var image=track.GetComponent<Image>();
             SkinPanel(image,id,Purple);
