@@ -102,8 +102,11 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `MAP_CONTINUE` / `MAP_DISCARD_01` | ID lịch sử của luồng saved attempt đã bỏ ngày 18/12/2026. |
 | `ANIM_15` | Completion, movement along the fixed path, and reveal after the latest unlock. Settings can finish the transition immediately |
 | `HUD_05_BG` | Cream panel behind tutorial copy, drawn using `HOME_STATUS_CARD` with 9-sliced edges |
-| `WIN_STARS` | Fixed decorative stars at the top of the Win card |
-| `WIN_SUMMARY_CARD` / `LOSE_SUMMARY_CARD` | Shared cream panel using `HOME_STATUS_CARD`, with live summary text from the level result |
+| `WIN_STARS` | Reserved decorative stars sprite (hidden on Open-Stage Win popup per owner direction 22/12/2026) |
+| `WIN_SUMMARY_CARD` / `LOSE_SUMMARY_CARD` | Slim S3 Open-Stage 3D sculpted checkout plaque (`RESULT_PLAQUE_WIN` / `RESULT_PLAQUE_LOSE`, 9-sliced `840×460`): left compartment shows icon-only Shopping List items + glossy `RESULT_BADGE_OK`/`RESULT_BADGE_MISS` (1–3 items 1 row, 4–6+ items centered 2-row grid with `RectMask2D`), right compartment holds `RESULT_SEAL_PAID` / `RESULT_STAMP_SOLD_OUT` / `RESULT_STAMP_NO_MOVES` |
+| `RESULT_PLAQUE_WIN` / `RESULT_PLAQUE_LOSE` | 9-sliced 3D sculpted double-bevel checkout plaques (`840×460`, border 84px) |
+| `RESULT_SEAL_PAID` / `RESULT_STAMP_SOLD_OUT` / `RESULT_STAMP_NO_MOVES` | Embossed 3D gold-emerald PAID seal & distressed crimson rubber stamps (`256×256`) |
+| `RESULT_BADGE_OK` / `RESULT_BADGE_MISS` | Glossy 3D emerald checkmark & crimson X status circles (`128×128`) |
 | `LOSE_PLAYER_STEAM` | Player angry steam puffs on Lose Popup | Left and mirrored right (`LOSE_PLAYER_STEAM_R`) sprites beside `LOSE_PLAYER_ANGRY` ears |
 | `ANIM_16` | Gentle glow on Current. Static with Reduced Motion |
 
