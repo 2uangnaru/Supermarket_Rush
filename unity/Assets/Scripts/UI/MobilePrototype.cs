@@ -319,14 +319,14 @@ namespace SupermarketRush.Mobile
             var versus=Panel(header,VisualIds.Versus,Color.clear,false);
             Stretch(versus,vsBox.X0,vsBox.Y0,vsBox.X1,vsBox.Y1);
             VisualSlot.Mark(versus,VisualIds.Versus);
-            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.448f,isRival:false,out playerFillImage);
-            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.552f,.890f,isRival:true,out rivalFillImage);
-            // V1 Fiery Dual-Clash FX layer (F1 compact translucent Player Pink Left <-> Rival Purple Right) behind sleek VS badge.
+            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.442f,isRival:false,out playerFillImage);
+            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.558f,.890f,isRival:true,out rivalFillImage);
+            // V1 Fiery Dual-Clash FX layer (F1 compact translucent Player Pink Left <-> Rival Purple Right) behind bold VS badge.
             var vsBadgeBox=GameplayHudLayout.VsBadgeBox;
-            vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.390f,.04f,.610f,.96f);
+            vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.372f,-.019f,.628f,1.101f);
             vsClashFx.preserveAspect=true;
             vsBadgeImage=SpriteSlot(versus,"HUD_11_BADGE",vsBadgeBox.X0,vsBadgeBox.Y0,vsBadgeBox.X1,vsBadgeBox.Y1);
-            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,vsBadgeImage.enabled?"":"VS",maxSize:44f);
+            var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,vsBadgeImage.enabled?"":"VS",maxSize:48f);
             Stretch(badge.rectTransform,vsBadgeBox.X0,vsBadgeBox.Y0,vsBadgeBox.X1,vsBadgeBox.Y1);
             playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.220f);
             rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.780f,1.000f);
@@ -469,7 +469,7 @@ namespace SupermarketRush.Mobile
         }
         private Image AddAvatar(RectTransform row,string id,string initial,Color fallback,float left,float right)
         {
-            var avatar=SpriteSlot(row,id,left,0f,right,1f);
+            var avatar=SpriteSlot(row,id,left,-.055f,right,1f);
             if(avatar.enabled)return avatar;
             var badge=Panel(avatar.rectTransform,"AvatarFallback",fallback);
             Stretch(badge,0,0,1,1);
@@ -480,8 +480,8 @@ namespace SupermarketRush.Mobile
         private RectTransform AddProgress(RectTransform row,string id,Color color,float left,float right,bool isRival,out Image fillImage)
         {
             var track=Panel(row,id,Purple);
-            // Slimmer bar centered vertically (0.30..0.70) so Avatar medallions tower cleanly ~2.5x taller like approved demo.
-            Stretch(track,left,.30f,right,.70f);
+            // Progress bar track aligned with avatar medallions (user-tuned Y: 0.239..0.720).
+            Stretch(track,left,.239f,right,.720f);
             VisualSlot.Mark(track,id);
             var image=track.GetComponent<Image>();
             SkinPanel(image,id,Purple);
