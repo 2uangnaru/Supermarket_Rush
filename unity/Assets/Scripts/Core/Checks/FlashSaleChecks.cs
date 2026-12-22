@@ -44,7 +44,7 @@ namespace SupermarketRush.Checks
             }
 
             // 2. Validation: finite, ordered, in-range waves; sale fields need waves; zone modes need what they use.
-            var good=L(new[]{"....",".C..","TTCM","MMTC"},"T6",new[]{W(1,(1,"TTT"))});
+            var good=L(new[]{"....",".C..","TTCM","MMTC"},"E3",new[]{W(1,(1,"EEE"))});
             RuleEngine.Validate(good);n++;
             Level Bad(Action<Level> f){var x=TimedRivalDesigner.Clone(good);f(x);return x;}
             Throws(()=>RuleEngine.Validate(Bad(x=>x.saleWaves=new[]{W(0,(1,"T"))})),"wave turn 0 rejected");
@@ -68,7 +68,7 @@ namespace SupermarketRush.Checks
             {
                 var s=RuleEngine.Start(good);
                 Check(RuleEngine.SaleWavesLeft(good,s)==1&&RuleEngine.SaleMovesLeft(good,s)==1&&FeelPlanner.SaleTracker(good,s)=="LAST SALE IN 1","tracker before the wave");
-                Check(RuleEngine.SaleSupply(good,s)['T']==3,"future supply counted");
+                Check(RuleEngine.SaleSupply(good,s)['E']==3,"future supply counted");
                 var t=RuleEngine.Play(good,s,new Move(3,3,4,3));
                 int sale=Index(t,FrameKind.Sale);
                 Check(t.Valid&&sale>0&&t.Frames[sale].Source==SaleRule.Scheduled,"wave fires after the player's move");
@@ -89,6 +89,31 @@ namespace SupermarketRush.Checks
                 var again=RuleEngine.Play(good,RuleEngine.Start(good),new Move(3,3,4,3));
                 Check(again.State.Key==t.State.Key&&again.Frames.Count==t.Frames.Count,"restock is deterministic");
                 Check(!RuleEngine.Play(good,s,new Move(1,1,1,2)).Valid,"invalid swap does not count toward the sale");
+            }
+
+            // Snapshot goals per match, including a simultaneous list + off-list clear.
+            {
+                var l=L(new[]{"ETEMM","CMMEE","TMTEM","ECCME","CETMT"},"M1,E1,T2",new[]{W(3,(1,"TTT"))});
+                var s=RuleEngine.Start(l);
+                var t=RuleEngine.Play(l,s,new Move(1,3,2,3));
+                Check(t.State.SaleCharge==0&&t.State.Remaining['M']==0&&t.State.Remaining['E']==0,"no charge for surplus in a goal match");
+                var u=RuleEngine.Play(l,t.State,new Move(3,4,3,5));
+                Check(u.State.SaleCharge==1&&RuleEngine.SaleMovesLeft(l,u.State)==2,"completed item charges on its next match");
+                Check(t.State.SaleCharge==0&&RuleEngine.SaleProgress(l,u.State)==1f/3,"immutable progress for undo");
+                l.goals=l.goals.Where(g=>g.item!="E").ToArray();
+                s=RuleEngine.Start(l);
+                t=RuleEngine.Play(l,s,new Move(1,3,2,3));
+                var f=t.Frames[1];
+                var flights=FeedbackPlanner.Flights(t.Frames[0].Board,s.Remaining,f);
+                Check(f.SaleChargeCells.SequenceEqual(new[]{7,8,9})&&flights.Length==1&&flights.All(x=>!f.SaleChargeCells.Contains(x.Cell)),"mixed match has separate flight origins");
+                u=RuleEngine.Play(l,s,new Move(1,4,2,4));
+                Check(u.Frames[1].SaleChargeCells.Length==0&&u.Frames[3].SaleChargeCells.Length==3&&u.State.SaleCharge==1,"later cascade can charge");
+                u=RuleEngine.Play(l,s,new Move(4,1,5,1));
+                Check(u.State.SaleCharge==1&&u.Frames.Count(x=>x.SaleChargeCells.Length>0)==1,"one charge per move including cascades");
+                Check(RuleEngine.Advance(l,s,new Move(4,1,5,1)).Key==u.State.Key,"solver and animated move agree");
+                var replay=new AttemptReplay{levelId=l.id};
+                replay.AddMove(new Move(4,1,5,1),null);
+                Check(replay.Restore(l).Key==u.State.Key,"replay restores energy");
             }
 
             // 4. Dead board before a sale never stalls. Default (no saleRescue): it loses like any dead board, the wave is not
@@ -114,7 +139,7 @@ namespace SupermarketRush.Checks
 
             // 5. Overflow: carry keeps what did not fit for the next wave; discard drops it; the last wave clears carry.
             {
-                var carry=L(new[]{".....",".....","CCTCC","CTETM","EEMCE"},"T3,C9",new[]{W(1,(5,"LSLMLS")),W(5,(1,"CCC"))});
+                var carry=L(new[]{".....",".....","CCTCC","CTETM","EEMCE"},"T3",new[]{W(1,(5,"LSLMLS")),W(5,(1,"CCC"))});
                 var discard=TimedRivalDesigner.Clone(carry);discard.saleOverflow=SaleRule.Discard;
                 var a=RuleEngine.Play(carry,RuleEngine.Start(carry),new Move(3,2,3,3)).State;
                 var b=RuleEngine.Play(discard,RuleEngine.Start(discard),new Move(3,2,3,3)).State;
@@ -126,7 +151,7 @@ namespace SupermarketRush.Checks
 
             // 6. Rival before sale on the same move; the restock may refill the zone only for the next cycle.
             {
-                var both=L(new[]{"....",".C..","TTCM","MMTC"},"T6",new[]{W(1,(1,"TTT"))},null,new[]{Ev(1,'M',1,(4,1),(4,2))});
+                var both=L(new[]{"....",".C..","TTCM","MMTC"},"E3",new[]{W(1,(1,"EEE"))},null,new[]{Ev(1,'M',1,(4,1),(4,2))});
                 var t=RuleEngine.Play(both,RuleEngine.Start(both),new Move(3,3,4,3));
                 int rival=Math.Max(Index(t,FrameKind.Grab),Index(t,FrameKind.Miss)),sale=Index(t,FrameKind.Sale);
                 Check(rival>=0&&sale>rival,"rival acts before the restock on the same move");
@@ -174,10 +199,13 @@ namespace SupermarketRush.Checks
                         }
                         Check(firstSale<0||lastRival<firstSale,"L"+l.id+" rival resolves before the restock");
                         var next=t.State;
+                        int gains=t.Frames.Count(f=>f.SaleChargeCells.Length>0);
+                        Check(gains<=1&&next.SaleCharge==(firstSale>=0?0:cur.SaleCharge+gains)&&
+                            t.Frames.All(f=>f.SaleChargeCells.Length==0||f.Source=="player"),"L"+l.id+" only player charges once or resets");
                         foreach(int c in dead)Check(next.IsSoldOut(c)&&next.Board[c]=='.',"L"+l.id+" SOLD OUT never revives");
                         for(int c=0;c<next.Board.Length;c++)if(next.IsSoldOut(c)){Check(next.Board[c]=='.',"L"+l.id+" SOLD OUT is empty");dead.Add(c);}
                         if(RuleEngine.HasSale(l)&&next.Outcome==Outcome.Playing)
-                            Check(next.NextSaleWave>=l.saleWaves.Count(w=>w.turn<=next.Turn),"L"+l.id+" due waves have fired");
+                            Check(RuleEngine.SaleMovesLeft(l,next)!=0&&next.SaleCharge>=0&&next.SaleCharge<=cur.SaleCharge+1,"L"+l.id+" due waves have fired");
                         for(int k=0;k<l.rivalEvents.Length;k++)
                         {
                             var e=l.rivalEvents[k];

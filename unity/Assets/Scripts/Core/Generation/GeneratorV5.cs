@@ -47,14 +47,14 @@ namespace SupermarketRush.Core.Generation
         public static double[] EfficiencyTarget={.95,.88,.8,.75};
         public static double[] GoalShare={.5,.65,.8,.9};   // share of the expected landed sale item the list asks for
 
-        // The boards the player can have right after move `turn` settles (before the wave due then), weighted by the
-        // Casual model. Earlier waves are part of the level; a far dummy wave keeps the list finishable so no path stops
+        // Boards at the first crossing of cumulative charge `turn`, after Rival, before the proposed wave.
+        // Earlier waves are part of the level; a far dummy wave keeps the list finishable so no path stops
         // early because the shelf alone is short (the dummy never fires before `turn`).
         public static Forecast Predict(Level l,int turn,double[] mix=null,int budget=60000)
         {
             mix=mix??PlayerModels.Casual;
             var twin=TimedRivalDesigner.Clone(l);
-            var waves=(twin.saleWaves??Array.Empty<SaleWave>()).Where(w=>w.turn<=turn).ToList();
+            var waves=(twin.saleWaves??Array.Empty<SaleWave>()).Where(w=>w.turn<turn).ToList();
             var board=string.Concat(twin.board);
             var need=new System.Text.StringBuilder();
             foreach(var g in twin.goals){int have=board.Count(c=>c==g.item[0])+waves.Sum(w=>w.drops.Sum(d=>d.items.Count(c=>c==g.item[0])));for(int k=have;k<g.count&&need.Length<SaleRule.MaxItems;k++)need.Append(g.item[0]);}
@@ -63,14 +63,18 @@ namespace SupermarketRush.Core.Generation
             twin.saleWaves=waves.ToArray();twin.saleRescue=null;
             try{RuleEngine.Validate(twin);}catch(ArgumentException){return null;}
             if(RuleEngine.Start(twin).Outcome!=Outcome.Playing)return null;
-            var g2=ExperienceGraph.Build(twin,budget,TimingPolicy.Expired,turn);
+            var g2=ExperienceGraph.Build(twin,budget,TimingPolicy.Expired,maxCharge:turn);
             var pol=g2.Policies(mix);var occ=g2.Occupancy(pol);
             var f=new Forecast{Turn=turn,Complete=g2.Complete,Columns=Enumerable.Range(0,l.columns).Select(c=>new ColumnForecast{Column=c+1,Floor=int.MaxValue}).ToArray()};
             for(int k=0;k<g2.Nodes.Count;k++)
             {
                 var n=g2.Nodes[k];if(occ[k]==0)continue;
-                if(n.S.Outcome!=Outcome.Playing){if(n.S.Turn<=turn)f.EndedBefore+=occ[k];continue;}
-                if(n.S.Turn!=turn)continue;
+                // A dead board at the threshold can still receive this refill before the verdict.
+                if(n.S.Outcome==Outcome.Win||ExperienceGraph.CumulativeCharge(twin,n.S)<turn)
+                {
+                    if(n.S.Outcome!=Outcome.Playing)f.EndedBefore+=occ[k];
+                    continue;
+                }
                 f.Reach+=occ[k];var b=n.S.Board.ToCharArray();f.Boards.Add((b,occ[k]));
                 for(int c=0;c<l.columns;c++)
                 {

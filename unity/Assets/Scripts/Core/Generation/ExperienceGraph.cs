@@ -63,7 +63,10 @@ namespace SupermarketRush.Core.Generation
         public XNode Root=>Nodes[0];
         IReadOnlyList<bool> timers;
 
-        public static ExperienceGraph Build(Level l,int budget=120000,TimingPolicy policy=TimingPolicy.Expired,int maxTurn=int.MaxValue)
+        internal static int CumulativeCharge(Level l,State s) =>
+            (s.NextSaleWave==0?0:l.saleWaves[s.NextSaleWave-1].turn)+s.SaleCharge;
+
+        public static ExperienceGraph Build(Level l,int budget=120000,TimingPolicy policy=TimingPolicy.Expired,int maxTurn=int.MaxValue,int maxCharge=int.MaxValue)
         {
             var g=new ExperienceGraph{L=l,Policy=policy};
             int events=l.rivalEvents?.Length??0;
@@ -75,7 +78,7 @@ namespace SupermarketRush.Core.Generation
                 var n=g.Nodes[k];
                 g.Annotate(n);
                 if(n.S.Outcome!=Outcome.Playing){n.Expanded=true;continue;}
-                if(n.S.Turn>=maxTurn)continue;   // depth-limited prediction graph: frontier left unexpanded
+                if(n.S.Turn>=maxTurn||CumulativeCharge(l,n.S)>=maxCharge)continue;   // depth-limited prediction graph: frontier left unexpanded
                 var warnings=RuleEngine.Warnings(l,n.S);
                 bool stop=false;
                 var timings=policy==TimingPolicy.AnyTiming?g.Timings(n.S):new[]{g.timers};

@@ -46,8 +46,8 @@ namespace SupermarketRush.Checks
             var optional=L(new[]{"....","..C.","TTCM","MMTC"},"T3",new[]{W(2,(1,"TTT"))});
             var ro=LevelEvaluator.Evaluate(optional,V5Intent.IntroSale,DifficultyClass.Easy,4);
             Check(!ro.AllWinsRefilled&&ro.WinsWithoutRefill>0&&ro.HardFails.Any(f=>f.StartsWith("win-without-refill")),"a win before the restock fails the level-4+ gate");
-            // Shelf short by 3: every win needs restocked T.
-            var needed=L(new[]{"....","..C.","TTCM","MMTC"},"T6",new[]{W(1,(1,"TTT"))});
+            // Off-list T charges the wave. Every win needs restocked E.
+            var needed=L(new[]{"....","..C.","TTCM","MMTC"},"E3",new[]{W(1,(1,"EEE"))});
             var rn=LevelEvaluator.Evaluate(needed,V5Intent.IntroSale,DifficultyClass.Easy,4);
             Check(rn.AllWinsRefilled&&rn.WinsWithoutRefill==0&&rn.WinStates>0,"every win of a short shelf is restocked");
             Check(rn.Waves.Length==1&&rn.Waves[0].Planned==3&&rn.Waves[0].LandedMax<=3&&rn.Waves[0].Reach>.99,"wave facts from Sale frames");
