@@ -564,3 +564,24 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - Không đổi lớp đo được, chế độ Rival hay thứ tự. Giữ nguyên Level 1–3; L505 và L513 (ví dụ luật); L511 (khóa định dạng đồng hồ hybrid); pack 301–317.
 - ĐÃ KIỂM CHỨNG ngoài Unity và trong Unity Expanded Checks, xem [báo cáo](FLASH_SALE_CHARGE_BALANCE_REPORT.md) §6.
 - CHƯA KIỂM CHỨNG: Play Mode smoke. Smoke trượt cả trên main `1eb1651` ở bước thoát về Map (điều hướng UI), không do thay đổi này. Chưa playtest người thật.
+
+## Decision Log — Fresh Market: 6 món mới và lịch giới thiệu
+
+- ĐỀ XUẤT 22/12/2026, nhánh `feature/fresh-market-items`, chờ duyệt. Chưa push, chưa merge.
+- Import `ITEM_07`–`ITEM_12` (nho, cà rốt, cá, đùi gà, chuối, súp lơ xanh):
+  - importer giống ITEM_01, GUID mới, không đụng 6 sprite cũ;
+  - ký tự logic nối thêm `GRFDBO` sau `TMCELS`, không đánh số lại; save chỉ lưu id level và nước đi.
+- Món mới vào level bằng cách đổi tên một món cũ, nhất quán trên board, Shopping List, Rival target/activateItem và hàng SALE. Mỗi level giữ đúng 4 loại món. Luật không nhìn danh tính món, nên solver và mọi chỉ số giữ nguyên (đo 70 level, 0 khác biệt).
+- Lịch chọn sau khi so sánh baseline, giả thuyết trong brief và ba triết lý (thận trọng, cân bằng, chủ động; tìm kiếm có seed):
+  - Production: súp lơ #6, cá #9, đùi gà #14, cà rốt #18.
+  - Dòng V5.2: nho #14, cà rốt #25, đùi gà #31, chuối #35, cá #40, súp lơ #45.
+- Luật lịch:
+  - ra mắt ở level Easy yên, không trùng luật mới, không trên Hard;
+  - món mới là mục tiêu, có nước ghép mở màn, gặp lại ≥ 2 lần trong 4 level;
+  - không ghép cặp dễ nhầm (chuối/phô mai 0,88, đùi gà/trứng 0,71, cá/sữa 0,70, súp lơ/xà lách 0,56, cà rốt/cà chua 0,53);
+  - nho (cùng màu nền vùng đỏ) ra mắt và củng cố ở level không Rival.
+- Giữ Level 1–3, L505 và các pack.
+- Tool: `ItemPlanner`, `SlotSpec.Items`, CLI `v5items`. Check: `ItemChecks`.
+- ĐÃ KIỂM CHỨNG: JS, Mono và Unity Expanded Checks.
+- CHƯA KIỂM CHỨNG: hình ảnh Play Mode, playtest người thật.
+- Xem [báo cáo](FRESH_MARKET_ITEM_SCHEDULE.md).

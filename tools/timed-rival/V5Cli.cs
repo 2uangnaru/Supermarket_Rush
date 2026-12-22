@@ -37,6 +37,7 @@ namespace SupermarketRush.Tools
                 case "v5fill":return V5Fill.Run(a);
                 case "v5charge":return V5Charge.Run(a);
                 case "v5tune":return V5Tune.Run(a);
+                case "v5items":return V5Items.Run(a);
                 case "v5patch":return V5Fill.Patch(a);
                 case "v5reverify":return V5Fill.Reverify(a);
                 default:return -1;

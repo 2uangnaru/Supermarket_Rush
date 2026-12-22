@@ -50,7 +50,10 @@ namespace SupermarketRush.Presentation
         public static string Grocery(char item)
         {
             switch(item){case 'T':return "ITEM_01";case 'M':return "ITEM_02";case 'C':return "ITEM_03";
-                case 'E':return "ITEM_04";case 'L':return "ITEM_05";case 'S':return "ITEM_06";default:return null;}
+                case 'E':return "ITEM_04";case 'L':return "ITEM_05";case 'S':return "ITEM_06";
+                // Fresh Market (22/12/2026): new IDs only, ITEM_01-06 unchanged.
+                case 'G':return "ITEM_07";case 'R':return "ITEM_08";case 'F':return "ITEM_09";
+                case 'D':return "ITEM_10";case 'B':return "ITEM_11";case 'O':return "ITEM_12";default:return null;}
         }
         public static string ProgressCart(bool isRival,int tier)
         {
@@ -62,7 +65,8 @@ namespace SupermarketRush.Presentation
             Board,Tile,RedZone,Footer,Reaction,PlayerHand,RivalHand,PlayerPop,RivalPop,Result,
             Logo,Settings,Turn,Versus,PlayerProgress,RivalProgress,BoosterLeft,BoosterCenter,BoosterRight,BoardFrame,RivalTimer,SaleTracker,
             SoldOutTile,SoldOutWood,SoldOutTool,SoldOutImpact,SoldOutShadow,SoldOutDust,SoldOutImprint,
-            "ITEM_01","ITEM_02","ITEM_03","ITEM_04","ITEM_05","ITEM_06"};
+            "ITEM_01","ITEM_02","ITEM_03","ITEM_04","ITEM_05","ITEM_06",
+            "ITEM_07","ITEM_08","ITEM_09","ITEM_10","ITEM_11","ITEM_12"};
     }
     [Serializable] public sealed class FeelSettings
     {

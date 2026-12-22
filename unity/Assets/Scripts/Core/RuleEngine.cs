@@ -170,7 +170,10 @@ namespace SupermarketRush.Core
     // Pure, deterministic reference port. No Unity APIs, animation or random state.
     public static class RuleEngine
     {
-        public const string Items="TMCELS";
+        // Item registry: one char per product, never renumbered (save data, level data and ITEM_xx sprites follow it).
+        // T tomato, M milk, C cheese, E eggs, L lettuce, S steak (ITEM_01-06); Fresh Market 22/12/2026:
+        // G grapes, R carrot, F fish, D chicken drumstick, B banana, O broccoli (ITEM_07-12). See ItemCatalog.
+        public const string Items="TMCELSGRFDBO";
         public static int Index(Level l,int r,int c) => r>=1&&r<=l.rows&&c>=1&&c<=l.columns?(r-1)*l.columns+c-1:-1;
         public static int[] Matches(char[] b,int rows,int cols)
         {

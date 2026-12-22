@@ -54,6 +54,12 @@ Sprite trong `unity/Assets/Resources/Visuals` dùng pivot (.5, .5) và import Sp
 | `ITEM_04` | `ITEM_04.png` | Master Assets · `ITEM_04.png` | Sprite Resources | Gameplay | Sprite dùng chung cho ô, mục tiêu và item fly | Giữa | Trứng | Đã bind |
 | `ITEM_05` | `ITEM_05.png` | Master Assets · `ITEM_05.png` | Sprite Resources | Gameplay | Sprite dùng chung cho ô, mục tiêu và item fly | Giữa | Xà lách | Đã bind |
 | `ITEM_06` | `ITEM_06.png` | Master Assets · `ITEM_06.png` | Sprite Resources | Gameplay | Sprite dùng chung cho ô, mục tiêu và item fly | Giữa | Thịt | Đã bind |
+| `ITEM_07` | `ITEM_07.png` | SR_Fresh_Market_Expansion · `ITEM_07.png` | Sprite Resources | Gameplay | Sprite dùng chung cho ô, mục tiêu và item fly (Fresh Market 22/12/2026, importer như ITEM_01, GUID mới) | Giữa | Nho | Đã bind |
+| `ITEM_08` | `ITEM_08.png` | SR_Fresh_Market_Expansion · `ITEM_08.png` | Sprite Resources | Gameplay | Sprite dùng chung cho ô, mục tiêu và item fly (Fresh Market 22/12/2026, importer như ITEM_01, GUID mới) | Giữa | Cà rốt | Đã bind |
+| `ITEM_09` | `ITEM_09.png` | SR_Fresh_Market_Expansion · `ITEM_09.png` | Sprite Resources | Gameplay | Sprite dùng chung cho ô, mục tiêu và item fly (Fresh Market 22/12/2026, importer như ITEM_01, GUID mới) | Giữa | Cá | Đã bind |
+| `ITEM_10` | `ITEM_10.png` | SR_Fresh_Market_Expansion · `ITEM_10.png` | Sprite Resources | Gameplay | Sprite dùng chung cho ô, mục tiêu và item fly (Fresh Market 22/12/2026, importer như ITEM_01, GUID mới) | Giữa | Đùi gà sống | Đã bind |
+| `ITEM_11` | `ITEM_11.png` | SR_Fresh_Market_Expansion · `ITEM_11.png` | Sprite Resources | Gameplay | Sprite dùng chung cho ô, mục tiêu và item fly (Fresh Market 22/12/2026, importer như ITEM_01, GUID mới) | Giữa | Chuối | Đã bind |
+| `ITEM_12` | `ITEM_12.png` | SR_Fresh_Market_Expansion · `ITEM_12.png` | Sprite Resources | Gameplay | Sprite dùng chung cho ô, mục tiêu và item fly (Fresh Market 22/12/2026, importer như ITEM_01, GUID mới) | Giữa | Súp lơ xanh | Đã bind |
 | `HAND_01` | `HAND_01.png` | Master Assets · `HAND_01.png` | Sprite Resources | Gameplay | Overlay không nhận input | Giữa | ANIM_04 | Đã bind |
 | `HAND_02` | `HAND_02.png` | Master Assets · `HAND_02.png` | Sprite Resources | Gameplay | Overlay không nhận input | Giữa | ANIM_07 / ANIM_08 | Đã bind |
 | `HAND_03` | `HAND_03.png` | Master Assets · `HAND_03.png` | Sprite Resources | Gameplay | Overlay không nhận input | Giữa | ANIM_04, tay thứ hai | Đã bind |

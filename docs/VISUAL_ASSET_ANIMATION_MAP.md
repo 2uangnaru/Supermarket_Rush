@@ -45,6 +45,7 @@
 
 ## Grocery IDs (all occurrences use same sprite)
 ITEM_01 tomato; ITEM_02 milk; ITEM_03 cheese; ITEM_04 eggs; ITEM_05 lettuce; ITEM_06 steak. Current 15 levels use first four. Use sprite artwork with transparent background. ITEM_EMPTY is a debug node, not an asset request.
+Fresh Market (ĐỀ XUẤT 22/12/2026, thêm ID mới, không đổi ID cũ): ITEM_07 grapes (G); ITEM_08 carrot (R); ITEM_09 fish (F); ITEM_10 chicken drumstick (D); ITEM_11 banana (B); ITEM_12 broccoli (O). Cùng importer với ITEM_01 (Sprite, 100 PPU, pivot giữa, 512, không mipmap). Level nào hiện món nào: docs/FRESH_MARKET_ITEM_SCHEDULE.md.
 
 ## Animation IDs
 | ID | Trigger | Source / current state |

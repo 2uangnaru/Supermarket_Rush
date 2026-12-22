@@ -53,6 +53,17 @@ namespace SupermarketRush.EditorTools
             ChargeChecks.Run(new[]{("Production V5.0",productionCatalog,productionMeta,"v5.0"),("Balanced V5.2",candidateCatalog,candidateMeta,"v5.2"),
                 ("Scale V5.2",JsonUtility.FromJson<LevelCatalog>(scale),JsonUtility.FromJson<CatalogMeta>(scale),"v5.2")},message=>Debug.Log(message));
             RivalCountdownChecks.Run(activeCatalogs,productionCatalog,prototype,pack,message=>Debug.Log(message));
+            // Fresh Market items (22/12/2026): registry, renaming invariance, planner determinism, schedules; sprites load.
+            ItemChecks.Run(new[]{("Production V5.0",ItemChecks.Line((productionCatalog,productionMeta)),SupermarketRush.Core.Generation.ItemPlanner.ProductionV5),
+                ("V5.2 line",ItemChecks.Line((candidateCatalog,candidateMeta),(JsonUtility.FromJson<LevelCatalog>(scale),JsonUtility.FromJson<CatalogMeta>(scale))),
+                    SupermarketRush.Core.Generation.ItemPlanner.LineV52)},pack,message=>Debug.Log(message));
+            foreach(var item in ItemCatalog.All)
+            {
+                var sprite=Resources.Load<Sprite>("Visuals/"+item.Visual);
+                if(sprite==null||sprite.texture.width!=512||sprite.texture.height!=512||System.Math.Abs(sprite.pixelsPerUnit-100)>1e-3)
+                    throw new System.InvalidOperationException("Item sprite "+item.Visual+" missing or not imported like ITEM_01");
+            }
+            Debug.Log("Item sprites PASS: "+ItemCatalog.All.Length+" ITEM sprites load at 512x512, 100 PPU");
         }
     }
 }

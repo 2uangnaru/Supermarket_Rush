@@ -16,6 +16,7 @@
     <Compile Include="../../unity/Assets/Scripts/Core/ProgressFlow.cs" Link="ProgressFlow.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/AttemptReplay.cs" Link="AttemptReplay.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/RuleEngine.cs" Link="RuleEngine.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/ItemCatalog.cs" Link="ItemCatalog.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/RivalClock.cs" Link="RivalClock.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/TimeAnalysis.cs" Link="TimeAnalysis.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/TimedRivalDesigner.cs" Link="TimedRivalDesigner.cs" />
@@ -41,6 +42,7 @@
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/InitialBoardChecks.cs" Link="InitialBoardChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/ChargeChecks.cs" Link="ChargeChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/RivalCountdownChecks.cs" Link="RivalCountdownChecks.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/Checks/ItemChecks.cs" Link="ItemChecks.cs" />
     <None Include="../../unity/Assets/Resources/PrototypeLevels.json" Link="PrototypeLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/TimeRivalLevels.json" Link="TimeRivalLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/FlashSaleLevels.json" Link="FlashSaleLevels.json" CopyToOutputDirectory="PreserveNewest" />

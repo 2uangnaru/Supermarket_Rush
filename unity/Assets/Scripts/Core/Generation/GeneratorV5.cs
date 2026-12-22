@@ -24,6 +24,10 @@ namespace SupermarketRush.Core.Generation
         public int MinMoves=2,MaxMoves=10; public double QualityFloor=45;
         // V5.2 pacing: Casual win window inside the class band (e.g. a gentle first Hard: casual=0.45). Default = the band.
         public double CasualMin=0,CasualMax=1;
+        // Fresh Market (ĐỀ XUẤT 22/12/2026): items shown in this slot, one per generator colour in palette order (e.g. "TMEO"
+        // shows broccoli where the generator used cheese). null = the generator palette. Rules are blind to item identity,
+        // so the search runs on the palette and accepted levels are renamed (ItemPlanner.Relabel); figures do not change.
+        public string Items;
         public static double Centre(DifficultyClass c)=>(V5Config.V51?new[]{28.0,55,69,85}:new[]{14.0,42,67,88})[(int)c];
         public string Signature=>(Rival?(MultiRival?"multi-rival":"rival"):"no-rival")+(Timed?"+timer":"")+(Adaptive?"+adaptive":"")+"+sale"+MinWaves+"-"+MaxWaves+(Cycles>1?"+cycles"+Cycles:"")+(MixTimed?"+mixtimed":"")+(FreshShare>0?"+fresh":"")+(Overflow==SaleRule.Discard?"+discard":"")+(CasualMin>0||CasualMax<1?"+casual"+CasualMin.ToString("0.00",CultureInfo.InvariantCulture)+"-"+CasualMax.ToString("0.00",CultureInfo.InvariantCulture):"");
     }
@@ -445,6 +449,7 @@ namespace SupermarketRush.Core.Generation
                 if(!Accept(rep,s))continue;
                 string fp=LevelGenerator.CanonicalFingerprint(cur);
                 if(!seen.Add(fp)||(fresh!=null&&!fresh(cur))){causes["duplicate"]=causes.TryGetValue("duplicate",out int d)?d+1:1;continue;}
+                if(!string.IsNullOrEmpty(s.Items))cand.Level=ItemPlanner.Relabel(cur,ItemPlanner.PaletteMap(s.Items));
                 found.Add(cand);
                 log?.Invoke($"  accepted {name} after {evals} evaluations: D{rep.Difficulty:0.0} Q{rep.Quality:0.0} T{rep.Tension:0.0}");
             }

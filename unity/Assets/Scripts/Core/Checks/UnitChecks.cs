@@ -359,7 +359,8 @@ namespace SupermarketRush.Checks
                 .First(s=>Solver.Solve(critical,s).Status=="unsolvable");
             Check(TutorialGuide.GetCue(critical,wrongState,explicitHint:true).SuggestedMove==null,"No misleading hint on unsolvable branch");
             Check(VisualIds.SlotIds.Distinct().Count()==VisualIds.SlotIds.Length,"Stable slot IDs unique");
-            Check(RuleEngine.Items.Select(VisualIds.Grocery).Distinct().Count()==6&&VisualIds.Grocery('.')==null,"Grocery asset mapping");
+            Check(RuleEngine.Items.Select(VisualIds.Grocery).Distinct().Count()==RuleEngine.Items.Length&&VisualIds.Grocery('.')==null&&
+                RuleEngine.Items.Select((c,i)=>VisualIds.Grocery(c)=="ITEM_"+(i+1).ToString("00")).All(x=>x)&&RuleEngine.Items.All(c=>VisualIds.Grocery(c)==ItemCatalog.Get(c).Visual),"Grocery asset mapping (stable ITEM_01-12, Fresh Market 22/12/2026)");
             Check(VisualIds.Cell(2,3)=="CELL_R02_C03","Cell address convention");
             var settings=new FeelSettings();
             Check(Math.Abs(settings.Duration(VisualIds.Swap)-.18f)<1e-6,"Swap default timing");

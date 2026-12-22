@@ -41,16 +41,16 @@
       "rows": 6,
       "columns": 5,
       "board": [
-        "TTMET",
-        "MMETE",
-        "TECTE",
+        "TTMGT",
+        "MMGTG",
+        "TGCTG",
         "MCMMT",
-        "TEMET",
-        "TECMC"
+        "TGMGT",
+        "TGCMC"
       ],
       "goal": {
         "C": 6,
-        "E": 6
+        "G": 6
       },
       "rivalEvents": [],
       "expectedSolution": [
@@ -82,12 +82,12 @@
           "drops": [
             {
               "column": 3,
-              "items": "ECCC"
+              "items": "GCCC"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from fresh Direct. start: fresh Direct W1 T2 c3: forecast space mean 4.9 floor 0, drop 5 \"CCCCC\" -> landed 4.9, goal items 4.9, instant match 98% (reach 99%) goal Cx7: shelf 5 + 2 of the 5 restocked (expected landed 4.9), so every win needs real restock goal C->6 wave item headroom c1 INITIAL BOARD MUST BE FULL (20/12/2026): R1C1 T, R1C4 E, R1C5 T, R2C4 T. FLASH SALE charge rebalance (22/12/2026): goal C6+M5 -> C6+E6; sale 2:c3CCCEC -> 2:c3ECCC.",
+      "notes": "Generator V5 from fresh Direct. start: fresh Direct W1 T2 c3: forecast space mean 4.9 floor 0, drop 5 \"CCCCC\" -> landed 4.9, goal items 4.9, instant match 98% (reach 99%) goal Cx7: shelf 5 + 2 of the 5 restocked (expected landed 4.9), so every win needs real restock goal C->6 wave item headroom c1 INITIAL BOARD MUST BE FULL (20/12/2026): R1C1 T, R1C4 E, R1C5 T, R2C4 T. FLASH SALE charge rebalance (22/12/2026): goal C6+M5 -> C6+E6; sale 2:c3CCCEC -> 2:c3ECCC. Fresh Market (22/12/2026): items E=G.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 21,
@@ -324,15 +324,15 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "EMTTC",
+        "EGTTC",
         "ETEEC",
-        "TEMME",
-        "ETTMC",
-        "TEETM"
+        "TEGGE",
+        "ETTGC",
+        "TEETG"
       ],
       "goal": {
         "C": 6,
-        "M": 6,
+        "G": 6,
         "T": 4
       },
       "rivalEvents": [
@@ -404,7 +404,7 @@
           "drops": [
             {
               "column": 3,
-              "items": "CMC"
+              "items": "CGC"
             },
             {
               "column": 4,
@@ -413,7 +413,7 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L815. start: seed L815 W1 T1 c4: forecast space mean 2.8 floor 0, drop 3 \"CCC\" -> landed 2.8, goal items 2.8, instant match 91% (reach 100%) W1 T1 c3: forecast space mean 2.9 floor 0, drop 3 \"CCC\" -> landed 2.9, goal items 2.9, instant match 94% (reach 100%) goal Cx8: shelf 3 + 5 of the 6 restocked (expected landed 5.7), so every win needs real restock wave turn 1 board cell change FLASH SALE charge rebalance (22/12/2026): board R2C1 M->E, R4C5 M->C, R5C5 E->M; goal C5+M6 -> C6+M6+T4; rival 1 countdown 2 -> 3.",
+      "notes": "Generator V5 from seed L815. start: seed L815 W1 T1 c4: forecast space mean 2.8 floor 0, drop 3 \"CCC\" -> landed 2.8, goal items 2.8, instant match 91% (reach 100%) W1 T1 c3: forecast space mean 2.9 floor 0, drop 3 \"CCC\" -> landed 2.9, goal items 2.9, instant match 94% (reach 100%) goal Cx8: shelf 3 + 5 of the 6 restocked (expected landed 5.7), so every win needs real restock wave turn 1 board cell change FLASH SALE charge rebalance (22/12/2026): board R2C1 M->E, R4C5 M->C, R5C5 E->M; goal C5+M6 -> C6+M6+T4; rival 1 countdown 2 -> 3. Fresh Market (22/12/2026): items M=G.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 24,
@@ -438,16 +438,16 @@
       "rows": 6,
       "columns": 5,
       "board": [
-        "MMETM",
-        "TTCEM",
-        "TETET",
+        "MMERM",
+        "RRCEM",
+        "RERER",
         "MCEME",
-        "ETECC",
-        "MCTMC"
+        "ERECC",
+        "MCRMC"
       ],
       "goal": {
         "E": 11,
-        "T": 3
+        "R": 3
       },
       "rivalEvents": [
         {
@@ -508,12 +508,12 @@
             },
             {
               "column": 5,
-              "items": "T"
+              "items": "R"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L111. start: seed L111 W1 T1 c3: forecast space mean 3.7 floor 0, drop 1 \"E\" -> landed 1.0, goal items 1.0, instant match 1% (reach 100%) goal Ex9: shelf 8 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c3: forecast space mean 3.7 floor 0, drop 1 \"E\" -> landed 1.0, goal items 1.0, instant match 1% (reach 100%) W1 T1 c4: forecast space mean 1.1 floor 0, drop 1 \"E\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Ex9: shelf 8 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock FLASH SALE charge rebalance (22/12/2026): board R2C5 T->M, R3C3 C->T, R6C2 M->C; goal E10 -> E11+T3; rival 1 zone 1,3 2,3 -> 1,4 2,4; sale 2:c3EEEE,c5E -> 2:c1EEEE,c5T.",
+      "notes": "Generator V5 from seed L111. start: seed L111 W1 T1 c3: forecast space mean 3.7 floor 0, drop 1 \"E\" -> landed 1.0, goal items 1.0, instant match 1% (reach 100%) goal Ex9: shelf 8 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c3: forecast space mean 3.7 floor 0, drop 1 \"E\" -> landed 1.0, goal items 1.0, instant match 1% (reach 100%) W1 T1 c4: forecast space mean 1.1 floor 0, drop 1 \"E\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Ex9: shelf 8 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock FLASH SALE charge rebalance (22/12/2026): board R2C5 T->M, R3C3 C->T, R6C2 M->C; goal E10 -> E11+T3; rival 1 zone 1,3 2,3 -> 1,4 2,4; sale 2:c3EEEE,c5E -> 2:c1EEEE,c5T. Fresh Market (22/12/2026): items T=R, first Carrot.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 25,
@@ -538,10 +538,10 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "CEEMT",
-        "ECTET",
-        "CTMCM",
-        "CECTM",
+        "CEEMR",
+        "ECRER",
+        "CRMCM",
+        "CECRM",
         "MMCMC"
       ],
       "goal": {
@@ -617,12 +617,12 @@
             },
             {
               "column": 3,
-              "items": "TTEETC"
+              "items": "RREERC"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L805. FLASH SALE charge rebalance (22/12/2026): board R4C2 M->E; rival 1 zone 1,2 1,3 2,2 2,3 -> 2,2 2,3 3,2 3,3; sale 1:c1CCCCE;2:c1CCCCCE,c3TTECMC -> 1:c1CCCCE;2:c1CCCCME,c3TTEETC.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L805. FLASH SALE charge rebalance (22/12/2026): board R4C2 M->E; rival 1 zone 1,2 1,3 2,2 2,3 -> 2,2 2,3 3,2 3,3; sale 1:c1CCCCE;2:c1CCCCCE,c3TTECMC -> 1:c1CCCCE;2:c1CCCCME,c3TTEETC. Fresh Market (22/12/2026): items T=R.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 26,
@@ -648,16 +648,16 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "MEECE",
-        "CMCCE",
-        "TMMTT",
-        "ETTMM",
-        "TCETT"
+        "MRRCR",
+        "CMCCR",
+        "GMMGG",
+        "RGGMM",
+        "GCRGG"
       ],
       "goal": {
         "C": 6,
-        "E": 3,
-        "T": 6
+        "R": 3,
+        "G": 6
       },
       "rivalEvents": [
         {
@@ -729,7 +729,7 @@
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L816. FLASH SALE charge rebalance (22/12/2026): board R1C5 M->E; goal C6 -> C6+E3+T6; sale 1:c4CC -> 1:c5CC.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L816. FLASH SALE charge rebalance (22/12/2026): board R1C5 M->E; goal C6 -> C6+E3+T6; sale 1:c4CC -> 1:c5CC. Fresh Market (22/12/2026): items E=R,T=G.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 27,
@@ -997,15 +997,15 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "TTCCT",
-        "ETMTT",
-        "EMTMC",
-        "MTMME",
-        "EETEC"
+        "RRGGR",
+        "ERMRR",
+        "EMRMG",
+        "MRMME",
+        "EEREG"
       ],
       "goal": {
         "M": 11,
-        "C": 2
+        "G": 2
       },
       "rivalEvents": [
         {
@@ -1071,7 +1071,7 @@
           "drops": [
             {
               "column": 2,
-              "items": "TT"
+              "items": "RR"
             },
             {
               "column": 3,
@@ -1084,12 +1084,12 @@
           "drops": [
             {
               "column": 2,
-              "items": "MCCMM"
+              "items": "MGGMM"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L846. start: seed L846 W1 T1 c2: forecast space mean 2.7 floor 0, drop 2 \"TM\" -> landed 1.9, goal items 0.9, instant match 55% (reach 100%) W1 T1 c3: forecast space mean 2.8 floor 0, drop 3 \"MMM\" -> landed 2.8, goal items 2.8, instant match 84% (reach 100%) W2 T2 c2: forecast space mean 3.9 floor 0, drop 4 \"MCMM\" -> landed 3.8, goal items 2.8, instant match 0% (reach 99%) goal Mx10: shelf 6 + 4 of the 7 restocked (expected landed 6.5), so every win needs real restock goal M->11 Rival retarget rebalance: R1C1 M->T, R4C1 T->M. FLASH SALE charge rebalance (22/12/2026): goal M11 -> M11+C2; rival 1 trigger 0 -> 1; rival 1 zone 1,2 1,3 2,2 2,3 -> 2,1 2,2 3,1 3,2; sale 1:c2TT,c3MMM;2:c2MCMM -> 1:c2TT,c3MMM;2:c2MCCMM.",
+      "notes": "Generator V5 from seed L846. start: seed L846 W1 T1 c2: forecast space mean 2.7 floor 0, drop 2 \"TM\" -> landed 1.9, goal items 0.9, instant match 55% (reach 100%) W1 T1 c3: forecast space mean 2.8 floor 0, drop 3 \"MMM\" -> landed 2.8, goal items 2.8, instant match 84% (reach 100%) W2 T2 c2: forecast space mean 3.9 floor 0, drop 4 \"MCMM\" -> landed 3.8, goal items 2.8, instant match 0% (reach 99%) goal Mx10: shelf 6 + 4 of the 7 restocked (expected landed 6.5), so every win needs real restock goal M->11 Rival retarget rebalance: R1C1 M->T, R4C1 T->M. FLASH SALE charge rebalance (22/12/2026): goal M11 -> M11+C2; rival 1 trigger 0 -> 1; rival 1 zone 1,2 1,3 2,2 2,3 -> 2,1 2,2 3,1 3,2; sale 1:c2TT,c3MMM;2:c2MCMM -> 1:c2TT,c3MMM;2:c2MCCMM. Fresh Market (22/12/2026): items C=G,T=R.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 30,
@@ -1115,15 +1115,15 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "CCTEE",
-        "EETCT",
-        "ECEEC",
-        "MTECE",
-        "EMMCC"
+        "CCTDD",
+        "DDTCT",
+        "DCDDC",
+        "MTDCD",
+        "DMMCC"
       ],
       "goal": {
         "M": 3,
-        "E": 12
+        "D": 12
       },
       "rivalEvents": [],
       "expectedSolution": [
@@ -1155,16 +1155,16 @@
           "drops": [
             {
               "column": 4,
-              "items": "EEEE"
+              "items": "DDDD"
             },
             {
               "column": 5,
-              "items": "EEE"
+              "items": "DDD"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc fresh Direct.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc fresh Direct. Fresh Market (22/12/2026): items E=D, first ChickenDrumstick.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 31,
@@ -1190,20 +1190,20 @@
       "columns": 5,
       "board": [
         "CMCMC",
-        "CETCE",
+        "CDTCD",
         "MCTCC",
-        "CTMME",
-        "MCTME"
+        "CTMMD",
+        "MCTMD"
       ],
       "goal": {
-        "E": 9
+        "D": 9
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
           "countdown": 2,
           "capacity": 1,
-          "target": "E",
+          "target": "D",
           "zone": [
             [
               2,
@@ -1227,7 +1227,7 @@
           "triggerTurn": 0,
           "countdown": 2,
           "capacity": 1,
-          "target": "E",
+          "target": "D",
           "after": 1,
           "rest": 0,
           "zone": [
@@ -1287,16 +1287,16 @@
           "drops": [
             {
               "column": 1,
-              "items": "EEEEEE"
+              "items": "DDDDDD"
             },
             {
               "column": 5,
-              "items": "EECE"
+              "items": "DDCD"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L819. start: seed L819 W1 T2 c5: forecast space mean 3.9 floor 0, drop 4 \"EEEE\" -> landed 3.9, goal items 3.9, instant match 97% (reach 96%) W1 T2 c3: forecast space mean 3.4 floor 2, drop 3 \"EEE\" -> landed 3.0, goal items 3.0, instant match 99% (reach 96%) goal Ex8: shelf 4 + 4 of the 7 restocked (expected landed 6.9), so every win needs real restock board cell change wave item Rival retarget rebalance: R1C5 E->C, R5C5 C->E. FLASH SALE charge rebalance (22/12/2026): board R3C1 T->M; rival 1 zone 1,3 1,4 2,3 2,4 -> 2,3 2,4 3,3 3,4; rival 2 zone 1,3 1,4 2,3 2,4 -> 2,3 2,4 3,3 3,4; sale 2:c3EEC,c5EEEE -> 2:c1EEEEEE,c5EECE.",
+      "notes": "Generator V5 from seed L819. start: seed L819 W1 T2 c5: forecast space mean 3.9 floor 0, drop 4 \"EEEE\" -> landed 3.9, goal items 3.9, instant match 97% (reach 96%) W1 T2 c3: forecast space mean 3.4 floor 2, drop 3 \"EEE\" -> landed 3.0, goal items 3.0, instant match 99% (reach 96%) goal Ex8: shelf 4 + 4 of the 7 restocked (expected landed 6.9), so every win needs real restock board cell change wave item Rival retarget rebalance: R1C5 E->C, R5C5 C->E. FLASH SALE charge rebalance (22/12/2026): board R3C1 T->M; rival 1 zone 1,3 1,4 2,3 2,4 -> 2,3 2,4 3,3 3,4; rival 2 zone 1,3 1,4 2,3 2,4 -> 2,3 2,4 3,3 3,4; sale 2:c3EEC,c5EEEE -> 2:c1EEEEEE,c5EECE. Fresh Market (22/12/2026): items E=D.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 32,
@@ -1321,15 +1321,15 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "MTEMT",
-        "CCTTC",
-        "ECTCE",
-        "TEECM",
-        "CCMTM"
+        "MDGMD",
+        "CCDDC",
+        "GCDCG",
+        "DGGCM",
+        "CCMDM"
       ],
       "goal": {
         "C": 9,
-        "T": 5
+        "D": 5
       },
       "rivalEvents": [
         {
@@ -1423,12 +1423,12 @@
           "drops": [
             {
               "column": 2,
-              "items": "TMCC"
+              "items": "DMCC"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L853.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L853. Fresh Market (22/12/2026): items E=G,T=D.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 33,
@@ -1453,11 +1453,11 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "MTTME",
+        "MRRME",
         "CCEEC",
-        "TETCM",
+        "RERCM",
         "CCMEC",
-        "MMEMT"
+        "MMEMR"
       ],
       "goal": {
         "C": 11
@@ -1543,7 +1543,7 @@
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L616.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L616. Fresh Market (22/12/2026): items T=R.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 34,
@@ -1569,14 +1569,14 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "ECTCE",
-        "TTCTE",
-        "CEECT",
-        "CMTMC",
-        "TTEMC"
+        "EBTBE",
+        "TTBTE",
+        "BEEBT",
+        "BMTMB",
+        "TTEMB"
       ],
       "goal": {
-        "C": 17,
+        "B": 17,
         "M": 3
       },
       "rivalEvents": [
@@ -1584,7 +1584,7 @@
           "triggerTurn": 1,
           "countdown": 2,
           "capacity": 1,
-          "target": "C",
+          "target": "B",
           "zone": [
             [
               2,
@@ -1639,11 +1639,11 @@
           "drops": [
             {
               "column": 2,
-              "items": "MMC"
+              "items": "MMB"
             },
             {
               "column": 3,
-              "items": "CCC"
+              "items": "BBB"
             }
           ]
         },
@@ -1652,16 +1652,16 @@
           "drops": [
             {
               "column": 1,
-              "items": "CCCC"
+              "items": "BBBB"
             },
             {
               "column": 2,
-              "items": "CCCC"
+              "items": "BBBB"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L314. FLASH SALE charge rebalance (22/12/2026): goal C8+E3 -> C17+M3; rival 1 trigger 0 -> 1; rival 1 countdown 3 -> 2; rival 1 zone 1,1 2,1 3,1 -> 2,1 3,1 4,1; sale 1:c2CC,c3CC -> 2:c2MMC,c3CCC;3:c1CCCC,c2CCCC.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L314. FLASH SALE charge rebalance (22/12/2026): goal C8+E3 -> C17+M3; rival 1 trigger 0 -> 1; rival 1 countdown 3 -> 2; rival 1 zone 1,1 2,1 3,1 -> 2,1 3,1 4,1; sale 1:c2CC,c3CC -> 2:c2MMC,c3CCC;3:c1CCCC,c2CCCC. Fresh Market (22/12/2026): items C=B, first Banana.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 35,
@@ -1687,14 +1687,14 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "CTCME",
-        "CETCE",
-        "TCECC",
-        "CTMME",
-        "MCTME"
+        "BTBMD",
+        "BDTBD",
+        "TBDBB",
+        "BTMMD",
+        "MBTMD"
       ],
       "goal": {
-        "E": 7,
+        "D": 7,
         "M": 3
       },
       "rivalEvents": [
@@ -1702,7 +1702,7 @@
           "triggerTurn": 0,
           "countdown": 3,
           "capacity": 1,
-          "target": "E",
+          "target": "D",
           "zone": [
             [
               1,
@@ -1726,7 +1726,7 @@
           "triggerTurn": 0,
           "countdown": 2,
           "capacity": 1,
-          "target": "E",
+          "target": "D",
           "zone": [
             [
               1,
@@ -1792,12 +1792,12 @@
           "drops": [
             {
               "column": 3,
-              "items": "ECTE"
+              "items": "DBTD"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L732. FLASH SALE charge rebalance (22/12/2026): board R1C2 M->T; goal E7 -> E7+M3; sale 2:c4EEE -> 2:c3ECTE.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L732. FLASH SALE charge rebalance (22/12/2026): board R1C2 M->T; goal E7 -> E7+M3; sale 2:c4EEE -> 2:c3ECTE. Fresh Market (22/12/2026): items C=B,E=D.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 36,
@@ -1822,11 +1822,11 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "CCECE",
-        "MMEMT",
-        "EECCE",
-        "MMETM",
-        "ETTMM"
+        "BBEBE",
+        "MMEMG",
+        "EEBBE",
+        "MMEGM",
+        "EGGMM"
       ],
       "goal": {
         "M": 10
@@ -1903,7 +1903,7 @@
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L812. FLASH SALE charge rebalance (22/12/2026): board R1C1 M->C, R2C1 C->M, R2C3 T->E, R5C5 T->M; sale 2:c1MM,c2MMMM -> 2:c2MMM,c4M.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L812. FLASH SALE charge rebalance (22/12/2026): board R1C1 M->C, R2C1 C->M, R2C3 T->E, R5C5 T->M; sale 2:c1MM,c2MMMM -> 2:c2MMM,c4M. Fresh Market (22/12/2026): items C=B,T=G.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 37,
@@ -1928,14 +1928,14 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "CTCMT",
-        "MCCTE",
-        "TMMEE",
-        "TETMT",
+        "CRCMR",
+        "MCCRE",
+        "RMMEE",
+        "RERMR",
         "EEMEE"
       ],
       "goal": {
-        "T": 9,
+        "R": 9,
         "M": 3
       },
       "rivalEvents": [
@@ -1943,7 +1943,7 @@
           "triggerTurn": 1,
           "countdown": 2,
           "capacity": 1,
-          "target": "T",
+          "target": "R",
           "zone": [
             [
               4,
@@ -2008,16 +2008,16 @@
           "drops": [
             {
               "column": 1,
-              "items": "TTTT"
+              "items": "RRRR"
             },
             {
               "column": 3,
-              "items": "ETC"
+              "items": "ERC"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L823. FLASH SALE charge rebalance (22/12/2026): goal T9 -> T9+M3; rival 1 zone 1,1 1,2 2,1 2,2 -> 4,1 4,2 5,1 5,2; sale 2:c1TTTTT,c3EMTC -> 2:c1TTTT,c3ETC.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc seed L823. FLASH SALE charge rebalance (22/12/2026): goal T9 -> T9+M3; rival 1 zone 1,1 1,2 2,1 2,2 -> 4,1 4,2 5,1 5,2; sale 2:c1TTTTT,c3EMTC -> 2:c1TTTT,c3ETC. Fresh Market (22/12/2026): items T=R.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 38,
@@ -2042,11 +2042,11 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "TCMCE",
-        "TTMTE",
-        "METCC",
+        "TCMCD",
+        "TTMTD",
+        "MDTCC",
         "CCTCT",
-        "EECEE"
+        "DDCDD"
       ],
       "goal": {
         "M": 10,
@@ -2167,7 +2167,7 @@
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L749. FLASH SALE charge rebalance (22/12/2026): board R1C5 C->E, R4C4 E->C, R4C5 E->T, R5C2 C->E, R5C5 T->E; goal M10 -> M10+C5.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L749. FLASH SALE charge rebalance (22/12/2026): board R1C5 C->E, R4C4 E->C, R4C5 E->T, R5C2 C->E, R5C5 T->E; goal M10 -> M10+C5. Fresh Market (22/12/2026): items E=D.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 39,
@@ -2193,15 +2193,15 @@
       "rows": 6,
       "columns": 5,
       "board": [
-        "MMEEC",
-        "EMCTC",
-        "ETCTM",
-        "CTEMC",
-        "METTM",
-        "MMTCM"
+        "FFEEC",
+        "EFCTC",
+        "ETCTF",
+        "CTEFC",
+        "FETTF",
+        "FFTCF"
       ],
       "goal": {
-        "M": 13
+        "F": 13
       },
       "rivalEvents": [],
       "expectedSolution": [
@@ -2233,12 +2233,12 @@
           "drops": [
             {
               "column": 2,
-              "items": "MMMMMC"
+              "items": "FFFFFC"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc fresh Direct. FLASH SALE charge rebalance (22/12/2026): board R1C2 E->M, R1C3 M->E, R3C3 E->C, R6C4 E->C; goal M11 -> M13; sale 2:c5MMMM -> 2:c2MMMMMC.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 2. Board gốc fresh Direct. FLASH SALE charge rebalance (22/12/2026): board R1C2 E->M, R1C3 M->E, R3C3 E->C, R6C4 E->C; goal M11 -> M13; sale 2:c5MMMM -> 2:c2MMMMMC. Fresh Market (22/12/2026): items M=F, first Fish.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 40,
@@ -2263,16 +2263,16 @@
       "rows": 6,
       "columns": 5,
       "board": [
-        "ETCTC",
-        "CTEEM",
-        "EMMCE",
-        "CEMCE",
-        "ECCTT",
-        "CMMEE"
+        "ETFTF",
+        "FTEEB",
+        "EBBFE",
+        "FEBFE",
+        "EFFTT",
+        "FBBEE"
       ],
       "goal": {
         "T": 10,
-        "C": 1
+        "F": 1
       },
       "rivalEvents": [
         {
@@ -2333,7 +2333,7 @@
           "drops": [
             {
               "column": 1,
-              "items": "CT"
+              "items": "FT"
             },
             {
               "column": 3,
@@ -2342,7 +2342,7 @@
           ]
         }
       ],
-      "notes": "Generator V5 from seed L309. start: seed L309 W1 T1 c3: forecast space mean 5.6 floor 0, drop 6 \"TTTTTT\" -> landed 5.6, goal items 5.6, instant match 93% (reach 100%) goal Tx10: shelf 6 + 4 of the 6 restocked (expected landed 5.6), so every win needs real restock board cell change board cell change W1 T2 c3: forecast space mean 5.9 floor 0, drop 6 \"TTTTTT\" -> landed 5.9, goal items 5.9, instant match 98% (reach 97%) FLASH SALE charge rebalance (22/12/2026): board R1C1 C->E, R5C3 E->C; goal T10 -> T10+C1; sale 2:c1CT,c3TTTTTE -> 2:c1CT,c3TTTTT.",
+      "notes": "Generator V5 from seed L309. start: seed L309 W1 T1 c3: forecast space mean 5.6 floor 0, drop 6 \"TTTTTT\" -> landed 5.6, goal items 5.6, instant match 93% (reach 100%) goal Tx10: shelf 6 + 4 of the 6 restocked (expected landed 5.6), so every win needs real restock board cell change board cell change W1 T2 c3: forecast space mean 5.9 floor 0, drop 6 \"TTTTTT\" -> landed 5.9, goal items 5.9, instant match 98% (reach 97%) FLASH SALE charge rebalance (22/12/2026): board R1C1 C->E, R5C3 E->C; goal T10 -> T10+C1; sale 2:c1CT,c3TTTTTE -> 2:c1CT,c3TTTTT. Fresh Market (22/12/2026): items C=F,M=B.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 41,
@@ -2367,17 +2367,17 @@
       "rows": 6,
       "columns": 5,
       "board": [
-        "TTMME",
-        "CEECC",
-        "CCMET",
-        "TMCEC",
-        "MTTMC",
-        "MMTEE"
+        "TTFFE",
+        "GEEGG",
+        "GGFET",
+        "TFGEG",
+        "FTTFG",
+        "FFTEE"
       ],
       "goal": {
         "E": 4,
         "T": 13,
-        "M": 4
+        "F": 4
       },
       "rivalEvents": [
         {
@@ -2484,12 +2484,12 @@
             },
             {
               "column": 2,
-              "items": "TTCT"
+              "items": "TTGT"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L510.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L510. Fresh Market (22/12/2026): items C=G,M=F.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 42,
@@ -2515,23 +2515,23 @@
       "rows": 6,
       "columns": 6,
       "board": [
-        "TMCEEC",
-        "TTCMEE",
-        "EEMEMM",
-        "CMETCM",
-        "MCEEMC",
-        "TTMCEC"
+        "DMCRRC",
+        "DDCMRR",
+        "RRMRMM",
+        "CMRDCM",
+        "MCRRMC",
+        "DDMCRC"
       ],
       "goal": {
-        "T": 8,
-        "E": 2
+        "D": 8,
+        "R": 2
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
           "countdown": 2,
           "capacity": 2,
-          "target": "T",
+          "target": "D",
           "zone": [
             [
               1,
@@ -2597,16 +2597,16 @@
           "drops": [
             {
               "column": 4,
-              "items": "TTT"
+              "items": "DDD"
             },
             {
               "column": 5,
-              "items": "TM"
+              "items": "DM"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L826. FLASH SALE charge rebalance (22/12/2026): board R5C4 C->E, R6C4 E->C; goal T8 -> T8+E2; sale 1:c3T,c4TTT -> 1:c4TTT,c5TM.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L826. FLASH SALE charge rebalance (22/12/2026): board R5C4 C->E, R6C4 E->C; goal T8 -> T8+E2; sale 1:c3T,c4TTT -> 1:c4TTT,c5TM. Fresh Market (22/12/2026): items E=R,T=D.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 43,
@@ -2632,11 +2632,11 @@
       "columns": 6,
       "board": [
         "TMMTTM",
-        "MTCCEE",
-        "MCTTCM",
-        "TECETM",
-        "ETTECT",
-        "TMCTCT"
+        "MTBBEE",
+        "MBTTBM",
+        "TEBETM",
+        "ETTEBT",
+        "TMBTBT"
       ],
       "goal": {
         "E": 9
@@ -2717,16 +2717,16 @@
           "drops": [
             {
               "column": 3,
-              "items": "MCEEE"
+              "items": "MBEEE"
             },
             {
               "column": 4,
-              "items": "MCEE"
+              "items": "MBEE"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L824. start: seed L824 W1 T1 c3: forecast space mean 3.8 floor 0, drop 4 \"EEEE\" -> landed 3.8, goal items 3.8, instant match 93% (reach 100%) goal Ex9: shelf 6 + 3 of the 4 restocked (expected landed 3.8), so every win needs real restock wave item wave turn 2 W1 T1 c3: forecast space mean 3.8 floor 0, drop 4 \"EMEE\" -> landed 3.8, goal items 2.8, instant match 0% (reach 100%) FLASH SALE charge rebalance (22/12/2026): board R6C1 C->T; goal E10 -> E9; rival 1 countdown 2 -> 3; sale 1:c3EECE,c4EEE -> 2:c3MCEEE,c4MCEE.",
+      "notes": "Generator V5 from seed L824. start: seed L824 W1 T1 c3: forecast space mean 3.8 floor 0, drop 4 \"EEEE\" -> landed 3.8, goal items 3.8, instant match 93% (reach 100%) goal Ex9: shelf 6 + 3 of the 4 restocked (expected landed 3.8), so every win needs real restock wave item wave turn 2 W1 T1 c3: forecast space mean 3.8 floor 0, drop 4 \"EMEE\" -> landed 3.8, goal items 2.8, instant match 0% (reach 100%) FLASH SALE charge rebalance (22/12/2026): board R6C1 C->T; goal E10 -> E9; rival 1 countdown 2 -> 3; sale 1:c3EECE,c4EEE -> 2:c3MCEEE,c4MCEE. Fresh Market (22/12/2026): items C=B.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 44,
@@ -2751,21 +2751,21 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "ETTMC",
-        "TMTEM",
+        "EOOMC",
+        "OMOEM",
         "MEMEC",
-        "MMETM",
-        "TMMCE"
+        "MMEOM",
+        "OMMCE"
       ],
       "goal": {
-        "T": 10
+        "O": 10
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
           "countdown": 2,
           "capacity": 1,
-          "target": "T",
+          "target": "O",
           "zone": [
             [
               1,
@@ -2817,16 +2817,16 @@
           "drops": [
             {
               "column": 2,
-              "items": "TETT"
+              "items": "OEOO"
             },
             {
               "column": 3,
-              "items": "TT"
+              "items": "OO"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L818. start: seed L818 W1 T1 c1: forecast space mean 2.2 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Tx7: shelf 6 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c1: forecast space mean 2.2 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c2: forecast space mean 1.9 floor 0, drop 2 \"TT\" -> landed 1.9, goal items 1.9, instant match 2% (reach 100%) goal Tx7: shelf 6 + 1 of the 3 restocked (expected landed 2.9), so every win needs real restock FLASH SALE charge rebalance (22/12/2026): board R1C5 E->C, R3C2 C->E, R3C5 E->C, R5C4 E->C; goal T7 -> T10; sale 2:c1T,c3TT -> 2:c2TETT,c3TT.",
+      "notes": "Generator V5 from seed L818. start: seed L818 W1 T1 c1: forecast space mean 2.2 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) goal Tx7: shelf 6 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c1: forecast space mean 2.2 floor 0, drop 1 \"T\" -> landed 1.0, goal items 1.0, instant match 0% (reach 100%) W1 T1 c2: forecast space mean 1.9 floor 0, drop 2 \"TT\" -> landed 1.9, goal items 1.9, instant match 2% (reach 100%) goal Tx7: shelf 6 + 1 of the 3 restocked (expected landed 2.9), so every win needs real restock FLASH SALE charge rebalance (22/12/2026): board R1C5 E->C, R3C2 C->E, R3C5 E->C, R5C4 E->C; goal T7 -> T10; sale 2:c1T,c3TT -> 2:c2TETT,c3TT. Fresh Market (22/12/2026): items T=O, first Broccoli.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 45,
@@ -2851,16 +2851,16 @@
       "rows": 6,
       "columns": 5,
       "board": [
-        "TMMTM",
-        "CMCTT",
-        "MECET",
-        "ECEME",
-        "ETECC",
-        "MMTTM"
+        "TFFTF",
+        "CFCTT",
+        "FOCOT",
+        "OCOFO",
+        "OTOCC",
+        "FFTTF"
       ],
       "goal": {
         "C": 12,
-        "M": 6
+        "F": 6
       },
       "rivalEvents": [
         {
@@ -2916,7 +2916,7 @@
           "drops": [
             {
               "column": 3,
-              "items": "CCCCM"
+              "items": "CCCCF"
             }
           ]
         },
@@ -2925,12 +2925,12 @@
           "drops": [
             {
               "column": 3,
-              "items": "CCECCE"
+              "items": "CCOCCO"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L612. FLASH SALE charge rebalance (22/12/2026): board R1C3 T->M, R6C4 M->T, R6C5 C->M; goal C11 -> C12+M6; sale 1:c3CCCCME;2:c3CCMCCM -> 1:c3CCCCM;2:c3CCECCE.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L612. FLASH SALE charge rebalance (22/12/2026): board R1C3 T->M, R6C4 M->T, R6C5 C->M; goal C11 -> C12+M6; sale 1:c3CCCCME;2:c3CCMCCM -> 1:c3CCCCM;2:c3CCECCE. Fresh Market (22/12/2026): items E=O,M=F.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 46,
@@ -2956,14 +2956,14 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "TCCTM",
-        "TTCMT",
-        "CEMTT",
-        "CTMCE",
-        "TCTCM"
+        "OCCOM",
+        "OOCMO",
+        "CGMOO",
+        "COMCG",
+        "OCOCM"
       ],
       "goal": {
-        "T": 12,
+        "O": 12,
         "C": 2
       },
       "rivalEvents": [
@@ -2971,7 +2971,7 @@
           "triggerTurn": 1,
           "countdown": 2,
           "capacity": 1,
-          "target": "T",
+          "target": "O",
           "zone": [
             [
               2,
@@ -3027,16 +3027,16 @@
           "drops": [
             {
               "column": 1,
-              "items": "TTTTT"
+              "items": "OOOOO"
             },
             {
               "column": 4,
-              "items": "TT"
+              "items": "OO"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L14. FLASH SALE charge rebalance (22/12/2026): board R1C2 E->C; sale 1:c1TTT,c4TTT -> 1:c1TTTTT,c4TT.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1. Board gốc seed L14. FLASH SALE charge rebalance (22/12/2026): board R1C2 E->C; sale 1:c1TTT,c4TTT -> 1:c1TTTTT,c4TT. Fresh Market (22/12/2026): items E=G,T=O.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 47,
@@ -3061,11 +3061,11 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "CEMCT",
-        "TCTEC",
-        "TTECM",
-        "ECEMM",
-        "ETTET"
+        "CDMCR",
+        "RCRDC",
+        "RRDCM",
+        "DCDMM",
+        "DRRDR"
       ],
       "goal": {
         "C": 6,
@@ -3168,12 +3168,12 @@
             },
             {
               "column": 2,
-              "items": "CT"
+              "items": "CR"
             }
           ]
         }
       ],
-      "notes": "Generator V5 from seed L844. start: seed L844 W1 T1 c1: forecast space mean 1.9 floor 0, drop 1 \"C\" -> landed 1.0, goal items 1.0, instant match 46% (reach 100%) goal Cx7: shelf 6 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c1: forecast space mean 1.9 floor 0, drop 1 \"C\" -> landed 1.0, goal items 1.0, instant match 46% (reach 100%) W1 T1 c2: forecast space mean 1.9 floor 0, drop 1 \"C\" -> landed 1.0, goal items 1.0, instant match 46% (reach 100%) goal Cx7: shelf 6 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock FLASH SALE charge rebalance (22/12/2026): board R2C4 T->E, R2C5 E->C, R5C1 C->E, R5C3 M->T; goal C6 -> C6+M2; rival 2 zone 1,5 1,4 2,5 2,4 -> 2,5 2,4 3,5 3,4; sale 1:c1C,c2CM -> 1:c1C,c2CT.",
+      "notes": "Generator V5 from seed L844. start: seed L844 W1 T1 c1: forecast space mean 1.9 floor 0, drop 1 \"C\" -> landed 1.0, goal items 1.0, instant match 46% (reach 100%) goal Cx7: shelf 6 + 1 of the 1 restocked (expected landed 1.0), so every win needs real restock W1 T1 c1: forecast space mean 1.9 floor 0, drop 1 \"C\" -> landed 1.0, goal items 1.0, instant match 46% (reach 100%) W1 T1 c2: forecast space mean 1.9 floor 0, drop 1 \"C\" -> landed 1.0, goal items 1.0, instant match 46% (reach 100%) goal Cx7: shelf 6 + 1 of the 2 restocked (expected landed 1.9), so every win needs real restock FLASH SALE charge rebalance (22/12/2026): board R2C4 T->E, R2C5 E->C, R5C1 C->E, R5C3 M->T; goal C6 -> C6+M2; rival 2 zone 1,5 1,4 2,5 2,4 -> 2,5 2,4 3,5 3,4; sale 1:c1C,c2CM -> 1:c1C,c2CT. Fresh Market (22/12/2026): items E=D,T=R.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 48,
@@ -3198,14 +3198,14 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "TMECC",
-        "TTMTE",
-        "METCC",
-        "CCTEC",
-        "MCCET"
+        "TFEBB",
+        "TTFTE",
+        "FETBB",
+        "BBTEB",
+        "FBBET"
       ],
       "goal": {
-        "M": 11,
+        "F": 11,
         "E": 2
       },
       "rivalEvents": [
@@ -3213,7 +3213,7 @@
           "triggerTurn": 0,
           "countdown": 2,
           "capacity": 1,
-          "target": "M",
+          "target": "F",
           "zone": [
             [
               1,
@@ -3276,11 +3276,11 @@
           "drops": [
             {
               "column": 2,
-              "items": "M"
+              "items": "F"
             },
             {
               "column": 3,
-              "items": "MTM"
+              "items": "FTF"
             }
           ]
         },
@@ -3289,16 +3289,16 @@
           "drops": [
             {
               "column": 1,
-              "items": "MM"
+              "items": "FF"
             },
             {
               "column": 3,
-              "items": "MM"
+              "items": "FF"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L840. FLASH SALE charge rebalance (22/12/2026): board R1C3 M->E, R3C2 T->E, R5C1 E->M; goal M10 -> M11+E2; rival 1 zone 1,2 1,3 2,2 2,3 -> 1,4 1,5 2,4 2,5; sale 1:c2M,c3MTM;2:c1MM,c3MMM -> 1:c2M,c3MTM;2:c1MM,c3MM.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L840. FLASH SALE charge rebalance (22/12/2026): board R1C3 M->E, R3C2 T->E, R5C1 E->M; goal M10 -> M11+E2; rival 1 zone 1,2 1,3 2,2 2,3 -> 1,4 1,5 2,4 2,5; sale 1:c2M,c3MTM;2:c1MM,c3MMM -> 1:c2M,c3MTM;2:c1MM,c3MM. Fresh Market (22/12/2026): items C=B,M=F.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 49,
@@ -3324,21 +3324,21 @@
       "rows": 5,
       "columns": 5,
       "board": [
-        "ETMCM",
-        "TETMM",
-        "ECMET",
-        "TCCTE",
-        "ETMET"
+        "OGMCM",
+        "GOGMM",
+        "OCMOG",
+        "GCCGO",
+        "OGMOG"
       ],
       "goal": {
-        "E": 14
+        "O": 14
       },
       "rivalEvents": [
         {
           "triggerTurn": 0,
           "countdown": 2,
           "capacity": 1,
-          "target": "E",
+          "target": "O",
           "zone": [
             [
               1,
@@ -3362,7 +3362,7 @@
           "triggerTurn": 0,
           "countdown": 1,
           "capacity": 1,
-          "target": "E",
+          "target": "O",
           "zone": [
             [
               2,
@@ -3426,11 +3426,11 @@
           "drops": [
             {
               "column": 2,
-              "items": "EE"
+              "items": "OO"
             },
             {
               "column": 5,
-              "items": "EET"
+              "items": "OOG"
             }
           ]
         },
@@ -3439,12 +3439,12 @@
           "drops": [
             {
               "column": 4,
-              "items": "EECEE"
+              "items": "OOCOO"
             }
           ]
         }
       ],
-      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L850. FLASH SALE charge rebalance (22/12/2026): board R1C3 E->M, R5C1 M->E; rival 1 trigger 1 -> 0; rival 1 zone 1,4 1,5 2,4 2,5 -> 1,3 1,4 2,3 2,4; rival 2 countdown 2 -> 1; rival 2 zone 1,2 1,1 2,2 2,1 -> 2,4 2,3 3,4 3,3; sale 1:c2EE,c5EEM;2:c4EECEE -> 1:c2EE,c5EET;2:c4EECEE.",
+      "notes": "Điều chỉnh theo luật tích SALE từ món ngoài danh sách hoặc đã đủ. Mốc năng lượng 1, 2. Board gốc seed L850. FLASH SALE charge rebalance (22/12/2026): board R1C3 E->M, R5C1 M->E; rival 1 trigger 1 -> 0; rival 1 zone 1,4 1,5 2,4 2,5 -> 1,3 1,4 2,3 2,4; rival 2 countdown 2 -> 1; rival 2 zone 1,2 1,1 2,2 2,1 -> 2,4 2,3 3,4 3,3; sale 1:c2EE,c5EEM;2:c4EECEE -> 1:c2EE,c5EET;2:c4EECEE. Fresh Market (22/12/2026): items E=O,T=G.",
       "v5": {
         "catalogVersion": "v5.2-scale-experimental",
         "display": 50,

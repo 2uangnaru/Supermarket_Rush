@@ -37,3 +37,8 @@ ChargeChecks.Run(new[]{("Production V5.0",production,productionMeta,"v5.0"),
     ("Balanced V5.2",JsonSerializer.Deserialize<LevelCatalog>(candidateText,options),JsonSerializer.Deserialize<CatalogMeta>(candidateText,options),"v5.2"),
     ("Scale V5.2",JsonSerializer.Deserialize<LevelCatalog>(scaleText,options),JsonSerializer.Deserialize<CatalogMeta>(scaleText,options),"v5.2")},Console.WriteLine);
 RivalCountdownChecks.Run(activeCatalogs,production,catalog,pack,Console.WriteLine);
+// Fresh Market items (22/12/2026): registry, renaming invariance, planner determinism, each line follows its schedule.
+ItemChecks.Run(new[]{("Production V5.0",ItemChecks.Line((production,productionMeta)),SupermarketRush.Core.Generation.ItemPlanner.ProductionV5),
+    ("V5.2 line",ItemChecks.Line((JsonSerializer.Deserialize<LevelCatalog>(candidateText,options),JsonSerializer.Deserialize<CatalogMeta>(candidateText,options)),
+        (JsonSerializer.Deserialize<LevelCatalog>(scaleText,options),JsonSerializer.Deserialize<CatalogMeta>(scaleText,options))),SupermarketRush.Core.Generation.ItemPlanner.LineV52)},
+    pack,Console.WriteLine);

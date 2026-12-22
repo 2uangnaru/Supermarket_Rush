@@ -54,7 +54,7 @@ namespace SupermarketRush.Core.Generation
 
     public static class GenBoard
     {
-        public const string Pal="TMCELS";
+        public const string Pal=RuleEngine.Items; // generator palettes take a prefix; Fresh Market pools use ItemCatalog
         public static bool LocalMatch(char[] b,int R,int C,int i)
         {
             int r=i/C,c=i%C;char v=b[i];if(v=='.'||v=='?')return false;

@@ -28,7 +28,7 @@ namespace SupermarketRush.EditorTools
         private static readonly string[] GenTimings={RivalTiming.Turn,RivalTiming.Hybrid,RivalTiming.True,"auto"};
         private System.Collections.Generic.List<SupermarketRush.Core.Generation.GeneratedLevel> generated;
         private static readonly string[] Modes={RivalMode.Turn,RivalMode.Time,RivalMode.Triggered},Expiries={RivalMode.NextMove,RivalMode.Immediate};
-        private const string Palette="TMCELS.";
+        private const string Palette=RuleEngine.Items+".";
         // FLASH SALE / Adaptive Zone authoring (ĐỀ XUẤT 12/12/2026).
         private string saleText;private int saleOverflow,saleVisibility,saleRescue;private bool altZonePaint;
         private SaleReport saleReport;private string zoneAdvice,slotAdvice;

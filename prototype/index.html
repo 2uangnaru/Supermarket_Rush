@@ -13,7 +13,7 @@
 <details><summary>Debug / Solver</summary><p id="intent"></p><button id="analyze">Phân tích trạng thái</button><pre id="debug" class="debug"></pre></details>
 </main><script type="module">
 import {start,play,warnings,solve} from './core.mjs';
-const $=id=>document.getElementById(id),icons={T:'🍅',M:'🥛',C:'🧀',E:'🥚',L:'🥬',S:'🥩','.':''},names={T:'cà chua',M:'sữa',C:'phô mai',E:'trứng',L:'rau',S:'thịt','.':'trống'};
+const $=id=>document.getElementById(id),icons={T:'🍅',M:'🥛',C:'🧀',E:'🥚',L:'🥬',S:'🥩',G:'🍇',R:'🥕',F:'🐟',D:'🍗',B:'🍌',O:'🥦','.':''},names={T:'cà chua',M:'sữa',C:'phô mai',E:'trứng',L:'rau',S:'thịt',G:'nho',R:'cà rốt',F:'cá',D:'đùi gà',B:'chuối',O:'súp lơ','.':'trống'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let data,level,s,selected=null,hinted=[],history=[],busy=false,down=null,message='',faces=['😊','😏'];
 function coordinate(i){return [Math.floor(i/level.columns)+1,i%level.columns+1]}

@@ -5,6 +5,7 @@ Source-only mobile presentation; no rule or fixture changes. Goal counters have 
 | ID | Location / behavior |
 |---|---|
 | GOAL_ITEM_01 through GOAL_ITEM_06 | Shopping List counter/flight endpoint for corresponding item |
+| GOAL_ITEM_07 through GOAL_ITEM_12 | Fresh Market (22/12/2026): same slot for grapes, carrot, fish, chicken drumstick, banana, broccoli |
 | FX_01 | pooled item-flight overlay within SafeArea |
 | FX_02 | reserved match pulse ID, dedicated VFX not implemented |
 | HAND_03 | ID bàn tay Player thứ hai, giữ cho asset cũ. Đã ngừng hiển thị từ 18/12/2026. |

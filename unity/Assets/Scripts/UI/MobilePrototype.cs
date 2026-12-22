@@ -852,7 +852,8 @@ namespace SupermarketRush.Mobile
         }
         private string Item(char v)
         {
-            switch(v){case 'T':return "TOM";case 'M':return "MILK";case 'C':return "CHEESE";case 'E':return "EGG";case 'L':return "LEAF";case 'S':return "MEAT";default:return "";}
+            switch(v){case 'T':return "TOM";case 'M':return "MILK";case 'C':return "CHEESE";case 'E':return "EGG";case 'L':return "LEAF";case 'S':return "MEAT";
+                case 'G':return "GRAPE";case 'R':return "CARROT";case 'F':return "FISH";case 'D':return "CHICKEN";case 'B':return "BANANA";case 'O':return "BROCCOLI";default:return "";}
         }
         private void RefreshTutorial(bool explicitHint=false)
         {
