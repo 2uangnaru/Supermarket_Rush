@@ -322,11 +322,12 @@ namespace SupermarketRush.Mobile
             playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.442f,isRival:false,out playerFillImage);
             rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.558f,.890f,isRival:true,out rivalFillImage);
             // V1 Fiery Dual-Clash FX layer (F1 compact translucent Player Pink Left <-> Rival Purple Right) behind bold VS badge.
-            vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.372f,-.06f,.628f,1.06f);
+            var vsBadgeBox=GameplayHudLayout.VsBadgeBox;
+            vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.372f,-.019f,.628f,1.101f);
             vsClashFx.preserveAspect=true;
-            vsBadgeImage=SpriteSlot(versus,"HUD_11_BADGE",.414f,.09f,.586f,.91f);
+            vsBadgeImage=SpriteSlot(versus,"HUD_11_BADGE",vsBadgeBox.X0,vsBadgeBox.Y0,vsBadgeBox.X1,vsBadgeBox.Y1);
             var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,vsBadgeImage.enabled?"":"VS",maxSize:48f);
-            Stretch(badge.rectTransform,.414f,.09f,.586f,.91f);
+            Stretch(badge.rectTransform,vsBadgeBox.X0,vsBadgeBox.Y0,vsBadgeBox.X1,vsBadgeBox.Y1);
             playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.220f);
             rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.780f,1.000f);
             // M1 Leading-edge 3D Shopping Trolleys riding on each progress bar & filling progressively (0% empty -> 100% overflowing).
@@ -479,8 +480,8 @@ namespace SupermarketRush.Mobile
         private RectTransform AddProgress(RectTransform row,string id,Color color,float left,float right,bool isRival,out Image fillImage)
         {
             var track=Panel(row,id,Purple);
-            // Slimmer bar centered vertically (0.30..0.70) so Avatar medallions tower cleanly ~2.5x taller like approved demo.
-            Stretch(track,left,.30f,right,.70f);
+            // Progress bar track aligned with avatar medallions (user-tuned Top +0.044 height lift).
+            Stretch(track,left,.300f,right,.744f);
             VisualSlot.Mark(track,id);
             var image=track.GetComponent<Image>();
             SkinPanel(image,id,Purple);

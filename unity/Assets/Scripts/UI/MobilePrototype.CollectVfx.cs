@@ -125,8 +125,8 @@ namespace SupermarketRush.Mobile
         // Exact TrackInterior X bounds in VersusRow normalized coordinates (HUD_12: 0.110..0.442, interior: 0.085..0.930).
         private const float PlayerTrackMinX = 0.110f + 0.085f * (0.442f - 0.110f); // 0.13822f
         private const float PlayerTrackMaxX = 0.110f + 0.930f * (0.442f - 0.110f); // 0.41876f
-        private const float CartBoxY0 = 0.280f;
-        private const float CartBoxY1 = 0.740f; // center 0.510 matches HUD_12/HUD_13 inner slot centerline
+        private const float CartBoxY0 = 0.303f;
+        private const float CartBoxY1 = 0.763f; // center 0.533 matches HUD_12/HUD_13 (0.300..0.744) inner slot centerline
 
         private float GetVersusRowAspect()
         {
