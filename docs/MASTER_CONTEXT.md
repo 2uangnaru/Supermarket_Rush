@@ -599,3 +599,10 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Không hạ gate, không đổi luật chơi, UI, animation hay asset.
   - ĐÃ KIỂM CHỨNG: JS, Mono, biên dịch Roslyn. CHƯA KIỂM CHỨNG: Unity Expanded Checks và Play Mode (máy thiếu license, exit 198), playtest người thật.
   - Xem [báo cáo](FIRST_30_LEVELS_REPORT.md).
+- 23/12/2026 — Item Director: tự chọn sản phẩm cho level tương lai (ĐỀ XUẤT, nhánh `feature/auto-item-planner`):
+  - Từ Level 31, thời điểm ra mắt món mới, luân phiên và phối màu do `ItemDirector` quyết định; không còn lịch viết tay. Level đã duyệt chỉ được đọc làm lịch sử.
+  - Không đổi luật chơi, solver, gate, UI, asset hay mã sản phẩm. Mã mới luôn nối vào cuối.
+  - Giả định của người thực hiện: Level 31–50 là bộ thử nghiệm (`levels/journey_31_50_experimental.json`), chưa vào run mặc định.
+  - Khi còn món khó thấy trên nền đỏ chưa ra mắt, kế hoạch bỏ Rival ở một level Easy. Kế hoạch 4–30 không đổi.
+  - ĐÃ KIỂM CHỨNG: JS, Mono, Unity Expanded Checks và Play Mode (cả run mặc định 30 level). CHƯA KIỂM CHỨNG: playtest người thật.
+  - Xem [Item Director](ITEM_DIRECTOR.md).

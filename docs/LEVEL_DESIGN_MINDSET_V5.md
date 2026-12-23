@@ -335,5 +335,6 @@ Từ đây một level không được chọn riêng lẻ. `JourneyPlanner` lậ
 - **Không lặp:** trừ điểm khi giống ba level liền trước. Hai level lớn lên từ cùng một bản nháp không được cùng có mặt trong dải.
 - **Sản phẩm:** `JourneyItems` chia món cho cả dải, mỗi level 4–6 loại, mỗi lần tối đa một món mới, không trùng ngày với cơ chế mới.
 - **Thêm level 31+:** chạy `v5journey plan|pool|assemble 31 60 ...`, không cần sửa mã.
+- **Sản phẩm từ Level 31:** `ItemDirector` tự chọn theo lịch sử, độ khó và cơ chế, dùng `after=<catalog đã duyệt>`. Xem [ITEM_DIRECTOR.md](ITEM_DIRECTOR.md).
 
 Kết quả, số liệu và giới hạn: [FIRST_30_LEVELS_REPORT.md](FIRST_30_LEVELS_REPORT.md).

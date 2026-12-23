@@ -177,10 +177,7 @@ namespace SupermarketRush.EditorTools
                             else if(PlayerPrefs.HasKey(AttemptKey))Fail("unfinished attempt persisted");
                             Call(app,"ShowSettings","game");
                             Call(app,"ShowHome");
-                            if(Get<string>(app,"screen")!="map"||PlayerPrefs.GetInt(ProgressKey,-1)!=3||
-                                Get<RectTransform>(app,"mapChrome").Find("MAP_CONTINUE")!=null)Fail("exit did not return to level 4 Play");
-                            Call(app,"SelectMapLevel",3);
-                            restarted=true;moveIndex=0;landed=0;return;
+                            restarted=true;stage=13;return;
                         }
                         if(state.Outcome!=Outcome.Playing||moveIndex>=level.expectedSolution.Length){stage=2;return;}
                         var move=level.expectedSolution[moveIndex++];
@@ -188,6 +185,16 @@ namespace SupermarketRush.EditorTools
                         landed+=preview.Frames.Where(f=>f.Kind==FrameKind.Sale).Sum(f=>f.Cells.Length);
                         Call(app,"TryMove",move);
                         return;
+                    }
+                    case 13:
+                    {
+                        // Leaving a level goes through the return Loading screen (since 21/12/2026): judge the map once it is up.
+                        if(Get<bool>(app,"busy")||Get<RectTransform>(app,"loadingView")!=null||Get<string>(app,"screen")=="loading"||Get<string>(app,"screen")=="game")return;
+                        if(Get<string>(app,"screen")!="map"||PlayerPrefs.GetInt(ProgressKey,-1)!=3||PlayerPrefs.HasKey(AttemptKey)||
+                            Get<RectTransform>(app,"mapChrome").Find("MAP_CONTINUE")!=null)Fail("exit did not return to level 4 Play");
+                        Log("left the unfinished level: map, progress 3, no saved attempt");
+                        Call(app,"SelectMapLevel",3);
+                        moveIndex=0;landed=0;stage=1;return;
                     }
                     case 2:
                     {

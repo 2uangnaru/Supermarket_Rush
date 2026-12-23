@@ -217,8 +217,8 @@ B/C/S = tỷ lệ thắng Beginner / Casual / Skilled. Rival ghi kiểu, lượt
 | Generator cũ cho slot không thuộc hành trình | Giống hệt bản trên main với cùng seed |
 | Ghép chuỗi hai lần | Ra cùng một file |
 | Biên dịch Game và Editor bằng Roslyn với DLL Unity 6000.0.80f1 | 0 lỗi |
-| **Unity Expanded Checks** | **CHƯA CHẠY.** Exit 198: máy không có license Unity (`No valid Unity Editor license found`) |
-| **Unity Play Mode smoke** | **CHƯA CHẠY**, cùng lý do. Trước đó trên main, smoke Production đã lỗi "exit did not return to level 4 Play" (điều hướng UI, có từ trước nhánh này) |
+| **Unity Expanded Checks** | **ĐẠT ngày 23/12/2026**, chạy bổ sung trên nhánh `feature/auto-item-planner` (lúc viết báo cáo, máy chưa có license, exit 198) |
+| **Unity Play Mode smoke** | **ĐẠT ngày 23/12/2026**, chạy bổ sung: chơi thắng Level 4, 5, 7, 13, 19, 30. Lỗi cũ "exit did not return to level 4 Play" là do bài kiểm không chờ màn Loading, đã sửa bài kiểm |
 
 Không có thay đổi nào ở luật chơi, UI, animation hay VFX. Mã runtime chỉ thêm một lựa chọn catalog.
 
