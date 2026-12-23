@@ -39,6 +39,11 @@ for(const [src,dst] of [['production_journey_levels.json','ProductionLevels.json
   const prodUrl=new URL('../levels/'+src,import.meta.url);
   if(existsSync(prodUrl))writeFileSync(new URL(dst,url),v5Mirror(JSON.parse(readFileSync(prodUrl,'utf8'))));
 }
+// Levels 31-50 that continue the default run (Item Director test batch, ĐỀ XUẤT 23/12/2026): a fixture, not in the run.
+{
+  const u=new URL('../levels/journey_31_50_experimental.json',import.meta.url),fx=new URL('../tests/fixtures/v5_3/',import.meta.url);
+  if(existsSync(u)){mkdirSync(fx,{recursive:true});writeFileSync(new URL('Journey31to50.json',fx),v5Mirror(JSON.parse(readFileSync(u,'utf8'))));}
+}
 // Generator V5.1 candidate catalogs (ĐỀ XUẤT, not the default run): mirrored as test fixtures only, never into Resources.
 {
   const fx=new URL('../tests/fixtures/v5_1/',import.meta.url);

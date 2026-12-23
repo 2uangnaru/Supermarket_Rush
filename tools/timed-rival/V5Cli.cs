@@ -102,6 +102,7 @@ namespace SupermarketRush.Tools
                     case "fresh":s.FreshShare=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
                     case "casual":s.CasualMin=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
                     case "casualmax":s.CasualMax=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
+                    case "items":s.Items=kv[1];break;   // a product string in palette order, or auto (after=<catalog>)
                     case "layered":s.Layered=true;break;
                     case "goals":s.GoalKinds=int.Parse(kv[1]);break;
                     case "mv":{var m=kv[1].Split('-');s.MovesLo=D(m[0]);s.MovesHi=D(m[1]);break;}
@@ -140,7 +141,10 @@ namespace SupermarketRush.Tools
         // v5slot <slot> <seed> <evaluations> <want> <seed files a+b+c>
         static int Slot(string[] a)
         {
-            var s=ParseSlot(a[1]);var seeds=SeedPool(a[5]);var sw=Stopwatch.StartNew();
+            // after=<approved catalog[+...]>: history for items=auto; itemseed=<n>
+            var after=a.FirstOrDefault(x=>x.StartsWith("after="));var itemSeed=a.FirstOrDefault(x=>x.StartsWith("itemseed="));a=a.Where(x=>x!=after&&x!=itemSeed).ToArray();
+            var s=ParseSlot(a[1]);if(after!=null)s.ItemHistory=V5Items.History(after.Substring(6));if(itemSeed!=null)s.ItemSeed=ulong.Parse(itemSeed.Substring(9));
+            var seeds=SeedPool(a[5]);var sw=Stopwatch.StartNew();
             var found=GeneratorV5.Search(s,seeds,ulong.Parse(a[2]),int.Parse(a[3]),int.Parse(a[4]),x=>Console.WriteLine(x));
             foreach(var c in found)
             {

@@ -1,0 +1,2725 @@
+{
+  "schemaVersion": 2,
+  "catalogVersion": "v5.3-journey-50",
+  "progression": [
+    931,
+    932,
+    933,
+    934,
+    935,
+    936,
+    937,
+    938,
+    939,
+    940,
+    941,
+    942,
+    943,
+    944,
+    945,
+    946,
+    947,
+    948,
+    949,
+    950
+  ],
+  "levels": [
+    {
+      "id": 931,
+      "name": "#31 Preparation — Easy Basket",
+      "designIntent": "V5 Normal Preparation (Explore): casual 67% / skilled 92% win (bot proxy); threat 95%, rescue 100% (0% gravity); near-loss 5% recoverable 78%; comeback 34% -> win 3%; SALE 2 wave(s), landed 4.9 of 6/7.9 of 7, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "SDODD",
+        "SSOSS",
+        "DSDOD",
+        "SBDDS",
+        "BDBBS"
+      ],
+      "verification": {
+        "states": 846,
+        "winningTerminalStates": 118,
+        "minMoves": 3,
+        "validFirstMoves": 15,
+        "winningStealCounts": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "BB"
+            },
+            {
+              "column": 3,
+              "items": "BBBB"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 2,
+              "items": "BBS"
+            },
+            {
+              "column": 3,
+              "items": "SBOD"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #31 variant 1 seed 61. ",
+      "difficultyClass": "Normal",
+      "goals": [
+        {
+          "item": "B",
+          "count": 12
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 2,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "B",
+          "zone": [
+            {
+              "row": 4,
+              "column": 2
+            },
+            {
+              "row": 4,
+              "column": 3
+            },
+            {
+              "row": 4,
+              "column": 4
+            },
+            {
+              "row": 5,
+              "column": 2
+            },
+            {
+              "row": 5,
+              "column": 3
+            },
+            {
+              "row": 5,
+              "column": 4
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "S",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            {
+              "row": 4,
+              "column": 4
+            },
+            {
+              "row": 4,
+              "column": 3
+            },
+            {
+              "row": 4,
+              "column": 2
+            },
+            {
+              "row": 5,
+              "column": 4
+            },
+            {
+              "row": 5,
+              "column": 3
+            },
+            {
+              "row": 5,
+              "column": 2
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 1,
+          "c1": 1,
+          "r2": 1,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 5,
+          "c2": 2
+        },
+        {
+          "r1": 5,
+          "c1": 3,
+          "r2": 5,
+          "c2": 4
+        }
+      ]
+    },
+    {
+      "id": 932,
+      "name": "#32 Rescue — Fruit Stand",
+      "designIntent": "V5 Normal Rescue (Compete): casual 70% / skilled 92% win (bot proxy); threat 100%, rescue 100% (0% gravity); near-loss 100% recoverable 70%; comeback 25% -> win 6%; SALE 1 wave(s), landed 5.7 of 6, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "RORFO",
+        "OFOEF",
+        "FRFFE",
+        "RROEE",
+        "FORRF"
+      ],
+      "verification": {
+        "states": 423,
+        "winningTerminalStates": 51,
+        "minMoves": 5,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 2,
+              "items": "EEFE"
+            },
+            {
+              "column": 4,
+              "items": "OR"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #12 variant 1 seed 2, moved to #32. ",
+      "difficultyClass": "Normal",
+      "goals": [
+        {
+          "item": "E",
+          "count": 7
+        },
+        {
+          "item": "F",
+          "count": 6
+        },
+        {
+          "item": "R",
+          "count": 6
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 2,
+          "target": "E",
+          "zone": [
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 5
+            },
+            {
+              "row": 3,
+              "column": 4
+            },
+            {
+              "row": 3,
+              "column": 5
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 2,
+          "r2": 3,
+          "c2": 2
+        },
+        {
+          "r1": 2,
+          "c1": 1,
+          "r2": 3,
+          "c2": 1
+        },
+        {
+          "r1": 1,
+          "c1": 2,
+          "r2": 2,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 4,
+          "c2": 3
+        },
+        {
+          "r1": 3,
+          "c1": 4,
+          "r2": 4,
+          "c2": 4
+        }
+      ]
+    },
+    {
+      "id": 933,
+      "name": "#33 Achievement — Fruit Stand",
+      "designIntent": "V5 Hard Achievement (Turnaround): casual 39% / skilled 92% win (bot proxy); threat 100%, rescue 97% (50% gravity); near-loss 68% recoverable 24%; comeback 35% -> win 2%; SALE 2 wave(s), landed 2.7 of 4/6.3 of 10, every win restocked",
+      "rows": 6,
+      "columns": 6,
+      "board": [
+        "LCLDLL",
+        "CSLCFF",
+        "CLSRCS",
+        "SRRDCC",
+        "SRLDDC",
+        "RLFSCS"
+      ],
+      "verification": {
+        "states": 3580,
+        "winningTerminalStates": 212,
+        "minMoves": 6,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 2,
+              "items": "LLL"
+            },
+            {
+              "column": 6,
+              "items": "F"
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "LLLLF"
+            },
+            {
+              "column": 6,
+              "items": "LLRLL"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #33 variant 1 seed 72. ",
+      "difficultyClass": "Hard",
+      "goals": [
+        {
+          "item": "L",
+          "count": 14
+        },
+        {
+          "item": "C",
+          "count": 9
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 4,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            {
+              "row": 1,
+              "column": 1
+            },
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 1
+            },
+            {
+              "row": 2,
+              "column": 2
+            },
+            {
+              "row": 3,
+              "column": 1
+            },
+            {
+              "row": 3,
+              "column": 2
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 7,
+          "capacity": 1,
+          "target": "S",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            {
+              "row": 1,
+              "column": 6
+            },
+            {
+              "row": 1,
+              "column": 5
+            },
+            {
+              "row": 2,
+              "column": 6
+            },
+            {
+              "row": 2,
+              "column": 5
+            },
+            {
+              "row": 3,
+              "column": 6
+            },
+            {
+              "row": 3,
+              "column": 5
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 1,
+          "c1": 1,
+          "r2": 1,
+          "c2": 2
+        },
+        {
+          "r1": 1,
+          "c1": 3,
+          "r2": 1,
+          "c2": 4
+        },
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 2,
+          "c2": 5
+        },
+        {
+          "r1": 3,
+          "c1": 4,
+          "r2": 4,
+          "c2": 4
+        },
+        {
+          "r1": 6,
+          "c1": 5,
+          "r2": 6,
+          "c2": 6
+        },
+        {
+          "r1": 1,
+          "c1": 6,
+          "r2": 2,
+          "c2": 6
+        }
+      ]
+    },
+    {
+      "id": 934,
+      "name": "#34 Reward — Dairy Dash",
+      "designIntent": "V5 Easy Reward (Satisfy): casual 97% / skilled 100% win (bot proxy); SALE 1 wave(s), landed 3.0 of 3, every win restocked",
+      "rows": 5,
+      "columns": 6,
+      "board": [
+        "TMLTDB",
+        "BTBBLT",
+        "TTMMTD",
+        "BDBLDT",
+        "BBMBBD"
+      ],
+      "verification": {
+        "states": 1606,
+        "winningTerminalStates": 185,
+        "minMoves": 3,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 2,
+              "items": "BBB"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #45 variant 2 seed 11, moved to #34. ",
+      "difficultyClass": "Easy",
+      "goals": [
+        {
+          "item": "T",
+          "count": 5
+        },
+        {
+          "item": "B",
+          "count": 11
+        },
+        {
+          "item": "D",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [],
+      "expectedSolution": [
+        {
+          "r1": 1,
+          "c1": 1,
+          "r2": 2,
+          "c2": 1
+        },
+        {
+          "r1": 2,
+          "c1": 6,
+          "r2": 3,
+          "c2": 6
+        },
+        {
+          "r1": 4,
+          "c1": 5,
+          "r2": 4,
+          "c2": 6
+        }
+      ]
+    },
+    {
+      "id": 935,
+      "name": "#35 Rescue — Fresh Aisle",
+      "designIntent": "V5 Easy Rescue (Explore): casual 92% / skilled 100% win (bot proxy); threat 100%, rescue 100% (98% gravity); near-loss 100% recoverable 92%; SALE 1 wave(s), landed 6.7 of 9, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "EECCT",
+        "LELEF",
+        "LLCCT",
+        "FCFCE",
+        "CCFEE",
+        "LTCET"
+      ],
+      "verification": {
+        "states": 210,
+        "winningTerminalStates": 36,
+        "minMoves": 2,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 3,
+              "items": "EEEF"
+            },
+            {
+              "column": 4,
+              "items": "EEEEE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #11 variant 2 seed 5, moved to #35. ",
+      "difficultyClass": "Easy",
+      "goals": [
+        {
+          "item": "E",
+          "count": 14
+        },
+        {
+          "item": "F",
+          "count": 3
+        },
+        {
+          "item": "L",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 5,
+          "capacity": 1,
+          "target": "E",
+          "mode": "time",
+          "timerSeconds": 15,
+          "expiry": "nextMove",
+          "zone": [
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 1,
+              "column": 3
+            },
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 4
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 2,
+          "r2": 3,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 4,
+          "c2": 3
+        }
+      ]
+    },
+    {
+      "id": 936,
+      "name": "#36 Territory — Corner Shop",
+      "designIntent": "V5 Normal Territory (Compete): casual 68% / skilled 89% win (bot proxy); threat 79%, rescue 93% (64% gravity); near-loss 33% recoverable 74%; comeback 7% -> win 0%; SALE 1 wave(s), landed 2.5 of 3, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "OSORS",
+        "OORRS",
+        "SOFSR",
+        "RRSOR",
+        "SSORS"
+      ],
+      "verification": {
+        "states": 1020,
+        "winningTerminalStates": 210,
+        "minMoves": 5,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 4,
+              "items": "ORS"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #52 variant 8 seed 42, moved to #36. ",
+      "difficultyClass": "Normal",
+      "goals": [
+        {
+          "item": "R",
+          "count": 9
+        },
+        {
+          "item": "S",
+          "count": 6
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "R",
+          "zone": [
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 1,
+              "column": 5
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 5,
+          "capacity": 1,
+          "target": "R",
+          "after": 1,
+          "rest": 0,
+          "zoneMode": "replenish",
+          "zone": [
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 1,
+              "column": 5
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 5
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 2,
+          "c2": 5
+        },
+        {
+          "r1": 4,
+          "c1": 3,
+          "r2": 4,
+          "c2": 4
+        },
+        {
+          "r1": 1,
+          "c1": 2,
+          "r2": 2,
+          "c2": 2
+        },
+        {
+          "r1": 3,
+          "c1": 3,
+          "r2": 4,
+          "c2": 3
+        },
+        {
+          "r1": 3,
+          "c1": 3,
+          "r2": 4,
+          "c2": 3
+        }
+      ]
+    },
+    {
+      "id": 937,
+      "name": "#37 Clutch — Easy Basket",
+      "designIntent": "V5 Hard Clutch (NearLoss): casual 36% / skilled 88% win (bot proxy); threat 100%, rescue 78% (32% gravity); near-loss 73% recoverable 49%; comeback 4% -> win 0%; SALE 2 wave(s), landed 4.6 of 6/4.2 of 4, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "DSRRS",
+        "DSBBS",
+        "SBSBD",
+        "BSBDS",
+        "DDSRS"
+      ],
+      "verification": {
+        "states": 618,
+        "winningTerminalStates": 31,
+        "minMoves": 4,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "SS"
+            },
+            {
+              "column": 3,
+              "items": "BBBS"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 2,
+              "items": "SSBB"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #36 variant 4 seed 55, moved to #37. ",
+      "difficultyClass": "Hard",
+      "goals": [
+        {
+          "item": "B",
+          "count": 11
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 5,
+          "capacity": 1,
+          "target": "B",
+          "zone": [
+            {
+              "row": 2,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 3,
+              "column": 3
+            },
+            {
+              "row": 3,
+              "column": 4
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 5,
+          "capacity": 1,
+          "target": "B",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            {
+              "row": 2,
+              "column": 3
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 3,
+              "column": 3
+            },
+            {
+              "row": 3,
+              "column": 4
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 5,
+          "r2": 3,
+          "c2": 5
+        },
+        {
+          "r1": 3,
+          "c1": 2,
+          "r2": 3,
+          "c2": 3
+        },
+        {
+          "r1": 5,
+          "c1": 2,
+          "r2": 5,
+          "c2": 3
+        },
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 4,
+          "c2": 2
+        }
+      ]
+    },
+    {
+      "id": 938,
+      "name": "#38 Release — Quick Restock",
+      "designIntent": "V5 Easy Release (Relax): casual 81% / skilled 100% win (bot proxy); near-loss 0% recoverable 95%; SALE 1 wave(s), landed 5.2 of 6, every win restocked",
+      "rows": 6,
+      "columns": 6,
+      "board": [
+        "GGMGTB",
+        "DGGTLG",
+        "DBGTLB",
+        "LGLGGB",
+        "GLMGDG",
+        "GGMTGG"
+      ],
+      "verification": {
+        "states": 3968,
+        "winningTerminalStates": 377,
+        "minMoves": 3,
+        "validFirstMoves": 24,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 6,
+              "items": "GGGGGG"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #37 variant 2 seed 11, moved to #38. ",
+      "difficultyClass": "Easy",
+      "goals": [
+        {
+          "item": "G",
+          "count": 19
+        },
+        {
+          "item": "L",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [],
+      "expectedSolution": [
+        {
+          "r1": 1,
+          "c1": 3,
+          "r2": 1,
+          "c2": 4
+        },
+        {
+          "r1": 1,
+          "c1": 6,
+          "r2": 2,
+          "c2": 6
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 5,
+          "c2": 2
+        }
+      ]
+    },
+    {
+      "id": 939,
+      "name": "#39 Rescue — Bakery Run",
+      "designIntent": "V5 Normal Rescue (Compete): casual 56% / skilled 96% win (bot proxy); threat 100%, rescue 74% (0% gravity); near-loss 74% recoverable 52%; comeback 32% -> win 0%; SALE 2 wave(s), landed 6.2 of 8/5.6 of 6, every win restocked",
+      "rows": 5,
+      "columns": 6,
+      "board": [
+        "COEMEE",
+        "MEETOE",
+        "METEOC",
+        "EMTOMT",
+        "MEECOT"
+      ],
+      "verification": {
+        "states": 932,
+        "winningTerminalStates": 48,
+        "minMoves": 4,
+        "validFirstMoves": 12,
+        "winningStealCounts": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "EEE"
+            },
+            {
+              "column": 5,
+              "items": "ETEEE"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 2,
+              "items": "TEECTC"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #25 variant 1 seed 6, moved to #39. ",
+      "difficultyClass": "Normal",
+      "goals": [
+        {
+          "item": "E",
+          "count": 20
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "E",
+          "zone": [
+            {
+              "row": 3,
+              "column": 1
+            },
+            {
+              "row": 3,
+              "column": 2
+            },
+            {
+              "row": 4,
+              "column": 1
+            },
+            {
+              "row": 4,
+              "column": 2
+            },
+            {
+              "row": 5,
+              "column": 1
+            },
+            {
+              "row": 5,
+              "column": 2
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "E",
+          "mode": "time",
+          "timerSeconds": 12,
+          "expiry": "nextMove",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            {
+              "row": 3,
+              "column": 1
+            },
+            {
+              "row": 3,
+              "column": 2
+            },
+            {
+              "row": 4,
+              "column": 1
+            },
+            {
+              "row": 4,
+              "column": 2
+            },
+            {
+              "row": 5,
+              "column": 1
+            },
+            {
+              "row": 5,
+              "column": 2
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 4,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 4,
+          "c2": 5
+        },
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 3,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 4,
+          "c2": 3
+        }
+      ]
+    },
+    {
+      "id": 940,
+      "name": "#40 Climax — Corner Shop",
+      "designIntent": "V5 SuperHard Climax (Turnaround): casual 22% / skilled 74% win (bot proxy); threat 100%, rescue 99% (44% gravity); near-loss 97% recoverable 23%; comeback 71% -> win 0%; SALE 1 wave(s), landed 8.9 of 9, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "REBFB",
+        "FBERF",
+        "OEOBF",
+        "BFFBB",
+        "FOFER",
+        "BBROR"
+      ],
+      "verification": {
+        "states": 1057,
+        "winningTerminalStates": 74,
+        "minMoves": 5,
+        "validFirstMoves": 5,
+        "winningStealCounts": [
+          0,
+          1,
+          2
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "BBOBO"
+            },
+            {
+              "column": 5,
+              "items": "BOBR"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #49 variant 3 seed 75, moved to #40. ",
+      "difficultyClass": "SuperHard",
+      "goals": [
+        {
+          "item": "B",
+          "count": 14
+        },
+        {
+          "item": "F",
+          "count": 2
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "B",
+          "zone": [
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 1,
+              "column": 5
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 5
+            },
+            {
+              "row": 3,
+              "column": 4
+            },
+            {
+              "row": 3,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "B",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 1,
+              "column": 5
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 5
+            },
+            {
+              "row": 3,
+              "column": 4
+            },
+            {
+              "row": 3,
+              "column": 5
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 1,
+          "c1": 4,
+          "r2": 1,
+          "c2": 5
+        },
+        {
+          "r1": 2,
+          "c1": 2,
+          "r2": 2,
+          "c2": 3
+        },
+        {
+          "r1": 5,
+          "c1": 1,
+          "r2": 5,
+          "c2": 2
+        },
+        {
+          "r1": 3,
+          "c1": 4,
+          "r2": 3,
+          "c2": 5
+        },
+        {
+          "r1": 5,
+          "c1": 1,
+          "r2": 5,
+          "c2": 2
+        }
+      ]
+    },
+    {
+      "id": 941,
+      "name": "#41 Satisfaction — Easy Basket",
+      "designIntent": "V5 Easy Satisfaction (Satisfy): casual 93% / skilled 96% win (bot proxy); near-loss 0% recoverable 17%; SALE 1 wave(s), landed 3.8 of 4, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "SSFSS",
+        "OGSGF",
+        "GFOFO",
+        "OOGGF",
+        "FGGFS"
+      ],
+      "verification": {
+        "states": 104,
+        "winningTerminalStates": 12,
+        "minMoves": 3,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 4,
+              "items": "SGGG"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #41 variant 1 seed 11. ",
+      "difficultyClass": "Easy",
+      "goals": [
+        {
+          "item": "G",
+          "count": 9
+        },
+        {
+          "item": "O",
+          "count": 2
+        }
+      ],
+      "rivalEvents": [],
+      "expectedSolution": [
+        {
+          "r1": 3,
+          "c1": 3,
+          "r2": 4,
+          "c2": 3
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 4,
+          "c2": 5
+        },
+        {
+          "r1": 4,
+          "c1": 3,
+          "r2": 5,
+          "c2": 3
+        }
+      ]
+    },
+    {
+      "id": 942,
+      "name": "#42 Preparation — Fruit Stand",
+      "designIntent": "V5 Normal Preparation (Explore): casual 69% / skilled 88% win (bot proxy); threat 3%, rescue 0% (0% gravity); comeback 60% -> win 66%; SALE 2 wave(s), landed 4.3 of 6/9.1 of 11, every win restocked",
+      "rows": 6,
+      "columns": 6,
+      "board": [
+        "FGFLCL",
+        "LFTLTC",
+        "TCFGTC",
+        "FTLTFD",
+        "TFDGDF",
+        "TLDDGT"
+      ],
+      "verification": {
+        "states": 578,
+        "winningTerminalStates": 49,
+        "minMoves": 4,
+        "validFirstMoves": 9,
+        "winningStealCounts": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "FCFFFF"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 2,
+              "items": "GCFFFG"
+            },
+            {
+              "column": 3,
+              "items": "FFFFF"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #49 variant 9 seed 43, moved to #42. ",
+      "difficultyClass": "Normal",
+      "goals": [
+        {
+          "item": "F",
+          "count": 15
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 2,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "F",
+          "zone": [
+            {
+              "row": 3,
+              "column": 2
+            },
+            {
+              "row": 3,
+              "column": 3
+            },
+            {
+              "row": 4,
+              "column": 2
+            },
+            {
+              "row": 4,
+              "column": 3
+            },
+            {
+              "row": 5,
+              "column": 2
+            },
+            {
+              "row": 5,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "L",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            {
+              "row": 3,
+              "column": 6
+            },
+            {
+              "row": 3,
+              "column": 5
+            },
+            {
+              "row": 4,
+              "column": 6
+            },
+            {
+              "row": 4,
+              "column": 5
+            },
+            {
+              "row": 5,
+              "column": 6
+            },
+            {
+              "row": 5,
+              "column": 5
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 1,
+          "c1": 2,
+          "r2": 2,
+          "c2": 2
+        },
+        {
+          "r1": 3,
+          "c1": 1,
+          "r2": 4,
+          "c2": 1
+        },
+        {
+          "r1": 5,
+          "c1": 4,
+          "r2": 5,
+          "c2": 5
+        },
+        {
+          "r1": 5,
+          "c1": 1,
+          "r2": 6,
+          "c2": 1
+        }
+      ]
+    },
+    {
+      "id": 943,
+      "name": "#43 Territory — Easy Basket",
+      "designIntent": "V5 Normal Territory (Compete): casual 76% / skilled 99% win (bot proxy); threat 100%, rescue 100% (20% gravity); near-loss 94% recoverable 82%; comeback 18% -> win 2%; SALE 1 wave(s), landed 5.8 of 7, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "ELTTE",
+        "EETML",
+        "TTLTT",
+        "LMEEL",
+        "TLLTE",
+        "LEMET"
+      ],
+      "verification": {
+        "states": 1883,
+        "winningTerminalStates": 97,
+        "minMoves": 5,
+        "validFirstMoves": 10,
+        "winningStealCounts": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 3,
+              "items": "LETE"
+            },
+            {
+              "column": 5,
+              "items": "EEE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #16 variant 8 seed 1, moved to #43. ",
+      "difficultyClass": "Normal",
+      "goals": [
+        {
+          "item": "E",
+          "count": 13
+        },
+        {
+          "item": "L",
+          "count": 6
+        },
+        {
+          "item": "T",
+          "count": 1
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "E",
+          "zoneMode": "replenish",
+          "zone": [
+            {
+              "row": 1,
+              "column": 1
+            },
+            {
+              "row": 1,
+              "column": 2
+            },
+            {
+              "row": 2,
+              "column": 1
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 5,
+          "c2": 1
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
+        },
+        {
+          "r1": 3,
+          "c1": 2,
+          "r2": 3,
+          "c2": 3
+        },
+        {
+          "r1": 5,
+          "c1": 1,
+          "r2": 5,
+          "c2": 2
+        },
+        {
+          "r1": 5,
+          "c1": 3,
+          "r2": 6,
+          "c2": 3
+        }
+      ]
+    },
+    {
+      "id": 944,
+      "name": "#44 CriticalRescue — Fruit Stand",
+      "designIntent": "V5 Hard CriticalRescue (NearLoss): casual 34% / skilled 84% win (bot proxy); threat 100%, rescue 100% (49% gravity); near-loss 92% recoverable 37%; comeback 65% -> win 0%; SALE 1 wave(s), landed 9.0 of 12, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "BRBRF",
+        "FSFRF",
+        "SRFFL",
+        "RFSLR",
+        "RSBLR"
+      ],
+      "verification": {
+        "states": 118,
+        "winningTerminalStates": 8,
+        "minMoves": 5,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 2,
+              "items": "SRRBRL"
+            },
+            {
+              "column": 5,
+              "items": "RLRRLS"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #54 variant 8 seed 41, moved to #44. ",
+      "difficultyClass": "Hard",
+      "goals": [
+        {
+          "item": "R",
+          "count": 13
+        },
+        {
+          "item": "F",
+          "count": 4
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "R",
+          "zone": [
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 3,
+              "column": 4
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "R",
+          "mode": "time",
+          "timerSeconds": 10,
+          "expiry": "nextMove",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 3,
+              "column": 4
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 3,
+          "c1": 1,
+          "r2": 3,
+          "c2": 2
+        },
+        {
+          "r1": 3,
+          "c1": 4,
+          "r2": 3,
+          "c2": 5
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 4,
+          "c2": 3
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 5,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 5,
+          "r2": 5,
+          "c2": 5
+        }
+      ]
+    },
+    {
+      "id": 945,
+      "name": "#45 Satisfaction — Snack Shelf",
+      "designIntent": "V5 Easy Satisfaction (Satisfy): casual 93% / skilled 100% win (bot proxy); threat 95%, rescue 100% (65% gravity); near-loss 3% recoverable 85%; comeback 12% -> win 70%; SALE 2 wave(s), landed 3.9 of 5/7.9 of 7, every win restocked",
+      "rows": 6,
+      "columns": 6,
+      "board": [
+        "ODFOOR",
+        "RCCFCC",
+        "GDDRRC",
+        "CGDORR",
+        "GDORFC",
+        "GDFDOR"
+      ],
+      "verification": {
+        "states": 3103,
+        "winningTerminalStates": 260,
+        "minMoves": 4,
+        "validFirstMoves": 14,
+        "winningStealCounts": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 1,
+              "items": "CCCCC"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 1,
+              "items": "RCC"
+            },
+            {
+              "column": 4,
+              "items": "CCCC"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #51 variant 6 seed 31, moved to #45. ",
+      "difficultyClass": "Easy",
+      "goals": [
+        {
+          "item": "C",
+          "count": 16
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 1,
+          "capacity": 1,
+          "target": "C",
+          "zone": [
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 5
+            },
+            {
+              "row": 2,
+              "column": 6
+            },
+            {
+              "row": 3,
+              "column": 4
+            },
+            {
+              "row": 3,
+              "column": 5
+            },
+            {
+              "row": 3,
+              "column": 6
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 3,
+          "c1": 4,
+          "r2": 4,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 4,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 5,
+          "r2": 5,
+          "c2": 5
+        },
+        {
+          "r1": 3,
+          "c1": 1,
+          "r2": 4,
+          "c2": 1
+        }
+      ]
+    },
+    {
+      "id": 946,
+      "name": "#46 Achievement — Market Morning",
+      "designIntent": "V5 Normal Achievement (Explore): casual 75% / skilled 100% win (bot proxy); threat 100%, rescue 100% (0% gravity); near-loss 100% recoverable 75%; comeback 25% -> win 0%; SALE 1 wave(s), landed 4.9 of 5, every win restocked",
+      "rows": 7,
+      "columns": 5,
+      "board": [
+        "EMCMC",
+        "MOCCE",
+        "CEOEM",
+        "CEMOO",
+        "EOEOE",
+        "MOOCC",
+        "EMEEM"
+      ],
+      "verification": {
+        "states": 586,
+        "winningTerminalStates": 8,
+        "minMoves": 4,
+        "validFirstMoves": 13,
+        "winningStealCounts": [
+          0,
+          1,
+          2,
+          4,
+          5,
+          6
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "EEEEE"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #46 variant 2 seed 82. ",
+      "difficultyClass": "Normal",
+      "goals": [
+        {
+          "item": "E",
+          "count": 12
+        },
+        {
+          "item": "O",
+          "count": 8
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 0,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "O",
+          "mode": "time",
+          "timerSeconds": 12,
+          "expiry": "nextMove",
+          "zone": [
+            {
+              "row": 5,
+              "column": 2
+            },
+            {
+              "row": 5,
+              "column": 3
+            },
+            {
+              "row": 6,
+              "column": 2
+            },
+            {
+              "row": 6,
+              "column": 3
+            },
+            {
+              "row": 7,
+              "column": 2
+            },
+            {
+              "row": 7,
+              "column": 3
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 5,
+          "c1": 2,
+          "r2": 5,
+          "c2": 3
+        },
+        {
+          "r1": 6,
+          "c1": 3,
+          "r2": 6,
+          "c2": 4
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 4,
+          "c2": 5
+        },
+        {
+          "r1": 2,
+          "c1": 5,
+          "r2": 3,
+          "c2": 5
+        }
+      ]
+    },
+    {
+      "id": 947,
+      "name": "#47 CriticalRescue — Quick Restock",
+      "designIntent": "V5 Hard CriticalRescue (NearLoss): casual 52% / skilled 87% win (bot proxy); threat 99%, rescue 99% (31% gravity); near-loss 95% recoverable 55%; comeback 21% -> win 0%; SALE 1 wave(s), landed 4.6 of 6, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "MLBTB",
+        "BBTBB",
+        "EMLTT",
+        "EMMLM",
+        "MELMB",
+        "BEMBB"
+      ],
+      "verification": {
+        "states": 1350,
+        "winningTerminalStates": 65,
+        "minMoves": 3,
+        "validFirstMoves": 13,
+        "winningStealCounts": [
+          0,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 5,
+              "items": "BMMBBB"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #54 variant 9 seed 43, moved to #47. ",
+      "difficultyClass": "Hard",
+      "goals": [
+        {
+          "item": "B",
+          "count": 12
+        },
+        {
+          "item": "T",
+          "count": 2
+        },
+        {
+          "item": "L",
+          "count": 3
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "M",
+          "zone": [
+            {
+              "row": 4,
+              "column": 3
+            },
+            {
+              "row": 4,
+              "column": 4
+            },
+            {
+              "row": 4,
+              "column": 5
+            },
+            {
+              "row": 5,
+              "column": 3
+            },
+            {
+              "row": 5,
+              "column": 4
+            },
+            {
+              "row": 5,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "M",
+          "mode": "time",
+          "timerSeconds": 10,
+          "expiry": "nextMove",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            {
+              "row": 4,
+              "column": 3
+            },
+            {
+              "row": 4,
+              "column": 4
+            },
+            {
+              "row": 4,
+              "column": 5
+            },
+            {
+              "row": 5,
+              "column": 3
+            },
+            {
+              "row": 5,
+              "column": 4
+            },
+            {
+              "row": 5,
+              "column": 5
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 3,
+          "r2": 3,
+          "c2": 3
+        },
+        {
+          "r1": 4,
+          "c1": 1,
+          "r2": 4,
+          "c2": 2
+        },
+        {
+          "r1": 4,
+          "c1": 4,
+          "r2": 5,
+          "c2": 4
+        }
+      ]
+    },
+    {
+      "id": 948,
+      "name": "#48 Rescue — Quick Restock",
+      "designIntent": "V5 Normal Rescue (Compete): casual 62% / skilled 100% win (bot proxy); threat 2%, rescue 100% (0% gravity); near-loss 2% recoverable 83%; comeback 14% -> win 0%; SALE 2 wave(s), landed 3.8 of 5/4.3 of 7, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "SDDLR",
+        "LSRSS",
+        "SDDLL",
+        "LDSDL",
+        "SLLDS"
+      ],
+      "verification": {
+        "states": 452,
+        "winningTerminalStates": 115,
+        "minMoves": 3,
+        "validFirstMoves": 8,
+        "winningStealCounts": [
+          0,
+          1
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 3,
+              "items": "RR"
+            },
+            {
+              "column": 5,
+              "items": "RRR"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 3,
+              "items": "SRDL"
+            },
+            {
+              "column": 5,
+              "items": "RRR"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #7 variant 7 seed 1, moved to #48. ",
+      "difficultyClass": "Normal",
+      "goals": [
+        {
+          "item": "R",
+          "count": 9
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 2,
+          "capacity": 1,
+          "target": "R",
+          "zone": [
+            {
+              "row": 1,
+              "column": 4
+            },
+            {
+              "row": 1,
+              "column": 5
+            },
+            {
+              "row": 2,
+              "column": 4
+            },
+            {
+              "row": 2,
+              "column": 5
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 2,
+          "r2": 2,
+          "c2": 3
+        },
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 2,
+          "c2": 5
+        },
+        {
+          "r1": 1,
+          "c1": 3,
+          "r2": 2,
+          "c2": 3
+        }
+      ]
+    },
+    {
+      "id": 949,
+      "name": "#49 Climax — Market Morning",
+      "designIntent": "V5 SuperHard Climax (Turnaround): casual 23% / skilled 80% win (bot proxy); threat 91%, rescue 100% (0% gravity); near-loss 81% recoverable 28%; comeback 94% -> win 24%; SALE 2 wave(s), landed 8.8 of 11/9.8 of 12, every win restocked",
+      "rows": 6,
+      "columns": 5,
+      "board": [
+        "FSCRR",
+        "SROCO",
+        "SRFRS",
+        "RCRCS",
+        "SFFCR",
+        "OOSSR"
+      ],
+      "verification": {
+        "states": 3133,
+        "winningTerminalStates": 202,
+        "minMoves": 5,
+        "validFirstMoves": 7,
+        "winningStealCounts": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          12
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 2,
+          "drops": [
+            {
+              "column": 1,
+              "items": "SSRSS"
+            },
+            {
+              "column": 4,
+              "items": "OOSOSS"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "drops": [
+            {
+              "column": 3,
+              "items": "SFSSSF"
+            },
+            {
+              "column": 5,
+              "items": "SOSCSS"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #49 variant 3 seed 75. ",
+      "difficultyClass": "SuperHard",
+      "goals": [
+        {
+          "item": "S",
+          "count": 18
+        }
+      ],
+      "rivalEvents": [
+        {
+          "triggerTurn": 1,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "R",
+          "zone": [
+            {
+              "row": 4,
+              "column": 4
+            },
+            {
+              "row": 4,
+              "column": 5
+            },
+            {
+              "row": 5,
+              "column": 4
+            },
+            {
+              "row": 5,
+              "column": 5
+            },
+            {
+              "row": 6,
+              "column": 4
+            },
+            {
+              "row": 6,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "triggerTurn": 0,
+          "countdown": 3,
+          "capacity": 1,
+          "target": "R",
+          "after": 1,
+          "rest": 0,
+          "zone": [
+            {
+              "row": 4,
+              "column": 4
+            },
+            {
+              "row": 4,
+              "column": 5
+            },
+            {
+              "row": 5,
+              "column": 4
+            },
+            {
+              "row": 5,
+              "column": 5
+            },
+            {
+              "row": 6,
+              "column": 4
+            },
+            {
+              "row": 6,
+              "column": 5
+            }
+          ]
+        }
+      ],
+      "expectedSolution": [
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 3,
+          "c2": 4
+        },
+        {
+          "r1": 3,
+          "c1": 2,
+          "r2": 4,
+          "c2": 2
+        },
+        {
+          "r1": 2,
+          "c1": 4,
+          "r2": 2,
+          "c2": 5
+        },
+        {
+          "r1": 3,
+          "c1": 5,
+          "r2": 4,
+          "c2": 5
+        },
+        {
+          "r1": 2,
+          "c1": 1,
+          "r2": 3,
+          "c2": 1
+        }
+      ]
+    },
+    {
+      "id": 950,
+      "name": "#50 Relief — Fresh Aisle",
+      "designIntent": "V5 Easy Relief (Relax): casual 92% / skilled 100% win (bot proxy); SALE 1 wave(s), landed 6.8 of 8, every win restocked",
+      "rows": 5,
+      "columns": 5,
+      "board": [
+        "GEEMM",
+        "EGMOG",
+        "GMMEG",
+        "EOGMM",
+        "EMMEG"
+      ],
+      "verification": {
+        "states": 674,
+        "winningTerminalStates": 112,
+        "minMoves": 3,
+        "validFirstMoves": 11,
+        "winningStealCounts": [
+          0
+        ]
+      },
+      "saleWaves": [
+        {
+          "turn": 1,
+          "drops": [
+            {
+              "column": 3,
+              "items": "GMGE"
+            },
+            {
+              "column": 5,
+              "items": "GGGG"
+            }
+          ]
+        }
+      ],
+      "notes": "Generator V5 from journey slot #41 variant 1 seed 11, moved to #50. ",
+      "difficultyClass": "Easy",
+      "goals": [
+        {
+          "item": "G",
+          "count": 10
+        },
+        {
+          "item": "E",
+          "count": 4
+        }
+      ],
+      "rivalEvents": [],
+      "expectedSolution": [
+        {
+          "r1": 4,
+          "c1": 3,
+          "r2": 5,
+          "c2": 3
+        },
+        {
+          "r1": 2,
+          "c1": 2,
+          "r2": 2,
+          "c2": 3
+        },
+        {
+          "r1": 4,
+          "c1": 2,
+          "r2": 5,
+          "c2": 2
+        }
+      ]
+    }
+  ],
+  "meta": [
+    {
+      "id": 931,
+      "display": 31,
+      "target": "Normal",
+      "measured": "Normal",
+      "intent": "Preparation",
+      "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
+      "confidence": "Medium",
+      "difficulty": 57.2,
+      "quality": 55.7,
+      "tension": 35.1
+    },
+    {
+      "id": 932,
+      "display": 32,
+      "target": "Normal",
+      "measured": "Normal",
+      "intent": "Rescue",
+      "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
+      "confidence": "Medium",
+      "difficulty": 50.6,
+      "quality": 68.3,
+      "tension": 66.3
+    },
+    {
+      "id": 933,
+      "display": 33,
+      "target": "Hard",
+      "measured": "Hard",
+      "intent": "Achievement",
+      "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
+      "confidence": "Medium",
+      "difficulty": 72.8,
+      "quality": 56.6,
+      "tension": 67.3
+    },
+    {
+      "id": 934,
+      "display": 34,
+      "target": "Easy",
+      "measured": "Easy",
+      "intent": "Reward",
+      "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+      "confidence": "High",
+      "difficulty": 9.3,
+      "quality": 71.4,
+      "tension": 0
+    },
+    {
+      "id": 935,
+      "display": 35,
+      "target": "Easy",
+      "measured": "Easy",
+      "intent": "Rescue",
+      "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
+      "confidence": "High",
+      "difficulty": 34.1,
+      "quality": 84.3,
+      "tension": 77.5
+    },
+    {
+      "id": 936,
+      "display": 36,
+      "target": "Normal",
+      "measured": "Normal",
+      "intent": "Territory",
+      "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
+      "confidence": "High",
+      "difficulty": 54.9,
+      "quality": 62.7,
+      "tension": 40.9
+    },
+    {
+      "id": 937,
+      "display": 37,
+      "target": "Hard",
+      "measured": "Hard",
+      "intent": "Clutch",
+      "arc": "Áp lực -> Đợt hàng cuối -> Cứu sát nút -> Chiến thắng",
+      "confidence": "Low",
+      "difficulty": 75.8,
+      "quality": 61.5,
+      "tension": 67.7
+    },
+    {
+      "id": 938,
+      "display": 38,
+      "target": "Easy",
+      "measured": "Easy",
+      "intent": "Release",
+      "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+      "confidence": "Medium",
+      "difficulty": 43.4,
+      "quality": 67.8,
+      "tension": 0
+    },
+    {
+      "id": 939,
+      "display": 39,
+      "target": "Normal",
+      "measured": "Normal",
+      "intent": "Rescue",
+      "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
+      "confidence": "Low",
+      "difficulty": 61.7,
+      "quality": 70,
+      "tension": 92.7
+    },
+    {
+      "id": 940,
+      "display": 40,
+      "target": "SuperHard",
+      "measured": "SuperHard",
+      "intent": "Climax",
+      "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
+      "confidence": "Low",
+      "difficulty": 76.8,
+      "quality": 51.6,
+      "tension": 73.2
+    },
+    {
+      "id": 941,
+      "display": 41,
+      "target": "Easy",
+      "measured": "Easy",
+      "intent": "Satisfaction",
+      "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+      "confidence": "High",
+      "difficulty": 23.4,
+      "quality": 72.1,
+      "tension": 0
+    },
+    {
+      "id": 942,
+      "display": 42,
+      "target": "Normal",
+      "measured": "Normal",
+      "intent": "Preparation",
+      "arc": "Chuẩn bị -> SALE -> Tận dụng -> Chuẩn bị -> SALE",
+      "confidence": "Low",
+      "difficulty": 48.5,
+      "quality": 53.4,
+      "tension": 2.4
+    },
+    {
+      "id": 943,
+      "display": 43,
+      "target": "Normal",
+      "measured": "Normal",
+      "intent": "Territory",
+      "arc": "Cảnh báo -> Hàng mới -> Tranh giành -> Thành tựu",
+      "confidence": "Medium",
+      "difficulty": 54.1,
+      "quality": 75.7,
+      "tension": 62.7
+    },
+    {
+      "id": 944,
+      "display": 44,
+      "target": "Hard",
+      "measured": "Hard",
+      "intent": "CriticalRescue",
+      "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
+      "confidence": "Medium",
+      "difficulty": 72.6,
+      "quality": 60.7,
+      "tension": 79.2
+    },
+    {
+      "id": 945,
+      "display": 45,
+      "target": "Easy",
+      "measured": "Easy",
+      "intent": "Satisfaction",
+      "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+      "confidence": "High",
+      "difficulty": 40.5,
+      "quality": 79.5,
+      "tension": 33.2
+    },
+    {
+      "id": 946,
+      "display": 46,
+      "target": "Normal",
+      "measured": "Normal",
+      "intent": "Achievement",
+      "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
+      "confidence": "Low",
+      "difficulty": 61.1,
+      "quality": 63.6,
+      "tension": 77.8
+    },
+    {
+      "id": 947,
+      "display": 47,
+      "target": "Hard",
+      "measured": "Hard",
+      "intent": "CriticalRescue",
+      "arc": "Áp lực tăng -> Suýt thua -> Quyết định quan trọng -> Chiến thắng",
+      "confidence": "Medium",
+      "difficulty": 71.2,
+      "quality": 67.8,
+      "tension": 80.2
+    },
+    {
+      "id": 948,
+      "display": 48,
+      "target": "Normal",
+      "measured": "Normal",
+      "intent": "Rescue",
+      "arc": "Bình thường -> Nguy cơ -> Cứu hàng -> Giải tỏa",
+      "confidence": "Medium",
+      "difficulty": 52.1,
+      "quality": 54,
+      "tension": 1.8
+    },
+    {
+      "id": 949,
+      "display": 49,
+      "target": "SuperHard",
+      "measured": "SuperHard",
+      "intent": "Climax",
+      "arc": "Cạnh tranh -> Bất lợi -> Cứu ván -> Cao trào -> Chiến thắng",
+      "confidence": "Medium",
+      "difficulty": 80.3,
+      "quality": 60.4,
+      "tension": 71.4
+    },
+    {
+      "id": 950,
+      "display": 50,
+      "target": "Easy",
+      "measured": "Easy",
+      "intent": "Relief",
+      "arc": "Hiểu board -> Match -> SALE -> Cascade -> Thỏa mãn",
+      "confidence": "High",
+      "difficulty": 20.7,
+      "quality": 73.9,
+      "tension": 0
+    }
+  ]
+}

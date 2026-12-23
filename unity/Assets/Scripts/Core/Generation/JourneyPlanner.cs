@@ -18,6 +18,9 @@ namespace SupermarketRush.Core.Generation
     {
         public int Display, Chapter; public JourneyBeat Beat; public DifficultyClass Class; public RivalPlan Rival; public int MinWaves=1, MaxWaves=1;
         public V5Intent[] Intents=Array.Empty<V5Intent>(); public string Introduces="";   // mechanic met here for the first time
+        // A peak asks for two contests on the shelf; chained on one zone or on two zones serves it equally (the plan only
+        // states a preference, repetition between neighbours is judged when the line is assembled).
+        public bool Plays(RivalPlan? p)=>p==Rival||(Class>=DifficultyClass.Hard&&(p==RivalPlan.Chain||p==RivalPlan.Twin)&&(Rival==RivalPlan.Chain||Rival==RivalPlan.Twin));
         // Other intents that carry the same feeling: accepted when the measured play fits them better.
         public V5Intent[] Alternatives
         {
@@ -105,10 +108,31 @@ namespace SupermarketRush.Core.Generation
         {
             for(int i=0;i<p.Count;i++)
             {
+                // A lone clock never reached Hard within the quality gates either (six searches for 36 and 54, 23/12/2026).
+                if(p[i].Class==DifficultyClass.Hard&&p[i].Rival==RivalPlan.Timed&&p[i].Introduces==""){bool near=p.Skip(Math.Max(0,i-2)).Take(5).Any(s=>s.Rival==RivalPlan.Mixed);p[i].Rival=near?RivalPlan.Chain:RivalPlan.Mixed;continue;}
                 if(p[i].Class!=DifficultyClass.SuperHard||(p[i].Rival!=RivalPlan.Turn&&p[i].Rival!=RivalPlan.Timed))continue;
                 bool Near(RivalPlan r)=>p.Skip(Math.Max(0,i-2)).Take(5).Any(s=>s.Rival==r);
                 p[i].Rival=Near(RivalPlan.Chain)&&!Near(RivalPlan.Twin)?RivalPlan.Twin:RivalPlan.Chain;
             }
+        }
+
+        // A product hard to see on the red zone makes its debut without a Rival and is met again without one. When such a
+        // product is still waiting, one calm Easy level near another Rival-free level gives up its Rival. Returns its display or 0.
+        public static int MakeRoom(List<JourneySlot> p)
+        {
+            bool Quiet(int i)=>i>=0&&i<p.Count&&p[i].Rival==RivalPlan.None;
+            bool Room(int i)=>Quiet(i)&&i+4<p.Count&&Enumerable.Range(i+1,3).Any(j=>Quiet(j)&&p[j].Class<DifficultyClass.Hard);   // the third meeting may have a Rival
+            if(Enumerable.Range(0,p.Count).Any(Room))return 0;
+            // A rest first; else an exploring level becomes one.
+            foreach(bool rest in new[]{true,false})for(int i=0;i<p.Count;i++)
+            {
+                bool calm=p[i].Beat==JourneyBeat.Relax||p[i].Beat==JourneyBeat.Satisfy;
+                if(p[i].Class!=DifficultyClass.Easy||p[i].Introduces!=""||Quiet(i)||Quiet(i-1)||Quiet(i+1)||(rest?!calm:p[i].Beat!=JourneyBeat.Explore))continue;
+                var was=p[i].Rival;p[i].Rival=RivalPlan.None;
+                if(Enumerable.Range(0,p.Count).Any(Room)){if(!calm){p[i].Beat=JourneyBeat.Relax;p[i].Intents=new[]{V5Intent.Relief,V5Intent.Release};}return p[i].Display;}
+                p[i].Rival=was;
+            }
+            return 0;
         }
 
         // Splicing two lines must not lose or repeat a lesson, or use a mechanic before it was taught.
@@ -268,7 +292,7 @@ namespace SupermarketRush.Core.Generation
         public static SlotSpec Serves(Level l,JourneySlot s,V5Report seen,ulong seed,int budget)
         {
             int waves=l.saleWaves?.Length??0;
-            if(seen.Measured!=s.Class||PlanOf(l)!=s.Rival||waves<s.MinWaves||waves>s.MaxWaves)return null;
+            if(seen.Measured!=s.Class||!s.Plays(PlanOf(l))||waves<s.MinWaves||waves>s.MaxWaves)return null;
             if(!Fits(l,s))return null;
             var spec=Recipe(s,0,seed);spec.Rows=l.rows;spec.Cols=l.columns;spec.Colors=Kinds(l);spec.GoalKinds=l.goals.Length;
             if(!spec.DepthOk(seen)||seen.Quality<spec.QualityFloor-12)return null;
@@ -298,14 +322,41 @@ namespace SupermarketRush.Core.Generation
             double Agree(string p0,string q)=>p0.Select((c,i)=>(c,q[i])).GroupBy(p=>p.c).Sum(g=>g.GroupBy(p=>p.Item2).Max(h=>h.Count()))/(double)x.Length;
             return new[]{Agree(x,y),Agree(y,x),Agree(x,m),Agree(m,x)}.Max();   // both directions: renaming may merge two products
         }
+        // Assembly for thin pools: same limits, but when a line gets stuck, the slots around that point keep only drafts that
+        // are not near losses, so an earlier level can no longer spend the last calm draft. Deterministic.
+        public static List<JourneyCandidate> AssembleThin(IList<IList<JourneyCandidate>> pools)
+        {
+            var line=Assemble(pools);if(line!=null)return line;
+            var kept=new HashSet<int>();
+            for(int round=0;round<5;round++)
+            {
+                List<IList<JourneyCandidate>> With(int at)=>pools.Select((q,i)=>i==at||kept.Contains(i)?(IList<JourneyCandidate>)q.Where(c=>c.Report.NearLossExposure<.5).ToList():q).ToList();
+                line=Assemble(With(-1),600,true);if(line!=null)return line;
+                int stuck=-1;for(int i=0;i<pools.Count;i++)if(pools[i].Count>0&&pools[i][0].Display==StuckAt)stuck=i;
+                int next=new[]{stuck-1,stuck,stuck-2}.Where(i=>i>=0&&i<pools.Count&&!kept.Contains(i)&&pools[i].Any(c=>c.Report.NearLossExposure<.5)).DefaultIfEmpty(-1).First();
+                if(stuck<0||next<0)return null;kept.Add(next);
+            }
+            return null;
+        }
         [ThreadStatic] public static int StuckAt;   // the display no candidate of which could follow the best lines
-        public static List<JourneyCandidate> Assemble(IList<IList<JourneyCandidate>> pools,int beam=300)
+        // tight: for pools with few families per slot. Every kept line must still be able to give each later slot a family of
+        // its own (a matching, not only one free draft per slot), so the search does not walk into dead ends.
+        public static List<JourneyCandidate> Assemble(IList<IList<JourneyCandidate>> pools,int beam=300,bool tight=false)
         {
             var paths=new List<(List<JourneyCandidate> p,double s)>{(new List<JourneyCandidate>(),0)};
             var memo=new Dictionary<(JourneyCandidate,JourneyCandidate),double>();
             double Sim(JourneyCandidate a,JourneyCandidate b){if(!memo.TryGetValue((a,b),out double v))memo[(a,b)]=v=Similarity(a,b);return v;}
             var copies=new Dictionary<(JourneyCandidate,JourneyCandidate),bool>();
             bool Copy(JourneyCandidate a,JourneyCandidate b){if(!copies.TryGetValue((a,b),out bool v))copies[(a,b)]=v=BoardOverlap(a.Level,b.Level)>NearCopy;return v;}
+            var family=new Dictionary<JourneyCandidate,int>();
+            if(tight){var reps=new List<Level>();foreach(var c in pools.SelectMany(q=>q)){int k=reps.FindIndex(q=>BoardOverlap(q,c.Level)>NearCopy);if(k<0){k=reps.Count;reps.Add(c.Level);}family[c]=k;}}
+            bool Matched(List<JourneyCandidate> p,List<IList<JourneyCandidate>> later)
+            {
+                var owner=new Dictionary<int,int>();var open=later.Select(q=>q.Where(c=>p.All(e=>e.Display<=3||!Copy(e,c))).Select(c=>family[c]).Distinct().ToList()).ToList();
+                bool Give(int s,HashSet<int> seen){foreach(int f in open[s])if(seen.Add(f)&&(!owner.TryGetValue(f,out int o)||Give(o,seen))){owner[f]=s;return true;}return false;}
+                for(int s=0;s<open.Count;s++)if(!Give(s,new HashSet<int>()))return false;
+                return true;
+            }
             foreach(var pool in pools)
             {
                 var next=new List<(List<JourneyCandidate> p,double s)>();
@@ -331,7 +382,7 @@ namespace SupermarketRush.Core.Generation
                 if(next.Count==0){StuckAt=pool.Count>0?pool[0].Display:0;return null;}
                 // A line that already used up every draft of a later slot is a dead end, whatever it scores now.
                 int at=pools.IndexOf(pool);var later=pools.Skip(at+1).Where(q=>q.Count>0&&q[0].Display>3).ToList();
-                paths=next.OrderByDescending(x=>x.s).Where(x=>later.All(q=>q.Any(c=>x.p.All(e=>e.Display<=3||!Copy(e,c))))).Take(beam).ToList();
+                paths=next.OrderByDescending(x=>x.s).Where(x=>later.All(q=>q.Any(c=>x.p.All(e=>e.Display<=3||!Copy(e,c))))&&(!tight||Matched(x.p,later))).Take(beam).ToList();
                 if(paths.Count==0){StuckAt=pool[0].Display;return null;}
             }
             return paths[0].p;

@@ -27,7 +27,8 @@ namespace SupermarketRush.Core.Generation
         // Fresh Market (ĐỀ XUẤT 22/12/2026): items shown in this slot, one per generator colour in palette order (e.g. "TMEO"
         // shows broccoli where the generator used cheese). null = the generator palette. Rules are blind to item identity,
         // so the search runs on the palette and accepted levels are renamed (ItemPlanner.Relabel); figures do not change.
-        public string Items;
+        // ItemDirector.Auto = the Item Director chooses them from ItemHistory, the approved levels before this one.
+        public string Items; public IList<ItemLevel> ItemHistory; public ulong ItemSeed=1;
         // Journey slots (ĐỀ XUẤT 23/12/2026, JourneyPlanner): layered starts (GoalKinds Shopping List lines on a Colors-kind board)
         // and depth targets measured on Casual play. Length only counts when it is made of decisions, so the move window is
         // paired with a floor of decision moves and moves after the first refill, and a ceiling of idle moves and dead boards.
@@ -597,7 +598,8 @@ namespace SupermarketRush.Core.Generation
                 if(!Accept(rep,use))continue;
                 string fp=LevelGenerator.CanonicalFingerprint(cur);
                 if(!seen.Add(fp)||(fresh!=null&&!fresh(cur))){causes["duplicate"]=causes.TryGetValue("duplicate",out int d)?d+1:1;continue;}
-                if(!string.IsNullOrEmpty(s.Items))cand.Level=ItemPlanner.Relabel(cur,ItemPlanner.PaletteMap(s.Items));
+                if(s.Items==ItemDirector.Auto)cand.Level=ItemDirector.One(s.ItemHistory,cur,s.Display,rep.Measured,s.ItemSeed,out _);
+                else if(!string.IsNullOrEmpty(s.Items))cand.Level=ItemPlanner.Relabel(cur,ItemPlanner.PaletteMap(s.Items));
                 found.Add(cand);
                 log?.Invoke($"  accepted {name} after {evals} evaluations: D{rep.Difficulty:0.0} Q{rep.Quality:0.0} T{rep.Tension:0.0}");
             }

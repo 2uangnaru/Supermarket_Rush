@@ -100,7 +100,7 @@ namespace SupermarketRush.EditorTools
             EditorGUILayout.LabelField("Level Tool V5 — Difficulty / Quality / Tension",EditorStyles.boldLabel);
             v5Intent=(SupermarketRush.Core.Generation.V5Intent)EditorGUILayout.EnumPopup("Design intent",v5Intent);
             v5Target=(SupermarketRush.Core.Generation.DifficultyClass)EditorGUILayout.EnumPopup("Target class",v5Target);
-            v5Display=EditorGUILayout.IntSlider("Display level",v5Display,1,50);
+            v5Display=Mathf.Clamp(EditorGUILayout.IntField("Display level",v5Display),1,9999);
             v5Timelines=EditorGUILayout.Toggle("Show timelines",v5Timelines);
             using(new EditorGUI.DisabledScope(draft.IsPlaying))
                 if(GUILayout.Button("Evaluate V5 (exact graph, Beginner/Casual/Skilled)"))
@@ -134,9 +134,18 @@ namespace SupermarketRush.EditorTools
             EditorGUILayout.BeginHorizontal();
             v5Seed=EditorGUILayout.IntField("Seed",v5Seed);v5Evaluations=EditorGUILayout.IntSlider("Evaluations",v5Evaluations,50,3000);
             EditorGUILayout.EndHorizontal();
+            itemMode=EditorGUILayout.Popup("Products",itemMode,new[]{"Auto (Item Director)","Generator palette","Manual"});
+            if(itemMode==2)itemText=EditorGUILayout.TextField(new GUIContent("Product letters","One per colour, from "+RuleEngine.Items),itemText);
             if(catalog!=null&&GUILayout.Button("Generate V5 slot from catalog seeds (may take minutes)"))Run(()=>
             {
                 var slot=new SupermarketRush.Core.Generation.SlotSpec{Display=v5Display,Target=v5Target,Intent=v5Intent,Rival=v5Display>=2};
+                if(itemMode==2)slot.Items=itemText;
+                else if(itemMode==0)
+                {
+                    // Approved display levels keep the generator palette: their products are already decided.
+                    var history=ItemHistory();
+                    if(v5Display>history.Max(h=>h.Display)){slot.Items=SupermarketRush.Core.Generation.ItemDirector.Auto;slot.ItemHistory=history;slot.ItemSeed=(ulong)itemSeed;}
+                }
                 var seeds=catalog.levels.Where(x=>x.id>3).ToList();
                 try{v5Generated=SupermarketRush.Core.Generation.GeneratorV5.Search(slot,seeds,(ulong)Math.Max(1,v5Seed),v5Evaluations,2,
                     m=>EditorUtility.DisplayProgressBar("Generator V5",m,0));}
@@ -150,6 +159,50 @@ namespace SupermarketRush.EditorTools
                 if(GUILayout.Button("Load as draft",GUILayout.Width(110)))Run(()=>{draft=new LevelDraft(g.Level);Clear();});
                 EditorGUILayout.EndHorizontal();
             }
+        }
+        // Item Director (ĐỀ XUẤT 23/12/2026): products chosen from what the default run has already shown. Works on the draft or
+        // on a whole generated catalog; approved levels are only read, and a batch is always saved to a new file.
+        private int itemMode, itemSeed=1;private string itemText="TMCE", itemReport;
+        [Serializable] private sealed class CatalogFile { public int schemaVersion;public string catalogVersion;public int[] progression;public Level[] levels;public LevelMeta[] meta; }
+        private static SupermarketRush.Core.Generation.DifficultyClass ClassOf(string s)=>(SupermarketRush.Core.Generation.DifficultyClass)Enum.Parse(typeof(SupermarketRush.Core.Generation.DifficultyClass),s);
+        private static System.Collections.Generic.List<SupermarketRush.Core.Generation.ItemLevel> ItemHistory()
+        {
+            var run=LevelLoader.Production(out var meta);
+            return run.levels.Select(x=>{var m=meta.For(x.id);return SupermarketRush.Core.Generation.ItemLevel.From(x,m.display,ClassOf(m.measured));}).ToList();
+        }
+        private void DrawItems()
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Item Director — products",EditorStyles.boldLabel);
+            itemSeed=Math.Max(1,EditorGUILayout.IntField(new GUIContent("Item seed","Same history, levels and seed give the same products"),itemSeed));
+            using(new EditorGUI.DisabledScope(draft==null||draft.IsPlaying))
+                if(GUILayout.Button("Choose products for this draft (display level "+v5Display+")"))Run(()=>
+                {
+                    var before=draft.Snapshot();var history=ItemHistory();int last=history.Max(h=>h.Display);
+                    if(v5Display<=last)throw new InvalidOperationException("Levels 1-"+last+" are approved and keep their products. Set Display level to "+(last+1)+" or later.");
+                    var r0=SupermarketRush.Core.Generation.LevelEvaluator.Evaluate(before,v5Intent,v5Target,v5Display,budget*2,false);
+                    var y=SupermarketRush.Core.Generation.ItemDirector.One(history,before,v5Display,r0.Measured,(ulong)itemSeed,out var pick);
+                    var r1=SupermarketRush.Core.Generation.LevelEvaluator.Evaluate(y,v5Intent,v5Target,v5Display,budget*2,false);
+                    draft=new LevelDraft(y);saleText=null;Clear();v5Report=r1;
+                    itemReport=string.Join(", ",pick.Pool.Select(c=>ItemCatalog.Get(c).Vietnamese))+" — "+pick.Why+"\nDifficulty "+r0.Measured+" "+r0.Difficulty.ToString("0.0")+" → "+r1.Measured+" "+r1.Difficulty.ToString("0.0")+", "+(r1.Pass?"all gates pass":string.Join("; ",r1.HardFails.Concat(r1.IntentFails)));
+                });
+            if(GUILayout.Button("Choose products for a generated catalog file…"))Run(()=>
+            {
+                string from=EditorUtility.OpenFilePanel("Generated catalog that continues the default run (Unity mirror JSON)","","json");if(string.IsNullOrEmpty(from))return;
+                var file=JsonUtility.FromJson<CatalogFile>(File.ReadAllText(from));
+                if(file.levels==null||file.meta==null||file.levels.Length==0||file.meta.Length!=file.levels.Length)throw new InvalidOperationException("The file needs \"levels\" and one \"meta\" entry per level (display, measured).");
+                var next=file.levels.Select(x=>{var m=file.meta.First(q=>q.id==x.id);return (level:x,display:m.display,cls:ClassOf(m.measured));}).OrderBy(x=>x.display).ToList();var history=ItemHistory();
+                var named=SupermarketRush.Core.Generation.ItemDirector.Apply(history,next,new SupermarketRush.Core.Generation.ItemPolicy{Seed=(ulong)itemSeed},out var d);
+                var laws=SupermarketRush.Core.Generation.ItemDirector.Audit(history.Concat(named.Select((x,i)=>SupermarketRush.Core.Generation.ItemLevel.From(x,next[i].display,next[i].cls))).ToList(),next[0].display,out var stats);
+                if(laws.Count>0)throw new InvalidOperationException(string.Join("; ",laws));
+                for(int i=0;i<named.Count;i++)if(Solver.Solve(named[i],null,budget).States!=Solver.Solve(next[i].level,null,budget).States)throw new InvalidOperationException("#"+next[i].display+" solver result changed");
+                string to=EditorUtility.SaveFilePanel("Save the catalog with its products",Path.GetDirectoryName(from),Path.GetFileNameWithoutExtension(from)+"-items","json");if(string.IsNullOrEmpty(to))return;
+                if(File.Exists(to))throw new IOException("Choose a new filename; existing files are protected.");
+                file.levels=named.ToArray();File.WriteAllText(to,JsonUtility.ToJson(file,true));
+                itemReport=named.Count+" levels saved. New: "+(d.Intro.Count==0?"none":string.Join(", ",d.Intro.Select(x=>ItemCatalog.Get(x.Key).Vietnamese+" #"+x.Value)))+(d.Waiting==""?"":" | waiting "+d.Waiting)+
+                    "\nLongest absence "+stats.LongestAbsence+" of "+stats.MaxAbsence+" levels, "+stats.Pools+" different sets.";
+            });
+            if(!string.IsNullOrEmpty(itemReport))EditorGUILayout.HelpBox(itemReport,MessageType.Info);
         }
         private string MoveText(Move m)=>"("+m.r1+","+m.c1+") ↔ ("+m.r2+","+m.c2+")";
         private void OnGUI()
@@ -173,6 +226,7 @@ namespace SupermarketRush.EditorTools
             }
             DrawGenerator();
             DrawV5();
+            DrawItems();
             if(draft==null){EditorGUILayout.HelpBox(notice,MessageType.Warning);EditorGUILayout.EndScrollView();return;}
             var l=draft.Snapshot();
             EditorGUILayout.Space();

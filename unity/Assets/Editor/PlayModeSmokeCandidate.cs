@@ -136,7 +136,11 @@ namespace SupermarketRush.EditorTools
                         if(state.Turn!=1)return;
                         if(state.Outcome!=Outcome.Playing)Fail("expected an unfinished attempt");
                         else if(PlayerPrefs.HasKey("rush.attempt.v1"+slot))Fail("attempt persisted in the candidate slot");
-                        Call(app,"NavigateBack");
+                        Call(app,"NavigateBack");stage=13;return;
+                    }
+                    case 13:   // Leaving a level goes through the return Loading screen (since 21/12/2026)
+                    {
+                        if(Get<bool>(app,"busy")||Get<RectTransform>(app,"loadingView")!=null||Get<string>(app,"screen")=="loading"||Get<string>(app,"screen")=="game")return;
                         if(Get<string>(app,"screen")!="map"||Progress!=1||Get<RectTransform>(app,"mapChrome").Find("MAP_CONTINUE")!=null)
                             Fail("Back did not return to level 2 Play");
                         Call(app,"SelectMapLevel",1);moveIndex=0;stage=4;return;
