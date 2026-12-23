@@ -18,6 +18,9 @@ var productionFile=Path.Combine(AppContext.BaseDirectory,"ProductionV50Levels.js
 var journeyText=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"ProductionLevels.json"));
 var journey=JsonSerializer.Deserialize<LevelCatalog>(journeyText,options);var journeyMeta=JsonSerializer.Deserialize<CatalogMeta>(journeyText,options);
 JourneyChecks.Run(journey,journeyMeta,catalog,Console.WriteLine);
+// Item Director: levels 31-50 generated after the default run, products chosen automatically.
+var nextText=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"v5_3/Journey31to50.json"));var nextLevels=JsonSerializer.Deserialize<LevelCatalog>(nextText,options);
+ItemDirectorChecks.Run(journey,journeyMeta,nextLevels,JsonSerializer.Deserialize<CatalogMeta>(nextText,options),Console.WriteLine);
 var production=File.Exists(productionFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(productionFile),options):null;
 var productionMeta=File.Exists(productionFile)?JsonSerializer.Deserialize<CatalogMeta>(File.ReadAllText(productionFile),options):null;
 UnitChecks.Run(catalog,pack,salePack,production,productionMeta,Console.WriteLine);
@@ -33,7 +36,7 @@ DifficultyBadgeChecks.Run(production,productionMeta,JsonSerializer.Deserialize<L
     JsonSerializer.Deserialize<CatalogMeta>(candidateText,options),Console.WriteLine);
 // INITIAL BOARD MUST BE FULL (20/12/2026): every catalog in use starts full, without SOLD OUT or match, and still solves.
 var scaleText=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"v5_2/ScaleV52.json"));
-var activeCatalogs=new[]{("Prototype",catalog),("Time Rival pack",pack),("FLASH SALE pack",salePack),("Production V5.0",production),("Journey 1-30",journey),
+var activeCatalogs=new[]{("Prototype",catalog),("Time Rival pack",pack),("FLASH SALE pack",salePack),("Production V5.0",production),("Journey 1-30",journey),("Journey 31-50",nextLevels),
     ("Balanced V5.2",JsonSerializer.Deserialize<LevelCatalog>(candidateText,options)),("Scale V5.2",JsonSerializer.Deserialize<LevelCatalog>(scaleText,options))};
 InitialBoardChecks.Run(activeCatalogs,Console.WriteLine);
 // FLASH SALE charge analysis and gates (22/12/2026): Production V5.0 (classifier v5.0) and the V5.2 candidates.

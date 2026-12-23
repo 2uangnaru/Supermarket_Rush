@@ -378,6 +378,7 @@ namespace SupermarketRush.Core.Generation
         public static Level Relabel(Level l,IDictionary<char,char> map)
         {
             string R(string x)=>x==null?null:new string(x.Select(c=>map.TryGetValue(c,out var y)?y:c).ToArray());
+            var on=Items(l);if(on.Select(c=>map.TryGetValue(c,out var y)?y:c).Distinct().Count()!=on.Length)throw new ArgumentException("L"+l.id+": a rename may not merge two products");
             var n=Clone(l);
             n.board=l.board.Select(R).ToArray();
             n.goals=l.goals?.Select(g=>new Goal{item=R(g.item),count=g.count}).ToArray();

@@ -15,6 +15,10 @@ namespace SupermarketRush.Core
         public int WarningContrast;
     }
 
+    // A set of products released together. Adding one (docs/ITEM_DIRECTOR.md): sprites ITEM_13.., letters appended to
+    // RuleEngine.Items, rows in All and Pairs printed by tools/measure-items.mjs, one line in Sets. Nothing else changes.
+    public sealed class ItemSet { public string Name="",Items=""; }
+
     public static class ItemCatalog
     {
         public static readonly ItemInfo[] All =
@@ -29,6 +33,8 @@ namespace SupermarketRush.Core
         // Every approved level before Fresh Market uses exactly these four.
         public const string Base="TMCE";
         public const string Fresh="GRFDBO";
+        // Release order: ItemDirector opens a set after every product of the sets before it has been shown.
+        public static readonly ItemSet[] Sets={new ItemSet{Name="Classic",Items="TMCELS"},new ItemSet{Name="Fresh Market",Items="GRFDBO"}};
         // Two items above this are not placed in the same level. The base pool's own worst pair (cheese/eggs) is .43.
         public const double ConfusionMax=.45;
         // Below this an item reads poorly on the Rival warning floor; its first exposure must avoid Rival zones.
