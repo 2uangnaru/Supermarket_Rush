@@ -591,3 +591,11 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - ĐÃ KIỂM CHỨNG: JS, Mono và Unity Expanded Checks.
 - CHƯA KIỂM CHỨNG: hình ảnh Play Mode, playtest người thật.
 - Xem [báo cáo](FRESH_MARKET_ITEM_SCHEDULE.md).
+- 23/12/2026 — 30 level đầu và Generator hành trình (ĐỀ XUẤT, nhánh `feature/first-30-levels`):
+  - Run mặc định đổi sang `levels/production_journey_levels.json` (30 level, L904–L930). Level 1–3 giữ nguyên. Brief yêu cầu nằm trong catalog chơi được; việc thay run mặc định là giả định của người thực hiện, chờ chủ dự án xác nhận.
+  - V5.0 (20 level) vẫn chơi được: Playtest Catalog > Previous default. Tiến độ `.production` giữ theo số level đã qua; V5.0 có save slot riêng, bắt đầu từ đầu.
+  - Generator lập nhịp cảm xúc, lớp độ khó, kiểu Rival và sản phẩm cho cả dải level; dùng chung cho Level 31+.
+  - Super Hard luôn có ít nhất hai đợt tranh hàng: một đợt không đủ chiều sâu theo gate V5.2.
+  - Không hạ gate, không đổi luật chơi, UI, animation hay asset.
+  - ĐÃ KIỂM CHỨNG: JS, Mono, biên dịch Roslyn. CHƯA KIỂM CHỨNG: Unity Expanded Checks và Play Mode (máy thiếu license, exit 198), playtest người thật.
+  - Xem [báo cáo](FIRST_30_LEVELS_REPORT.md).

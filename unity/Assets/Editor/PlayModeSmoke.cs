@@ -12,7 +12,8 @@ using SupermarketRush.Mobile;
 
 namespace SupermarketRush.EditorTools
 {
-    // Play Mode smoke test of the default run (Generator V5 production catalog), runnable in batchmode:
+    // Play Mode smoke test of the default run (30-level journey), runnable in batchmode; RunPreviousV50 runs the same steps on
+    // the V5.0 catalog (20 levels) with its pinned Level 5 and Level 6 stamp scenarios:
     //   Unity -batchmode -projectPath <unity> -executeMethod SupermarketRush.EditorTools.PlayModeSmoke.Run -logFile <log>
     // (no -quit: the test exits the editor itself with 0 = PASS, 1 = FAIL). It boots the real MobilePrototype scene,
     // checks the catalog, the save migration and fresh entry after exiting a level, then plays Level 4 through the real input path
@@ -22,7 +23,14 @@ namespace SupermarketRush.EditorTools
     public static class PlayModeSmoke
     {
         const string Flag="rush.smoke.v5", Backup="rush.smoke.v5.backup", PrefBackup="rush.smoke.v5.pref";
-        static readonly string[] Keys={"rush.progress.v1","rush.progress.v1.streak","rush.progress.v1.production","rush.progress.v1.production.streak","rush.progress.v1.production.character-state","rush.attempt.v1","rush.attempt.v1.production"};
+        static bool previous{get=>SessionState.GetBool(Flag+".previous",false);set=>SessionState.SetBool(Flag+".previous",value);}
+        static string slot{get=>SessionState.GetString(Flag+".slot",".production");set=>SessionState.SetString(Flag+".slot",value);}
+        static string ProgressKey=>"rush.progress.v1"+slot;
+        static string AttemptKey=>"rush.attempt.v1"+slot;
+        static string[] Keys=>BaseKeys.Concat(new[]{ProgressKey,ProgressKey+".streak",ProgressKey+".character-state",AttemptKey}).Distinct().ToArray();
+        // Journey levels played to a win through the real input path: a one-Rival, a multi-Rival, a new-product and the last level.
+        static readonly List<int> tour=new List<int>();static int tourIndex;static int tourLanded;
+        static readonly string[] BaseKeys={"rush.progress.v1","rush.progress.v1.streak","rush.progress.v1.production","rush.progress.v1.production.streak","rush.progress.v1.production.character-state","rush.attempt.v1","rush.attempt.v1.production"};
         static double started;static int moveIndex;static bool restarted,sawPreSaleStamps,sawHeldStamps,sawStampedSaleRefill;
         static readonly int[] SaleStampCells={10,16,22}; // Level 5, rows 2–4 of column 5.
         static string preSaleBoard;
@@ -43,18 +51,26 @@ namespace SupermarketRush.EditorTools
         }
 
         [MenuItem("Supermarket Rush/Run Play Mode Smoke (V5 default run)")]
-        public static void Run()
+        public static void Run()=>Begin(false);
+        [MenuItem("Supermarket Rush/Run Play Mode Smoke (previous default V5.0)")]
+        public static void RunPreviousV50()=>Begin(true);
+        static void Begin(bool v50)
         {
+            previous=v50;var choice=v50?CatalogChoice.PreviousV50:CatalogChoice.Production;
+            var playable=LevelLoader.Generated(ProductionCatalog.ResourceFor(choice),out var playableMeta);
+            slot=ProductionCatalog.SlotSuffix(choice,playableMeta.catalogVersion);
             // Back up the touched keys (value or absent) and seed an old-default player who cleared 3 levels.
             SessionState.SetString(Backup,string.Join("\n",Keys.Select(k=>k+"\t"+(PlayerPrefs.HasKey(k)?(k.StartsWith("rush.attempt")?"s:"+PlayerPrefs.GetString(k):"i:"+PlayerPrefs.GetInt(k)):"-"))));
             SessionState.SetInt(PrefBackup,EditorPrefs.GetInt(MobilePrototype.PlaytestCatalogPref,-1));
-            EditorPrefs.SetInt(MobilePrototype.PlaytestCatalogPref,(int)CatalogChoice.Production);
+            EditorPrefs.SetInt(MobilePrototype.PlaytestCatalogPref,(int)choice);
             foreach(var k in Keys)PlayerPrefs.DeleteKey(k);
             PlayerPrefs.SetInt("rush.progress.v1",3);
-            var level=LevelLoader.Production(out _).levels[3];
+            // Only the default run inherits legacy progress; another catalog starts in its own slot.
+            if(v50)PlayerPrefs.SetInt(ProgressKey,3);
+            var level=playable.levels[3];
             var legacyAttempt=new AttemptReplay{levelId=level.id};
             legacyAttempt.AddMove(level.expectedSolution[0],null);
-            PlayerPrefs.SetString("rush.attempt.v1.production",JsonUtility.ToJson(legacyAttempt));
+            PlayerPrefs.SetString(AttemptKey,JsonUtility.ToJson(legacyAttempt));
             PlayerPrefs.Save();
             stage=0;landed=0;failure=null;SessionState.SetBool(Flag,true);
             EditorSceneManager.OpenScene("Assets/Scenes/MobilePrototype.unity");
@@ -80,8 +96,7 @@ namespace SupermarketRush.EditorTools
 
         static void CheckDiscardedRetunedAttempts(MobilePrototype app)
         {
-            const string attemptKey="rush.attempt.v1.production";
-            const string progressKey="rush.progress.v1.production";
+            string attemptKey=AttemptKey,progressKey=ProgressKey;
             int cleared=PlayerPrefs.GetInt(progressKey),streak=PlayerPrefs.GetInt(progressKey+".streak");
             // Recorded first moves on the boards before the retarget balance commit.
             foreach(var (id,move) in new[]{(506,new Move(2,1,3,1)),(517,new Move(5,4,5,5)),(520,new Move(3,5,4,5))})
@@ -128,14 +143,14 @@ namespace SupermarketRush.EditorTools
                         var catalog=Get<LevelCatalog>(app,"catalog");var screen=Get<string>(app,"screen");
                         if(catalog==null||screen=="loading"||Get<RectTransform>(app,"loadingView")!=null)return;
                         var meta=Get<CatalogMeta>(app,"catalogMeta");
-                        if(meta==null)Fail("default run did not load ProductionLevels.json");
-                        else if(catalog.levels.Length!=20||catalog.levels[0].id!=1||catalog.levels[2].id!=3||!RuleEngine.HasSale(catalog.levels[3]))Fail("production catalog order");
+                        if(meta==null)Fail("the catalog did not load");
+                        else if(catalog.levels.Length!=(previous?20:30)||catalog.levels[0].id!=1||catalog.levels[2].id!=3||!RuleEngine.HasSale(catalog.levels[3]))Fail("production catalog order");
                         else if(catalog.levels.Take(3).Any(RuleEngine.HasSale)||catalog.levels.Skip(3).Any(l=>!RuleEngine.HasSale(l)))Fail("SALE from Level 4 only");
-                        else if(PlayerPrefs.GetInt("rush.progress.v1.production",-1)!=3)Fail("save migration: production progress "+PlayerPrefs.GetInt("rush.progress.v1.production",-1)+" != 3");
+                        else if(PlayerPrefs.GetInt(ProgressKey,-1)!=3)Fail("save migration: production progress "+PlayerPrefs.GetInt(ProgressKey,-1)+" != 3");
                         else if(PlayerPrefs.GetInt("rush.progress.v1",-1)!=3)Fail("legacy progress key modified");
-                        else if(PlayerPrefs.HasKey("rush.attempt.v1.production"))Fail("legacy attempt still exists after boot");
+                        else if(PlayerPrefs.HasKey(AttemptKey))Fail("legacy attempt still exists after boot");
                         else if(Get<RectTransform>(app,"mapChrome").Find("MAP_CONTINUE")!=null)Fail("Continue button present at boot");
-                        CheckDiscardedRetunedAttempts(app);
+                        if(previous)CheckDiscardedRetunedAttempts(app);
                         Log("catalog "+meta?.catalogVersion+" "+catalog.levels.Length+" levels, screen "+screen+", migrated progress 3");
                         var mapError=DifficultySmoke.CheckMap(app,out int baskets);
                         if(mapError!=null)Fail(mapError);else Log(baskets+" Checkout basket(s) follow the measured class");
@@ -159,10 +174,10 @@ namespace SupermarketRush.EditorTools
                         if(moveIndex==1&&!restarted)
                         {
                             if(state.Outcome!=Outcome.Playing||state.Turn!=1)Fail("expected an unfinished attempt");
-                            else if(PlayerPrefs.HasKey("rush.attempt.v1.production"))Fail("unfinished attempt persisted");
+                            else if(PlayerPrefs.HasKey(AttemptKey))Fail("unfinished attempt persisted");
                             Call(app,"ShowSettings","game");
                             Call(app,"ShowHome");
-                            if(Get<string>(app,"screen")!="map"||PlayerPrefs.GetInt("rush.progress.v1.production",-1)!=3||
+                            if(Get<string>(app,"screen")!="map"||PlayerPrefs.GetInt(ProgressKey,-1)!=3||
                                 Get<RectTransform>(app,"mapChrome").Find("MAP_CONTINUE")!=null)Fail("exit did not return to level 4 Play");
                             Call(app,"SelectMapLevel",3);
                             restarted=true;moveIndex=0;landed=0;return;
@@ -180,7 +195,7 @@ namespace SupermarketRush.EditorTools
                         var state=Get<State>(app,"state");var level=Get<Level>(app,"level");
                         if(state.Outcome!=Outcome.Win)Fail("expected solution did not win in Play Mode: "+state.Outcome);
                         else if(landed<1)Fail("no restock landed on the winning path");
-                        else if(PlayerPrefs.GetInt("rush.progress.v1.production",-1)!=4)Fail("win not saved: production progress "+PlayerPrefs.GetInt("rush.progress.v1.production",-1));
+                        else if(PlayerPrefs.GetInt(ProgressKey,-1)!=4)Fail("win not saved: production progress "+PlayerPrefs.GetInt(ProgressKey,-1));
                         else if(PlayerPrefs.GetInt("rush.progress.v1",-1)!=3)Fail("legacy progress key modified by the production run");
                         Log("L"+level.id+" won in Play Mode, "+landed+" restocked item(s) landed, progress saved 4");
                         Call(app,"Load",1,"normal");stage=10;return;
@@ -207,7 +222,7 @@ namespace SupermarketRush.EditorTools
                         var state=Get<State>(app,"state");
                         if(state.Turn!=2||state.Stolen!=4)Fail("Level 2 Rival pickup turn");
                         CheckCountdown(app,RivalCountdownDisplay.Safe);
-                        // Production Level 3 (id 3, measured Normal; the Balanced V5.2 candidate has id 3 as Easy).
+                        // Level 3 (id 3): measured Normal by the V5.0 classifier, Easy by V5.2 (journey and Balanced candidate).
                         Call(app,"Load",2,"normal");stage=3;return;
                     }
                     case 3:
@@ -217,12 +232,53 @@ namespace SupermarketRush.EditorTools
                         var badgeError=DifficultySmoke.CheckBadge(app,out var badge);
                         if(level.id!=3)Fail("expected Level 3, got L"+level.id);
                         else if(badgeError!=null)Fail(badgeError);
-                        else if(badge!=LevelDifficultyClass.Normal||level.GetDifficulty()!=LevelDifficulty.Normal)Fail("production Level 3 should show Normal, shows "+badge);
+                        else if(badge!=(previous?LevelDifficultyClass.Normal:LevelDifficultyClass.Easy)||level.GetDifficulty()!=LevelDifficulty.Normal)Fail("Level 3 shows the wrong badge: "+badge);
                         Log("production Level 3: gameplay badge "+badge+", Checkout basket "+level.GetDifficulty());
                         CheckSettledStamps(app,Get<State>(app,"state").Board);
                         CheckCountdown(app,"2 MOVES");
                         Get<FeelSettings>(app,"feel").reducedMotion=false;
+                        if(!previous)
+                        {
+                            // Turn-based levels only: with a wall-clock timer the recorded line is the worst case, not this run.
+                            var all=Get<LevelCatalog>(app,"catalog").levels;
+                            var plain=Enumerable.Range(4,all.Length-4).Where(i=>!all[i].rivalEvents.Any(RuleEngine.IsTimed)).ToList();
+                            tour.Clear();tour.Add(plain[0]);
+                            foreach(var pick in new[]{plain.FirstOrDefault(i=>all[i].rivalEvents.Length>1),plain.FirstOrDefault(i=>string.Concat(all[i].board).Any(ch=>"GRFDBO".IndexOf(ch)>=0)),
+                                plain.FirstOrDefault(i=>all[i].rows*all[i].columns>=35),plain.Last()})if(pick>0&&!tour.Contains(pick))tour.Add(pick);
+                            tourIndex=0;stage=20;return;
+                        }
                         Call(app,"Load",4,"normal");stage=4;return;
+                    }
+                    case 20:
+                    {
+                        if(Get<bool>(app,"busy"))return;
+                        if(tourIndex>=tour.Count){stage=9;EditorApplication.isPlaying=false;return;}
+                        var catalog=Get<LevelCatalog>(app,"catalog");
+                        // In-memory QA unlock, so the level can be opened directly.
+                        typeof(MobilePrototype).GetField("progress",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(app,new ProgressFlow(catalog.levels.Length,tour[tourIndex]));
+                        moveIndex=0;tourLanded=0;Call(app,"Load",tour[tourIndex],"normal");stage=21;return;
+                    }
+                    case 21:
+                    {
+                        if(Get<bool>(app,"busy")||Get<RectTransform>(app,"loadingView")!=null)return;
+                        var level=Get<Level>(app,"level");var state=Get<State>(app,"state");
+                        if(moveIndex==0)
+                        {
+                            if(Get<string>(app,"screen")!="game")return;
+                            if(state.Turn!=0||state.Board.Contains("."))Fail("Level "+(tour[tourIndex]+1)+" does not start full and fresh");
+                            var badgeError=DifficultySmoke.CheckBadge(app,out _);if(badgeError!=null)Fail(badgeError);
+                        }
+                        CheckSettledStamps(app,state.Board);
+                        if(state.Outcome!=Outcome.Playing||moveIndex>=level.expectedSolution.Length)
+                        {
+                            if(state.Outcome!=Outcome.Win)Fail("Level "+(tour[tourIndex]+1)+" recorded solution did not win: "+state.Outcome);
+                            else if(tourLanded<1)Fail("Level "+(tour[tourIndex]+1)+" won without a restock");
+                            Log("Level "+(tour[tourIndex]+1)+" L"+level.id+" won in "+moveIndex+" moves, "+tourLanded+" item(s) restocked, "+level.rivalEvents.Length+" Rival event(s), "+level.rows+"x"+level.columns);
+                            tourIndex++;stage=20;return;
+                        }
+                        var move=level.expectedSolution[moveIndex++];
+                        tourLanded+=RuleEngine.Play(level,state,move).Frames.Where(f=>f.Kind==FrameKind.Sale).Sum(f=>f.Cells.Length);
+                        Call(app,"TryMove",move);return;
                     }
                     case 4:
                     {
@@ -345,7 +401,7 @@ namespace SupermarketRush.EditorTools
             int pref=SessionState.GetInt(PrefBackup,-1);
             if(pref<0)EditorPrefs.DeleteKey(MobilePrototype.PlaytestCatalogPref);else EditorPrefs.SetInt(MobilePrototype.PlaytestCatalogPref,pref);
             bool ok=failure==null&&stage==9;string why=failure??"stopped at stage "+stage;
-            SessionState.EraseBool(Flag);SessionState.EraseString(Backup);SessionState.EraseInt(PrefBackup);SessionState.EraseInt(Flag+".stage");SessionState.EraseInt(Flag+".landed");SessionState.EraseString(Flag+".failure");
+            SessionState.EraseBool(Flag);SessionState.EraseBool(Flag+".previous");SessionState.EraseString(Flag+".slot");SessionState.EraseString(Backup);SessionState.EraseInt(PrefBackup);SessionState.EraseInt(Flag+".stage");SessionState.EraseInt(Flag+".landed");SessionState.EraseString(Flag+".failure");
             Debug.Log(ok?"[V5 smoke] PASS":"[V5 smoke] FAIL: "+why);
             if(Application.isBatchMode)EditorApplication.Exit(ok?0:1);
         }

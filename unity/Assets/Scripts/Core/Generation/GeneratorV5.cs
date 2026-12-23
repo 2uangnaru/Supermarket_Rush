@@ -28,6 +28,25 @@ namespace SupermarketRush.Core.Generation
         // shows broccoli where the generator used cheese). null = the generator palette. Rules are blind to item identity,
         // so the search runs on the palette and accepted levels are renamed (ItemPlanner.Relabel); figures do not change.
         public string Items;
+        // Journey slots (ĐỀ XUẤT 23/12/2026, JourneyPlanner): layered starts (GoalKinds Shopping List lines on a Colors-kind board)
+        // and depth targets measured on Casual play. Length only counts when it is made of decisions, so the move window is
+        // paired with a floor of decision moves and moves after the first refill, and a ceiling of idle moves and dead boards.
+        public bool Layered; public int GoalKinds=2;
+        // Intents that serve the same beat: a draft that passes every gate but its own intent is measured against these too.
+        public V5Intent[] AltIntents=Array.Empty<V5Intent>();
+        public SlotSpec With(V5Intent i){var s=(SlotSpec)MemberwiseClone();s.Intent=i;return s;}
+        public double MovesLo=0,MovesHi=99,DecisionMin=0,PostSaleMin=0,DeadMax=1,IdleMax=1;
+        public bool DepthOk(V5Report r)
+        {
+            var c=r.Charge;if(!Layered)return true;
+            return c!=null&&r.Waves.Length>=MinWaves&&r.Waves.Length<=MaxWaves&&c.ExpectedMoves>=MovesLo&&c.ExpectedMoves<=MovesHi&&c.DecisionMoves>=DecisionMin&&c.PostSaleMoves>=PostSaleMin&&c.DeadlockRate<=DeadMax&&c.IdleShare<=IdleMax;
+        }
+        public double DepthGap(V5Report r)
+        {
+            var c=r.Charge;if(!Layered||c==null)return 0;
+            return Math.Abs(r.Waves.Length-Math.Min(MaxWaves,Math.Max(MinWaves,r.Waves.Length)))+Math.Max(0,MovesLo-c.ExpectedMoves)+Math.Max(0,c.ExpectedMoves-MovesHi)+Math.Max(0,DecisionMin-c.DecisionMoves)+Math.Max(0,PostSaleMin-c.PostSaleMoves)
+                +5*Math.Max(0,c.DeadlockRate-DeadMax)+3*Math.Max(0,c.IdleShare-IdleMax);
+        }
         public static double Centre(DifficultyClass c)=>(V5Config.V51?new[]{28.0,55,69,85}:new[]{14.0,42,67,88})[(int)c];
         public string Signature=>(Rival?(MultiRival?"multi-rival":"rival"):"no-rival")+(Timed?"+timer":"")+(Adaptive?"+adaptive":"")+"+sale"+MinWaves+"-"+MaxWaves+(Cycles>1?"+cycles"+Cycles:"")+(MixTimed?"+mixtimed":"")+(FreshShare>0?"+fresh":"")+(Overflow==SaleRule.Discard?"+discard":"")+(CasualMin>0||CasualMax<1?"+casual"+CasualMin.ToString("0.00",CultureInfo.InvariantCulture)+"-"+CasualMax.ToString("0.00",CultureInfo.InvariantCulture):"");
     }
@@ -164,10 +183,14 @@ namespace SupermarketRush.Core.Generation
                 int wlo=w==0?lo:prev+gap,whi=w==0?hi:prev+3,wpref=w==0?pref:prev+gap+rng.Int(2);
                 goal.count=shelf+list.Sum(x=>x.drops.Sum(d=>d.items.Count(c=>c==item)))+1;   // the forecast must not end on earlier restock
                 Forecast best=null;double bestU=double.MinValue;double bestReach=0;
+                // Journey: forecasts are the slowest step of the search, so only the preferred threshold and a neighbour are tried;
+                // the climb moves the threshold later with exact evaluations.
+                int alt=s.Layered?wpref+(rng.Int(2)==0?-1:1):0;
                 for(int t=Math.Max(1,wlo);t<=Math.Min(SaleRule.MaxTurn-1,whi);t++)
                 {
+                    if(s.Layered&&t!=wpref&&t!=alt)continue;
                     l.saleWaves=list.Count==0?null:list.ToArray();
-                    var f=Predict(l,t);if(f!=null)bestReach=Math.Max(bestReach,f.Reach);if(f==null||f.Reach<(w==0?.85:V5Config.V51?.6:.75))continue;
+                    var f=Predict(l,t,null,s.Layered?2500:60000);if(f!=null&&s.Layered&&!f.Complete)f=null;if(f!=null)bestReach=Math.Max(bestReach,f.Reach);if(f==null||f.Reach<(w==0?.85:V5Config.V51?.6:.75))continue;
                     double space=f.Columns.Max(c=>c.Mean);
                     double u=f.Reach*2+Math.Min(space,4)*.5-Math.Abs(t-wpref)*.6+rng.Int(100)*.001;
                     if(u>bestU){bestU=u;best=f;}
@@ -227,6 +250,7 @@ namespace SupermarketRush.Core.Generation
         {
             if(!r.Complete)return 1e6;
             if(r.Solver!="solvable")return 5e5;
+            if(s.Layered)return LayeredPenalty(r,s);
             double p=0;
             foreach(var f in r.HardFails)p+=f.StartsWith("difficulty")?0:1000;
             p+=300*r.IntentFails.Count;
@@ -238,10 +262,43 @@ namespace SupermarketRush.Core.Generation
             p+=Math.Max(0,s.QualityFloor-r.Quality)*6;
             // V5.1: prefer refills that still land after a mistake (an announced wave landing nothing on a losing path).
             if(V5Config.V51)p+=100*r.EmptyWaveLossShare+200*r.EmptyWaveExposure;
+            p+=150*s.DepthGap(r);
             p-=r.Quality;
             return p;
         }
-        public static bool Accept(V5Report r,SlotSpec s)=>r.Pass&&r.Quality>=s.QualityFloor&&r.MinMoves>=s.MinMoves&&r.MinMoves<=s.MaxMoves&&r.CasualWin>=s.CasualMin&&r.CasualWin<=s.CasualMax;
+        // Journey search (ĐỀ XUẤT 23/12/2026): the gates are exactly those of LevelEvaluator; a failed one costs a fixed step plus its
+        // distance to the threshold, so the climb knows which way is better. Accept() still requires every gate to pass.
+        static double LayeredPenalty(V5Report r,SlotSpec s)
+        {
+            int t=(int)s.Target;double Below(double v,double floor)=>Math.Max(0,floor-v);double Above(double v,double top)=>Math.Max(0,v-top);var c=r.Charge;
+            double p=120*r.HardFails.Count(f=>!f.StartsWith("difficulty"))+120*r.IntentFails.Count+(r.Measured!=s.Target?120:0);
+            double lo=Math.Max(s.CasualMin,V5Config.CasualWinFloor[t]),hi=Math.Min(s.CasualMax+.001,t==0?1.01:V5Config.CasualWinFloor[t-1]);
+            p+=600*(Below(r.CasualWin,lo)+Above(r.CasualWin,hi))+600*Below(r.ExperiencedWin,V5Config.SkilledWinFloor[t]);
+            double band=V5Config.ClassFloorV51[t],top=t==3?100:V5Config.ClassFloorV51[t+1];
+            p+=8*Below(r.Difficulty,band+1)+3*Above(r.Difficulty,top+6);
+            p+=1500*Above(r.HiddenTrapRate,V5Config.TrapCeiling[t])+800*Below(r.WinningFirstMoveRatio,V5Config.OpeningFloor[t]);
+            p+=400*Below(r.QualityParts["fairness"],V5Config.FairnessFloor)+400*Below(r.QualityParts["clarity"],V5Config.ClarityFloor);
+            p+=1500*Above(r.PreSaleDeadlockRate,V5Config.PreSaleDeadlockMax)+800*Below(r.SaleReach,.9)+(r.WinStates==0?0:600.0*(r.WinsWithoutRefill+r.WinsAfterEmptyWave)/r.WinStates);
+            foreach(var w in r.Waves)p+=300*Below(w.Reach>=.5?w.Efficiency:1,.6)+300*Below(w.Reach,.3);
+            if(c!=null)p+=1000*Above(c.StarvedExposure,V5Config.StarvedMax)+400*Above(c.PureChargeShare,V5Config.PureChargeMax)+(s.Display>=5?600*Below(c.ChoiceRate,V5Config.ChoiceFloor):0)+60*Above(c.MinPureCharge,V5Config.ForcedChargeMax);
+            switch(s.Intent)
+            {
+                case V5Intent.Rescue:case V5Intent.CriticalRescue:case V5Intent.GravityRescue:
+                    p+=400*Below(r.RescueOpportunityRate,.35)+300*Below(r.RescueReadability,.5)+300*Below(r.RescueStakes,.25)+300*Below(r.RescueChoice,.3);
+                    if(s.Intent==V5Intent.GravityRescue)p+=400*Below(r.GravityRescueShare+r.CascadeRescueShare,.25)+300*Below(r.GravityMoments,.3)+200*Below(r.GravityPlanned,.4)+200*Below(r.GravityReadability,.4);
+                    break;
+                case V5Intent.Tension:p+=800*Below(r.NearLossExposure,.15)+300*Below(r.NearLossRecoverability,.55);break;
+                case V5Intent.Clutch:p+=1200*Below(r.ClutchOpportunity,.07);break;
+                case V5Intent.Comeback:p+=500*Below(r.ComebackExposure,.15)+300*Below(r.ComebackWin,.35)+500*Below(r.SaleComebackExposure,.08)+300*Below(r.SaleComebackWin,.35);break;
+                case V5Intent.Competition:p+=400*Below(r.ContestedRestockRate,.35);break;
+                case V5Intent.Territory:p+=400*Below(r.RelocationExposure,.2)+200*Below(r.RelocationThreatRate,.5)+500*Below(r.RelocationAfterMiss,.12);break;
+                case V5Intent.Achievement:case V5Intent.Climax:p+=300*Below(r.CriticalDecisionRate,s.Target==DifficultyClass.SuperHard?.55:.25);break;
+            }
+            if(s.Target==DifficultyClass.SuperHard)p+=60*Below(r.MinMoves??0,4)+400*Below(r.ExperiencedWin-r.CasualWin,.32)+60*Below(r.StrategyClusters,2);
+            p+=40*(Below(r.MinMoves??0,s.MinMoves)+Above(r.MinMoves??0,s.MaxMoves))+100*s.DepthGap(r)+6*Below(r.Quality,s.QualityFloor);
+            return p-.5*r.Quality;
+        }
+        public static bool Accept(V5Report r,SlotSpec s)=>r.Pass&&r.Quality>=s.QualityFloor&&r.MinMoves>=s.MinMoves&&r.MinMoves<=s.MaxMoves&&r.CasualWin>=s.CasualMin&&r.CasualWin<=s.CasualMax&&s.DepthOk(r);
 
         // Mechanics of the slot applied to a seed (rival stripped, timer or adaptive zone set) before the sale design.
         public static Level Fit(Level seed,SlotSpec s)
@@ -289,6 +346,69 @@ namespace SupermarketRush.Core.Generation
             }
         }
 
+        // Layered start (ĐỀ XUẤT 23/12/2026): a full board of s.Colors kinds where s.GoalKinds of them are Shopping List lines with
+        // nearly all of their shelf stock needed, the others feed the FLASH SALE charge, and the Rival zone covers needed goods.
+        // The sale design then raises one line above its shelf stock, so the list is finished in stages around the refill.
+        static readonly int[][] ZoneShapes={new[]{2,2},new[]{2,3},new[]{3,2},new[]{1,3},new[]{1,4},new[]{2,1},new[]{3,1}};
+        // Of a dozen random boards the one with the most openings is kept: moves for the list and moves that charge the sale.
+        public static Level LayeredStart(SlotSpec s,GenRng rng)
+        {
+            Level best=null;double bestU=double.MinValue;
+            for(int t=0;t<12;t++)
+            {
+                var l=LayeredDraft(s,rng);if(l==null)continue;
+                var b=string.Concat(l.board);int list=0,charge=0;
+                foreach(var m in RuleEngine.ValidMoves(l,b))
+                {
+                    var x=b.ToCharArray();int i=(m.r1-1)*l.columns+m.c1-1,j=(m.r2-1)*l.columns+m.c2-1;var y=x[i];x[i]=x[j];x[j]=y;
+                    bool g=false,f=false;foreach(int q in RuleEngine.Matches(x,l.rows,l.columns))if(l.goals.Any(o=>o.item[0]==x[q]))g=true;else f=true;
+                    if(g)list++;if(f)charge++;
+                }
+                double u=Math.Min(list,4)+1.5*Math.Min(charge,3)+rng.Int(100)*.005;
+                if(u>bestU){bestU=u;best=l;}
+            }
+            return best;
+        }
+        static Level LayeredDraft(SlotSpec s,GenRng rng)
+        {
+            int R=s.Rows>0?s.Rows:6,C=s.Cols>0?s.Cols:5,K=Math.Max(3,Math.Min(s.Colors,6)),G=Math.Max(1,Math.Min(s.GoalKinds,K-2)),n=R*C;
+            string pal=GenBoard.Pal.Substring(0,K);
+            var kinds=pal.OrderBy(_=>rng.Next()).ToArray();
+            // Quotas: list lines share 50-65% of the board, every filler kind keeps at least 3 items so it can charge the sale.
+            int listCells=(int)Math.Round(n*(.42+.06*G+.01*rng.Int(8)));var quota=new int[K];
+            for(int k=0;k<K;k++)quota[k]=k<G?listCells/G:(n-listCells)/(K-G);
+            for(int left=n-quota.Sum(),k=0;left>0;left--,k=(k+1)%K)quota[k]++;
+            char[] b=null;
+            for(int t=0;t<12&&b==null;t++)
+            {
+                var bag=Enumerable.Range(0,K).SelectMany(k=>Enumerable.Repeat(kinds[k],quota[k])).OrderBy(_=>rng.Next()).ToArray();
+                for(int f=0;f<400;f++)
+                {
+                    int bad=-1;for(int i=0;i<n;i++)if(GenBoard.LocalMatch(bag,R,C,i)){bad=i;break;}
+                    if(bad<0){b=bag;break;}
+                    int j=rng.Int(n);var x=bag[bad];bag[bad]=bag[j];bag[j]=x;
+                }
+            }
+            if(b==null)return null;
+            var l=new Level{id=990,name="Layered draft",designIntent="GENERATED-DRAFT layered",rows=R,columns=C,board=GenBoard.Rows(b,R,C),expectedSolution=Array.Empty<Move>(),rivalEvents=Array.Empty<RivalEvent>()};
+            l.goals=Enumerable.Range(0,G).Select(k=>new Goal{item=kinds[k].ToString(),count=Math.Max(3,b.Count(c=>c==kinds[k])-rng.Int(4))}).ToArray();
+            if(s.Rival)
+            {
+                List<Cell> best=null;double bestU=-1;char target=kinds[0];
+                for(int t=0;t<6;t++)
+                {
+                    var z=ZoneShapes[rng.Int(ZoneShapes.Length)];if(z[0]>R||z[1]>C)continue;
+                    int zr=1+rng.Int(R-z[0]+1),zc=1+rng.Int(C-z[1]+1);
+                    var cells=new List<Cell>();for(int r=0;r<z[0];r++)for(int c=0;c<z[1];c++)cells.Add(new Cell{row=zr+r,column=zc+c});
+                    var hit=cells.Select(q=>b[(q.row-1)*C+q.column-1]).Where(ch=>l.goals.Any(g=>g.item[0]==ch)).ToList();
+                    double u=hit.Count+rng.Int(100)*.01;if(hit.Count>0&&u>bestU){bestU=u;best=cells;target=hit.GroupBy(x=>x).OrderByDescending(x=>x.Count()).ThenBy(x=>x.Key).First().Key;}
+                }
+                if(best==null)return null;
+                l.rivalEvents=new[]{new RivalEvent{triggerTurn=rng.Int(2),countdown=2+rng.Int(2),capacity=1,target=target.ToString(),zone=best.ToArray()}};
+            }
+            return l;
+        }
+
         // Appends chained cycles: each one starts when the previous one has acted (after = its 1-based index, no rest) with
         // the same countdown and capacity. Cycles revisit the same shelf (the adaptive story); a multi-rival slot puts every
         // other cycle on the mirrored shelf and, with two goals, on the other goal item.
@@ -314,7 +434,7 @@ namespace SupermarketRush.Core.Generation
         {
             var l=TimedRivalDesigner.Clone(cur);int R=l.rows,C=l.columns;var b=string.Concat(l.board).ToCharArray();
             string pal=new string(b.Where(c=>c!='.').Distinct().OrderBy(c=>c).ToArray());
-            int op=rng.Int(10);
+            int op=rng.Int(10);if(s.Layered&&op>=7&&rng.Int(4)>0)op=rng.Int(7);
             switch(op)
             {
                 case 0:case 1:   // board: recolour or swap (stable, no initial match)
@@ -409,6 +529,15 @@ namespace SupermarketRush.Core.Generation
             while(evals<evaluations&&found.Count<want)
             {
                 Level start;string name;
+                Level known=s.Layered&&seeds!=null&&seeds.Count>0&&rng.Int(2)==0?TimedRivalDesigner.Clone(seeds[rng.Int(seeds.Count)]):null;
+                if(known!=null){start=known;name="variation of L"+known.id;}   // keeps its own sale; only accepted once it became another puzzle
+                else if(s.Layered)
+                {
+                    var q=LayeredStart(s,rng);start=q==null?null:Fit(q,s);name="layered "+s.Colors+"k"+s.GoalKinds+"g";
+                    if(start==null){evals++;continue;}
+                }
+                else
+                {
                 bool freshFirst=s.FreshShare>0&&rng.Int(1000)<s.FreshShare*1000;
                 if(pool.Count>0&&!freshFirst&&(seedIx<pool.Count*2||rng.Int(3)>0)){start=pool[seedIx%pool.Count];name="seed L"+start.id;seedIx++;}
                 else
@@ -425,20 +554,32 @@ namespace SupermarketRush.Core.Generation
                     p.id=990;
                     start=Fit(p,s);name="fresh "+s.Motif;if(start==null){evals++;continue;}
                 }
+                }
                 // Seed boards recorded before INITIAL BOARD MUST BE FULL keep their holes on disk; the draft starts full.
                 if(string.Concat(start.board).IndexOf('.')>=0){var filled=InitialBoard.Fill(start,rng);if(filled==null){evals++;continue;}start=filled;name+=" (holes filled)";}
                 var why=new List<string>{"start: "+name};
-                var cur=RefillDesigner.Design(start,s,rng,why);evals++;
+                var cur=known??RefillDesigner.Design(start,s,rng,why);evals++;
+                if(known!=null)for(int k=2+rng.Int(3);k>0;k--){var x=Mutate(cur,s,rng,why);if(Valid(x))cur=x;}
                 if(cur==null||!Valid(cur)){string k="sale-design-failed"+(cur==null&&RefillDesigner.LastFailure!=null?":"+RefillDesigner.LastFailure:"");causes[k]=causes.TryGetValue(k,out int z)?z+1:1;continue;}
                 var rep=Ev(cur);if(rep==null)continue;double pen=Penalty(rep,s);
                 var curWhy=new List<string>(why);
+                // Journey: climb from the most promising of a few starts instead of the first one.
+                for(int k=0;s.Layered&&known==null&&k<4&&evals<evaluations;k++)
+                {
+                    var q=LayeredStart(s,rng);q=q==null?null:Fit(q,s);evals++;if(q==null)continue;
+                    var w2=new List<string>{"start: "+name};var d=RefillDesigner.Design(q,s,rng,w2);if(d==null||!Valid(d))continue;
+                    var dr=Ev(d);if(dr==null)continue;double dp=Penalty(dr,s);if(dp<pen){cur=d;rep=dr;pen=dp;curWhy=w2;}
+                }
+                int stall=0;
                 for(int step=0;step<climb&&evals<evaluations;step++)
                 {
                     if(Accept(rep,s))break;
+                    if(s.Layered&&(stall>70||(step>60&&pen>900)))break;   // journey climbs are long; leave a flat or hopeless one
                     var mwhy=new List<string>();
-                    var m=Mutate(cur,s,rng,mwhy);evals++;
+                    var m=Mutate(cur,s,rng,mwhy);if(s.Layered&&rng.Int(3)==0)m=Mutate(m,s,rng,mwhy);evals++;stall++;
                     if(!Valid(m))continue;
                     var mr=Ev(m);if(mr==null)continue;double mp=Penalty(mr,s);
+                    if(mp<pen-1e-9)stall=0;
                     if(mp<=pen){cur=m;rep=mr;pen=mp;curWhy.AddRange(mwhy);}
                 }
                 foreach(var f in rep.HardFails.Concat(rep.IntentFails)){string key=f.Split(' ')[0];causes[key]=causes.TryGetValue(key,out int n)?n+1:1;}
@@ -446,7 +587,14 @@ namespace SupermarketRush.Core.Generation
                 if(rep.Pass&&(rep.CasualWin<s.CasualMin||rep.CasualWin>s.CasualMax)){causes["casual-window"]=causes.TryGetValue("casual-window",out int cw)?cw+1:1;}
                 var cand=new V5Candidate{Level=cur,Report=rep,Fitness=pen,SeedName=name,Design=curWhy,Evaluations=evals,Slot=s};
                 if(closest==null||pen<closest.Fitness)closest=cand;
-                if(!Accept(rep,s))continue;
+                var use=s;
+                if(s.Layered&&rep.HardFails.Count==0&&!Accept(rep,s))
+                    foreach(var alt in s.AltIntents)
+                    {
+                        if(alt==s.Intent)continue;var s2=s.With(alt);var r2=Eval(cur,s2,stateBudget);evals++;
+                        if(Accept(r2,s2)){use=s2;cand.Slot=s2;cand.Report=rep=r2;break;}
+                    }
+                if(!Accept(rep,use))continue;
                 string fp=LevelGenerator.CanonicalFingerprint(cur);
                 if(!seen.Add(fp)||(fresh!=null&&!fresh(cur))){causes["duplicate"]=causes.TryGetValue("duplicate",out int d)?d+1:1;continue;}
                 if(!string.IsNullOrEmpty(s.Items))cand.Level=ItemPlanner.Relabel(cur,ItemPlanner.PaletteMap(s.Items));

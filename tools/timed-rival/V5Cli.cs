@@ -38,6 +38,7 @@ namespace SupermarketRush.Tools
                 case "v5charge":return V5Charge.Run(a);
                 case "v5tune":return V5Tune.Run(a);
                 case "v5items":return V5Items.Run(a);
+                case "v5journey":return V5Journey.Run(a);
                 case "v5patch":return V5Fill.Patch(a);
                 case "v5reverify":return V5Fill.Reverify(a);
                 default:return -1;
@@ -82,6 +83,7 @@ namespace SupermarketRush.Tools
         }
 
         // Slot text: display:Class:Intent[:flag,flag...] flags: norival timed adaptive multi w1-2 discard motif=Gravity rows=6 cols=5 colors=4 moves=2-8 q=45
+        static double D(string x)=>double.Parse(x,CultureInfo.InvariantCulture);
         internal static SlotSpec ParseSlot(string text)
         {
             var p=text.Split(':');
@@ -100,6 +102,13 @@ namespace SupermarketRush.Tools
                     case "fresh":s.FreshShare=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
                     case "casual":s.CasualMin=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
                     case "casualmax":s.CasualMax=double.Parse(kv[1],CultureInfo.InvariantCulture);break;
+                    case "layered":s.Layered=true;break;
+                    case "goals":s.GoalKinds=int.Parse(kv[1]);break;
+                    case "mv":{var m=kv[1].Split('-');s.MovesLo=D(m[0]);s.MovesHi=D(m[1]);break;}
+                    case "dec":s.DecisionMin=D(kv[1]);break;
+                    case "post":s.PostSaleMin=D(kv[1]);break;
+                    case "dead":s.DeadMax=D(kv[1]);break;
+                    case "idle":s.IdleMax=D(kv[1]);break;
                     case "discard":s.Overflow=SaleRule.Discard;break;
                     case "motif":s.Motif=(RescueIntent)Enum.Parse(typeof(RescueIntent),kv[1]);break;
                     case "rows":s.Rows=int.Parse(kv[1]);break;
@@ -236,7 +245,7 @@ namespace SupermarketRush.Tools
             Console.WriteLine($"{order.Count} level(s), {failed} slot(s) without candidate -> {a[5]} ({sw.ElapsedMilliseconds/1000}s)");
             return failed==0?0:1;
         }
-        static string Title(SlotSpec s,Level l)
+        internal static string Title(SlotSpec s,Level l)
         {
             string[] names={"Easy Basket","Fresh Aisle","Quick Restock","Market Morning","Fruit Stand","Deli Counter","Corner Shop","Bakery Run","Dairy Dash","Snack Shelf"};
             int k=(int)((uint)l.board.Sum(r=>r.Sum(ch=>(int)ch))%names.Length);   // runtime-independent (no string hash)
@@ -252,7 +261,7 @@ namespace SupermarketRush.Tools
             if(r.HasSale)p.Add($"SALE {r.Waves.Length} wave(s), landed {string.Join("/",r.Waves.Select(w=>F(w.LandedMean)+" of "+w.Planned))}, every win restocked");
             return string.Join("; ",p);
         }
-        static TimedJson.Obj Entry(Level l,V5Report r,SlotSpec s,string seed,List<string> design,string version)
+        internal static TimedJson.Obj Entry(Level l,V5Report r,SlotSpec s,string seed,List<string> design,string version)
         {
             var o=TimedJson.Canonical(l,"Generator V5 from "+seed+". "+string.Join(" ",design.Take(6)));
             o.Add("v5",new TimedJson.Obj{{"catalogVersion",version},{"display",s.Display},{"target",s.Target.ToString()},{"measured",r.Measured.ToString()},
