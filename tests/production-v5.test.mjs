@@ -79,12 +79,12 @@ checkCatalog(prod,'production',1,approved);
 // The Unity mirror carries the same order and metadata.
 const mirror=read('../unity/Assets/Resources/ProductionV50Levels.json');
 assert(same(mirror.progression,prod.progression)&&mirror.meta.length===20&&mirror.meta.every((m,k)=>m.display===k+1&&m.id===prod.progression[k]),'unity mirror order and meta');
-// Default run since 23/12/2026: the 30-level journey (ĐỀ XUẤT), same per-level gates on the JS engine, four classes, every product known to the engine.
+// Default run since 23/12/2026: the 50-level journey (ĐỀ XUẤT), same per-level gates on the JS engine, four classes, every product known to the engine.
 const journey=read('../levels/production_journey_levels.json');
-assert(journey.progression.length===30,'journey has 30 levels');
+assert(journey.progression.length===50,'journey has 50 levels');
 checkCatalog(journey,'journey',1,approved);
 const journeyMirror=read('../unity/Assets/Resources/ProductionLevels.json');
-assert(same(journeyMirror.progression,journey.progression)&&journeyMirror.meta.length===30&&journeyMirror.levels.every((l,k)=>l.id===journey.progression[k]&&l.difficultyClass===journeyMirror.meta[k].measured&&journeyMirror.meta[k].display===k+1),'journey mirror order, meta and badge class');
+assert(same(journeyMirror.progression,journey.progression)&&journeyMirror.meta.length===50&&journeyMirror.levels.every((l,k)=>l.id===journey.progression[k]&&l.difficultyClass===journeyMirror.meta[k].measured&&journeyMirror.meta[k].display===k+1),'journey mirror order, meta and badge class');
 assert(['Easy','Normal','Hard','SuperHard'].every(c=>journey.levels.some(l=>l.v5.measured===c)),'journey uses the four classes');
 // Experimental scale pack (display 21-50, slots without a candidate are left out, not filled): same gates per level,
 // never part of the default run.

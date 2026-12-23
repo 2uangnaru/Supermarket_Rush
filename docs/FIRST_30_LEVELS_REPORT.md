@@ -2,6 +2,8 @@
 
 Nhánh `feature/first-30-levels`. Run mặc định đổi từ Production V5.0 (20 level) sang 30 level mới. Trạng thái: ĐỀ XUẤT, chờ chủ dự án duyệt và playtest.
 
+> Cập nhật 23/12/2026: run mặc định đã nối thêm Level 31–50, xem [ITEM_DIRECTOR.md](ITEM_DIRECTOR.md). Báo cáo này nói về Level 1–30, không đổi.
+
 **Giả định của người thực hiện.** Brief yêu cầu 30 level nằm trong catalog chơi được thực tế nên tôi đặt chúng làm run mặc định. Chủ dự án chưa chốt riêng điểm này. V5.0 vẫn chơi được qua `Supermarket Rush > Playtest Catalog > Previous default (V5.0, 20 levels)`. Muốn quay lại, đổi `ProductionCatalog.ResourceFor` hoặc chọn catalog này trong Inspector.
 
 **Cách đọc số liệu.** Mọi tỷ lệ thắng, thời lượng, suýt thua và comeback là kết quả mô phỏng bằng bot trên đồ thị trạng thái. Chúng không phải retention và không thay cho playtest. Thời lượng ước tính theo công thức cố định: 3,5 s mỗi nước, 0,45 s mỗi bước match, 2 s mỗi đợt SALE, 1,2 s mỗi lần Rival lấy hàng.

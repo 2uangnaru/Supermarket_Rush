@@ -31,11 +31,11 @@ Bốn level cuối của một đợt gen không có món ra mắt, vì chưa bi
 
 ## 3. Dùng thế nào
 
-**Gen tiếp một dải đã duyệt** (ví dụ 31–50). CLI build bằng `tools/timed-rival/build.sh`.
+**Gen tiếp một dải đã duyệt** (ví dụ 51–70). CLI build bằng `tools/timed-rival/build.sh`.
 
-1. `v5journey plan 31 50 43 after=levels/production_journey_levels.json`
-2. `v5journey pool 31 50 43 <display> <variant> <evals> <want> <pool>/<tên>.json seed=<n> after=...` cho từng slot, chạy song song được.
-3. `v5journey assemble 31 50 43 <pool>[+<pool khác>] - - <out.json> <version> <id gốc> after=...`
+1. `v5journey plan 51 70 1 after=levels/production_journey_levels.json`
+2. `v5journey pool 51 70 1 <display> <variant> <evals> <want> <pool>/<tên>.json seed=<n> after=...` cho từng slot, chạy song song được.
+3. `v5journey assemble 51 70 1 <pool>[+<pool khác>] - - <out.json> <version> <id gốc> after=...`
 
 Khi còn món khó thấy trên nền đỏ chưa ra mắt, bước 1 tự bỏ Rival ở một level Easy yên để có chỗ.
 
@@ -64,7 +64,7 @@ Khi gen nối tiếp, công cụ còn làm hai việc: loại draft là biến t
 
 ## 5. Kiểm thử thực tế: Level 31–50
 
-`levels/journey_31_50_experimental.json` nối tiếp 30 level đầu (seed kế hoạch 43, seed sản phẩm 1). Đây là bộ thử nghiệm, **chưa đưa vào run mặc định**; việc đó chờ chủ dự án duyệt.
+Nối tiếp 30 level đầu (seed kế hoạch 43, seed sản phẩm 1). Chủ dự án duyệt **đưa vào run mặc định** ngày 23/12/2026: 20 level này nằm trong `levels/production_journey_levels.json`, run nay dài 50 level. Level 1–30 giữ nguyên. Người chơi đã xong Level 30 sẽ chơi tiếp từ Level 31.
 
 | Level | Lớp, intent | Sản phẩm | Shopping List | Rival | Difficulty | Quality |
 |---|---|---|---|---|---|---|
@@ -110,8 +110,8 @@ Bài thử này kiểm việc **phân bổ sản phẩm**: nhịp level được
 
 - ĐÃ KIỂM CHỨNG: `ItemDirectorChecks` 1.086 kiểm tra. Gồm tái lập theo seed, seed khác ra bộ khác, đổi tên trước khi phân bổ không làm đổi kết quả, solver và độ khó giống hệt sau khi đổi món, 100/500/1.000 level, kho giả lập 18 món, và các ca sai phải bị bắt.
 - ĐÃ KIỂM CHỨNG: hồi quy Mono, 8 bộ JS và kiểm layout, đồng bộ fixture, đo lại màu sắc và hình dáng từ sprite (`tools/measure-items.mjs --check`). Kế hoạch 4–30 và hai lần chạy generator mẫu cho kết quả giống hệt trước khi sửa.
-- ĐÃ KIỂM CHỨNG trong Unity 6000.0.80f1 (batchmode, 23/12/2026): Expanded Unit Checks đạt; Play Mode đạt trên run mặc định 30 level (chơi thắng Level 4, 5, 7, 13, 19, 30), trên V5.0 và trên V5.2 Balanced. Bài Play Mode trước đó hỏng vì kiểm map ngay khi vừa bấm thoát, trong khi từ `261d20d` (21/12) thoát level đi qua Loading; main sạch hỏng y hệt. Bài kiểm nay chờ Loading xong rồi kiểm đủ các điều kiện cũ.
-- CHƯA KIỂM CHỨNG: thao tác tay trong cửa sổ Level Editor, chơi Level 31–50 trên máy, playtest người thật.
+- ĐÃ KIỂM CHỨNG trong Unity 6000.0.80f1 (batchmode, 23/12/2026): Expanded Unit Checks đạt; Play Mode đạt trên run mặc định 50 level (chơi thắng Level 4, 5, 7, 13, 19, 38, 49, 50; Level 30 ở lần chạy trước khi nối thêm), trên V5.0 và trên V5.2 Balanced. Bài Play Mode trước đó hỏng vì kiểm map ngay khi vừa bấm thoát, trong khi từ `261d20d` (21/12) thoát level đi qua Loading; main sạch hỏng y hệt. Bài kiểm nay chờ Loading xong rồi kiểm đủ các điều kiện cũ.
+- CHƯA KIỂM CHỨNG: thao tác tay trong cửa sổ Level Editor, Level 31–50 trên điện thoại, playtest người thật.
 
 ## 8. Giới hạn
 

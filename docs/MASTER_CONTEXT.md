@@ -602,7 +602,7 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 23/12/2026 — Item Director: tự chọn sản phẩm cho level tương lai (ĐỀ XUẤT, nhánh `feature/auto-item-planner`):
   - Từ Level 31, thời điểm ra mắt món mới, luân phiên và phối màu do `ItemDirector` quyết định; không còn lịch viết tay. Level đã duyệt chỉ được đọc làm lịch sử.
   - Không đổi luật chơi, solver, gate, UI, asset hay mã sản phẩm. Mã mới luôn nối vào cuối.
-  - Giả định của người thực hiện: Level 31–50 là bộ thử nghiệm (`levels/journey_31_50_experimental.json`), chưa vào run mặc định.
+  - ĐÃ DUYỆT 23/12/2026: đưa Level 31–50 (L931–L950) vào run mặc định, run dài 50 level (`levels/production_journey_levels.json`, `v5.3-journey-50`). Level 1–30 không đổi, tiến độ cũ giữ nguyên.
   - Khi còn món khó thấy trên nền đỏ chưa ra mắt, kế hoạch bỏ Rival ở một level Easy. Kế hoạch 4–30 không đổi.
-  - ĐÃ KIỂM CHỨNG: JS, Mono, Unity Expanded Checks và Play Mode (cả run mặc định 30 level). CHƯA KIỂM CHỨNG: playtest người thật.
+  - ĐÃ KIỂM CHỨNG: JS, Mono, Unity Expanded Checks và Play Mode (cả run mặc định 50 level). CHƯA KIỂM CHỨNG: playtest người thật.
   - Xem [Item Director](ITEM_DIRECTOR.md).

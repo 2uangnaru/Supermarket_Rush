@@ -33,16 +33,11 @@ const v5Mirror=p=>{
   const levels=mirror(ordered.map(({v5,difficultyClass,...l})=>({...l,difficultyClass:difficultyClass??v5.measured})));
   return JSON.stringify({schemaVersion:p.schemaVersion,catalogVersion:p.catalogVersion,progression:p.progression,levels,meta},null,2)+'\n';
 };
-// Default run = the 30-level journey (ĐỀ XUẤT 23/12/2026). The earlier default (V5.0, 20 levels) stays playable from the
+// Default run = the 50-level journey (ĐỀ XUẤT 23/12/2026). The earlier default (V5.0, 20 levels) stays playable from the
 // Playtest Catalog menu as ProductionV50Levels.json and keeps all of its checks.
 for(const [src,dst] of [['production_journey_levels.json','ProductionLevels.json'],['production_v5_levels.json','ProductionV50Levels.json']]){
   const prodUrl=new URL('../levels/'+src,import.meta.url);
   if(existsSync(prodUrl))writeFileSync(new URL(dst,url),v5Mirror(JSON.parse(readFileSync(prodUrl,'utf8'))));
-}
-// Levels 31-50 that continue the default run (Item Director test batch, ĐỀ XUẤT 23/12/2026): a fixture, not in the run.
-{
-  const u=new URL('../levels/journey_31_50_experimental.json',import.meta.url),fx=new URL('../tests/fixtures/v5_3/',import.meta.url);
-  if(existsSync(u)){mkdirSync(fx,{recursive:true});writeFileSync(new URL('Journey31to50.json',fx),v5Mirror(JSON.parse(readFileSync(u,'utf8'))));}
 }
 // Generator V5.1 candidate catalogs (ĐỀ XUẤT, not the default run): mirrored as test fixtures only, never into Resources.
 {

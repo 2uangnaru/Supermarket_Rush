@@ -16,15 +16,13 @@ namespace SupermarketRush.EditorTools
             var pack=file==null?null:JsonUtility.FromJson<LevelCatalog>(file.text);
             var sale=Resources.Load<TextAsset>("FlashSaleLevels");
             var salePack=sale==null?null:JsonUtility.FromJson<LevelCatalog>(sale.text);
-            // Default run: the 30-level journey (23/12/2026).
+            // Default run: the 50-level journey (23/12/2026).
             var journeyAsset=Resources.Load<TextAsset>(ProductionCatalog.Resource);
             if(journeyAsset==null)throw new System.InvalidOperationException("Default run catalog missing");
             var journey=JsonUtility.FromJson<LevelCatalog>(journeyAsset.text);var journeyMeta=JsonUtility.FromJson<CatalogMeta>(journeyAsset.text);
             JourneyChecks.Run(journey,journeyMeta,LevelLoader.Load(),message=>Debug.Log(message));
-            // Item Director: levels 31-50 generated after the default run, products chosen automatically.
-            var nextText=System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath,"../../tests/fixtures/v5_3/Journey31to50.json"));
-            var nextLevels=JsonUtility.FromJson<LevelCatalog>(nextText);
-            ItemDirectorChecks.Run(journey,journeyMeta,nextLevels,JsonUtility.FromJson<CatalogMeta>(nextText),message=>Debug.Log(message));
+            // Item Director: the products of levels 31-50 were chosen automatically.
+            ItemDirectorChecks.Run(journey,journeyMeta,message=>Debug.Log(message));
             // Generator V5.0 progression (the previous default run, still playable) and its metadata.
             var production=Resources.Load<TextAsset>(ProductionCatalog.PreviousResource);
             var productionCatalog=production==null?null:JsonUtility.FromJson<LevelCatalog>(production.text);
@@ -55,7 +53,7 @@ namespace SupermarketRush.EditorTools
             // INITIAL BOARD MUST BE FULL (20/12/2026): every catalog Unity ships, plus the Scale V5.2 candidate fixture.
             var scale=System.IO.File.ReadAllText(System.IO.Path.Combine(fixtures,"v5_2/ScaleV52.json"));
             var prototype=LevelLoader.Load();
-            var activeCatalogs=new[]{("Prototype",prototype),("Time Rival pack",pack),("FLASH SALE pack",salePack),("Production V5.0",productionCatalog),("Journey 1-30",journey),("Journey 31-50",nextLevels),
+            var activeCatalogs=new[]{("Prototype",prototype),("Time Rival pack",pack),("FLASH SALE pack",salePack),("Production V5.0",productionCatalog),("Journey 1-50",journey),
                 ("Balanced V5.2",candidateCatalog),("Scale V5.2",JsonUtility.FromJson<LevelCatalog>(scale))};
             InitialBoardChecks.Run(activeCatalogs,message=>Debug.Log(message));
             // FLASH SALE charge analysis and gates (22/12/2026).

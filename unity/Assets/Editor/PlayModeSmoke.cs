@@ -12,7 +12,7 @@ using SupermarketRush.Mobile;
 
 namespace SupermarketRush.EditorTools
 {
-    // Play Mode smoke test of the default run (30-level journey), runnable in batchmode; RunPreviousV50 runs the same steps on
+    // Play Mode smoke test of the default run (50-level journey), runnable in batchmode; RunPreviousV50 runs the same steps on
     // the V5.0 catalog (20 levels) with its pinned Level 5 and Level 6 stamp scenarios:
     //   Unity -batchmode -projectPath <unity> -executeMethod SupermarketRush.EditorTools.PlayModeSmoke.Run -logFile <log>
     // (no -quit: the test exits the editor itself with 0 = PASS, 1 = FAIL). It boots the real MobilePrototype scene,
@@ -144,7 +144,7 @@ namespace SupermarketRush.EditorTools
                         if(catalog==null||screen=="loading"||Get<RectTransform>(app,"loadingView")!=null)return;
                         var meta=Get<CatalogMeta>(app,"catalogMeta");
                         if(meta==null)Fail("the catalog did not load");
-                        else if(catalog.levels.Length!=(previous?20:30)||catalog.levels[0].id!=1||catalog.levels[2].id!=3||!RuleEngine.HasSale(catalog.levels[3]))Fail("production catalog order");
+                        else if(catalog.levels.Length!=(previous?20:SupermarketRush.Checks.JourneyChecks.Levels)||catalog.levels[0].id!=1||catalog.levels[2].id!=3||!RuleEngine.HasSale(catalog.levels[3]))Fail("production catalog order");
                         else if(catalog.levels.Take(3).Any(RuleEngine.HasSale)||catalog.levels.Skip(3).Any(l=>!RuleEngine.HasSale(l)))Fail("SALE from Level 4 only");
                         else if(PlayerPrefs.GetInt(ProgressKey,-1)!=3)Fail("save migration: production progress "+PlayerPrefs.GetInt(ProgressKey,-1)+" != 3");
                         else if(PlayerPrefs.GetInt("rush.progress.v1",-1)!=3)Fail("legacy progress key modified");
@@ -251,7 +251,10 @@ namespace SupermarketRush.EditorTools
                             var plain=Enumerable.Range(4,all.Length-4).Where(i=>!all[i].rivalEvents.Any(RuleEngine.IsTimed)).ToList();
                             tour.Clear();tour.Add(plain[0]);
                             foreach(var pick in new[]{plain.FirstOrDefault(i=>all[i].rivalEvents.Length>1),plain.FirstOrDefault(i=>string.Concat(all[i].board).Any(ch=>"GRFDBO".IndexOf(ch)>=0)),
-                                plain.FirstOrDefault(i=>all[i].rows*all[i].columns>=35),plain.Last()})if(pick>0&&!tour.Contains(pick))tour.Add(pick);
+                                plain.FirstOrDefault(i=>all[i].rows*all[i].columns>=35),
+                                // Levels 31-50: the debut of the last product, a chained Super Hard, the final level.
+                                plain.FirstOrDefault(i=>i>=SupermarketRush.Checks.JourneyChecks.Scheduled&&string.Concat(all[i].board).Contains("G")),
+                                plain.LastOrDefault(i=>Get<CatalogMeta>(app,"catalogMeta").For(all[i].id).measured=="SuperHard"),plain.Last()})if(pick>0&&!tour.Contains(pick))tour.Add(pick);
                             tourIndex=0;stage=20;return;
                         }
                         Call(app,"Load",4,"normal");stage=4;return;
@@ -259,11 +262,31 @@ namespace SupermarketRush.EditorTools
                     case 20:
                     {
                         if(Get<bool>(app,"busy"))return;
-                        if(tourIndex>=tour.Count){stage=9;EditorApplication.isPlaying=false;return;}
                         var catalog=Get<LevelCatalog>(app,"catalog");
+                        if(tourIndex>=tour.Count)
+                        {
+                            // A save from the 30-level run: level 30 cleared, the map must offer level 31.
+                            typeof(MobilePrototype).GetField("progress",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(app,new ProgressFlow(catalog.levels.Length,SupermarketRush.Checks.JourneyChecks.Scheduled));
+                            Call(app,"ShowLevelMap");stage=22;return;
+                        }
                         // In-memory QA unlock, so the level can be opened directly.
                         typeof(MobilePrototype).GetField("progress",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(app,new ProgressFlow(catalog.levels.Length,tour[tourIndex]));
                         moveIndex=0;tourLanded=0;Call(app,"Load",tour[tourIndex],"normal");stage=21;return;
+                    }
+                    case 22:
+                    {
+                        if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="map"||Get<RectTransform>(app,"loadingView")!=null)return;
+                        var mapError=DifficultySmoke.CheckMap(app,out int baskets);if(mapError!=null)Fail(mapError);
+                        Call(app,"SelectMapLevel",SupermarketRush.Checks.JourneyChecks.Scheduled);stage=23;return;
+                    }
+                    case 23:
+                    {
+                        if(Get<bool>(app,"busy")||Get<string>(app,"screen")!="game"||Get<RectTransform>(app,"loadingView")!=null)return;
+                        var level=Get<Level>(app,"level");
+                        if(level.id!=931||Get<State>(app,"state").Turn!=0)Fail("a finished 30-level save did not open level 31: L"+level.id);
+                        var badgeError=DifficultySmoke.CheckBadge(app,out var badge);if(badgeError!=null)Fail(badgeError);
+                        Log("save with 30 levels cleared: map offers level 31, L"+level.id+" opens fresh, badge "+badge);
+                        stage=9;EditorApplication.isPlaying=false;return;
                     }
                     case 21:
                     {
