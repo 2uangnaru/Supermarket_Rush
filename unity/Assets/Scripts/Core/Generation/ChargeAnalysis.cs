@@ -31,6 +31,11 @@ namespace SupermarketRush.Core.Generation
         public double NearLossExposure, NearLossRecoverability, ComebackExposure, ComebackWin;
         public int MinPureCharge;           // fewest SALE-only moves on any winning path (forced grind)
         public int MinIdle;                 // fewest moves that do nothing useful on any winning path
+        // Depth of play (ĐỀ XUẤT 23/12/2026), Casual expectations: DecisionMoves = moves made where the best and the worst option
+        // differ by >= 10 points of Casual win (a move that matters); PostSaleMoves = moves after the first wave has landed (the
+        // refill opens a new phase instead of ending the level); TurningPoints = moves that change the situation (a wave
+        // lands, needed goods are rescued or lost, a Shopping List line is completed while others remain).
+        public double DecisionMoves, PostSaleMoves, TurningPoints; public int StrategyClusters;
         public double SkillGap;             // Experienced - Random: how much winning depends on play, not on luck
         public const double RngDependence=0;   // restock is scripted and the rival deterministic: no random outcome
     }
@@ -123,6 +128,14 @@ namespace SupermarketRush.Core.Generation
                 if(n.S.Outcome==Outcome.Lose){lost+=o;if(n.S.Reason=="dead-board")dead+=o;continue;}
                 if(!n.Expanded||n.S.Outcome!=Outcome.Playing||n.Out.Count==0)continue;
                 bool pending=x.Waves>0&&RuleEngine.SaleWavesLeft(l,n.S)>0;
+                if(n.Out.Max(e=>wC[e.To])-n.Out.Min(e=>wC[e.To])>=.1)x.DecisionMoves+=o;
+                if(x.Waves>0&&n.S.NextSaleWave>0)x.PostSaleMoves+=o;
+                for(int i=0;i<n.Out.Count;i++)
+                {
+                    var e=n.Out[i];var to=g.Nodes[e.To].S;
+                    bool line=to.Outcome==Outcome.Playing&&n.S.Remaining.Any(q=>q.Value>0&&to.Remaining.TryGetValue(q.Key,out int left)&&left<=0);
+                    if(line||e.Rescue>0||e.NeededStolen>0||e.Waves.Any(w=>w.Landed>0))x.TurningPoints+=o*casual[k][i];
+                }
                 live+=o;options+=o*n.Out.Count;winOpts+=o*n.WinSucc;
                 for(int i=0;i<n.Out.Count;i++)
                 {
@@ -145,6 +158,7 @@ namespace SupermarketRush.Core.Generation
                     if(bestList>=0&&bestSale>=0&&Math.Abs(bestList-bestSale)>=.1)stakes+=o;
                 }
             }
+            x.StrategyClusters=r.StrategyClusters;
             x.ExpectedMoves=moves;x.EstimatedSeconds=secs;
             x.ChargeMoveShare=moves==0?0:charge/moves;x.PureChargeShare=moves==0?0:pure/moves;x.IdleShare=moves==0?0:idle/moves;
             x.MeanOptions=live==0?0:options/live;x.MeanWinningOptions=live==0?0:winOpts/live;

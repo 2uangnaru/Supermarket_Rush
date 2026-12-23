@@ -42,10 +42,12 @@
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/InitialBoardChecks.cs" Link="InitialBoardChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/ChargeChecks.cs" Link="ChargeChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/RivalCountdownChecks.cs" Link="RivalCountdownChecks.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/Checks/JourneyChecks.cs" Link="JourneyChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/ItemChecks.cs" Link="ItemChecks.cs" />
     <None Include="../../unity/Assets/Resources/PrototypeLevels.json" Link="PrototypeLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/TimeRivalLevels.json" Link="TimeRivalLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/FlashSaleLevels.json" Link="FlashSaleLevels.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../unity/Assets/Resources/ProductionV50Levels.json" Link="ProductionV50Levels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/ProductionLevels.json" Link="ProductionLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../fixtures/v5_1/*.json" Link="v5_1/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../fixtures/v5_2/*.json" Link="v5_2/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

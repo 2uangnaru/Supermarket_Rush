@@ -21,7 +21,7 @@ for(const [src,dst] of [['time_rival_levels.json','TimeRivalLevels.json'],['flas
   const p=JSON.parse(readFileSync(packUrl,'utf8'));
   writeFileSync(new URL(dst,url),JSON.stringify({schemaVersion:p.schemaVersion,progression:p.progression,levels:mirror(p.levels)},null,2)+'\n');
 }
-// Generator V5 production progression (default run, ĐỀ XUẤT 16/12/2026): levels in progression order plus a "meta"
+// Generator V5 production progressions: levels in progression order plus a "meta"
 // array (display level, planned/measured class, intent, scores) read by analytics and the Level Tool, never by rules.
 // Keep an authored presentation class when present; legacy production entries use their measured V5 class.
 // The original measured result remains in the meta array independently of the authored class.
@@ -33,9 +33,11 @@ const v5Mirror=p=>{
   const levels=mirror(ordered.map(({v5,difficultyClass,...l})=>({...l,difficultyClass:difficultyClass??v5.measured})));
   return JSON.stringify({schemaVersion:p.schemaVersion,catalogVersion:p.catalogVersion,progression:p.progression,levels,meta},null,2)+'\n';
 };
-{
-  const prodUrl=new URL('../levels/production_v5_levels.json',import.meta.url);
-  if(existsSync(prodUrl))writeFileSync(new URL('ProductionLevels.json',url),v5Mirror(JSON.parse(readFileSync(prodUrl,'utf8'))));
+// Default run = the 30-level journey (ĐỀ XUẤT 23/12/2026). The earlier default (V5.0, 20 levels) stays playable from the
+// Playtest Catalog menu as ProductionV50Levels.json and keeps all of its checks.
+for(const [src,dst] of [['production_journey_levels.json','ProductionLevels.json'],['production_v5_levels.json','ProductionV50Levels.json']]){
+  const prodUrl=new URL('../levels/'+src,import.meta.url);
+  if(existsSync(prodUrl))writeFileSync(new URL(dst,url),v5Mirror(JSON.parse(readFileSync(prodUrl,'utf8'))));
 }
 // Generator V5.1 candidate catalogs (ĐỀ XUẤT, not the default run): mirrored as test fixtures only, never into Resources.
 {

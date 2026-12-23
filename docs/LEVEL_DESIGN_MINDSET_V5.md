@@ -324,3 +324,16 @@ Gate năng lượng (`V5Config.ChargeGates`, từ Level 4 trên level có SALE; 
 Dài hơn không được cộng điểm.
 
 Cân bằng catalog: lệnh `v5tune` (README công cụ) tìm từ phiên bản hiện tại của từng level. Nó đột biến mọi tham số: board, mục tiêu, lịch và vùng Rival, ngưỡng, số đợt, cột và thành phần SALE, với 3–4 seed mỗi level. Level chỉ được thay khi đang trượt gate hoặc fitness tăng ≥ 3. Bản thay thế không được xấu đi: kẹt board tăng tối đa 5 điểm, Casual win giảm tối đa 10 điểm; Level 1–10 bị phạt cho mọi mức giảm Casual win. Kết quả, bảng trước/sau và nghiên cứu tương quan biến: `docs/FLASH_SALE_CHARGE_BALANCE_REPORT.md`.
+
+## 14. Hành trình: thiết kế cả dải level (ĐỀ XUẤT 23/12/2026)
+
+Từ đây một level không được chọn riêng lẻ. `JourneyPlanner` lập kế hoạch cho cả dải trước, rồi mới tìm level cho từng chỗ.
+
+- **Nhịp:** thư giãn → khám phá → cạnh tranh → suýt thua → lật kèo → thỏa mãn. Cảm xúc quyết định lớp độ khó, kiểu Rival và số đợt SALE. Khi ghép chuỗi, level phải thể hiện cảm xúc đó trong mô phỏng, không chỉ mang nhãn.
+- **Đỉnh:** không có hai level Hard trở lên liền nhau. Super Hard có ít nhất hai đợt tranh hàng. Không dạy cơ chế mới trên Hard.
+- **Chiều sâu:** mỗi chương đặt khoảng số nước, số nước cần quyết định, số nước sau SALE và trần tỷ lệ kẹt board. Giới hạn này chỉ siết thêm trên gate V5.2. Từ chương 3 trở đi giới hạn không tăng nữa: level sau đa dạng hơn chứ không phình to.
+- **Không lặp:** trừ điểm khi giống ba level liền trước. Hai level lớn lên từ cùng một bản nháp không được cùng có mặt trong dải.
+- **Sản phẩm:** `JourneyItems` chia món cho cả dải, mỗi level 4–6 loại, mỗi lần tối đa một món mới, không trùng ngày với cơ chế mới.
+- **Thêm level 31+:** chạy `v5journey plan|pool|assemble 31 60 ...`, không cần sửa mã.
+
+Kết quả, số liệu và giới hạn: [FIRST_30_LEVELS_REPORT.md](FIRST_30_LEVELS_REPORT.md).

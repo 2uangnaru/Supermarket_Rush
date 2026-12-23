@@ -28,7 +28,7 @@ jobs:
       - name: Check Unity fixture sync
         run: |
           node tools/sync-unity-fixtures.mjs
-          git diff --exit-code -- unity/Assets/Resources/PrototypeLevels.json unity/Assets/Resources/TimeRivalLevels.json unity/Assets/Resources/FlashSaleLevels.json unity/Assets/Resources/ProductionLevels.json unity/Assets/Resources/CandidateBalancedLevels.json tests/fixtures/v5_1 tests/fixtures/v5_2
+          git diff --exit-code -- unity/Assets/Resources/PrototypeLevels.json unity/Assets/Resources/TimeRivalLevels.json unity/Assets/Resources/FlashSaleLevels.json unity/Assets/Resources/ProductionLevels.json unity/Assets/Resources/ProductionV50Levels.json unity/Assets/Resources/CandidateBalancedLevels.json tests/fixtures/v5_1 tests/fixtures/v5_2
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
