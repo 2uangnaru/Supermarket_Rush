@@ -29,10 +29,13 @@ Từ quyết định 18/12/2026, các checklist Continue lịch sử bên dướ
     - `PlayModeSmoke.Run` (run mặc định, chơi vài level của hành trình) và `PlayModeSmoke.RunPreviousV50` (V5.0, giữ các bước Level 5 và 6 cũ), `PlayModeSmokeCandidate.Run`. Lỗi cũ "exit did not return to level 4 Play" là do bài kiểm không chờ màn Loading khi thoát level, đã sửa ở mục 16; UI không đổi.
     - Nghiệm thu bằng mắt: Level 11 và 19 (board 7×5), Level 13, 16, 20 (ba dòng Shopping List), Level 7, 9, 15, 20, 23, 27 (món mới).
     - Bốn file `.meta` mới do Claude viết tay (`JourneyPlanner`, `JourneyItems`, `JourneyChecks`, `ProductionV50Levels.json`); nếu Unity bổ sung trường mặc định thì commit bản Unity ghi, giữ nguyên GUID.
-16. Item Director (nhánh `feature/auto-item-planner`, ĐỀ XUẤT 23/12/2026): tự chọn sản phẩm cho level sau Level 30. Run mặc định không đổi.
+16. Item Director (nhánh `feature/auto-item-planner`, ĐỀ XUẤT 23/12/2026): tự chọn sản phẩm cho level sau Level 30.
     - ĐÃ KIỂM CHỨNG Unity 23/12/2026: Expanded Unit Checks, `PlayModeSmoke.Run`, `PlayModeSmoke.RunPreviousV50`, `PlayModeSmokeCandidate.Run` đều đạt trên nhánh này (gồm cả 30 level của mục 15).
     - Cần xem bằng mắt: Level Editor > mục Item Director (chọn món cho draft và cho cả file catalog), ô Products ở Generate V5.
     - Hai file `.meta` mới do Claude viết tay (`ItemDirector`, `ItemDirectorChecks`); giữ nguyên GUID nếu Unity bổ sung trường mặc định.
+17. Run mặc định 50 level (nhánh `feature/journey-50-levels`, chủ dự án duyệt đưa Level 31–50 vào 23/12/2026): `ProductionLevels.json` có thêm L931–L950, Level 1–30 không đổi.
+    - ĐÃ KIỂM CHỨNG Unity 23/12/2026: Expanded Unit Checks và cả ba bài Play Mode đạt; Play Mode chơi thắng Level 38, 49, 50 và mở Level 31 từ tiến độ đã xong Level 30.
+    - Cần xem bằng mắt: map ở Level 31 và 50, Level 38 (nho ra mắt), Level 46 (board 7×5), Level 40 và 49 (Super Hard).
 
 Standalone CI kiểm tra rules, fixture, progression và geometry, còn MonoBehaviours và EditorWindow được kiểm tra trong Unity Editor.
 
