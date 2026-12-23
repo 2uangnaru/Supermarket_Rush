@@ -20,7 +20,7 @@ namespace SupermarketRush.Core
         public LevelMeta For(int id)=>meta?.FirstOrDefault(m=>m.id==id);
     }
 
-    // Which generator catalog the default run plays. Production = the 30-level journey (ĐỀ XUẤT 23/12/2026, first 30 levels
+    // Which generator catalog the default run plays. Production = the 50-level journey (ĐỀ XUẤT 23/12/2026, first 30 levels
     // brief); CandidateBalanced = the Generator V5.2 Balanced candidate; PreviousV50 = the 20-level V5.0 run that was the
     // default before, kept playable so the owner can compare or go back.
     public enum CatalogChoice { Production=0, CandidateBalanced=1, PreviousV50=2 }

@@ -51,7 +51,6 @@
     <None Include="../../unity/Assets/Resources/ProductionV50Levels.json" Link="ProductionV50Levels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/ProductionLevels.json" Link="ProductionLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../fixtures/v5_1/*.json" Link="v5_1/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../fixtures/v5_3/*.json" Link="v5_3/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../fixtures/v5_2/*.json" Link="v5_2/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

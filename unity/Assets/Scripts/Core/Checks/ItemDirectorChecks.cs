@@ -7,10 +7,10 @@ using SupermarketRush.Core.Generation;
 namespace SupermarketRush.Checks
 {
     // Item Director (ĐỀ XUẤT 23/12/2026): products of future levels without a schedule by hand. Proven on a real generated
-    // continuation (31-50), on lines of 100, 500 and 1,000 levels, one level at a time, and with a larger product library.
+    // continuation (levels 31-50 of the default run), on lines of 100, 500 and 1,000 levels, one level at a time, and with a larger product library.
     public static class ItemDirectorChecks
     {
-        public static int Run(LevelCatalog journey,CatalogMeta journeyMeta,LevelCatalog next,CatalogMeta nextMeta,Action<string> log)
+        public static int Run(LevelCatalog journey,CatalogMeta journeyMeta,Action<string> log)
         {
             int n=0;void Check(bool ok,string what){n++;if(!ok)throw new InvalidOperationException("Item Director: "+what);}
             bool Throws(Action a){try{a();return false;}catch(ArgumentException){return true;}}
@@ -24,11 +24,11 @@ namespace SupermarketRush.Checks
             // 2. History is the approved line, read only.
             List<(Level level,int display,DifficultyClass cls)> Line(LevelCatalog c,CatalogMeta m)=>c.levels.Select(l=>{var x=m.For(l.id);return (l,x.display,(DifficultyClass)Enum.Parse(typeof(DifficultyClass),x.measured));}).OrderBy(x=>x.Item2).ToList();
             List<ItemLevel> See(IEnumerable<(Level level,int display,DifficultyClass cls)> x)=>x.Select(q=>ItemLevel.From(q.level,q.display,q.cls)).ToList();
-            var approved=Line(journey,journeyMeta);var history=See(approved);int last=approved.Count;
+            var run=Line(journey,journeyMeta);var approved=run.Take(JourneyChecks.Scheduled).ToList();var history=See(approved);int last=approved.Count;
             string Print(IEnumerable<Level> x)=>string.Join("|",x.Select(l=>string.Concat(l.board)+string.Concat(l.goals.Select(g=>g.item+g.count))));
             string before=Print(journey.levels);
             // 3. The generated continuation: every gate, the progression laws across the seam, the product laws, one mapping.
-            var made=Line(next,nextMeta);
+            var made=run.Skip(JourneyChecks.Scheduled).ToList();
             Check(made.Count>=20&&made[0].display==last+1&&made.Select((x,i)=>x.display==last+1+i).All(x=>x),"continuation starts right after the approved line");
             var line=history.Concat(See(made)).ToList();var laws=ItemDirector.Audit(line,last+1,out var stats);
             Check(laws.Count==0,"continuation: "+string.Join("; ",laws));
@@ -36,7 +36,7 @@ namespace SupermarketRush.Checks
             var entries=new List<ProgressionEntry>();
             foreach(var (l,display,cls) in approved.Concat(made))
             {
-                var m=display<=last?journeyMeta.For(l.id):nextMeta.For(l.id);var intent=(V5Intent)Enum.Parse(typeof(V5Intent),m.intent);string at="#"+display+" L"+l.id+" ";
+                var m=journeyMeta.For(l.id);var intent=(V5Intent)Enum.Parse(typeof(V5Intent),m.intent);string at="#"+display+" L"+l.id+" ";
                 var issues=ItemDirector.MappingIssues(l);Check(issues.Count==0,at+string.Join("; ",issues));
                 var r=LevelEvaluator.Evaluate(l,intent,cls,display,120000,false);
                 entries.Add(new ProgressionEntry{Display=display,Level=l,Report=r,Intent=intent,Target=cls,Mechanics=ProgressionV5.Mechanics(l)});
@@ -63,7 +63,7 @@ namespace SupermarketRush.Checks
             {
                 var s0=Solver.Solve(made[i].level);var s1=Solver.Solve(other[i]);
                 Check(s0.Status==s1.Status&&s0.States==s1.States&&s0.MinMoves==s1.MinMoves&&s0.WinningTerminalStates==s1.WinningTerminalStates,"#"+made[i].display+" solves identically under other products");
-                var m=nextMeta.For(made[i].level.id);var r=LevelEvaluator.Evaluate(other[i],(V5Intent)Enum.Parse(typeof(V5Intent),m.intent),made[i].cls,made[i].display,120000,false);
+                var m=journeyMeta.For(made[i].level.id);var r=LevelEvaluator.Evaluate(other[i],(V5Intent)Enum.Parse(typeof(V5Intent),m.intent),made[i].cls,made[i].display,120000,false);
                 Check(r.Pass&&r.Measured==made[i].cls&&Math.Abs(r.Difficulty-m.difficulty)<.051,"#"+made[i].display+" keeps its measured difficulty under other products");
             }
             // 5. Scale: 100, 500, 1,000 levels, lawful; a longer line never changes an earlier choice (the last four levels of a

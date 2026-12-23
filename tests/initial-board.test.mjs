@@ -24,8 +24,7 @@ assert(a.matches===3,'an initial match is counted');
 a=audit(hand(['MMCC','TSLE','EMCS','MESL']));
 assert(a.matches===0&&a.moves===0,'a board without a valid move is counted');
 for(const [name,file] of [['Prototype','../levels/prototype_levels.json'],['Time Rival pack','../levels/time_rival_levels.json'],
-  ['FLASH SALE pack','../levels/flash_sale_levels.json'],['Production V5.0','../levels/production_v5_levels.json'],['Journey 1-30','../levels/production_journey_levels.json'],
-  ['Journey 31-50','../levels/journey_31_50_experimental.json'],
+  ['FLASH SALE pack','../levels/flash_sale_levels.json'],['Production V5.0','../levels/production_v5_levels.json'],['Journey 1-50','../levels/production_journey_levels.json'],
   ['Balanced V5.2','../levels/production_v5_2_balanced.json'],['Scale V5.2','../levels/v5_2_scale_21_50_experimental.json']]){
   const c=read(file);assert(c.levels.length>0,name+' loaded');
   for(const l of c.levels){

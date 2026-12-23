@@ -6,11 +6,12 @@ using SupermarketRush.Core.Generation;
 
 namespace SupermarketRush.Checks
 {
-    // Default run, levels 1-30 (ĐỀ XUẤT 23/12/2026): the opening is the approved one, every later level passes every V5.2 gate
+    // Default run, 50 levels: 1-30 the first journey, 31-50 its generated continuation (ĐỀ XUẤT 23/12/2026): the opening is the approved one, every later level passes every V5.2 gate
     // with its planned class and intent, the depth windows of its chapter, the progression and product laws hold over the
-    // whole line, and the planner that made it also plans later ranges (31+) without special cases.
+    // whole line, and the planner that made it also plans later ranges (51+) without special cases.
     public static class JourneyChecks
     {
+        public const int Levels=50,Scheduled=30;   // products of 1-30 follow the release schedule, later ones the Item Director
         public static int Run(LevelCatalog journey,CatalogMeta meta,LevelCatalog approved,Action<string> log)
         {
             int n=0;void Check(bool ok,string what){n++;if(!ok)throw new InvalidOperationException("Journey: "+what);}
@@ -18,11 +19,13 @@ namespace SupermarketRush.Checks
             string classifier=V5Config.Classifier;V5Config.Classifier="v5.2";
             try
             {
-                // 1. Catalog wiring: the default resource, 30 levels in order, V5.0 still reachable in its own save slot.
+                // 1. Catalog wiring: the default resource, every level in order, V5.0 still reachable in its own save slot.
                 Check(ProductionCatalog.ResourceFor(CatalogChoice.Production)==ProductionCatalog.Resource&&ProductionCatalog.ResourceFor(CatalogChoice.PreviousV50)==ProductionCatalog.PreviousResource,"catalog resources");
                 Check(ProductionCatalog.SlotSuffix(CatalogChoice.PreviousV50,"v5.0-forgiving")!=ProductionCatalog.SlotSuffix(CatalogChoice.Production,"v5.0-forgiving"),"previous default has its own save slot");
                 var levels=ProductionCatalog.Order(journey).levels;
-                Check(levels.Length==30&&meta.meta.Length==30,"30 levels with meta");
+                Check(levels.Length==Levels&&meta.meta.Length==Levels,Levels+" levels with meta");
+                // A player who had finished the 30-level run continues at 31.
+                var kept=new ProgressFlow(levels.Length,Scheduled);Check(!kept.Complete&&kept.ContinueLevel==Scheduled+1&&kept.CanPlay(Scheduled+1)&&!kept.CanPlay(Scheduled+2),"a finished 30-level save continues at level 31");
                 for(int k=0;k<3;k++)
                 {
                     var a=approved.levels.First(x=>x.id==k+1);var b=levels[k];
@@ -61,7 +64,7 @@ namespace SupermarketRush.Checks
                 Check(pr.MaxSimilarity<=new ProgressionRules().SimilarityLimit,"no near-copy next to another ("+pr.MaxSimilarity.ToString("0.00")+")");
                 Check(levels.Select(l=>l.rows+"x"+l.columns).Distinct().Count()>=4&&levels.Select(JourneyPlanner.Kinds).Distinct().Count()>=2&&levels.Select(l=>l.goals.Length).Distinct().Count()>=2,"board, kinds and list variety");
                 Check(levels.Any(l=>l.rivalEvents.Any(RuleEngine.IsTimed))&&levels.Any(l=>l.rivalEvents.Length>1)&&levels.Any(l=>l.rivalEvents.Any(RuleEngine.IsAdaptive)),"turn, timer, chained and adaptive Rivals");
-                var laws=JourneyItems.Audit(line,out var intro);
+                var laws=JourneyItems.Audit(line.Take(Scheduled).ToList(),out var intro);
                 Check(laws.Count==0,"product laws: "+string.Join("; ",laws));Check(intro.Count>=4,"new products in the line: "+intro.Count);
                 Check(Math.Abs(JourneyPlanner.BoardOverlap(levels[8],levels[11])-JourneyPlanner.BoardOverlap(levels[11],levels[8]))<1e-9,"board overlap is symmetric");
                 // 4. The planner: deterministic, lawful, and the same for a later range.
@@ -84,7 +87,7 @@ namespace SupermarketRush.Checks
                 var x1=GeneratorV5.Search(slot,new List<Level>(),5,60,1,null,null,4000,60);var x2=GeneratorV5.Search(slot,new List<Level>(),5,60,1,null,null,4000,60);
                 Check(x1.Select(c=>LevelGenerator.Fingerprint(c.Level)).SequenceEqual(x2.Select(c=>LevelGenerator.Fingerprint(c.Level))),"journey search deterministic");
                 var rng=new GenRng(7);for(int i=0;i<20;i++){var d=GeneratorV5.LayeredStart(slot,rng);if(d!=null)Check(InitialBoard.Audit(d).Pass,"layered start is a full, stable, playable board");}
-                log?.Invoke("Journey 1-30 PASS: "+n+" checks, classes "+pr.Classes+", new products "+string.Join(" ",intro.Select(i=>i.Key+"#"+i.Value))+", similarity mean "+pr.MeanSimilarity.ToString("0.00"));
+                log?.Invoke("Journey 1-"+Levels+" PASS: "+n+" checks, classes "+pr.Classes+", new products "+string.Join(" ",intro.Select(i=>i.Key+"#"+i.Value))+", similarity mean "+pr.MeanSimilarity.ToString("0.00"));
             }
             finally{V5Config.Classifier=classifier;}
             return n;
