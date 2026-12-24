@@ -1,0 +1,219 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.Video;
+using SupermarketRush.Core;
+using SupermarketRush.Presentation;
+
+namespace SupermarketRush.Mobile
+{
+    // First-launch intro video, then the SALE sign fills the screen and parts in the middle to reveal Level 1 (docs/INTRO_VIDEO.md).
+    // Level 1 is already built and waits behind the video, so the reveal never loads anything.
+    public sealed partial class MobilePrototype
+    {
+#if UNITY_EDITOR
+        // Editor only: the Supermarket Rush menu asks for one replay of the intro on the next Play.
+        public const string IntroReplayPref="rush.intro.replay";
+#endif
+        private const float IntroVolume=.85f;
+        private RectTransform introView;
+        private RawImage introScreen;
+        private IntroSignGraphic introSign;
+        private Image introShade;
+        private VideoPlayer introVideo;
+        private RenderTexture introFrame;
+        private GameObject introSkip;
+        private CanvasGroup introSkipFade;
+        private bool introEnded,introFailed,introSkipped,introPlaying;
+        private float introWait;
+        // Editor capture only: a fixed step per picture, so a slow recording still shows the real motion.
+        private static float introFixedStep=0;
+
+        private bool WantsIntro()
+        {
+            if(debugPlayMode||includeFlashSalePack||includeTimeRivalPack)return false;
+            bool replay=false;
+#if UNITY_EDITOR
+            replay=UnityEditor.EditorPrefs.GetBool(IntroReplayPref,false);
+            UnityEditor.EditorPrefs.DeleteKey(IntroReplayPref);
+#endif
+            int best=Mathf.Max(progress.Cleared,Mathf.Max(PlayerPrefs.GetInt(SaveKey,0),PlayerPrefs.GetInt(SaveKey+".production",0)));
+            return IntroPlan.ShouldPlay(PlayerPrefs.GetInt(IntroPlan.SeenKey,0)!=0,best,replay);
+        }
+
+        // Last boot step: a new player goes straight to the intro and Level 1, everyone else to the map.
+        private void ShowFirstScreen()
+        {
+            var clip=WantsIntro()?Resources.Load<VideoClip>("Video/"+IntroPlan.Video):null;
+            if(clip==null){ShowLevelMap();return;}
+            ShowAttempt(0,catalog.levels[0],RuleEngine.Start(catalog.levels[0]),"normal");
+            tracker?.Pause();
+            SetGameplayVisible(false);
+            BuildIntro(clip);
+            // Marked before playing: a device that cannot play the video must not try again on every launch.
+            PlayerPrefs.SetInt(IntroPlan.SeenKey,1);PlayerPrefs.Save();
+        }
+
+        private void BuildIntro(VideoClip clip)
+        {
+            introEnded=introFailed=introSkipped=introPlaying=false;introWait=0;
+            introView=Panel(canvas.GetComponent<RectTransform>(),IntroPlan.Video,Color.clear);
+            Stretch(introView,0,0,1,1);
+            VisualSlot.Mark(introView,IntroPlan.Video);
+            introView.GetComponent<Image>().raycastTarget=true;
+            if(loadingOverlay!=null)introView.SetSiblingIndex(loadingOverlay.GetSiblingIndex());
+
+            introShade=Panel(introView,"INTRO_SHADE",Color.black).GetComponent<Image>();
+            Stretch(introShade.rectTransform,0,0,1,1);
+
+            introFrame=new RenderTexture((int)clip.width,(int)clip.height,0){name=IntroPlan.Video};
+            introScreen=Panel(introView,"INTRO_SCREEN",Color.clear,false).gameObject.AddComponent<RawImage>();
+            introScreen.texture=introFrame;introScreen.raycastTarget=false;
+            Stretch(introScreen.rectTransform,0,0,1,1);
+            var cover=introScreen.gameObject.AddComponent<AspectRatioFitter>();
+            cover.aspectRatio=IntroPlan.VideoAspect;cover.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;
+
+            introSign=Panel(introView,IntroPlan.Sign,Color.clear,false).gameObject.AddComponent<IntroSignGraphic>();
+            Stretch(introSign.rectTransform,0,0,1,1);
+            introSign.Bind(VisualSlot.Find(IntroPlan.Sign)?.texture);
+            VisualSlot.Mark(introSign,IntroPlan.Sign);
+            introSign.enabled=false;
+
+            var safeArea=Panel(introView,"IntroSafeArea",Color.clear,false);
+            Stretch(safeArea,0,0,1,1);
+            introView.gameObject.AddComponent<MobileResponsiveLayout>().ConfigureSafeArea(safeArea);
+            // Just the word, no button plate. The touch area around it is much larger than the text.
+            var touch=Panel(safeArea,IntroPlan.Skip,Color.clear);
+            Stretch(touch,.70f,.90f,1,1);
+            touch.GetComponent<Image>().raycastTarget=true;
+            var word=Label(touch,"Label",TypographyPresetId.LoadingTip,"Skip",alignment:TextAlignmentOptions.Right,maxSize:54f);
+            Stretch(word.rectTransform,.10f,.25f,.82f,.75f);
+            VisualSlot.Mark(word,IntroPlan.Skip);
+            var tap=touch.gameObject.AddComponent<Button>();tap.targetGraphic=word;tap.onClick.AddListener(SkipIntro);
+            introSkipFade=safeArea.gameObject.AddComponent<CanvasGroup>();introSkipFade.alpha=0;
+            introSkip=safeArea.gameObject;introSkip.SetActive(false);
+
+            var voice=introView.gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake=false;voice.spatialBlend=0;voice.volume=IntroVolume;voice.mute=!enableSound;
+            introVideo=introView.gameObject.AddComponent<VideoPlayer>();
+            introVideo.playOnAwake=false;introVideo.isLooping=false;introVideo.skipOnDrop=true;introVideo.waitForFirstFrame=true;
+            introVideo.renderMode=VideoRenderMode.RenderTexture;introVideo.targetTexture=introFrame;
+            introVideo.audioOutputMode=VideoAudioOutputMode.AudioSource;
+            introVideo.controlledAudioTrackCount=1;introVideo.EnableAudioTrack(0,true);introVideo.SetTargetAudioSource(0,voice);
+            introVideo.source=VideoSource.VideoClip;introVideo.clip=clip;
+            introVideo.errorReceived+=(_,message)=>{Debug.LogWarning("Intro video skipped: "+message);introFailed=true;};
+            introVideo.loopPointReached+=_=>introEnded=true;
+            introVideo.Prepare();
+        }
+
+        // Loading stays at 100% until the first picture is on screen, so it fades straight into the running video.
+        private IEnumerator WaitForIntro()
+        {
+            while(introView!=null&&!introFailed)
+            {
+                if(introVideo.isPrepared&&!introPlaying){introPlaying=true;introVideo.Play();}
+                if(introPlaying&&introVideo.frame>=0)yield break;
+                introWait+=Mathf.Min(Time.unscaledDeltaTime,.1f);
+                if(introWait>IntroPlan.PrepareTimeout)introFailed=true;
+                yield return null;
+            }
+            // No picture: Loading opens on Level 1 instead.
+            if(introView!=null)CloseIntro();
+        }
+
+        private IEnumerator PlayIntro()
+        {
+            float shown=0,still=0;double last=-1;bool warm=false;
+            while(!introEnded&&!introFailed&&!introSkipped)
+            {
+                float delta=Mathf.Min(Time.unscaledDeltaTime,.1f);
+                shown+=delta;
+                float film=(float)introVideo.time,length=(float)introVideo.length;
+                float word=IntroPlan.SkipOpacity(Mathf.Max(shown,film),length-film,length);
+                introSkipFade.alpha=word;
+                if(introSkip.activeSelf!=word>0)introSkip.SetActive(word>0);
+                // Some devices drop playback after a call or a trip to the home screen.
+                still=introVideo.time>last||appPaused||!appFocused?0:still+delta;
+                last=introVideo.time;
+                if(still>IntroPlan.StallTimeout)introFailed=true;
+                if(!warm&&introVideo.time>introVideo.length-IntroPlan.WarmUp){warm=true;SetGameplayVisible(true);}
+                // Do not wait for the end event: it arrives a few frames late and the picture would stand still.
+                if(introVideo.frameCount>0&&introVideo.frame>=(long)introVideo.frameCount-1)introEnded=true;
+                yield return null;
+            }
+            introPlaying=false;
+            introSkip.SetActive(false);
+            introVideo.Pause();
+
+            if(feel.reducedMotion||introSign.mainTexture==null)
+            {
+                SetGameplayVisible(true);
+                var group=introView.gameObject.AddComponent<CanvasGroup>();
+                for(float t=0;t<IntroPlan.ReducedFade;t+=Time.unscaledDeltaTime){group.alpha=1-t/IntroPlan.ReducedFade;yield return null;}
+                CloseIntro();yield break;
+            }
+
+            activeAnimationId=IntroPlan.Transition;
+            // The finished video ends on the sign itself. After Skip the sign drops in from above over any picture.
+            bool skipped=!introEnded;
+            if(!warm){SetGameplayVisible(true);Canvas.ForceUpdateCanvases();yield return null;}
+            introSign.enabled=true;
+            float enter=skipped?IntroPlan.Drop:IntroPlan.Cover,t0=0;
+            var voice=introVideo.GetTargetAudioSource(0);
+            while(t0<enter)
+            {
+                introSign.Present(skipped?0:t0,skipped,skipped?t0/enter:1,0);
+                if(skipped)voice.volume=IntroVolume*(1-t0/enter);else PushVideo(t0);
+                yield return null;
+                t0+=IntroDelta();
+            }
+            introScreen.enabled=false;
+            PlaySound(IntroPlan.Sound);
+            // No pause here: the halves start to part on the frame the red fills the screen, and the push-in runs through.
+            for(float o=t0-enter;o<IntroPlan.Open;o+=IntroDelta())
+            {
+                float p=o/IntroPlan.Open;
+                introSign.Present(skipped?o:enter+o,skipped,1,p);
+                introShade.color=new Color(0,0,0,.35f*(1-p)*(1-p));
+                safe.localScale=Vector3.one*IntroPlan.Arrive(p);
+                yield return null;
+            }
+            CloseIntro();
+        }
+        // The last picture keeps moving with the sign, as if the camera never stopped.
+        private void PushVideo(float seconds)
+        {
+            var area=introView.rect;
+            var sign=IntroPlan.SignAt(area.width,area.height,seconds);
+            float zoom=IntroPlan.Zoom(seconds),videoHeight=IntroPlan.CoverWidth(area.width,area.height)/IntroPlan.VideoAspect;
+            introScreen.rectTransform.localScale=Vector3.one*zoom;
+            introScreen.rectTransform.anchoredPosition=new Vector2(0,-(sign.Center-area.height*.5f-zoom*(IntroPlan.SignCenter-.5f)*videoHeight));
+        }
+        // A slow frame while Level 1 comes back must not swallow the motion.
+        private static float IntroDelta()=>introFixedStep>0?introFixedStep:Mathf.Min(Time.unscaledDeltaTime,1f/24);
+
+        private void SkipIntro(){if(introPlaying&&introSkip!=null&&introSkip.activeSelf)introSkipped=true;}
+
+        private void PauseIntro(bool paused)
+        {
+            if(introVideo==null||!introPlaying)return;
+            if(paused)introVideo.Pause();else introVideo.Play();
+        }
+
+        private void CloseIntro()
+        {
+            if(introView==null)return;
+            introPlaying=false;
+            safe.localScale=Vector3.one;
+            SetGameplayVisible(true);
+            introVideo.Stop();introVideo.targetTexture=null;
+            introView.gameObject.SetActive(false);
+            Destroy(introView.gameObject);
+            introFrame.Release();Destroy(introFrame);
+            introView=null;introScreen=null;introSign=null;introShade=null;introVideo=null;introFrame=null;introSkip=null;introSkipFade=null;
+            if(activeAnimationId==IntroPlan.Transition)activeAnimationId="";
+            if(!appPaused)tracker?.Resume();
+        }
+    }
+}

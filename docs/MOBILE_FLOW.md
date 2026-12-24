@@ -2,6 +2,10 @@
 
 **Loading → Level Map → Gameplay → Win/Lose** là luồng chính thức. Level Map là màn hình chính. Debug Play Mode vẫn mở board trực tiếp và bỏ qua progression normal.
 
+## Intro lần mở đầu (đề xuất 24/12/2026)
+
+Người chơi chưa có tiến độ xem intro video một lần rồi vào thẳng Level 1; mọi trường hợp khác vẫn vào Level Map. Xem [Intro video](INTRO_VIDEO.md).
+
 ## Loading
 
 Loading phủ toàn màn hình khi mở app và khi chọn level từ map. Thanh và số phần trăm bắt đầu từ 0%, đi tới mốc công việc đã xong và giữ 100% trong một nhịp ngắn trước khi chuyển màn. Lúc mở app, 100% nghĩa là catalog, Settings, progression, session và map đã sẵn sàng. Lúc vào level, 100% nghĩa là ván mới, HUD và board đã dựng xong. Board chỉ nhận thao tác và đếm Rival Timer sau khi Loading đóng. Reduced Motion giữ phần trăm và bỏ fade. Next Level sau Win, Retry và debug vào board trực tiếp.

@@ -606,3 +606,10 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
   - Khi còn món khó thấy trên nền đỏ chưa ra mắt, kế hoạch bỏ Rival ở một level Easy. Kế hoạch 4–30 không đổi.
   - ĐÃ KIỂM CHỨNG: JS, Mono, Unity Expanded Checks và Play Mode (cả run mặc định 50 level). CHƯA KIỂM CHỨNG: playtest người thật.
   - Xem [Item Director](ITEM_DIRECTOR.md).
+
+## Decision Log — Intro video lần mở đầu (nhánh feature/intro-video)
+
+- 24/12/2026 — ĐÃ ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử, chờ xác nhận sau khi thử. Người chơi mới xem intro 25,6 giây (chữ Skip hiện từ giữa video, theo yêu cầu chủ dự án) rồi biển SALE tách đôi (SA | LE) mở ra thẳng Level 1. Kiểu tách đôi do chủ dự án chọn, thay cho bản lật lên; chủ dự án đã duyệt độ mượt của chuyển cảnh qua clip ngày 24/12/2026. Âm thanh trong game và thiết bị thật vẫn chờ kiểm tra. Người đã có tiến độ vẫn vào Level Map như luồng đã duyệt 11/12/2026.
+- Không đổi luật chơi, level, solver, save, nhân vật hay art hiện có. Thêm ID mới `INTRO_VIDEO_01`, `INTRO_SIGN_01`, `INTRO_SKIP_01`, `ANIM_INTRO_SIGN`, `SFX_INTRO_SIGN` và module Unity Video.
+- CHƯA CHỐT: dấu ✦ của Google Flow và quyền thương mại của video trước khi phát hành.
+- Xem [Intro video](INTRO_VIDEO.md).

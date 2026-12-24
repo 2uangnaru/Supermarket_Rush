@@ -1057,7 +1057,8 @@ namespace SupermarketRush.Mobile
         {
             appPaused=paused;
             if(paused&&screen=="map")StopMapMotion();
-            if(paused){CancelGesture();tracker?.Pause();}else tracker?.Resume();
+            PauseIntro(paused);
+            if(paused){CancelGesture();tracker?.Pause();}else if(introView==null)tracker?.Resume();
         }
         private void OnDestroy()
         {
@@ -2075,6 +2076,7 @@ namespace SupermarketRush.Mobile
             TickVsClashFx();
             TickSaleTagIdle();
             if(debugPlayMode||busy||loadingView!=null||!Input.GetKeyDown(KeyCode.Escape))return;
+            if(introView!=null){SkipIntro();return;}
             NavigateBack();
         }
         private void TickVsClashFx()

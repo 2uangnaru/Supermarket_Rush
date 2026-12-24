@@ -20,6 +20,8 @@ var journey=JsonSerializer.Deserialize<LevelCatalog>(journeyText,options);var jo
 JourneyChecks.Run(journey,journeyMeta,catalog,Console.WriteLine);
 // Item Director: the products of levels 31-50 were chosen automatically.
 ItemDirectorChecks.Run(journey,journeyMeta,Console.WriteLine);
+// First-launch intro: who sees it and the SALE sign geometry.
+IntroChecks.Run(Console.WriteLine);
 var production=File.Exists(productionFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(productionFile),options):null;
 var productionMeta=File.Exists(productionFile)?JsonSerializer.Deserialize<CatalogMeta>(File.ReadAllText(productionFile),options):null;
 UnitChecks.Run(catalog,pack,salePack,production,productionMeta,Console.WriteLine);

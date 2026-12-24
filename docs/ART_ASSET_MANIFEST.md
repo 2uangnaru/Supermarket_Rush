@@ -107,6 +107,7 @@ Các ZIP không có audio. Bộ WAV mono ngắn dưới đây là âm thanh tổ
 | `SFX_08` | `SFX_08.wav` | Tổng hợp | Audio Resources | Gameplay | SFX | Win | Bản tạm |
 | `SFX_09` | `SFX_09.wav` | Tổng hợp | Audio Resources | Gameplay | SFX | Lose | Bản tạm |
 | `SFX_10` | `SFX_10.wav` | Bản SOLD OUT hiện có | Audio Resources | Gameplay | SFX | Một lần mỗi hàng tại impact / một lần mỗi lượt ở Reduced Motion | Giữ nguyên |
+| `SFX_INTRO_SIGN` | `SFX_INTRO_SIGN.wav` | Tổng hợp | Audio Resources | Intro | SFX | Biển SALE phủ kín rồi tách đôi mở ra Level 1 | Đề xuất 24/12/2026 |
 
 ## Slot và asset còn thiếu
 
