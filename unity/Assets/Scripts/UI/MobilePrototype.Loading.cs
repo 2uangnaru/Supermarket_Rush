@@ -203,7 +203,7 @@ namespace SupermarketRush.Mobile
             yield return PresentLoading(.85f,"Could not load the game","Retry",
             ()=>StartCoroutine(Boot()),ResolveLoadingTip(null),LoadingBootBg,true,ReadStartupCatalog,
             ReadStartupPreferences,DiscardLegacyAttempt,PrepareMapArt,
-            ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,ShowLevelMap);
+            ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,ShowStartScreen);
         }
 
         private void StartMapLevel(int index) => TransitionToLevel(index,"normal",.58f);

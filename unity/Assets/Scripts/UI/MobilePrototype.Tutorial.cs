@@ -1,0 +1,341 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using SupermarketRush.Core;
+using SupermarketRush.Presentation;
+
+namespace SupermarketRush.Mobile
+{
+    // First-time lessons on Level 1 and on the first FLASH SALE level: a dimmed screen with the important cells left bright,
+    // the shopper's speech card over the avatar row and a pointing hand (docs/TUTORIAL_SYSTEM.md).
+    // The whole layer ignores touches: any legal swipe works at any time and simply moves the lesson on.
+    public sealed partial class MobilePrototype
+    {
+#if UNITY_EDITOR
+        // Editor only: the Supermarket Rush menu asks to see the lessons again during the next Play,
+        // starting right on Level 1 (1), right on the FLASH SALE level (2) or from wherever the game starts (3).
+        public const string TutorialReplayPref="rush.tutorial.replay";
+        private int tutorialStart;
+#endif
+        private enum LessonStep { Goal, Swipe, Need, Charge, Finish, Idle }
+        private bool tutorialReplay;
+        private TutorialLesson lesson;
+        private LessonStep lessonStep;
+        private State lessonState;          // The stable board this step was built for.
+        private float lessonWait,lessonShown,lessonAlpha;
+        private bool lessonReady;           // The step has its text, cells and hand.
+        private Coroutine lessonSearch;
+        private RectTransform lessonLayer,lessonCard,lessonRing,lessonHand;
+        private CanvasGroup lessonGroup;
+        private RawImage lessonDim;
+        private Material lessonDimMaterial;
+        private TMP_Text lessonText;
+        private Image lessonHandImage;
+        private int[] lessonCells=System.Array.Empty<int>();
+        private int handFrom=-1,handTo=-1;
+        private RectTransform ringTarget;
+        private bool lightList;
+        private readonly Vector4[] lessonHoles=new Vector4[TutorialPlan.MaxHoles];
+        private readonly Vector3[] lessonCorners=new Vector3[4];
+
+        private void ReadTutorialReplay()
+        {
+#if UNITY_EDITOR
+            tutorialStart=UnityEditor.EditorPrefs.GetInt(TutorialReplayPref,0);tutorialReplay=tutorialStart>0;
+            UnityEditor.EditorPrefs.DeleteKey(TutorialReplayPref);
+#endif
+        }
+
+        private void ShowStartScreen()
+        {
+#if UNITY_EDITOR
+            int index=!UseProduction?-1:tutorialStart==1?0:tutorialStart==2?System.Array.FindIndex(catalog.levels,RuleEngine.HasSale):-1;
+            if(index>=0){ShowAttempt(index,catalog.levels[index],RuleEngine.Start(catalog.levels[index]),"normal");return;}
+#endif
+            ShowLevelMap();
+        }
+
+        private void BeginLesson()
+        {
+            EndLesson();
+            if(debugPlayMode||!UseProduction)return;
+            lesson=TutorialPlan.For(catalog.levels,levelIndex,progress?.Cleared??0,
+                PlayerPrefs.GetInt(TutorialPlan.BasicsSeenKey,0)!=0,PlayerPrefs.GetInt(TutorialPlan.SaleSeenKey,0)!=0,tutorialReplay);
+            if(lesson==TutorialLesson.None)return;
+            BuildLessonLayer();
+            SetLessonStep(lesson==TutorialLesson.Basics?LessonStep.Goal:
+                TutorialPlan.ShortItem(level,state)=='\0'?LessonStep.Charge:LessonStep.Need);
+        }
+
+        private void EndLesson()
+        {
+            lesson=TutorialLesson.None;lessonState=null;
+            StopLessonSearch();
+            if(lessonLayer!=null){lessonLayer.gameObject.SetActive(false);Destroy(lessonLayer.gameObject);}
+            if(lessonDimMaterial!=null)Destroy(lessonDimMaterial);
+            lessonLayer=lessonCard=lessonRing=lessonHand=ringTarget=null;lessonDim=null;lessonDimMaterial=null;lessonText=null;lessonGroup=null;lessonHandImage=null;
+        }
+        private void StopLessonSearch(){if(lessonSearch!=null)StopCoroutine(lessonSearch);lessonSearch=null;}
+
+        private void BuildLessonLayer()
+        {
+            var root=canvas.GetComponent<RectTransform>();
+            lessonLayer=Panel(root,"TutorialLayer",Color.clear,false);Stretch(lessonLayer,0,0,1,1);
+            lessonLayer.SetSiblingIndex(safe.GetSiblingIndex()+1); // Over the game, under dialogs, Loading and the intro.
+            lessonGroup=lessonLayer.gameObject.AddComponent<CanvasGroup>();
+            lessonGroup.alpha=0;lessonGroup.blocksRaycasts=false;lessonGroup.interactable=false;
+
+            var shader=Resources.Load<Shader>("Visuals/"+TutorialPlan.Dim);
+            lessonDim=Panel(lessonLayer,TutorialPlan.Dim,Color.clear,false).gameObject.AddComponent<RawImage>();
+            Stretch(lessonDim.rectTransform,0,0,1,1);
+            lessonDim.raycastTarget=false;lessonDim.color=new Color32(42,18,66,158);
+            VisualSlot.Mark(lessonDim,TutorialPlan.Dim);
+            if(shader!=null&&shader.isSupported)lessonDim.material=lessonDimMaterial=new Material(shader){name=TutorialPlan.Dim};
+            else lessonDim.enabled=false; // Without cut-outs the dim would hide what the lesson points at.
+
+            lessonRing=LessonPlate(TutorialPlan.Ring,new Color(1,1,1,0));
+
+            lessonCard=LessonPlate(TutorialPlan.Bubble,Cream);
+            var face=SpriteSlot(lessonCard,VisualIds.Player+"_P03",0,0,0,0);
+            face.name="TutorialFace";
+            lessonText=Label(lessonCard,"TutorialSpeech",TypographyPresetId.LevelTitle,"");
+            typography.Apply(lessonText,TypographyPresetId.LevelTitle,colorOverride:new Color32(107,27,69,255),
+                alignmentOverride:TextAlignmentOptions.MidlineLeft,useOutlineOverride:false,useShadowOverride:false,
+                faceDilateOverride:0f,maxSizeOverride:66f,contentHint:"Match items not on your list to fill FLASH SALE!");
+            lessonText.textWrappingMode=TextWrappingModes.Normal;lessonText.overflowMode=TextOverflowModes.Overflow;
+            lessonText.lineSpacing=-14;
+
+            lessonHand=Panel(lessonLayer,TutorialPlan.Hand,Color.white);
+            lessonHandImage=lessonHand.GetComponent<Image>();
+            VisualSlot.Optional(lessonHandImage,TutorialPlan.Hand);VisualSlot.Mark(lessonHandImage,TutorialPlan.Hand);
+            lessonHand.anchorMin=lessonHand.anchorMax=new Vector2(.5f,.5f);
+            lessonHand.pivot=new Vector2(TutorialPlan.TipX,TutorialPlan.TipY); // Placed and scaled on the finger tip.
+            lessonAlpha=0;
+        }
+        private RectTransform LessonPlate(string id,Color fallback)
+        {
+            var plate=Panel(lessonLayer,id,fallback);
+            plate.anchorMin=plate.anchorMax=plate.pivot=new Vector2(.5f,.5f);
+            var image=plate.GetComponent<Image>();
+            VisualSlot.Skin(image,id,fallback);VisualSlot.Mark(image,id);
+            image.type=Image.Type.Sliced;
+            return plate;
+        }
+
+        private void SetLessonStep(LessonStep step)
+        {
+            StopLessonSearch();
+            lessonStep=step;lessonState=state;lessonWait=0;lessonShown=0;lessonReady=false;
+        }
+
+        // A stable new board after a move: what the player did decides the next step.
+        private void AdvanceLesson()
+        {
+            if(lesson==TutorialLesson.Basics)
+            {
+                MarkLessonSeen();
+                SetLessonStep(LessonStep.Idle);
+                return;
+            }
+            if(state.NextSaleWave>0)
+            {
+                bool first=lessonStep==LessonStep.Need||lessonStep==LessonStep.Charge;
+                if(first)MarkLessonSeen();
+                SetLessonStep(first?LessonStep.Finish:LessonStep.Idle);
+            }
+            else SetLessonStep(LessonStep.Charge);
+        }
+        private void MarkLessonSeen(){PlayerPrefs.SetInt(TutorialPlan.SeenKey(lesson),1);PlayerPrefs.Save();}
+
+        private void TickLesson()
+        {
+            if(lesson==TutorialLesson.None||lessonLayer==null)return;
+            bool open=screen=="game"&&modal==null&&loadingView==null&&introView==null&&!appPaused;
+            bool live=open&&!busy&&state!=null&&state.Outcome==Outcome.Playing;
+            float delta=Mathf.Min(Time.unscaledDeltaTime,.1f);
+            if(live&&!ReferenceEquals(lessonState,state))AdvanceLesson();
+            if(live)
+            {
+                lessonWait+=delta;
+                if(activePointer!=int.MinValue&&lessonStep==LessonStep.Idle&&!lessonReady)lessonWait=0; // The player is busy: no nudge.
+                if(!lessonReady&&lessonSearch==null&&lessonWait>=(lessonStep==LessonStep.Idle?TutorialPlan.IdleHint:TutorialPlan.Settle))PrepareLessonStep();
+            }
+            bool show=live&&lessonReady;
+            float target=show?1:0;
+            lessonAlpha=feel.reducedMotion?target:Mathf.MoveTowards(lessonAlpha,target,delta/(show?TutorialPlan.FadeIn:TutorialPlan.FadeOut));
+            // Dialogs and Loading must never share the screen with the lesson, not even for the fade.
+            lessonGroup.alpha=open?lessonAlpha:lessonAlpha=0;
+            if(lessonAlpha<=0&&!show)return;
+            if(show)
+            {
+                lessonShown+=delta;
+                float beat=lessonStep==LessonStep.Goal?TutorialPlan.GoalBeat:lessonStep==LessonStep.Need?TutorialPlan.NeedBeat:
+                    lessonStep==LessonStep.Finish?TutorialPlan.FinishBeat:float.MaxValue;
+                bool skip=beat<float.MaxValue&&lessonShown>.4f&&Input.GetMouseButtonDown(0);
+                if(lessonShown>=beat||skip)
+                {
+                    // Same board, next picture: no fade in between.
+                    SetLessonStep(lessonStep==LessonStep.Goal?LessonStep.Swipe:lessonStep==LessonStep.Need?LessonStep.Charge:LessonStep.Idle);
+                    if(lessonStep==LessonStep.Idle)return;
+                    lessonWait=TutorialPlan.Settle;PrepareLessonStep();
+                    return;
+                }
+                PlaceLesson();
+            }
+        }
+
+        private void PrepareLessonStep()
+        {
+            switch(lessonStep)
+            {
+                case LessonStep.Goal:
+                {
+                    var goal=level.goals[0];char item=goal.item[0];
+                    PresentLesson(TutorialPlan.GoalText(goal.count,item),CellsOf(item),goalSlots[item].Slot,true,null);
+                    break;
+                }
+                case LessonStep.Need:
+                {
+                    char item=TutorialPlan.ShortItem(level,state);
+                    if(item=='\0'){SetLessonStep(LessonStep.Charge);break;}
+                    var cells=CellsOf(item);
+                    PresentLesson(TutorialPlan.NeedText(state.Remaining[item],cells.Length,item),cells,goalSlots[item].Slot,true,null);
+                    break;
+                }
+                case LessonStep.Finish:
+                    PresentLesson(TutorialPlan.FinishText,null,null,false,null);
+                    break;
+                default:
+                    lessonSearch=StartCoroutine(FindLessonMove(lessonStep==LessonStep.Charge));
+                    break;
+            }
+        }
+        private int[] CellsOf(char item)
+        {
+            var cells=new List<int>();
+            for(int i=0;i<state.Board.Length;i++)if(state.Board[i]==item)cells.Add(i);
+            return cells.ToArray();
+        }
+
+        private IEnumerator FindLessonMove(bool charge)
+        {
+            // Always asynchronous, so lessonSearch is assigned before it can be cleared here.
+            yield return null;
+            var slice=System.Diagnostics.Stopwatch.StartNew();
+            Move move=null;
+            foreach(var found in TutorialPlan.Suggest(level,state,charge))
+            {
+                if(found!=null){move=found.FirstOrDefault();break;}
+                if(slice.Elapsed.TotalMilliseconds<TutorialSliceMilliseconds)continue;
+                yield return null;slice.Restart();
+            }
+            lessonSearch=null;
+            if(move==null)
+            {
+                // No proven winning move from here: say nothing rather than point somewhere wrong. The player can play on.
+                if(lessonStep==LessonStep.Swipe||lessonStep==LessonStep.Charge)SetLessonStep(LessonStep.Idle);else lessonWait=float.MinValue;
+                yield break;
+            }
+            if(lessonStep==LessonStep.Idle)PresentLesson(null,null,null,false,move);
+            else if(lessonStep==LessonStep.Swipe)
+                PresentLesson(TutorialPlan.SwipeText(level.goals[0].count,level.goals[0].item[0]),TutorialPlan.Focus(level,state,move),null,false,move);
+            else PresentLesson(TutorialPlan.ChargeText(RuleEngine.SaleMovesLeft(level,state)==1),TutorialPlan.Focus(level,state,move),saleTagRoot,false,move);
+        }
+
+        private void PresentLesson(string text,int[] cells,RectTransform ring,bool list,Move move)
+        {
+            lessonText.text=text??"";
+            lessonCard.gameObject.SetActive(text!=null);
+            lessonCells=cells??System.Array.Empty<int>();lightList=list;ringTarget=ring;
+            lessonDim.gameObject.SetActive(lessonCells.Length>0);
+            lessonRing.gameObject.SetActive(ring!=null);
+            handFrom=handTo=-1;
+            if(move!=null)(handFrom,handTo)=TutorialPlan.Drag(level,state,move);
+            lessonHand.gameObject.SetActive(move!=null&&lessonHandImage.enabled);
+            lessonShown=0;lessonReady=true;
+            PlaceLesson();
+        }
+
+        // Everything is placed from the live layout each frame, so rotation, resizing and safe areas need no special case.
+        private void PlaceLesson()
+        {
+            var row=LessonRect(playerAvatar!=null?(RectTransform)playerAvatar.transform:header);
+            var bar=LessonRect(header);
+            if(lessonCard.gameObject.activeSelf)
+            {
+                // The card covers the avatar row exactly; its picture has a 28 px shadow margin and a 14 px foot.
+                var versus=GameplayHudLayout.VersusRowBox;
+                float width=Mathf.Min(lessonLayer.rect.width-12,bar.width*1.0f),bottom=bar.yMin+bar.height*versus.Y0,top=bar.yMin+bar.height*versus.Y1;
+                top=Mathf.Max(top,row.yMax);bottom=Mathf.Min(bottom,row.yMin);
+                // The Rival countdown hangs below that row; half a capsule must not stick out under the card.
+                if(rivalCountdownRoot.gameObject.activeSelf)bottom=Mathf.Min(bottom,LessonRect(rivalCountdownRoot).yMin+4);
+                float height=top-bottom+10;
+                lessonCard.anchoredPosition=new Vector2(bar.center.x,(top+bottom)*.5f-3);
+                lessonCard.sizeDelta=new Vector2(width+56,height+70);
+                float pop=feel.reducedMotion?1:Mathf.Clamp01(lessonShown/.26f),q=pop-1;
+                lessonCard.localScale=Vector3.one*(.86f+.14f*(1+2.4f*q*q*q+1.4f*q*q));
+                var face=(RectTransform)lessonCard.Find("TutorialFace");
+                float side=height*.94f;
+                face.anchorMin=face.anchorMax=new Vector2(0,.5f);face.pivot=new Vector2(0,.5f);
+                face.sizeDelta=new Vector2(side,side);face.anchoredPosition=new Vector2(38,7);
+                var words=lessonText.rectTransform;
+                words.anchorMin=Vector2.zero;words.anchorMax=Vector2.one;
+                words.offsetMin=new Vector2(28+side+34,28+14+14);words.offsetMax=new Vector2(-28-34,-28-14);
+            }
+            if(lessonDim.gameObject.activeSelf&&lessonDimMaterial!=null)
+            {
+                int n=0;
+                foreach(int cell in lessonCells)
+                    if(n<lessonHoles.Length-3)lessonHoles[n++]=Hole(LessonRect(tileImages[cell].rectTransform),2);
+                if(lightList)
+                {
+                    var list=LessonRect(goalsInner);
+                    lessonHoles[n++]=Hole(Inset(list,.031f,.965f,.100f,.790f),0);
+                    lessonHoles[n++]=Hole(Inset(list,.272f,.728f,.735f,.945f),0);
+                }
+                if(ringTarget==saleTagRoot)lessonHoles[n++]=Hole(SaleTagRect(),4);
+                var area=lessonLayer.rect;
+                lessonDimMaterial.SetVector("_Area",new Vector4(area.width,area.height,area.width*.5f,area.height*.5f));
+                lessonDimMaterial.SetVectorArray("_Holes",lessonHoles);
+                lessonDimMaterial.SetInt("_Count",n);
+                lessonDimMaterial.SetFloat("_Sharp",Mathf.Max(.01f,canvas.scaleFactor));
+            }
+            if(ringTarget!=null)
+            {
+                var around=ringTarget==saleTagRoot?SaleTagRect():Inset(LessonRect(ringTarget),.03f,.97f,-.02f,1.0f);
+                lessonRing.anchoredPosition=around.center;
+                lessonRing.sizeDelta=around.size+Vector2.one*68;
+                lessonRing.localScale=Vector3.one*(feel.reducedMotion?1:1+.018f*Mathf.Sin(lessonShown*Mathf.PI));
+            }
+            if(handFrom>=0&&lessonHand.gameObject.activeSelf)
+            {
+                Rect a=LessonRect(tileImages[handFrom].rectTransform),b=LessonRect(tileImages[handTo].rectTransform);
+                var (travel,scale,alpha)=TutorialPlan.SwipeAt(lessonShown,feel.reducedMotion);
+                lessonHand.anchoredPosition=Vector2.Lerp(a.center,b.center,travel);
+                lessonHand.sizeDelta=Vector2.one*Mathf.Lerp(CellSide(handFrom),CellSide(handTo),travel)*TutorialPlan.HandPerCell;
+                lessonHand.localScale=Vector3.one*scale;
+                lessonHandImage.color=new Color(1,1,1,alpha);
+            }
+        }
+        private Rect SaleTagRect()
+        {
+            // The aspect-locked tag picture, without its transparent margin.
+            var tag=LessonRect(saleTagRoot);
+            float width=Mathf.Min(tag.width,tag.height*GameplayHudLayout.SaleTagAspect),height=width/GameplayHudLayout.SaleTagAspect;
+            return new Rect(tag.center.x-width*.5f-6,tag.center.y-height*.5f-4,width+12,height*.90f+8);
+        }
+        // Rect of any game element in the lesson layer, relative to its centre.
+        private Rect LessonRect(RectTransform source)
+        {
+            source.GetWorldCorners(lessonCorners);
+            Vector2 min=lessonLayer.InverseTransformPoint(lessonCorners[0]),max=lessonLayer.InverseTransformPoint(lessonCorners[2]);
+            return new Rect(min,max-min);
+        }
+        private static Rect Inset(Rect r,float x0,float x1,float y0,float y1)=>
+            new Rect(r.x+r.width*x0,r.y+r.height*y0,r.width*(x1-x0),r.height*(y1-y0));
+        private static Vector4 Hole(Rect r,float grow)=>new Vector4(r.center.x,r.center.y,r.width*.5f+grow,r.height*.5f+grow);
+    }
+}

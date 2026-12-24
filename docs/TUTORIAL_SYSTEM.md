@@ -1,3 +1,33 @@
+# Tutorial System
+
+## TUT lần đầu ở Level 1 và Level 4 (ĐỀ XUẤT 24/12/2026, nhánh feature/tutorial)
+
+Người chơi mới được chỉ tận tay đúng hai lần. Mỗi bài chỉ hiện một lần, và không hiện ở level đã qua.
+
+| Level | Bước | Chữ trên khung | Phần được chiếu sáng |
+|---|---|---|---|
+| 1 | Mục tiêu | Collect 3 tomatoes! | Shopping List và mọi quả cà chua |
+| 1 | Vuốt | Swipe to line up 3 tomatoes! | Các ô của match, bàn tay vuốt mẫu |
+| 4 | Vì sao cần SALE | You need 9 eggs. The shelf has only 8! | Shopping List và mọi vỉ trứng |
+| 4 | Tích SALE | Match items not on your list to fill FLASH SALE! | Các ô của match, thẻ FLASH SALE, bàn tay |
+| 4 | Nước cuối | One more off-list match to start the SALE! | Như trên |
+| 4 | Hàng về | Fresh items are in! Now finish your list. | Không làm tối |
+
+- Level 4 là level đầu tiên có FLASH SALE. Code tự tìm level này, không ghi cứng số 4. Số món và tên món lấy từ level.
+- **Không khóa thao tác.** Lớp TUT bỏ qua mọi chạm; nước hợp lệ nào cũng được nhận. Người chơi đi nước khác thì bài học tính lại từ board mới.
+- Bàn tay chỉ trỏ vào nước đã được solver chứng minh còn đường thắng. Không tìm được thì bàn tay không hiện, không chỉ bừa.
+- Hai hình đầu (mục tiêu, vì sao cần SALE) tự chuyển sau 1,9 s và 3 s, hoặc khi chạm màn hình.
+- Sau bài học, đứng yên 4,5 s thì bàn tay hiện lại, không làm tối và không có chữ.
+- TUT ẩn khi board đang chạy, khi mở Settings, popup, Loading hoặc intro. Reduced Motion: tay không trượt, không phóng to, chỉ đổi giữa ô đầu và ô cuối.
+- Không đổi luật, board, thứ tự level, lượt đi hay save. Chỉ thêm hai cờ PlayerPrefs `rush.tutorial.basics.v1` và `rush.tutorial.sale.v1`.
+- Đây là ngoại lệ duy nhất cho quy tắc "No dimming" của V1 bên dưới. Chỉ dùng cho hai bài lần đầu; phần còn lại của V1 giữ nguyên.
+
+Asset: `HAND_04` là emoji 3D "Backhand index pointing up" của Microsoft Fluent Emoji, giấy phép MIT (`HAND_04_LICENSE.txt` đi kèm). Đã xoay nghiêng, thu bề ngang mu bàn tay, thêm viền và bóng. Đầu ngón trỏ luôn nằm đúng giữa món hàng.
+
+Code: `TutorialPlan` (thuần, có test), `MobilePrototype.Tutorial.cs` (hiển thị), `TUT_DIM_01.shader` (làm tối có khoét ô). Test: `TutorialChecks` (CI và Expanded Checks) và `TutorialSmoke.Run` (Play Mode, đi theo bàn tay đến khi thắng cả hai level).
+
+Xem lại trong Editor: menu **Supermarket Rush → Replay Tutorial On Next Play**, chọn Level 1 hoặc Level 4, rồi bấm Play. Game mở thẳng level đó và giữ nguyên số level đã qua.
+
 # Tutorial System V1 — Adaptive, non-blocking
 
 ## Goal

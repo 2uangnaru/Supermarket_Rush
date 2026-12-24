@@ -22,6 +22,8 @@ JourneyChecks.Run(journey,journeyMeta,catalog,Console.WriteLine);
 ItemDirectorChecks.Run(journey,journeyMeta,Console.WriteLine);
 // First-launch intro: who sees it and the SALE sign geometry.
 IntroChecks.Run(Console.WriteLine);
+// First-time lessons on Level 1 and Level 4: who sees them and a hand that always leads to a win.
+TutorialChecks.Run(journey,Console.WriteLine);
 var production=File.Exists(productionFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(productionFile),options):null;
 var productionMeta=File.Exists(productionFile)?JsonSerializer.Deserialize<CatalogMeta>(File.ReadAllText(productionFile),options):null;
 UnitChecks.Run(catalog,pack,salePack,production,productionMeta,Console.WriteLine);

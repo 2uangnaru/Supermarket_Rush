@@ -614,3 +614,11 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 24/12/2026 — theo góp ý của chủ dự án sau khi thử: bỏ đoạn chạy đến quầy SALE cuối (video còn 23,9 giây); lần đầu vào game không có màn Loading, video là hình đầu tiên; Skip đổi thành nhãn hồng của game; màu video chỉnh sáng và tươi hơn cho khớp game. Đưa lên main theo yêu cầu chủ dự án để chơi thử.
 - CHƯA CHỐT: dấu ✦ của Google Flow và quyền thương mại của video trước khi phát hành.
 - Xem [Intro video](INTRO_VIDEO.md).
+
+## Decision Log — TUT Level 1 và FLASH SALE (nhánh feature/tutorial)
+
+- 24/12/2026 — ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử, chờ xác nhận sau khi thử: TUT lần đầu ở Level 1 (cách chơi) và Level 4 (FLASH SALE, level đầu tiên có SALE). Chủ dự án chọn dạy SALE ở nơi SALE xuất hiện, không đổi thứ tự level. Đã xem demo và cho ghép vào game.
+- Bàn tay `HAND_04` lấy từ Microsoft Fluent Emoji 3D (MIT) theo yêu cầu chủ dự án, thu bề ngang mu bàn tay, giữ ngón trỏ gốc. Các bản tay tự vẽ đã bị loại.
+- Làm tối màn hình chỉ dùng cho hai bài lần đầu; không khóa thao tác, không đổi luật, board, solver hay save. Shopping List hai món: mỗi món nằm giữa nửa ô của mình.
+- CHƯA KIỂM CHỨNG: máy thật và người chơi mới.
+- Xem [Tutorial](TUTORIAL_SYSTEM.md).

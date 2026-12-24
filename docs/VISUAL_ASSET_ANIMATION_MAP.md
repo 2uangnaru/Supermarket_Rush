@@ -112,6 +112,8 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `ANIM_16` | Gentle glow on Current. Static with Reduced Motion |
 | `INTRO_VIDEO_01` / `INTRO_POSTER_01` / `INTRO_SKIP_01` | First-launch intro video and its first picture, shown instead of Loading, and its small pink Skip label (fades in halfway) (proposal 24/12/2026). See [Intro video](INTRO_VIDEO.md) |
 | `INTRO_SIGN_01` / `ANIM_INTRO_SIGN` | SALE sign cut from the last video frame: fills the screen, then parts between A and L (SA / LE) to reveal Level 1. Replaced by a short fade with Reduced Motion |
+| `HAND_04` / `ANIM_TUT_SWIPE` | Pointing hand of the first-time lessons and its 1.7 s swipe loop. Pivot on the finger tip, 1.12 cells wide (Microsoft Fluent Emoji 3D, MIT) (proposal 24/12/2026). See [Tutorial](TUTORIAL_SYSTEM.md) |
+| `TUT_BUBBLE_01` / `TUT_RING_01` / `TUT_DIM_01` | Speech card over the avatar row with CHAR_01_P03, gold ring around a goal or the SALE tag, and the dim shader with rounded cut-outs |
 
 ## FLASH SALE (ĐỀ XUẤT 12/12/2026)
 HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nào trước đó (ANIM_13 SOLD OUT, ANIM_14 timer, ANIM_15/16 map, HUD_17 timer, SFX_10 SOLD OUT). SFX_11 được giữ chỗ cho âm thanh FLASH SALE, chưa có file và chưa phát. Luật và smoke test: [FLASH_SALE.md](FLASH_SALE.md).

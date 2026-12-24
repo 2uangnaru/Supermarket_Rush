@@ -28,6 +28,11 @@ namespace SupermarketRush.EditorTools
             if(Resources.Load<UnityEngine.Video.VideoClip>("Video/"+SupermarketRush.Presentation.IntroPlan.Video)==null||Resources.Load<Sprite>("Visuals/"+SupermarketRush.Presentation.IntroPlan.Sign)==null||
                 Resources.Load<Sprite>("Visuals/"+SupermarketRush.Presentation.IntroPlan.Poster)==null||Resources.Load<Shader>("Visuals/"+SupermarketRush.Presentation.IntroPlan.Grade)==null||
                 Resources.Load<AudioClip>("Audio/"+SupermarketRush.Presentation.IntroPlan.Sound)==null)throw new System.InvalidOperationException("Intro asset missing");
+            // First-time lessons on Level 1 and Level 4; their art loads.
+            TutorialChecks.Run(journey,message=>Debug.Log(message));
+            foreach(var id in new[]{SupermarketRush.Presentation.TutorialPlan.Hand,SupermarketRush.Presentation.TutorialPlan.Bubble,SupermarketRush.Presentation.TutorialPlan.Ring})
+                if(Resources.Load<Sprite>("Visuals/"+id)==null)throw new System.InvalidOperationException("Tutorial asset missing: "+id);
+            if(Resources.Load<Shader>("Visuals/"+SupermarketRush.Presentation.TutorialPlan.Dim)==null)throw new System.InvalidOperationException("Tutorial shader missing");
             // Generator V5.0 progression (the previous default run, still playable) and its metadata.
             var production=Resources.Load<TextAsset>(ProductionCatalog.PreviousResource);
             var productionCatalog=production==null?null:JsonUtility.FromJson<LevelCatalog>(production.text);
