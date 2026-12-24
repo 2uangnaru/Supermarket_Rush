@@ -28,7 +28,7 @@ namespace SupermarketRush.EditorTools
         static string mode=>SessionState.GetString(Flag+".mode","full");
         static string shots=>SessionState.GetString(Flag+".shots","");
         static double started;static Camera eye;static RenderTexture target;static Texture2D pixels;
-        static int shot,lastFrame=-1;static double nextShot,videoStart,signStart,opened;static bool sawVideo,sawSkip,sawSign,sawRed;static float slowest;static int signFrames,signFrame;static double lastTime,skipShown=-1;
+        static int shot,lastFrame=-1;static double nextShot,videoStart,signStart,opened;static bool sawVideo,sawSkip,sawSign,sawRed;static float slowest;static int signFrames,signFrame;static double lastTime,skipShown=-1,opening=-1;
 
         static IntroSmoke()
         {
@@ -44,6 +44,7 @@ namespace SupermarketRush.EditorTools
         {
             string Arg(string name,string fallback){var a=Environment.GetCommandLineArgs();int i=Array.IndexOf(a,name);return i>=0&&i+1<a.Length?a[i+1]:fallback;}
             SessionState.SetString(Flag+".fps",Arg("-introFixedFps","0"));
+            SessionState.SetString(Flag+".dense",Arg("-introDense","0")); // Every picture of the whole video, to look at the cuts.
             SessionState.SetString(Flag+".mode",Arg("-introMode","full"));
             SessionState.SetString(Flag+".shots",Arg("-introShots",""));
             SessionState.SetString(Flag+".size",Arg("-introSize","390x844"));
@@ -91,7 +92,7 @@ namespace SupermarketRush.EditorTools
             bool moving=sign!=null&&sign.enabled;
             // One picture a second, then every frame from the last seconds of the video until the board is open.
             var film=Get<UnityEngine.Video.VideoPlayer>(app,"introVideo");
-            bool dense=moving||stage>=2||film!=null&&film.time>film.length-3;
+            bool dense=SessionState.GetString(Flag+".dense","0")=="1"||moving||stage>=2||film!=null&&film.time>film.length-3;
             if(!dense&&Time.unscaledTimeAsDouble<nextShot)return;
             nextShot=Time.unscaledTimeAsDouble+1;
             Canvas.ForceUpdateCanvases();eye.Render();
@@ -121,12 +122,10 @@ namespace SupermarketRush.EditorTools
                 switch(stage)
                 {
                     case 0:
-                        if(view==null)
-                        {
-                            if(loading==null&&Get<string>(app,"screen")!="loading")Fail("a new player did not get the intro (screen "+Get<string>(app,"screen")+")");
-                            return;
-                        }
-                        if(loading!=null)return;
+                        if(loading!=null){Fail("a new player saw the Loading screen");return;}
+                        if(view==null){if(Get<string>(app,"screen")!="loading")Fail("a new player did not get the intro (screen "+Get<string>(app,"screen")+")");return;}
+                        if(opening<0){opening=Time.realtimeSinceStartupAsDouble;Log("first picture on frame "+Time.frameCount);}
+                        if(Get<UnityEngine.UI.RawImage>(app,"introScreen").texture!=video.targetTexture)return; // Still on the first picture.
                         typeof(MobilePrototype).GetField("introFixedStep",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,
                             SessionState.GetString(Flag+".fps","0")=="0"?0f:1f/int.Parse(SessionState.GetString(Flag+".fps","0")));
                         videoStart=signStart=Time.unscaledTimeAsDouble;
@@ -134,7 +133,7 @@ namespace SupermarketRush.EditorTools
                         if(PlayerPrefs.GetInt(IntroPlan.SeenKey,0)!=1)Fail("intro not remembered");
                         // Quitting halfway counts as seen: no progress yet, but the next launch must not play it again.
                         if((bool)Call(app,"WantsIntro"))Fail("the intro would play again after quitting halfway");
-                        Log("screen "+Screen.width+"x"+Screen.height+", video "+video.width+"x"+video.height+", "+video.length.ToString("0.00")+" s, loading closed on frame "+video.frame);
+                        Log("screen "+Screen.width+"x"+Screen.height+", video "+video.width+"x"+video.height+", "+video.length.ToString("0.00")+" s, running "+(Time.realtimeSinceStartupAsDouble-opening).ToString("0.00")+" s after the first picture");
                         stage=1;return;
                     case 1:
                     {
@@ -148,15 +147,15 @@ namespace SupermarketRush.EditorTools
                                 skip.GetComponentInChildren<UnityEngine.UI.Button>().onClick.Invoke();
                             var sign=Get<IntroSignGraphic>(app,"introSign");
                             if(sawSign&&signFrame!=Time.frameCount){signFrame=Time.frameCount;signFrames++;if(signFrames>1)slowest=Mathf.Max(slowest,Time.unscaledDeltaTime);}
-                            if(sign!=null&&sign.enabled&&!sawSign){sawSign=true;signStart=Time.unscaledTimeAsDouble;Log("sign starts at video "+lastTime.ToString("0.00")+" s, "+(signStart-videoStart).ToString("0.00")+" s after Loading");}
+                            if(sign!=null&&sign.enabled&&!sawSign){sawSign=true;signStart=Time.unscaledTimeAsDouble;Log("sign starts at video "+lastTime.ToString("0.00")+" s, "+(signStart-videoStart).ToString("0.00")+" s after it began");}
                             return;
                         }
                         if(!sawVideo||!sawSkip)Fail("video "+sawVideo+", Skip shown "+sawSkip);
                         if(sawSign!=(mode!="reduced"))Fail("sign transition "+sawSign+" in mode "+mode);
                         if(sawSign&&!sawRed)Fail("the SALE sign never covered the screen");
-                        if(mode!="skip"&&lastTime<25)Fail("video ended early at "+lastTime.ToString("0.00")+" s");
-                        if(sawSkip&&skipShown<12.5)Fail("Skip appeared too early: "+skipShown.ToString("0.00")+" s");
-                        if(mode=="skip"&&(lastTime<12.5||lastTime>16))Fail("Skip worked at the wrong time: "+lastTime.ToString("0.00")+" s");
+                        if(mode!="skip"&&lastTime<23.4)Fail("video ended early at "+lastTime.ToString("0.00")+" s");
+                        if(sawSkip&&skipShown<11.8)Fail("Skip appeared too early: "+skipShown.ToString("0.00")+" s");
+                        if(mode=="skip"&&(lastTime<11.8||lastTime>15))Fail("Skip worked at the wrong time: "+lastTime.ToString("0.00")+" s");
                         if(Get<string>(app,"screen")!="game"||Get<RectTransform>(app,"board")==null||!Get<RectTransform>(app,"board").gameObject.activeInHierarchy)Fail("Level 1 is not open");
                         if(sawSign)Log("sign "+signFrames+" pictures, slowest "+(slowest*1000).ToString("0")+" ms");
                         Log("Level 1 open "+(Time.unscaledTimeAsDouble-(sawSign?signStart:videoStart)).ToString("0.00")+" s after the "+(sawSign?"sign":"video")+" started");
@@ -190,7 +189,7 @@ namespace SupermarketRush.EditorTools
             int pref=SessionState.GetInt(Flag+".pref",-1);
             if(pref<0)EditorPrefs.DeleteKey(MobilePrototype.PlaytestCatalogPref);else EditorPrefs.SetInt(MobilePrototype.PlaytestCatalogPref,pref);
             string why=failure!=""?failure:"stopped at stage "+stage;bool ok=failure==""&&stage==9;
-            foreach(var k in new[]{".fps",".mode",".shots",".size",".product",".failure"})SessionState.EraseString(Flag+k);
+            foreach(var k in new[]{".fps",".dense",".mode",".shots",".size",".product",".failure"})SessionState.EraseString(Flag+k);
             SessionState.EraseInt(Flag+".stage");SessionState.EraseInt(Flag+".pref");SessionState.EraseBool(Flag);
             Debug.Log(ok?"[Intro smoke] PASS":"[Intro smoke] FAIL: "+why);
             if(Application.isBatchMode)EditorApplication.Exit(ok?0:1);

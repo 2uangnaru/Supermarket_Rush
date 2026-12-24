@@ -4,7 +4,7 @@
 
 ## Intro lần mở đầu (đề xuất 24/12/2026)
 
-Người chơi chưa có tiến độ xem intro video một lần rồi vào thẳng Level 1; mọi trường hợp khác vẫn vào Level Map. Xem [Intro video](INTRO_VIDEO.md).
+Người chơi chưa có tiến độ xem intro video một lần, không qua màn Loading, rồi vào thẳng Level 1; mọi trường hợp khác vẫn vào Level Map. Xem [Intro video](INTRO_VIDEO.md).
 
 ## Loading
 

@@ -15,7 +15,7 @@ namespace SupermarketRush.Checks
             Check(IntroPlan.ShouldPlay(true,9,true),"the editor can ask for a replay");
 
             // Skip: hidden for the first half, tappable after it, gone before the sign takes over.
-            const float film=25.58f;
+            const float film=23.92f;
             for(int i=0;i<=256;i++)
             {
                 float t=film*i/256,o=IntroPlan.SkipOpacity(t,film-t,film);

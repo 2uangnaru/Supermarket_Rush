@@ -181,11 +181,29 @@ namespace SupermarketRush.Mobile
 
         private IEnumerator Boot()
         {
+            // A brand new player never sees Loading: the intro is the first picture and the game is prepared behind it.
+            if(WantsIntro()&&OpenIntro())
+            {
+                bool ready=true;
+                foreach(var stage in new Action[]{ReadStartupCatalog,ReadStartupPreferences,DiscardLegacyAttempt,PrepareMapArt,
+                    ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,PrepareIntroLevel})
+                {
+                    yield return null;
+                    try{stage();}catch(Exception error){Debug.LogException(error,this);ready=false;break;}
+                    introView.SetAsLastSibling();
+                }
+                if(ready)
+                {
+                    yield return WaitForIntro();
+                    if(introView!=null)yield return PlayIntro();
+                    yield break;
+                }
+                CloseIntro(); // Something is wrong with the game data: the normal Loading shows it and offers Retry.
+            }
             yield return PresentLoading(.85f,"Could not load the game","Retry",
             ()=>StartCoroutine(Boot()),ResolveLoadingTip(null),LoadingBootBg,true,ReadStartupCatalog,
             ReadStartupPreferences,DiscardLegacyAttempt,PrepareMapArt,
-            ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,ShowFirstScreen);
-            if(introView!=null)yield return PlayIntro();
+            ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,ShowLevelMap);
         }
 
         private void StartMapLevel(int index) => TransitionToLevel(index,"normal",.58f);
@@ -252,7 +270,6 @@ namespace SupermarketRush.Mobile
 
             UpdateLoadingCartRider(1f,settled:true);
             yield return new WaitForSecondsRealtime(showStatusText?.20f:.12f);
-            if(introView!=null)yield return WaitForIntro();
             if(!feel.reducedMotion)
             {
                 var fade=loadingOverlay.gameObject.AddComponent<CanvasGroup>();
