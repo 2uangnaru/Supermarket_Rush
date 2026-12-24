@@ -609,7 +609,8 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 
 ## Decision Log — Intro video lần mở đầu (nhánh feature/intro-video)
 
-- 24/12/2026 — ĐÃ ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử, chờ xác nhận sau khi thử. Người chơi mới xem intro 25,6 giây (chữ Skip hiện từ giữa video, theo yêu cầu chủ dự án) rồi biển SALE tách đôi (SA | LE) mở ra thẳng Level 1. Kiểu tách đôi do chủ dự án chọn, thay cho bản lật lên; chủ dự án đã duyệt độ mượt của chuyển cảnh qua clip ngày 24/12/2026. Âm thanh trong game và thiết bị thật vẫn chờ kiểm tra. Người đã có tiến độ vẫn vào Level Map như luồng đã duyệt 11/12/2026.
+- 24/12/2026 — ĐÃ ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử, chờ xác nhận sau khi thử. Người chơi mới xem intro (chữ Skip hiện từ giữa video, theo yêu cầu chủ dự án) rồi biển SALE tách đôi (SA | LE) mở ra thẳng Level 1. Kiểu tách đôi do chủ dự án chọn, thay cho bản lật lên; chủ dự án đã duyệt độ mượt của chuyển cảnh qua clip ngày 24/12/2026. Âm thanh trong game và thiết bị thật vẫn chờ kiểm tra. Người đã có tiến độ vẫn vào Level Map như luồng đã duyệt 11/12/2026.
 - Không đổi luật chơi, level, solver, save, nhân vật hay art hiện có. Thêm ID mới `INTRO_VIDEO_01`, `INTRO_SIGN_01`, `INTRO_SKIP_01`, `ANIM_INTRO_SIGN`, `SFX_INTRO_SIGN` và module Unity Video.
+- 24/12/2026 — theo góp ý của chủ dự án sau khi thử: bỏ đoạn chạy đến quầy SALE cuối (video còn 23,9 giây); lần đầu vào game không có màn Loading, video là hình đầu tiên; Skip đổi thành nhãn hồng của game; màu video chỉnh sáng và tươi hơn cho khớp game. Đưa lên main theo yêu cầu chủ dự án để chơi thử.
 - CHƯA CHỐT: dấu ✦ của Google Flow và quyền thương mại của video trước khi phát hành.
 - Xem [Intro video](INTRO_VIDEO.md).

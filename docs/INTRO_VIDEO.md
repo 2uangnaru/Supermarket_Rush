@@ -4,13 +4,13 @@
 
 ## Luồng
 
-Người chơi mới: **Loading → Intro video → biển SALE mở ra → Level 1 → Win/Lose → Level Map** như cũ. Mọi người chơi khác vẫn đi **Loading → Level Map**.
+Người chơi mới: **Intro video (không có màn Loading) → biển SALE mở ra → Level 1 → Win/Lose → Level Map** như cũ. Mọi người chơi khác vẫn đi **Loading → Level Map**.
 
-- Chỉ phát khi chưa có tiến độ ở slot đang chơi, slot cũ và slot `.production`, và chưa từng phát (`rush.intro.seen.v1`). Debug Play Mode và các pack thử nghiệm không phát.
+- Chỉ phát khi chưa có tiến độ ở slot cũ và slot `.production`, và chưa từng phát (`rush.intro.seen.v1`). Debug Play Mode, các pack thử nghiệm và catalog playtest không phát.
 - Đánh dấu đã xem ngay khi bắt đầu, để máy không phát được video không bị thử lại mỗi lần mở.
-- Level 1 được dựng xong trong lúc Loading và chờ phía sau video. Lượt, luật, dữ liệu level và save không đổi. Tracker tạm dừng trong lúc xem.
-- Loading giữ 100% đến khi có hình đầu tiên (tối đa 4 giây) rồi mờ dần vào video.
-- **Skip** là một chữ nhỏ, không có nền nút, ở góc trên bên phải trong Safe Area. Chữ mờ dần hiện ra từ **giữa video (12,8 giây)** và tự mờ đi trước khi máy quay lao vào biển SALE. Vùng bấm rộng hơn chữ. Trước nửa video không bỏ qua được; Android Back chỉ có tác dụng khi chữ đang hiện.
+- Không có Loading ở lần đầu: khung hình đầu tiên của app là `INTRO_POSTER_01` (đúng hình đầu của video). Dữ liệu game và Level 1 được chuẩn bị phía sau hình đó, rồi video chạy (khoảng 0,3 giây sau trên Unity Editor). Lượt, luật, dữ liệu level và save không đổi. Tracker tạm dừng trong lúc xem.
+- Dữ liệu game lỗi thì quay về màn Loading thường, có nút Retry. Logo "Made with Unity" của bản build là phần riêng của Unity, vẫn hiện trước intro.
+- **Skip** là nhãn hồng nhỏ cùng nền với nhãn SAFE và cùng font với nút PLAY (Lilita One, in hoa), ở góc trên bên phải trong Safe Area. Nhãn mờ dần hiện ra từ **giữa video (khoảng 12 giây)** và tự mờ đi trước khi máy quay lao vào biển SALE. Vùng bấm rộng hơn nhãn. Trước nửa video không bỏ qua được; Android Back chỉ có tác dụng khi nhãn đang hiện.
 - Thoát game giữa chừng cũng tính là đã xem: lần mở sau vào Level Map.
 - Video lỗi, không sẵn sàng sau 4 giây hoặc đứng hình 2,5 giây thì vào thẳng Level 1.
 - Sound tắt thì video im lặng. App vào nền thì video tạm dừng và chạy tiếp khi quay lại.
@@ -32,22 +32,24 @@ Video 720×1280 (9:16) luôn phủ kín màn hình và giữ tỷ lệ. Điện 
 
 | ID | File | Vai trò |
 |---|---|---|
-| `INTRO_VIDEO_01` | `Resources/Video/INTRO_VIDEO_01.mp4` | Video 25,6 giây, H.264 Baseline + AAC, 16,4 MB |
+| `INTRO_VIDEO_01` | `Resources/Video/INTRO_VIDEO_01.mp4` | Video 23,9 giây, H.264 Baseline + AAC, 15,3 MB |
+| `INTRO_POSTER_01` | `Resources/Visuals/INTRO_POSTER_01.jpg` | Hình đầu của video, hiện ngay khi mở app |
+| `IntroGrade` | `Resources/Visuals/IntroGrade.shader`, số liệu ở `IntroPlan` | Chỉnh màu video và biển SALE sáng, tươi như game; file video giữ màu gốc |
 | `INTRO_SIGN_01` | `Resources/Visuals/INTRO_SIGN_01.png` | Biển SALE cắt từ khung cuối, nối thêm nền đỏ trên và dưới |
-| `INTRO_SKIP_01` | chữ, kiểu `LoadingTip` | Chữ Skip |
+| `INTRO_SKIP_01` | dùng `RIVAL_COUNTDOWN_BG` | Nhãn Skip |
 | `ANIM_INTRO_SIGN` | `IntroSignGraphic`, số liệu ở `IntroPlan` | Lao vào, tách đôi |
 | `SFX_INTRO_SIGN` | `Resources/Audio/SFX_INTRO_SIGN.wav` | Tiếng "cạch" nhẹ, gió và chuông khi tách (tổng hợp) |
 
-Thay video khác: khung cuối phải có biển đỏ rộng hết khung; chỉnh `SignTop`, `SignBottom`, `SignCenter`, `Split`, `PushRate` (tốc độ phóng to cuối video) trong `IntroPlan` và cắt lại `INTRO_SIGN_01`.
+Thay video khác: khung cuối phải có biển đỏ rộng hết khung; chỉnh `SignTop`, `SignBottom`, `SignCenter`, `Split`, `PushRate` (tốc độ phóng to cuối video) trong `IntroPlan` và cắt lại `INTRO_SIGN_01`, `INTRO_POSTER_01`.
 
 ## Xem lại và kiểm tra
 
 - Menu **Supermarket Rush → Replay Intro Video On Next Play** phát lại một lần ở lần Play kế tiếp. Không xóa tiến độ.
 - `IntroChecks` (CI và Unity Expanded Checks): điều kiện phát, hình học trên 7 kích thước màn hình, chuyển động liền không dừng, không giật lùi.
-- `IntroSmoke.Run` (Play Mode, chạy được batchmode): `-introMode full|skip|reduced`, `-introSize 390x844`, `-introShots <thư mục>`, `-introFixedFps 60` (quay chậm nhưng đúng nhịp). Smoke ghi số khung và khung chậm nhất của chuyển cảnh.
+- `IntroSmoke.Run` (Play Mode, chạy được batchmode): `-introMode full|skip|reduced`, `-introSize 390x844`, `-introShots <thư mục>`, `-introDense 1` (chụp mọi khung hình để soi chỗ cắt), `-introFixedFps 60` (quay chậm nhưng đúng nhịp). Smoke ghi số khung và khung chậm nhất của chuyển cảnh.
 
 ## Còn mở
 
 - Video tạo bằng Google Flow và còn dấu ✦ ở góc dưới bên phải. Trước khi phát hành cần bản không dấu và xác nhận quyền dùng thương mại.
-- Video thêm khoảng 16 MB vào bản cài.
+- Video thêm khoảng 15 MB vào bản cài.
 - Chưa đo trên thiết bị Android/iOS thật. Trên Unity Editor video phát đúng thời lượng khi máy rảnh, và chậm lại khi máy quá tải.

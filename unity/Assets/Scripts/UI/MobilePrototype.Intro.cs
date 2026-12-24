@@ -23,6 +23,7 @@ namespace SupermarketRush.Mobile
         private Image introShade;
         private VideoPlayer introVideo;
         private RenderTexture introFrame;
+        private Material introGrade;
         private GameObject introSkip;
         private CanvasGroup introSkipFade;
         private bool introEnded,introFailed,introSkipped,introPlaying;
@@ -38,21 +39,27 @@ namespace SupermarketRush.Mobile
             replay=UnityEditor.EditorPrefs.GetBool(IntroReplayPref,false);
             UnityEditor.EditorPrefs.DeleteKey(IntroReplayPref);
 #endif
-            int best=Mathf.Max(progress.Cleared,Mathf.Max(PlayerPrefs.GetInt(SaveKey,0),PlayerPrefs.GetInt(SaveKey+".production",0)));
+            if(ActiveCatalogChoice!=CatalogChoice.Production&&!replay)return false; // Playtest catalogs keep their own saves.
+            // Asked before anything is loaded, so it reads the save slots directly: the old default and the current one.
+            int best=Mathf.Max(progress?.Cleared??0,Mathf.Max(PlayerPrefs.GetInt(SaveKey,0),PlayerPrefs.GetInt(SaveKey+".production",0)));
             return IntroPlan.ShouldPlay(PlayerPrefs.GetInt(IntroPlan.SeenKey,0)!=0,best,replay);
         }
 
-        // Last boot step: a new player goes straight to the intro and Level 1, everyone else to the map.
-        private void ShowFirstScreen()
+        // First thing a new player sees: the first picture of the video, on the very first frame.
+        private bool OpenIntro()
         {
-            var clip=WantsIntro()?Resources.Load<VideoClip>("Video/"+IntroPlan.Video):null;
-            if(clip==null){ShowLevelMap();return;}
+            var clip=Resources.Load<VideoClip>("Video/"+IntroPlan.Video);
+            if(clip==null)return false;
+            // Marked before playing: a device that cannot play the video must not try again on every launch.
+            PlayerPrefs.SetInt(IntroPlan.SeenKey,1);PlayerPrefs.Save();
+            BuildIntro(clip);
+            return true;
+        }
+        private void PrepareIntroLevel()
+        {
             ShowAttempt(0,catalog.levels[0],RuleEngine.Start(catalog.levels[0]),"normal");
             tracker?.Pause();
             SetGameplayVisible(false);
-            BuildIntro(clip);
-            // Marked before playing: a device that cannot play the video must not try again on every launch.
-            PlayerPrefs.SetInt(IntroPlan.SeenKey,1);PlayerPrefs.Save();
         }
 
         private void BuildIntro(VideoClip clip)
@@ -62,14 +69,16 @@ namespace SupermarketRush.Mobile
             Stretch(introView,0,0,1,1);
             VisualSlot.Mark(introView,IntroPlan.Video);
             introView.GetComponent<Image>().raycastTarget=true;
-            if(loadingOverlay!=null)introView.SetSiblingIndex(loadingOverlay.GetSiblingIndex());
 
             introShade=Panel(introView,"INTRO_SHADE",Color.black).GetComponent<Image>();
             Stretch(introShade.rectTransform,0,0,1,1);
 
             introFrame=new RenderTexture((int)clip.width,(int)clip.height,0){name=IntroPlan.Video};
             introScreen=Panel(introView,"INTRO_SCREEN",Color.clear,false).gameObject.AddComponent<RawImage>();
-            introScreen.texture=introFrame;introScreen.raycastTarget=false;
+            // Same picture as the first video frame, so the start of playback is invisible.
+            var poster=VisualSlot.Find(IntroPlan.Poster)?.texture;
+            introScreen.texture=poster!=null?poster:introFrame;introScreen.raycastTarget=false;
+            introScreen.material=introGrade=IntroGrade();
             Stretch(introScreen.rectTransform,0,0,1,1);
             var cover=introScreen.gameObject.AddComponent<AspectRatioFitter>();
             cover.aspectRatio=IntroPlan.VideoAspect;cover.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;
@@ -78,19 +87,27 @@ namespace SupermarketRush.Mobile
             Stretch(introSign.rectTransform,0,0,1,1);
             introSign.Bind(VisualSlot.Find(IntroPlan.Sign)?.texture);
             VisualSlot.Mark(introSign,IntroPlan.Sign);
+            introSign.material=introGrade; // The sign continues the video, so it wears the same colours.
             introSign.enabled=false;
 
             var safeArea=Panel(introView,"IntroSafeArea",Color.clear,false);
             Stretch(safeArea,0,0,1,1);
             introView.gameObject.AddComponent<MobileResponsiveLayout>().ConfigureSafeArea(safeArea);
-            // Just the word, no button plate. The touch area around it is much larger than the text.
+            // The game's own small pink label. The touch area around it is much larger than the label.
             var touch=Panel(safeArea,IntroPlan.Skip,Color.clear);
             Stretch(touch,.70f,.90f,1,1);
             touch.GetComponent<Image>().raycastTarget=true;
-            var word=Label(touch,"Label",TypographyPresetId.LoadingTip,"Skip",alignment:TextAlignmentOptions.Right,maxSize:54f);
-            Stretch(word.rectTransform,.10f,.25f,.82f,.75f);
-            VisualSlot.Mark(word,IntroPlan.Skip);
-            var tap=touch.gameObject.AddComponent<Button>();tap.targetGraphic=word;tap.onClick.AddListener(SkipIntro);
+            var pill=Panel(touch,"Pill",Pink);
+            pill.anchorMin=pill.anchorMax=pill.pivot=new Vector2(.90f,.62f);
+            pill.sizeDelta=new Vector2(262,72);pill.anchoredPosition=Vector2.zero;
+            var plate=pill.GetComponent<Image>();VisualSlot.Skin(plate,"RIVAL_COUNTDOWN_BG",Pink,true);
+            VisualSlot.Mark(plate,IntroPlan.Skip);
+            // Same lettering as PLAY, NEXT LEVEL and RETRY, with the red edge that belongs to the pink plate.
+            var word=Label(pill,"Label",TypographyPresetId.PrimaryButton,"Skip",outline:TypographyPalette.OutlineRed);
+            typography.Apply(word,TypographyPresetId.PrimaryButton,outlineOverride:TypographyPalette.OutlineRed,
+                shadowOverride:TypographyPalette.ShadowRed,contentHint:"Skip");
+            Stretch(word.rectTransform,.08f,.06f,.92f,.98f);
+            var tap=touch.gameObject.AddComponent<Button>();tap.targetGraphic=plate;tap.onClick.AddListener(SkipIntro);
             introSkipFade=safeArea.gameObject.AddComponent<CanvasGroup>();introSkipFade.alpha=0;
             introSkip=safeArea.gameObject;introSkip.SetActive(false);
 
@@ -107,18 +124,19 @@ namespace SupermarketRush.Mobile
             introVideo.Prepare();
         }
 
-        // Loading stays at 100% until the first picture is on screen, so it fades straight into the running video.
+        // The still first picture stays up until the video really runs, so nothing jumps and nothing is black.
         private IEnumerator WaitForIntro()
         {
+            introVideo.GetTargetAudioSource(0).mute=!enableSound;
             while(introView!=null&&!introFailed)
             {
                 if(introVideo.isPrepared&&!introPlaying){introPlaying=true;introVideo.Play();}
-                if(introPlaying&&introVideo.frame>=0)yield break;
+                if(introPlaying&&introVideo.frame>=1){introScreen.texture=introFrame;yield break;}
                 introWait+=Mathf.Min(Time.unscaledDeltaTime,.1f);
                 if(introWait>IntroPlan.PrepareTimeout)introFailed=true;
                 yield return null;
             }
-            // No picture: Loading opens on Level 1 instead.
+            // No video on this device: straight to Level 1.
             if(introView!=null)CloseIntro();
         }
 
@@ -193,6 +211,17 @@ namespace SupermarketRush.Mobile
         // A slow frame while Level 1 comes back must not swallow the motion.
         private static float IntroDelta()=>introFixedStep>0?introFixedStep:Mathf.Min(Time.unscaledDeltaTime,1f/24);
 
+        // The video was generated warmer and darker than the game; this lifts it to the game's bright pink daylight.
+        private static Material IntroGrade()
+        {
+            var shader=Resources.Load<Shader>("Visuals/"+IntroPlan.Grade);
+            if(shader==null||!shader.isSupported)return null;
+            var m=new Material(shader){name=IntroPlan.Grade};
+            m.SetVector("_Gain",new Vector4(IntroPlan.GradeRed,IntroPlan.GradeGreen,IntroPlan.GradeBlue,IntroPlan.GradeGamma));
+            m.SetFloat("_Saturation",IntroPlan.GradeSaturation);
+            return m;
+        }
+
         private void SkipIntro(){if(introPlaying&&introSkip!=null&&introSkip.activeSelf)introSkipped=true;}
 
         private void PauseIntro(bool paused)
@@ -211,6 +240,8 @@ namespace SupermarketRush.Mobile
             introView.gameObject.SetActive(false);
             Destroy(introView.gameObject);
             introFrame.Release();Destroy(introFrame);
+            if(introGrade!=null)Destroy(introGrade);
+            introGrade=null;
             introView=null;introScreen=null;introSign=null;introShade=null;introVideo=null;introFrame=null;introSkip=null;introSkipFade=null;
             if(activeAnimationId==IntroPlan.Transition)activeAnimationId="";
             if(!appPaused)tracker?.Resume();

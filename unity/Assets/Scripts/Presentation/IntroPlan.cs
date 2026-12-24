@@ -7,6 +7,7 @@ namespace SupermarketRush.Presentation
     public static class IntroPlan
     {
         public const string Video="INTRO_VIDEO_01", Sign="INTRO_SIGN_01", Skip="INTRO_SKIP_01", Transition="ANIM_INTRO_SIGN";
+        public const string Poster="INTRO_POSTER_01", Grade="IntroGrade";
         public const string Sound="SFX_INTRO_SIGN", SeenKey="rush.intro.seen.v1";
 
         // Video 720x1280. In its last frame the red sign spans the full width, between these heights (from the top).
@@ -24,14 +25,16 @@ namespace SupermarketRush.Presentation
         public const float WarmUp=2.4f;
         // A video that is not ready, or stops moving, never blocks the game.
         public const float PrepareTimeout=4f, StallTimeout=2.5f;
-        // Skip is a quiet word that fades in halfway and is gone again before the last push-in reaches the SALE sign.
+        // Colours of the video and the sign, measured against the main screen and the board.
+        public const float GradeGamma=.80f, GradeRed=1.03f, GradeGreen=1.04f, GradeBlue=1.18f, GradeSaturation=1.22f;
+        // Skip is a small label that fades in halfway and is gone again before the last push-in reaches the SALE sign.
         public const float SkipFrom=.5f, SkipFade=.6f, SkipGone=.4f, SkipAlpha=.95f;
 
         // Only a brand new player sees it: never someone with progress in any save slot, and never twice.
         public static bool ShouldPlay(bool seen,int bestCleared,bool replayRequested)
             =>replayRequested||(!seen&&bestCleared<=0);
 
-        // Opacity of the word Skip; it can only be tapped while this is above zero. "watched" also counts time a slow device lost.
+        // Opacity of Skip; it can only be tapped while this is above zero. "watched" also counts time a slow device lost.
         public static float SkipOpacity(float watched,float remaining,float length)
             =>SkipAlpha*Math.Min(Clamp((watched-length*SkipFrom)/SkipFade),Clamp((remaining-SkipGone)/SkipFade));
 
