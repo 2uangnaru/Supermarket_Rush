@@ -13,6 +13,7 @@
     <Compile Include="../../unity/Assets/Scripts/Presentation/FeelPlanner.cs" Link="FeelPlanner.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/DifficultyContract.cs" Link="DifficultyContract.cs" />
     <Compile Include="../../unity/Assets/Scripts/Presentation/SoldOutWaveTiming.cs" Link="SoldOutWaveTiming.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Presentation/IntroPlan.cs" Link="IntroPlan.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/ProgressFlow.cs" Link="ProgressFlow.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/AttemptReplay.cs" Link="AttemptReplay.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/RuleEngine.cs" Link="RuleEngine.cs" />
@@ -45,6 +46,7 @@
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/JourneyChecks.cs" Link="JourneyChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/ItemChecks.cs" Link="ItemChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/ItemDirectorChecks.cs" Link="ItemDirectorChecks.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/Checks/IntroChecks.cs" Link="IntroChecks.cs" />
     <None Include="../../unity/Assets/Resources/PrototypeLevels.json" Link="PrototypeLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/TimeRivalLevels.json" Link="TimeRivalLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/FlashSaleLevels.json" Link="FlashSaleLevels.json" CopyToOutputDirectory="PreserveNewest" />

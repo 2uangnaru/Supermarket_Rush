@@ -23,6 +23,10 @@ namespace SupermarketRush.EditorTools
             JourneyChecks.Run(journey,journeyMeta,LevelLoader.Load(),message=>Debug.Log(message));
             // Item Director: the products of levels 31-50 were chosen automatically.
             ItemDirectorChecks.Run(journey,journeyMeta,message=>Debug.Log(message));
+            // First-launch intro: who sees it and the SALE sign geometry; its assets load.
+            IntroChecks.Run(message=>Debug.Log(message));
+            if(Resources.Load<UnityEngine.Video.VideoClip>("Video/"+SupermarketRush.Presentation.IntroPlan.Video)==null||Resources.Load<Sprite>("Visuals/"+SupermarketRush.Presentation.IntroPlan.Sign)==null||
+                Resources.Load<AudioClip>("Audio/"+SupermarketRush.Presentation.IntroPlan.Sound)==null)throw new System.InvalidOperationException("Intro asset missing");
             // Generator V5.0 progression (the previous default run, still playable) and its metadata.
             var production=Resources.Load<TextAsset>(ProductionCatalog.PreviousResource);
             var productionCatalog=production==null?null:JsonUtility.FromJson<LevelCatalog>(production.text);

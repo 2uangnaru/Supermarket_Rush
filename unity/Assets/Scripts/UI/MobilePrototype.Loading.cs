@@ -179,10 +179,14 @@ namespace SupermarketRush.Mobile
             Load(0,"debug_navigation");
         }
 
-        private IEnumerator Boot() => PresentLoading(.85f,"Could not load the game","Retry",
+        private IEnumerator Boot()
+        {
+            yield return PresentLoading(.85f,"Could not load the game","Retry",
             ()=>StartCoroutine(Boot()),ResolveLoadingTip(null),LoadingBootBg,true,ReadStartupCatalog,
             ReadStartupPreferences,DiscardLegacyAttempt,PrepareMapArt,
-            ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,ShowLevelMap);
+            ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,ShowFirstScreen);
+            if(introView!=null)yield return PlayIntro();
+        }
 
         private void StartMapLevel(int index) => TransitionToLevel(index,"normal",.58f);
 
@@ -248,6 +252,7 @@ namespace SupermarketRush.Mobile
 
             UpdateLoadingCartRider(1f,settled:true);
             yield return new WaitForSecondsRealtime(showStatusText?.20f:.12f);
+            if(introView!=null)yield return WaitForIntro();
             if(!feel.reducedMotion)
             {
                 var fade=loadingOverlay.gameObject.AddComponent<CanvasGroup>();

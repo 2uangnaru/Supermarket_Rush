@@ -110,6 +110,8 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `RESULT_BADGE_OK` / `RESULT_BADGE_MISS` | Glossy 3D emerald checkmark & crimson X status circles (`128×128`) |
 | `LOSE_PLAYER_STEAM` | Player angry steam puffs on Lose Popup | Left and mirrored right (`LOSE_PLAYER_STEAM_R`) sprites beside `LOSE_PLAYER_ANGRY` ears |
 | `ANIM_16` | Gentle glow on Current. Static with Reduced Motion |
+| `INTRO_VIDEO_01` / `INTRO_SKIP_01` | First-launch intro video and its Skip word (text only, fades in halfway) (proposal 24/12/2026). See [Intro video](INTRO_VIDEO.md) |
+| `INTRO_SIGN_01` / `ANIM_INTRO_SIGN` | SALE sign cut from the last video frame: fills the screen, then parts between A and L (SA / LE) to reveal Level 1. Replaced by a short fade with Reduced Motion |
 
 ## FLASH SALE (ĐỀ XUẤT 12/12/2026)
 HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nào trước đó (ANIM_13 SOLD OUT, ANIM_14 timer, ANIM_15/16 map, HUD_17 timer, SFX_10 SOLD OUT). SFX_11 được giữ chỗ cho âm thanh FLASH SALE, chưa có file và chưa phát. Luật và smoke test: [FLASH_SALE.md](FLASH_SALE.md).
