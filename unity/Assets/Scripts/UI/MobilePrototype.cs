@@ -143,6 +143,7 @@ namespace SupermarketRush.Mobile
             Screen.autorotateToLandscapeRight=false;
             Screen.orientation=ScreenOrientation.Portrait;
             typography=new TypographySystem(typographyConfig);
+            ReadTutorialReplay();
             BuildCanvas();
             if(debugPlayMode)BootDebug();
             else StartCoroutine(Boot());
@@ -670,7 +671,7 @@ namespace SupermarketRush.Mobile
             int goalColumns=countGoals<=4?countGoals:(countGoals+1)/2;
             int goalRows=(countGoals+goalColumns-1)/goalColumns;
             float innerLeft=.055f,innerRight=.945f,innerSpan=innerRight-innerLeft;
-            float goalWidth=countGoals==1?.44f:countGoals==2?.38f:innerSpan/goalColumns;
+            float goalWidth=countGoals==1?.44f:innerSpan/goalColumns;
             float goalStart=countGoals<=2?.5f-goalWidth*goalColumns*.5f:innerLeft;
             for(int j=0;j<countGoals;j++)
             {
@@ -702,6 +703,7 @@ namespace SupermarketRush.Mobile
             SetFaces("Ready","Watching");result.text=debugPlayMode?"Tap adjacent items or swipe":"";
             reactionText.text="";playerPop.enabled=false;rivalPop.enabled=false;
             RefreshTutorial();Render(state.Board,state.Remaining);
+            BeginLesson();
         }
         private void UpdateLevelBadgeVisual()
         {
@@ -1064,6 +1066,7 @@ namespace SupermarketRush.Mobile
         {
             tracker?.Quit("scene_exit");
             if(boardWoodMaterial!=null)Destroy(boardWoodMaterial);
+            if(lessonDimMaterial!=null)Destroy(lessonDimMaterial);
             typography?.Dispose();
         }
         private void OnApplicationFocus(bool focus){appFocused=focus;if(!focus)CancelGesture();}
@@ -2075,6 +2078,7 @@ namespace SupermarketRush.Mobile
             }
             TickVsClashFx();
             TickSaleTagIdle();
+            TickLesson();
             if(debugPlayMode||busy||loadingView!=null||!Input.GetKeyDown(KeyCode.Escape))return;
             if(introView!=null){SkipIntro();return;}
             NavigateBack();
