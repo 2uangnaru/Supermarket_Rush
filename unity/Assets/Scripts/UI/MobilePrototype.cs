@@ -1060,16 +1060,17 @@ namespace SupermarketRush.Mobile
             appPaused=paused;
             if(paused&&screen=="map")StopMapMotion();
             PauseIntro(paused);
-            if(paused){CancelGesture();tracker?.Pause();}else if(introView==null)tracker?.Resume();
+            if(paused){CancelGesture();erPointer?.Cancel();tracker?.Pause();}else if(introView==null)tracker?.Resume();
         }
         private void OnDestroy()
         {
             tracker?.Quit("scene_exit");
+            ERCloseView();
             if(boardWoodMaterial!=null)Destroy(boardWoodMaterial);
             if(lessonDimMaterial!=null)Destroy(lessonDimMaterial);
             typography?.Dispose();
         }
-        private void OnApplicationFocus(bool focus){appFocused=focus;if(!focus)CancelGesture();}
+        private void OnApplicationFocus(bool focus){appFocused=focus;if(!focus){CancelGesture();erPointer?.Cancel();}}
         private void TryMove(Move move)
         {
             if(busy||screen!="game"||state==null)return;
@@ -2068,6 +2069,7 @@ namespace SupermarketRush.Mobile
             if(activePointer!=int.MinValue&&Input.touchCount>1)CancelGesture();
             TickRivalClock();
             TickLevelMap();
+            ERTick();
             TickThreatTileBreathing();
             if(rivalCountdownRoot!=null&&rivalCountdownRoot.gameObject.activeSelf)
             {
@@ -2125,6 +2127,7 @@ namespace SupermarketRush.Mobile
         }
         private void NavigateBack()
         {
+            if(erRoot!=null){ERBack();return;}
             if(screen=="settings")BackFromSettings();
             else if(screen=="game"||screen=="result")ShowHome();
         }
