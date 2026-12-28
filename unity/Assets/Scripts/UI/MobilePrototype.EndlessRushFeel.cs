@@ -77,14 +77,14 @@ namespace SupermarketRush.Mobile
             if(erSegments!=null)foreach(var old in erSegments)if(old!=null){old.gameObject.SetActive(false);Destroy(old.gameObject);}
             erHudThreshold=threshold;int count=EndlessRushFeel.SegmentCount(threshold);
             erSegments=new Image[count];erSegmentFills=new Image[count];
-            float inset=.075f/count;
+            float inset=.115f/count;
             for(int i=0;i<count;i++)
             {
-                var segment=ERRound(erChargeTrack,"ER_SALE_SEG_"+i,new Color32(181,110,23,255),
+                var segment=ERSkinImage(erChargeTrack,"ER_SALE_SEG_"+i,ERSkin.AmberSegment,
                     (float)i/count+inset,.12f,(float)(i+1)/count-inset,.88f);
                 erSegments[i]=segment;
                 // An exact fractional fill even if a future engine config raises the threshold above eight.
-                erSegmentFills[i]=ERRound(segment.rectTransform,"ER_SALE_SEG_FILL_"+i,ERGold,0,0,0,1);
+                erSegmentFills[i]=ERSkinImage(segment.rectTransform,"ER_SALE_SEG_FILL_"+i,ERSkin.GoldFill,0,0,0,1);
             }
         }
         private void ERSetCharge(int charge,int threshold)
@@ -233,8 +233,9 @@ namespace SupermarketRush.Mobile
 
         private void ERTick()
         {
-            if(erNav!=null)ERPinNav();
+            if(erNav!=null){ERRefreshLobbyLayout();ERPinNav();}
             if(erRoot==null||erBoard==null||erDisplayed==null)return;
+            ERRefreshReferenceLayout();
             bool paused=appPaused||!appFocused;
             if(paused!=erAudioPaused)
             {
@@ -356,7 +357,7 @@ namespace SupermarketRush.Mobile
             ERSound(FeedbackPlanner.SwapSound,.78f);
             int a=f.Cells[0],b=f.Cells[1];
             // On the effect layer: inside the grid the next slot is drawn over an item that slides across it.
-            var from=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[a]),a,.84f);var to=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[b]),b,.84f);
+            var from=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[a]),a,EndlessRushFeel.ProductVisualFactor);var to=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[b]),b,EndlessRushFeel.ProductVisualFactor);
             erCells[a].Product.enabled=erCells[b].Product.enabled=false;
             Vector2 start=ERCellPosition(a),end=ERCellPosition(b);
             yield return ERBeat(EndlessRushFeel.SwapSeconds,p=>
@@ -394,7 +395,7 @@ namespace SupermarketRush.Mobile
             {
                 char prod=erDisplayed.Board[motion.From];
                 if(prod==EndlessSnapshot.Empty||motion.From==motion.To)continue;
-                var floating=ERFloating("ER_GRAVITY_ITEM",ERItem(prod),motion.From,.84f);
+                var floating=ERFloating("ER_GRAVITY_ITEM",ERItem(prod),motion.From,EndlessRushFeel.ProductVisualFactor);
                 falls.Add((floating,ERCellPosition(motion.From),ERCellPosition(motion.To)));
                 erCells[motion.From].Product.enabled=false;distance=Math.Max(distance,Math.Abs(motion.From/7-motion.To/7));
             }
@@ -433,7 +434,7 @@ namespace SupermarketRush.Mobile
             var points=centers.Select(c=>c+new Vector2(unit*.49f,unit*.28f)).ToArray();
             for(int j=0;j<cells.Length;j++)
             {
-                cargo[j]=ERAcquireFx("ER_RAID_CARGO",ERItem(erDisplayed.Board[cells[j]]),centers[j],unit*.82f);
+                cargo[j]=ERAcquireFx("ER_RAID_CARGO",ERItem(erDisplayed.Board[cells[j]]),centers[j],unit*EndlessRushFeel.ProductVisualFactor);
                 cargo[j].gameObject.SetActive(false);
                 sparks[j]=ERAcquireFx("ER_RAID_IMPACT","VFX_SALE_SPARKLE",centers[j],unit*1.1f);
                 sparks[j].gameObject.SetActive(false);
@@ -512,7 +513,7 @@ namespace SupermarketRush.Mobile
             foreach(int i in saleCells)
             {
                 Vector2 end=ERCellPosition(i),start=new Vector2(end.x,ERCellPosition(i%7).y+unit*.67f);
-                var drop=ERAcquireFx("ER_SALE_DROP",ERItem(f.After.Board[i]),start,unit*.85f);
+                var drop=ERAcquireFx("ER_SALE_DROP",ERItem(f.After.Board[i]),start,unit*EndlessRushFeel.ProductVisualFactor);
                 var streak=ERAcquireFx("ER_SALE_REFILL_STREAK","VFX_SALE_REFILL_STREAK",start,unit*1.26f);
                 var spark=ERAcquireFx("ER_SALE_SPARK","VFX_SALE_SPARKLE",end,unit*1.16f);
                 drop.color=streak.color=spark.color=Color.clear;

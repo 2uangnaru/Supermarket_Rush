@@ -72,6 +72,9 @@ namespace SupermarketRush.EditorTools
                 var badge=Cell(app,i).Find("ER_COUNT_BADGE");
                 var image=badge.GetComponent<Image>();var label=badge.Find("ER_COUNT").GetComponent<TMP_Text>();
                 Require(image.enabled==targets.Contains(i),"unexpected warning at "+i);
+                var cell=Cell(app,i);bool warned=targets.Contains(i);
+                foreach(string id in new[]{"ER_WARNING_HALO","ER_WARNING_NEON","ER_COUNT_RIM"})
+                    Require(cell.Find(id).GetComponent<Image>().enabled==warned,"reference neon mismatch "+id+" at "+i);
                 if(targets.Contains(i))Require(label.text==moves.ToString()&&label.gameObject.activeSelf,"bad countdown at "+i);
             }
         }
@@ -83,7 +86,7 @@ namespace SupermarketRush.EditorTools
             var saved=keys.Select(k=>PlayerPrefs.HasKey(k)?(int?)PlayerPrefs.GetInt(k):null).ToArray();
             try
             {
-                foreach(string id in new[]{"ER_BG_01","ER_BOARD_FRAME_01","ER_HUD_SCORE_01","ITEM_01","ITEM_02","ITEM_11","ITEM_12","HAND_02",
+                foreach(string id in new[]{"ER_BG_01","ER_LOBBY_BG_01","ER_BOARD_FRAME_01","ER_HUD_SCORE_01","ITEM_01","ITEM_02","ITEM_11","ITEM_12","HAND_02",
                     "BOARD_SOLD_OUT_01","FLASH_SALE_BODY_GOLD","VFX_SALE_ACTIVATION_BURST","VFX_SALE_REFILL_STREAK","VFX_SALE_ENERGY_TRAIL","VFX_SALE_SPARKLE","FX_COMBO"})
                     Require(VisualSlot.Find(id)!=null,"missing imported sprite "+id);
                 foreach(bool reduced in new[]{false,true})

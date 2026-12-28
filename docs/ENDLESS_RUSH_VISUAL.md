@@ -103,3 +103,23 @@ Bài này chơi bằng input qua EventSystem và engine đã đăng ký, so từ
 Đo trên PC, 390x844: 7 cascade 3,2 giây ở 60 fps, khung chậm nhất dưới 19 ms; khóa input trung vị 0,56 giây mỗi nước; không để lại object sau Retry.
 
 Còn mở: máy thật (fps, rung, nghe SFX), người chơi thật. Lobby có thêm một máy tính tiền trống cạnh nhân vật, giữ nguyên vì là bố cục của nhánh visual.
+
+
+## Pass 4 — Match gameplay reference (visual-only branch)
+
+Chủ dự án gửi screenshot Main (portrait 258 × ~560 visible) và mockup 3 trạng thái đã duyệt, báo không khớp. Không thay engine, contract, tên món/asset cũ, tuning, flow Campaign hoặc Lobby.
+
+- Gameplay content full safe **height**, cap width 9:16 trên tablet; tray square dùng 99.2% content width, neo mép dưới 5.5% safe height. Grid 88% tray thay 83%. Không kéo dãn ô, không còn letterbox trên điện thoại dài. HUD neo theo chiều ngang vật lý để giữ bố cục mockup; feedback nằm giữa HUD và tray.
+- Header `ENDLESS RUSH` chữ thật với vòm nông và hai tia vàng, nút Back/Cài đặt cùng cream nổi, icon nâu. HUD register số lớn, crown, BEST, bar vàng nổi; SALE eyelet bù padding trong sprite cũ, 4 segment thật, nền kem dưới count.
+- Item scale 110% sprite canvas (ảnh có 20–40% transparent margins), scale đồng nhất giữa stable/swap/gravity/raid/refill; stamp lớn hơn. Nền tray có opaque well do alpha center asset cũ thấp. Cell nền teal gradient nhẹ, neon viền sáng + halo tím (2)/đỏ (1), badge tròn viền kem, red urgency rays chỉ khi không reduced motion. Không đổi target hoặc timing.
+- Sprite UI phụ dùng cache runtime một lần, không sửa file sản phẩm/campaign. Giữ raycast thật và **không dùng screenshot làm gameplay**. Tuning điểm/charge vẫn từ snapshot.
+- Gate trước merge: Unity capture đúng HEAD ở 390×844 và 360×640, normal / warning 2 / warning 1 / sold out / sale & combo, đối chiếu side-by-side với ảnh **Endless Rush grocery puzzle UI.png**; chạy Play Mode Smoke thật và regression, kiểm text/geometry trên 7 size, warning đúng ô, không clip badge. Chưa kết luận giống mockup pixel-for-pixel khi chưa có capture Unity. Không merge main chỉ dựa vào CI toán/syntax.
+
+
+## Pass 5 — Actual-device screenshots: layout and lobby fidelity
+
+Chủ dự án gửi hai ảnh simulator sau Pass 4; màn game còn khoảng trống lớn ở giữa và ô hàng che mất mép vàng trên, màn lobby vẫn dùng nền gameplay với máy đăng ký rỗng lần hai.
+
+- Tỉ lệ 9:20: phân bổ phần chiều cao dư đều phía trên HUD và dưới board, giữ khoảng HUD–Board khoảng 5.8% safe height; vẫn tray vuông 99.2% chiều rộng, không ép méo item. Grid bằng 81.6% tray, nằm trong phần lòng của frame art (gold lip ~8–9%), giữ scale sản phẩm và VFX. Dừng overlay top-shade cắt ngang safe area. Four charge slots có màu amber riêng đối lập track, BEST text căn gần crown.
+- Lobby: nền riêng `ER_LOBBY_BG_01` (asset mới từ mockup đã duyệt: supermarket teal, quầy thu ngân vàng với keypad, sàn vàng ấm; không bake UI); bỏ hẳn `ER_LOBBY_REGISTER` rỗng. Character thật của game và Best Score động nằm trọn foreground. Title plate teal lớn 2 dòng, tagline nền kem, score plate nâu vàng + crown, nút Play lớn, ba nav tab nổi. Lobby dùng full safe height với width cap 9:16. Cấu trúc Play/Shop/Challenge, saves, unlock, retry, engine, Campaign không đổi.
+- Gate: ảnh Unity Normal, Warning2, Warning1, lobby 9:16 + 9:20, không còn dải màu cắt ngang phía trên, không bị cell che gold frame; kiểm khoảng HUD–board theo screen, kiểm 4 segment, label và nav. Test code không thay thế kiểm ảnh thật.

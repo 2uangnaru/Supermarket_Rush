@@ -628,8 +628,9 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 ## Decision Log — TUT Level 1 và FLASH SALE (nhánh feature/tutorial)
 
 - 24/12/2026 — ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử, chờ xác nhận sau khi thử: TUT lần đầu ở Level 1 (cách chơi) và Level 4 (FLASH SALE, level đầu tiên có SALE). Chủ dự án chọn dạy SALE ở nơi SALE xuất hiện, không đổi thứ tự level. Đã xem demo và cho ghép vào game.
+- 28/12/2026 — ĐƯA LÊN MAIN theo yêu cầu chủ dự án sau khi xem demo (nhánh `feature/tutorial-rival`). Chủ dự án hỏi vì sao Level 2 có AI lấy đồ mà không có TUT. Thêm bài học ở level đầu tiên có AI: AI báo trước, bàn tay chỉ nước lấy món cần trước, rồi báo AI đã lấy gì. Không đổi luật, board hay lượt.
 - Bàn tay `HAND_04` lấy từ Microsoft Fluent Emoji 3D (MIT) theo yêu cầu chủ dự án, thu bề ngang mu bàn tay, giữ ngón trỏ gốc. Các bản tay tự vẽ đã bị loại.
-- Làm tối màn hình chỉ dùng cho hai bài lần đầu; không khóa thao tác, không đổi luật, board, solver hay save. Shopping List hai món: mỗi món nằm giữa nửa ô của mình.
+- Làm tối màn hình chỉ dùng cho các bài lần đầu; không khóa thao tác, không đổi luật, board, solver hay save. Shopping List hai món: mỗi món nằm giữa nửa ô của mình.
 - CHƯA KIỂM CHỨNG: máy thật và người chơi mới.
 - Xem [Tutorial](TUTORIAL_SYSTEM.md).
 

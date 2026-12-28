@@ -43,6 +43,8 @@ namespace SupermarketRush.EditorTools
         static void ReplayBasics()=>EditorPrefs.SetInt(MobilePrototype.TutorialReplayPref,1);
         [MenuItem("Supermarket Rush/Replay Tutorial On Next Play/Level 4 (FLASH SALE)")]
         static void ReplaySale()=>EditorPrefs.SetInt(MobilePrototype.TutorialReplayPref,2);
+        [MenuItem("Supermarket Rush/Replay Tutorial On Next Play/Level 2 (Rival and Red Zone)")]
+        static void ReplayRival()=>EditorPrefs.SetInt(MobilePrototype.TutorialReplayPref,4);
         [MenuItem("Supermarket Rush/Run Play Mode Smoke (first-launch intro)")]
         public static void Run()
         {

@@ -14,8 +14,28 @@ namespace SupermarketRush.Presentation
             Caption=wave>=2 ? "COMBO x"+wave+"!" : "";
         }
     }
+    public readonly struct EndlessReferenceLayout
+    {
+        public readonly float Aspect,BoardBottom,BoardTop,HudTop,RegisterBottom,FeedbackBottom,FeedbackTop;
+        public EndlessReferenceLayout(float aspect)
+        {
+            Aspect=aspect;
+            // A 9:20 phone has more height than the 9:16 mockup. Share it above the HUD and below the board,
+            // rather than creating a large unused gap between the HUD and the board.
+            float extra=Math.Max(0,9f/16f-aspect);
+            BoardBottom=.055f+.70f*extra; BoardTop=BoardBottom+.992f*aspect;
+            HudTop=.897f-.70f*extra; RegisterBottom=HudTop-.600f*aspect/1.5f;
+            FeedbackBottom=BoardTop+.007f;FeedbackTop=Math.Min(RegisterBottom-.006f,FeedbackBottom+.145f*aspect);
+        }
+    }
     public static class EndlessRushFeel
     {
+        public const float ProductVisualFactor=1.10f;
+        public static EndlessReferenceLayout ReferenceLayout(float safeWidth,float safeHeight)
+        {
+            if(safeWidth<=0||safeHeight<=0)throw new ArgumentOutOfRangeException(nameof(safeWidth));
+            return new EndlessReferenceLayout(Math.Min(9f/16f,safeWidth/safeHeight));
+        }
         public const float SwapSeconds=.125f, InvalidSeconds=.16f, StampSeconds=.28f;
         public const float SaleChargeFlight=.25f, SaleBurstSeconds=.18f, SaleDropSeconds=.38f, SaleLandingStagger=.022f;
         public const float BannerSeconds=.68f, ScoreGainSeconds=.58f, RecordPulseSeconds=.55f;

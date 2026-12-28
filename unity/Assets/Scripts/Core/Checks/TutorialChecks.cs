@@ -11,20 +11,20 @@ namespace SupermarketRush.Checks
         public static int Run(LevelCatalog journey,Action<string> log)
         {
             int n=0;void Check(bool ok,string message){n++;if(!ok)throw new InvalidOperationException("Tutorial: "+message);}
-            var levels=journey.levels;int sale=Array.FindIndex(levels,RuleEngine.HasSale);
+            var levels=journey.levels;int sale=TutorialPlan.First(levels,RuleEngine.HasSale),rival=TutorialPlan.First(levels,TutorialPlan.HasRival);
             Move Best(Level level,State state,bool charge)=>TutorialPlan.Suggest(level,state,charge).First(r=>r!=null).FirstOrDefault();
 
-            Check(sale==3,"FLASH SALE starts on Level 4");
+            Check(sale==3&&rival==1,"the Rival starts on Level 2, FLASH SALE on Level 4");
             for(int i=0;i<levels.Length;i++)
             {
-                var expected=i==0?TutorialLesson.Basics:i==sale?TutorialLesson.Sale:TutorialLesson.None;
-                Check(TutorialPlan.For(levels,i,i,false,false,false)==expected,"new player on Level "+(i+1));
-                Check(TutorialPlan.For(levels,i,i+1,false,false,false)==TutorialLesson.None,"a cleared level teaches nothing, Level "+(i+1));
-                Check(TutorialPlan.For(levels,i,i,true,true,false)==TutorialLesson.None,"no lesson twice, Level "+(i+1));
-                Check(TutorialPlan.For(levels,i,levels.Length,true,true,true)==expected,"editor replay, Level "+(i+1));
+                var expected=i==0?TutorialLesson.Basics:i==sale?TutorialLesson.Sale:i==rival?TutorialLesson.Rival:TutorialLesson.None;
+                Check(TutorialPlan.For(levels,i,i,false,false,false,false)==expected,"new player on Level "+(i+1));
+                Check(TutorialPlan.For(levels,i,i+1,false,false,false,false)==TutorialLesson.None,"a cleared level teaches nothing, Level "+(i+1));
+                Check(TutorialPlan.For(levels,i,i,true,true,true,false)==TutorialLesson.None,"no lesson twice, Level "+(i+1));
+                Check(TutorialPlan.For(levels,i,levels.Length,true,true,true,true)==expected,"editor replay, Level "+(i+1));
             }
-            Check(TutorialPlan.For(levels,-1,0,false,false,false)==TutorialLesson.None&&TutorialPlan.For(null,0,0,false,false,false)==TutorialLesson.None,"no level, no lesson");
-            Check(TutorialPlan.SeenKey(TutorialLesson.Basics)!=TutorialPlan.SeenKey(TutorialLesson.Sale),"each lesson is remembered on its own");
+            Check(TutorialPlan.For(levels,-1,0,false,false,false,false)==TutorialLesson.None&&TutorialPlan.For(null,0,0,false,false,false,false)==TutorialLesson.None,"no level, no lesson");
+            Check(new[]{TutorialLesson.Basics,TutorialLesson.Sale,TutorialLesson.Rival}.Select(TutorialPlan.SeenKey).Distinct().Count()==3,"each lesson is remembered on its own");
 
             foreach(char item in RuleEngine.Items)Check(TutorialPlan.Plural(item)!="items","a name for "+item);
 
@@ -75,6 +75,32 @@ namespace SupermarketRush.Checks
                 }
                 Check(state.NextSaleWave>0&&state.Outcome==Outcome.Playing,"the SALE starts and the level goes on");
             }
+
+            // The Red Zone lesson: after every possible first move the advice is a proven win, or there is no win left to show.
+            {
+                var level=levels[rival];var start=RuleEngine.Start(level);int shown=0;
+                Check(RuleEngine.Warnings(level,start).Length==0,"the first move on Level 2 is free");
+                foreach(var first in RuleEngine.ValidMoves(level,start.Board))
+                {
+                    var state=RuleEngine.Play(level,start,first).State;
+                    var warnings=RuleEngine.Warnings(level,state);if(state.Outcome!=Outcome.Playing)continue;
+                    Check(warnings.Length==1&&RuleEngine.FloorMovesLeft(level,state,warnings[0])==1,"the red zone comes with one move left");
+                    var move=TutorialPlan.Suggest(level,state,false,true).First(r=>r!=null).FirstOrDefault();
+                    if(move==null){Check(Solver.Solve(level,state).Solution==null,"advice is missing although a win exists");continue;}
+                    var cells=TutorialPlan.Focus(level,state,move).Union(RuleEngine.Zone(level,state,warnings[0])).ToArray();
+                    Check(cells.Length<=TutorialPlan.MaxHoles-3,"the red zone and the match can be lit together");
+                    var turn=RuleEngine.Play(level,state,move);
+                    Check(turn.State.Outcome==Outcome.Win||Solver.Solve(level,turn.State).Solution!=null,"the advice keeps a win");
+                    Check(turn.State.Outcome!=Outcome.Playing||RuleEngine.Warnings(level,turn.State).Length==0,"the Rival has come and gone");
+                    shown++;
+                }
+                Check(shown>=5,"most first moves get a hand");
+                // Following the hand from the start: the match empties needed tomatoes out of the red zone before she comes.
+                var one=RuleEngine.Play(level,start,Best(level,start,false)).State;var best=TutorialPlan.Suggest(level,one,false,true).First(r=>r!=null).First();
+                var zone=RuleEngine.Zone(level,one,RuleEngine.Warnings(level,one)[0]);var hit=RuleEngine.Play(level,one,best).Frames.First(f=>f.Kind==FrameKind.Match);
+                Check(hit.Cells.Count(i=>zone.Contains(i)&&one.Remaining.TryGetValue(one.Board[i],out int left)&&left>0)>=2,"the hand takes needed items out of the red zone");
+            }
+            Check(TutorialPlan.TakenText(0).Contains("nothing")&&TutorialPlan.TakenText(1).Contains("1 item<")&&TutorialPlan.TakenText(3).Contains("3 items<"),"what the Rival took");
 
             Check(TutorialPlan.SwipeAt(0,false).Alpha==0,"the hand fades in");
             for(int i=0;i<=400;i++)
