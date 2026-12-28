@@ -11,7 +11,7 @@ namespace SupermarketRush.Presentation
         public const float RetargetFadeSeconds = .10f;
         public const float UrgencySeconds = .28f;
         public const float HighlightSeconds = .32f;
-        private const float NormalSpeed = 1.95f, UrgentSpeed = 3.4f;
+        private const float NormalSpeed = 4.5f, UrgentSpeed = 8f; // The Endless Rush warning rhythm.
 
         private readonly HashSet<int> zone = new HashSet<int>();
         private readonly HashSet<int> outgoing = new HashSet<int>();
@@ -37,6 +37,7 @@ namespace SupermarketRush.Presentation
             1f - (.18f + .02f * Urgency) * (1f - Pulse));
         public float OutgoingBorderOpacity => OutgoingOpacity * (1f - (.18f + .02f * outgoingUrgency) * (1f - Wave));
         public float HudScale => ReducedMotion ? 1f : 1f + .024f * Urgency * (2f * Pulse - 1f);
+        public float CountScale => ReducedMotion ? 1f : 1f + .045f * Pulse;
         public float IncomingWeight(int cell) => zone.Contains(cell) ? IncomingOpacity : 0f;
         public float OutgoingWeight(int cell) => outgoing.Contains(cell) ? OutgoingOpacity : 0f;
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using SupermarketRush.Presentation;
 
 namespace SupermarketRush.Mobile
 {
@@ -17,8 +18,6 @@ namespace SupermarketRush.Mobile
         [Range(.75f, .90f)] public float itemScale = .87f;
         public Vector2 itemOffset = Vector2.zero;
         [Range(0, 1)] public float itemShadowStrength = .32f;
-        [Range(.2f, .55f)] public float redZoneOpacity = .31f;
-        [Range(.012f, .045f)] public float redZoneBorderThickness = .022f;
         [Range(.65f, .94f)] public float soldOutScale = .89f;
         [Range(0, 1)] public float imprintStrength = .72f;
         [Range(.40f, .80f)] public float stampDuration = .60f;
@@ -151,29 +150,40 @@ namespace SupermarketRush.Mobile
         }
     }
 
+    // BOARD_03: one neon frame on every threatened cell, violet while there is time and red for the last move (Endless Rush look).
+    // It only draws the cells it is given; RivalCountdownDisplay decides which ones, and how urgent they are.
     public sealed class BoardZoneGraphic : MaskableGraphic
     {
-        private readonly HashSet<int> cells = new HashSet<int>();
-        private BoardProjection projection;
-        private float opacity, border;
-        private bool urgent;
+        public static readonly Color CountCalm = new Color32(98, 28, 176, 255), CountUrgent = new Color32(226, 28, 24, 255),
+            CountOutline = new Color32(52, 8, 58, 255);
+        private static readonly Color BandCalm = new Color32(150, 48, 250, 255), BandUrgent = new Color32(255, 38, 26, 255),
+            CoreCalm = new Color32(248, 226, 255, 255), CoreUrgent = new Color32(255, 240, 226, 255),
+            GlowCalm = new Color(.60f, .18f, 1f, .62f), GlowUrgent = new Color(1f, .14f, .06f, .72f);
+        private const double Radius = .175; // Share of the cell. Inward offsets must stay below it so that corners never cross.
 
-        public void SetProjection(BoardProjection value, BoardLook look)
+        private readonly List<CellWarning> cells = new List<CellWarning>();
+        private readonly HashSet<int> zone = new HashSet<int>(); // Cells that still hold something to take.
+        private BoardProjection projection;
+        private float urgency;
+
+        public void SetProjection(BoardProjection value)
         {
             projection = value;
-            opacity = look.redZoneOpacity;
-            border = look.redZoneBorderThickness;
             SetVerticesDirty();
         }
 
-        public void Show(IReadOnlyCollection<int> zone, bool imminent, float alpha)
+        public void Show(List<CellWarning> warnings, float urgencyWeight, float alpha)
         {
-            bool changed = !cells.SetEquals(zone) || urgent != imminent;
-            urgent = imminent;
+            bool changed = cells.Count != warnings.Count || cells.Count != 0 && Mathf.Abs(urgency - urgencyWeight) > .001f;
+            for (int i = 0; i < cells.Count && !changed; i++)
+                changed = cells[i].Cell != warnings[i].Cell || cells[i].Urgent != warnings[i].Urgent || cells[i].Empty != warnings[i].Empty;
             if (changed)
             {
+                urgency = urgencyWeight;
                 cells.Clear();
-                cells.UnionWith(zone);
+                cells.AddRange(warnings);
+                zone.Clear();
+                foreach (var c in cells) if (!c.Empty) zone.Add(c.Cell);
                 SetVerticesDirty();
             }
             canvasRenderer.SetAlpha(alpha);
@@ -183,125 +193,64 @@ namespace SupermarketRush.Mobile
         {
             mesh.Clear();
             if (projection.Width <= 0 || cells.Count == 0) return;
-
-            // H2-T4 (Warm Berry-Plum Recessed Zone + Bulletproof Inward-Aligned 3D Mulberry & Soft Rose-Lavender/Gold Rounded Frame):
-            // - Outer edge of border sits strictly at off=0 along the tile boundary (zero bleed onto the pink board frame!).
-            // - All offsets stay strictly < convexR (0.142 * Cell) so rounded corners never pinch or self-intersect.
-            // - Supports any zone topology: 1x1, 2x2, 2x3, L-shape, or split Adaptive zones.
-            var loops = TraceOuterLoops();
-            if (loops.Count == 0) return;
-
-            Color haloCol = urgent
-                ? new Color(.92f, .32f, .64f, .34f)
-                : new Color(.925f, .729f, .886f, .22f);
-            Color haloFade = new Color(haloCol.r, haloCol.g, haloCol.b, 0f);
-            Color outerDark = new Color(.345f, .098f, .353f, .98f); // Deep Mulberry #58195A — warm Rival berry contrast, zero glare
-            Color coreCol = urgent
-                ? new Color(1f, .92f, .96f, 1f)         // Crisp Pearl-Rose Cream #FFEBF5 on Imminent (1 MOVE / <= 2.5s), cohesive with T4 Berry
-                : new Color(.941f, .800f, .910f, .96f); // Soft Rose-Lavender #F0CCE8 on Warning (2+ MOVES)
-
-            double cellSize = projection.Cell;
-            double convexR = cellSize * .142;
-            double concaveR = cellSize * .090;
-            double rimWidth = cellSize * (urgent ? .082 : .070);
-            double coreOuter = -rimWidth * .26;
-            double coreInner = -rimWidth * .74;
-            // Keep inward halo strictly < convexR (<= 0.130 * Cell) so inner corner vertices never cross/pinch!
-            double haloInner = -Math.Min(convexR * .92, rimWidth + cellSize * (urgent ? .062 : .052));
-            double haloOuter = cellSize * (urgent ? .024 : .018);
-
-            foreach (var rawLoop in loops)
+            double unit = projection.Cell;
+            var frames = new List<(List<(double X, double Y)> Path, List<(double X, double Y)> Normals, float Heat, float Alpha)>(cells.Count);
+            foreach (var c in cells)
             {
-                var smooth = BuildRoundedLoop(rawLoop, convexR, concaveR);
-                if (smooth.Count < 3) continue;
-                var normals = ComputeOutwardNormals(smooth);
+                int column = c.Cell % projection.Columns, row = projection.Rows - 1 - c.Cell / projection.Columns;
+                double left = GridX(column), right = GridX(column + 1), bottom = GridY(row), top = GridY(row + 1);
+                var path = BuildRoundedLoop(new List<(double X, double Y)> { (left, bottom), (left, top), (right, top), (right, bottom) },
+                    unit * Radius, unit * Radius);
+                // A slot that is already empty has nothing left to lose: its frame stays readable but steps back.
+                frames.Add((path, ComputeOutwardNormals(path), c.Urgent ? urgency : 0f, c.Empty ? .34f : 1f));
+            }
+            // Glow first for every cell, so that no frame is washed out by its neighbour.
+            foreach (var f in frames)
+            {
+                Color glow = Tint(GlowCalm, GlowUrgent, f.Heat, f.Alpha), clear = new Color(glow.r, glow.g, glow.b, 0f);
+                AddProjectedRibbon(mesh, f.Path, f.Normals, -unit * .03, unit * (.115 + .035 * f.Heat), glow, clear);
+                AddProjectedRibbon(mesh, f.Path, f.Normals, -unit * .165, -unit * .06, clear, glow);
+            }
+            foreach (var f in frames)
+            {
+                Color band = Tint(BandCalm, BandUrgent, f.Heat, f.Alpha), core = Tint(CoreCalm, CoreUrgent, f.Heat, f.Alpha);
+                AddProjectedRibbon(mesh, f.Path, f.Normals, -unit * .086, 0.0, band, band);
+                AddProjectedRibbon(mesh, f.Path, f.Normals, -unit * .062, -unit * .026, core, core);
+            }
+            for (int i = 0; i < cells.Count; i++)
+                if (frames[i].Heat > 0f && !cells[i].Empty && (projection.ZoneEdges(cells[i].Cell, zone) & 3) == 3) AddSpark(mesh, cells[i].Cell, frames[i].Heat);
+        }
 
-                // 1. Soft plum/magenta glow strictly inside the border (+ tiny 2% outer feather within board padding)
-                AddProjectedRibbon(mesh, smooth, normals, 0.0, haloOuter, haloCol, haloFade);
-                AddProjectedRibbon(mesh, smooth, normals, haloInner, -rimWidth * .85, haloFade, haloCol);
-                // 2. Bold dark-plum 3D contrast frame seated cleanly inward from the outer boundary (0 bleed on board frame!)
-                AddProjectedRibbon(mesh, smooth, normals, -rimWidth, 0.0, outerDark, outerDark);
-                // 3. Luminous lilac (2+M) / warning gold (1M) glossy inner core nested inside the dark-plum frame
-                AddProjectedRibbon(mesh, smooth, normals, coreInner, coreOuter, coreCol, coreCol);
+        private static Color Tint(Color calm, Color hot, float heat, float alpha)
+        {
+            var c = Color.Lerp(calm, hot, heat);
+            c.a *= alpha;
+            return c;
+        }
+
+        // Three short ticks off the free upper left corner: the last move has started.
+        private void AddSpark(VertexHelper mesh, int cell, float heat)
+        {
+            double unit = projection.Cell, x = GridX(cell % projection.Columns) + unit * Radius * .4,
+                y = GridY(projection.Rows - cell / projection.Columns) - unit * Radius * .4;
+            Color root = BandUrgent, tip = new Color(1f, .62f, .30f, .9f * heat);
+            root.a = heat;
+            for (int k = -1; k <= 1; k++)
+            {
+                double angle = Math.PI * (.75 + .20 * k), dx = Math.Cos(angle), dy = Math.Sin(angle);
+                double from = unit * .19, to = from + unit * (k == 0 ? .21 : .16) * heat, half = unit * .027;
+                int v = mesh.currentVertCount;
+                mesh.AddVert(Point(x + dx * from - dy * half, y + dy * from + dx * half), root, Vector2.zero);
+                mesh.AddVert(Point(x + dx * from + dy * half, y + dy * from - dx * half), root, Vector2.zero);
+                mesh.AddVert(Point(x + dx * to + dy * half * .45, y + dy * to - dx * half * .45), tip, Vector2.zero);
+                mesh.AddVert(Point(x + dx * to - dy * half * .45, y + dy * to + dx * half * .45), tip, Vector2.zero);
+                mesh.AddTriangle(v, v + 1, v + 2);
+                mesh.AddTriangle(v, v + 2, v + 3);
             }
         }
 
         private double GridX(int gx) => gx <= 0 ? 0.0 : (gx >= projection.Columns ? projection.Width : gx * (projection.Cell + projection.Gap) - projection.Gap * .5);
         private double GridY(int gy) => gy <= 0 ? 0.0 : (gy >= projection.Rows ? projection.Height : gy * (projection.Cell + projection.Gap) - projection.Gap * .5);
-
-        private struct DirEdge { public int X0, Y0, X1, Y1; public bool Used; }
-
-        private List<List<(double X, double Y)>> TraceOuterLoops()
-        {
-            var edges = new List<DirEdge>();
-            int cols = projection.Columns, rows = projection.Rows;
-            foreach (int cell in cells)
-            {
-                int r = cell / cols, c = cell % cols;
-                int y = rows - 1 - r;
-                int mask = projection.ZoneEdges(cell, cells);
-                // Clockwise directed edges (zone interior is always to the RIGHT of edge direction)
-                if ((mask & 1) != 0) edges.Add(new DirEdge { X0 = c, Y0 = y, X1 = c, Y1 = y + 1 });
-                if ((mask & 2) != 0) edges.Add(new DirEdge { X0 = c, Y0 = y + 1, X1 = c + 1, Y1 = y + 1 });
-                if ((mask & 4) != 0) edges.Add(new DirEdge { X0 = c + 1, Y0 = y + 1, X1 = c + 1, Y1 = y });
-                if ((mask & 8) != 0) edges.Add(new DirEdge { X0 = c + 1, Y0 = y, X1 = c, Y1 = y });
-            }
-
-            var outgoing = new Dictionary<(int, int), List<int>>();
-            for (int i = 0; i < edges.Count; i++)
-            {
-                var key = (edges[i].X0, edges[i].Y0);
-                if (!outgoing.TryGetValue(key, out var list)) { list = new List<int>(); outgoing[key] = list; }
-                list.Add(i);
-            }
-
-            var loops = new List<List<(double X, double Y)>>();
-            for (int start = 0; start < edges.Count; start++)
-            {
-                if (edges[start].Used) continue;
-                var gridPts = new List<(int X, int Y)>();
-                int curIdx = start;
-                int safety = edges.Count + 2;
-                while (safety-- > 0)
-                {
-                    var e = edges[curIdx];
-                    e.Used = true;
-                    edges[curIdx] = e;
-                    gridPts.Add((e.X0, e.Y0));
-                    int dx = e.X1 - e.X0, dy = e.Y1 - e.Y0;
-                    if (!outgoing.TryGetValue((e.X1, e.Y1), out var nextList)) break;
-                    int best = -1, bestRank = -1;
-                    for (int k = 0; k < nextList.Count; k++)
-                    {
-                        int ni = nextList[k];
-                        if (edges[ni].Used) continue;
-                        int ndx = edges[ni].X1 - edges[ni].X0, ndy = edges[ni].Y1 - edges[ni].Y0;
-                        // Prefer right turn (convex exterior), then straight, then left turn (keeps diagonally touching cells separate)
-                        int cross = dx * ndy - dy * ndx;
-                        int rank = cross < 0 ? 3 : (cross == 0 ? 2 : 1);
-                        if (rank > bestRank) { bestRank = rank; best = ni; }
-                    }
-                    if (best < 0) break;
-                    curIdx = best;
-                }
-
-                // Remove collinear intermediate grid points so each straight side is a single segment
-                var simplified = new List<(double X, double Y)>();
-                int n = gridPts.Count;
-                for (int i = 0; i < n; i++)
-                {
-                    var pPrev = gridPts[(i - 1 + n) % n];
-                    var pCur = gridPts[i];
-                    var pNext = gridPts[(i + 1) % n];
-                    int dx1 = pCur.X - pPrev.X, dy1 = pCur.Y - pPrev.Y;
-                    int dx2 = pNext.X - pCur.X, dy2 = pNext.Y - pCur.Y;
-                    if (dx1 * dy2 - dy1 * dx2 != 0)
-                        simplified.Add((GridX(pCur.X), GridY(pCur.Y)));
-                }
-                if (simplified.Count >= 3) loops.Add(simplified);
-            }
-            return loops;
-        }
 
         private static List<(double X, double Y)> BuildRoundedLoop(List<(double X, double Y)> corners, double convexR, double concaveR)
         {

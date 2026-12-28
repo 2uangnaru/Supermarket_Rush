@@ -92,6 +92,17 @@ namespace SupermarketRush.EditorTools
                 Fail("Rival countdown expected "+expected+", displayed "+plain);
             if(expected==RivalCountdownDisplay.Safe&&Get<bool>(app,"rivalUrgent"))
                 Fail("SAFE must not pulse");
+            CheckThreatCells(app);
+        }
+
+        // Every announced cell carries its own number on screen, and nothing else does.
+        static void CheckThreatCells(MobilePrototype app)
+        {
+            var expected=RivalCountdownDisplay.Cells(Get<Level>(app,"level"),Get<State>(app,"state"),Get<RivalClock>(app,"rivalClock"));
+            var shown=Get<RectTransform>(app,"threatCountLayer").GetComponentsInChildren<TMPro.TMP_Text>(false).Select(t=>t.text).ToArray();
+            int leaving=Get<List<CellWarning>>(app,"outgoingThreatCells").Count;
+            if(!shown.Skip(leaving).SequenceEqual(expected.Select(c=>c.Text)))
+                Fail("Threatened cells expected ["+string.Join(",",expected.Select(c=>c.Cell+":"+c.Text))+"], displayed ["+string.Join(",",shown)+"]");
         }
 
         static void CheckDiscardedRetunedAttempts(MobilePrototype app)

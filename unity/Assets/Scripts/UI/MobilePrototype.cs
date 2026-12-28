@@ -200,6 +200,7 @@ namespace SupermarketRush.Mobile
             trayBacking=BoardLayer<BoardTrayGraphic>(VisualIds.Board);
             outgoingRedZone=BoardLayer<BoardZoneGraphic>(VisualIds.RedZoneOutgoing);
             redZone=BoardLayer<BoardZoneGraphic>(VisualIds.RedZone);
+            BuildThreatCounts();
             stampFlightLayer=Panel(board,VisualIds.SoldOutFlightLayer,Color.clear,false);
             Stretch(stampFlightLayer,0,0,1,1);
             VisualSlot.Mark(stampFlightLayer,VisualIds.SoldOutFlightLayer);
@@ -744,18 +745,7 @@ namespace SupermarketRush.Mobile
         private bool IsWarningUrgent(RivalEvent[] warnings)
         {
             if(warnings==null||warnings.Length==0)return false;
-            foreach(var e in warnings)
-            {
-                if(!RuleEngine.IsTimed(e))
-                {
-                    if(RuleEngine.FloorMovesLeft(level,state,e)<=1)return true;
-                }
-                else
-                {
-                    int k=RuleEngine.EventIndex(level,e);
-                    if(rivalClock!=null&&(rivalClock.Expired(k)||rivalClock.Remaining(k)<=3.0))return true;
-                }
-            }
+            foreach(var e in warnings)if(RivalCountdownDisplay.Urgent(level,state,rivalClock,e))return true;
             return false;
         }
         private void RenderTimerBar()
@@ -796,7 +786,7 @@ namespace SupermarketRush.Mobile
             var warnings=RuleEngine.Warnings(level,state);
             var text=CountdownText();
             if(text!=timerText||IsWarningUrgent(warnings)!=rivalUrgent)
-            {timerText=text;SetWarningDisplay(warnings,text);RenderTutorial();RenderRedZone(warnings);}
+            {timerText=text;SetWarningDisplay(warnings,text);RenderTutorial();RenderRedZone();}
             RenderTimerBar();
         }
         private void SetWarningDisplay(RivalEvent[] warnings,string raw)
@@ -961,7 +951,7 @@ namespace SupermarketRush.Mobile
             timerText=CountdownText();
             SetWarningDisplay(warnings,timerText);RenderTimerBar();
             if(updateSaleTracker)RenderSaleTracker(false);
-            RenderRedZone(warnings);
+            RenderRedZone();
             if(!busy&&!showingReaction)SetIdleFaces(warnings);
             var boardWood=BoardWoodColors.For(boardLook.woodPalette);
             for(int j=0;j<b.Length;j++)

@@ -407,6 +407,9 @@ namespace SupermarketRush.Mobile
                 int n=0;
                 foreach(int cell in lessonCells)
                     if(n<lessonHoles.Length-3)lessonHoles[n++]=Hole(LessonRect(tileImages[cell].rectTransform),2);
+                // The countdown number sits on the corner of its cell and must not be cut by the dim.
+                foreach(var count in threatCounts)
+                    if(n<lessonHoles.Length-3&&count.Root.gameObject.activeSelf&&count.Group.alpha>.5f)lessonHoles[n++]=Hole(LessonRect(count.Root),1);
                 if(lightList)
                 {
                     var list=LessonRect(goalsInner);

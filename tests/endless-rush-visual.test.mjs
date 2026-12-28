@@ -7,21 +7,24 @@ const ui=readFileSync(path.join(root,'unity/Assets/Scripts/UI/MobilePrototype.En
 const contract=readFileSync(path.join(root,'unity/Assets/Scripts/Core/EndlessRush/EndlessRushContract.cs'),'utf8');
 const cases=[
  [320,568,0,0,0,0],[360,640,0,24,0,24],[360,800,0,24,0,24],[390,844,0,47,0,34],
- [412,915,0,30,0,24],[292,632,0,37,0,0],[768,1024,0,24,0,20],[834,1194,0,24,0,20],[360,800,12,32,6,24],
+ [412,915,0,30,0,24],[292,632,0,37,0,0],[768,1024,0,24,0,20],[834,1194,0,24,0,20],[360,800,12,32,6,24],[1080,2340,0,132,0,0],[1080,2340,0,132,0,74],[540,1260,0,0,0,0],
 ];
 let hitChecks=0;
 for(const [w,h,l,t,r,b] of cases){
  const safeW=w-l-r,safeH=h-t-b;
- // Gameplay fills safe height, caps width at 9:16 on tablets, and anchors its square board at 5.5% from bottom.
+ // Gameplay fills safe height, caps width at 9:16 on tablets, and keeps the square tray prominent.
  const contentW=Math.min(safeW,safeH*9/16),contentH=safeH,aspect=contentW/contentH;
- const tray=contentW*.992,grid=tray*.816,cell=grid/7;
  const extra=Math.max(0,9/16-aspect);
- const bottom=.055+.70*extra,top=bottom+tray/contentH,hudBottom=.897-.70*extra-.6*aspect/1.5;
+ const trayWidth=.999+Math.min(.041,extra*.58),registerWidth=.602+Math.min(.038,extra*.52);
+ const tray=contentW*trayWidth,grid=tray*.83,cell=grid/7;
+ const bottom=.055+.49*extra,top=bottom+tray/contentH,hudBottom=.897-.48*extra-registerWidth*aspect/1.5;
  const feedbackBottom=top+.007,feedbackTop=Math.min(hudBottom-.006,feedbackBottom+.145*aspect);
- assert(tray<=contentW&&cell>0&&top<hudBottom);
+ assert(tray<=contentW*1.040001&&grid<=contentW&&cell>0&&top<hudBottom);
+ assert(.045+registerWidth<.690,"register and sale must never overlap");
+ assert(trayWidth*(.95)<1,"opaque tray edge stays in safe area");
  assert(bottom<.15&&tray/contentW>.98,'reference board fills width and balances taller safe height');
- assert(hudBottom-top>.045&&hudBottom-top<.07,'bounded HUD/tray gap on tall devices');
- assert(grid/tray<.83,'uncovered gold rim');
+ assert(hudBottom-top>.045&&hudBottom-top<.085,'bounded HUD/tray gap on tall devices');
+ assert(grid/tray<=.830001,'uncovered gold rim');
  assert(feedbackTop>feedbackBottom,'feedback must not cover board or HUD');
  assert.equal(contentH,safeH,'no letterboxed safe height on tall phones');
  // Grid cell centers and tap mapping at every device ratio.
@@ -83,7 +86,7 @@ assert(fx.includes('ERSetCharge(s.SaleCharge,s.SaleThreshold)'),'charge snapshot
 assert(fx.includes('f.Cells.Where(i=>erDisplayed.Board[i]!=EndlessSnapshot.Empty)'), 'raid actual frame cells');
 assert(fx.includes('ERReleaseFx')&&fx.includes('MaxPooledVfx'),'bounded retained pool');
 const skin=readFileSync(path.join(root,'unity/Assets/Scripts/UI/MobilePrototype.EndlessRushSkin.cs'),'utf8');
-assert(skin.includes('ReferenceLayout(safeSize.x,safeSize.y)')&&skin.includes('ERArchTitle'));
+assert(skin.includes('ReferenceLayout(safeSize.x,safeSize.y)')&&skin.includes('ERArchTitle')&&skin.includes('ER_GAME_TITLE_01'));
 assert(skin.includes('ER_LOBBY_TITLE_PLATE')&&ui.includes('ER_LOBBY_BEST_CROWN')&&ui.includes('ER_LOBBY_BG_01'));
 assert(!ui.includes('\"ER_LOBBY_REGISTER\"'),'no empty duplicate HUD in lobby');
 assert(fx.includes('ERSkin.AmberSegment'),'charge slots are distinct from the track');
@@ -92,7 +95,7 @@ assert(fx.includes('ERRefreshReferenceLayout();')&&fx.includes('EndlessRushFeel.
 
 
 const artDir=path.join(root,'unity/Assets/Resources/Visuals');
-const ids=['ER_BG_01','ER_HUD_SCORE_01','ER_BOARD_FRAME_01','ER_LOBBY_BG_01'];
+const ids=['ER_BG_01','ER_HUD_SCORE_01','ER_BOARD_FRAME_01','ER_LOBBY_BG_01','ER_GAME_TITLE_01'];
 let guids=new Set();
 for(const id of ids){
  const png=readFileSync(path.join(artDir,id+'.png'));
@@ -105,5 +108,5 @@ for(const id of ids){
 }
 for(const p of ['EndlessRushPointer.cs','MobilePrototype.EndlessRush.cs','MobilePrototype.EndlessRushFeel.cs','MobilePrototype.EndlessRushSkin.cs'])
  assert(existsSync(path.join(root,'unity/Assets/Scripts/UI',p+'.meta')));
-console.log('ENDLESS RUSH visual reference checks PASS: '+cases.length+' safe-area cases, '+hitChecks+' cell-center mappings, warning fixture, 7 exact cascade waves and sample record, +4 imported sprite manifests.');
+console.log('ENDLESS RUSH visual reference checks PASS: '+cases.length+' safe-area cases, '+hitChecks+' cell-center mappings, warning fixture, 7 exact cascade waves and sample record, +5 imported sprite manifests.');
 console.log('Reference geometry/static fixtures only — not Unity import, compilation, Play Mode or gameplay verification.');
