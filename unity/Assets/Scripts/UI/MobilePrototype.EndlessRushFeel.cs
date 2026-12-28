@@ -103,7 +103,8 @@ namespace SupermarketRush.Mobile
             erScore.text=erScoreShown.ToString("N0");
             erBest.text="BEST "+Math.Max(erBestAtStart,erScoreShown).ToString("N0");
             erFill.rectTransform.anchorMax=new Vector2(.015f+.97f*EndlessRushFeel.RecordRatio(erScoreShown,erBestAtStart),.87f);
-            if(!erRecordShown&&erScoreShown>0&&erScoreShown>erBestAtStart)
+            // Nothing to break on the very first run, so the badge would only sit there from the first match on.
+            if(!erRecordShown&&erBestAtStart>0&&erScoreShown>erBestAtStart)
             {
                 erRecordShown=true;erRecord.gameObject.SetActive(true);erRecordElapsed=0;
                 if(ERAnimateNow)
@@ -123,7 +124,7 @@ namespace SupermarketRush.Mobile
             {
                 erHudReady=true;erBestAtStart=s.BestAtStart;
                 erScoreFrom=erScoreTarget=erScoreShown=s.Score;erLastCharge=s.SaleCharge;
-                erRecordShown=s.Score>0&&s.Score>s.BestAtStart;
+                erRecordShown=s.BestAtStart>0&&s.Score>s.BestAtStart;
                 erRecord.gameObject.SetActive(erRecordShown);ERUpdateScoreReadout();ERSetCharge(s.SaleCharge,s.SaleThreshold);
                 return;
             }
@@ -232,6 +233,7 @@ namespace SupermarketRush.Mobile
 
         private void ERTick()
         {
+            if(erNav!=null)ERPinNav();
             if(erRoot==null||erBoard==null||erDisplayed==null)return;
             bool paused=appPaused||!appFocused;
             if(paused!=erAudioPaused)
@@ -255,19 +257,9 @@ namespace SupermarketRush.Mobile
             for(int i=0;i<erCells.Length;i++)
             {
                 var cell=erCells[i];
-                Color tint=cell.Warning==1?ERWarning1:cell.Warning==2?ERWarning2:i==erSelected?ERGold:ERTeal;
-                if(!feel.reducedMotion&&erOverlay==null&&cell.Warning>0)
-                {
-                    float speed=cell.Warning==1?8f:4.5f,cycle=.5f+.5f*Mathf.Sin(seconds*speed);
-                    tint.a=.80f+.20f*cycle;cell.Badge.rectTransform.localScale=Vector3.one*(1+.045f*cycle);
-                    cell.Threat.color=new Color(tint.r,tint.g,tint.b,.075f+.075f*cycle);
-                }
-                else
-                {
-                    cell.Badge.rectTransform.localScale=Vector3.one;
-                    cell.Threat.color=cell.Warning>0?new Color(tint.r,tint.g,tint.b,.11f):Color.clear;
-                }
-                cell.Edge.color=tint;cell.Selection.enabled=i==erSelected;
+                bool alive=!feel.reducedMotion&&erOverlay==null&&cell.Warning>0;
+                ERWarn(cell,i,alive?.5f+.5f*Mathf.Sin(seconds*(cell.Warning==1?8f:4.5f)):0);
+                cell.Selection.enabled=i==erSelected;
             }
             if(erInvalidA>=0)
             {
@@ -325,7 +317,7 @@ namespace SupermarketRush.Mobile
                 pos.x+=ERUnit()*.8f*ERPulse(p);erChargeFlight.rectTransform.anchoredPosition=pos;
                 erChargeFlight.rectTransform.localScale=Vector3.one*Mathf.Lerp(.8f,.38f,p);
                 if(p>=1||feel.reducedMotion)
-                {ERStopChargeFlight();erChargePulse=0;if(!erSaleAnimating)ERSound(FeedbackPlanner.SquareSound,.40f,1.12f,true);}
+                {ERStopChargeFlight();erChargePulse=0;if(!erSaleAnimating&&(erAccentVoice==null||!erAccentVoice.isPlaying))ERSound(FeedbackPlanner.SquareSound,.40f,1.12f,true);}
             }
             if(!erSaleAnimating)
             {
@@ -362,10 +354,14 @@ namespace SupermarketRush.Mobile
         {
             if(f.Cells.Count!=2)yield break;
             ERSound(FeedbackPlanner.SwapSound,.78f);
-            int a=f.Cells[0],b=f.Cells[1];var from=erCells[a].Product.rectTransform;var to=erCells[b].Product.rectTransform;
-            Vector2 d=erCells[a].Root.InverseTransformPoint(erCells[b].Root.position);
+            int a=f.Cells[0],b=f.Cells[1];
+            // On the effect layer: inside the grid the next slot is drawn over an item that slides across it.
+            var from=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[a]),a,.84f);var to=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[b]),b,.84f);
+            erCells[a].Product.enabled=erCells[b].Product.enabled=false;
+            Vector2 start=ERCellPosition(a),end=ERCellPosition(b);
             yield return ERBeat(EndlessRushFeel.SwapSeconds,p=>
-            {from.anchoredPosition=d*EROut(p);to.anchoredPosition=-d*EROut(p);});
+            {from.rectTransform.anchoredPosition=Vector2.Lerp(start,end,EROut(p));to.rectTransform.anchoredPosition=Vector2.Lerp(end,start,EROut(p));});
+            ERReleaseFx(from);ERReleaseFx(to);
         }
         private IEnumerator ERAnimateMatch(EndlessFrame f)
         {

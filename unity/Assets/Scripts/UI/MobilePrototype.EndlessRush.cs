@@ -15,14 +15,15 @@ namespace SupermarketRush.Mobile
         // Separate mode. No campaign board/state/clock, no campaign progression writes.
         [SerializeField, Min(1)] private int endlessUnlockAfterLevel=10;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        [SerializeField] private bool endlessDeveloperUnlock;
+        // On by default so the mode can be playtested at once. A release build has no such field: players clear the level above.
+        [SerializeField] private bool endlessDeveloperUnlock=true;
         [SerializeField] private bool endlessForceVisualPreview;
 #endif
         private const string ERBestKey="rush.endless.best.v1", ERTutorialKey="rush.endless.tutorial.v1", ERSaleTutKey="rush.endless.sale-tutorial.v1";
         private static readonly Color ERTeal=new Color32(13,89,89,255), ERTile=new Color32(10,72,74,255),
             ERGold=new Color32(255,192,31,255), ERDarkGold=new Color32(133,65,16,255),
             ERWarning2=new Color32(205,70,255,255), ERWarning1=new Color32(255,71,62,255);
-        private RectTransform erRoot,erBackdrop,erContent,erBoard,erGrid,erFx,erOverlay;
+        private RectTransform erRoot,erBackdrop,erContent,erBoard,erGrid,erFx,erOverlay,erNav,erNavBleed;
         private TMP_Text erScore,erBest,erCharge,erFeedback,erBonus;
         private Image erRecord, erSaleTag, erFill;
         private Image[] erSegments;
@@ -36,12 +37,13 @@ namespace SupermarketRush.Mobile
         private string erModalKind="";
         private static Sprite erRounded;
         private static Texture2D erRoundedTexture;
+        private static Sprite erPlayIcon;
         private sealed class ERCell
         {
             public RectTransform Root;
             public Image Edge, Face, Product, Stamp, Badge, Threat, Selection;
             public TMP_Text Countdown;
-            public bool Stamped;
+            public bool Stamped, Empty;
             public int Warning;
         }
 
@@ -75,6 +77,21 @@ namespace SupermarketRush.Mobile
             erRounded=Sprite.Create(erRoundedTexture,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,new Vector4(14,14,14,14));
             erRounded.name="ER_RUNTIME_ROUNDED";
             return erRounded;
+        }
+        // The UI fonts have no play glyph, so the tab icon is drawn once as a sprite.
+        private static Sprite ERPlayIcon()
+        {
+            if(erPlayIcon!=null)return erPlayIcon;
+            const int n=64;var texture=new Texture2D(n,n,TextureFormat.RGBA32,false){name="ER_RUNTIME_PLAY",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            var pixels=new Color32[n*n];
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+            {
+                float edge=Mathf.Min(x-12f,(54f-x)*.5f-Mathf.Abs(y+.5f-n*.5f)*.9f);
+                pixels[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(Mathf.Clamp01(edge+.5f)*255));
+            }
+            texture.SetPixels32(pixels);texture.Apply(false,true);
+            erPlayIcon=Sprite.Create(texture,new Rect(0,0,n,n),new Vector2(.5f,.5f),100);erPlayIcon.name="ER_RUNTIME_PLAY";
+            return erPlayIcon;
         }
         private Image ERRound(RectTransform parent,string id,Color tint,float x0,float y0,float x1,float y1)
         {
@@ -160,7 +177,7 @@ namespace SupermarketRush.Mobile
             ERResetFeel();
             if(erRoot!=null){erRoot.gameObject.SetActive(false);Destroy(erRoot.gameObject);}
             if(erBackdrop!=null){erBackdrop.gameObject.SetActive(false);Destroy(erBackdrop.gameObject);}
-            erRoot=erBackdrop=erContent=erBoard=erGrid=erFx=erOverlay=null;
+            erRoot=erBackdrop=erContent=erBoard=erGrid=erFx=erOverlay=erNav=erNavBleed=null;
             erScore=erBest=erCharge=erFeedback=erBonus=null;erRecord=erSaleTag=erFill=null;erSegments=null;
             erDisplayed=null;erSession=null;erPointer=null;erBusy=false;erPreview=false;erRecordShown=false;erSelected=-1;erModalKind="";
             Array.Clear(erCells,0,erCells.Length);
@@ -181,22 +198,35 @@ namespace SupermarketRush.Mobile
             string playLabel=playable?"PLAY":!ERUnlocked?$"UNLOCK AFTER LEVEL {endlessUnlockAfterLevel}":"COMING SOON";
             Action playAction=StartEndless;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(!playable||endlessForceVisualPreview){playable=true;playLabel="PREVIEW UI";playAction=StartEndlessPreview;}
+            // Only without an engine, or when asked for: a locked mode looks locked here too.
+            if(!EndlessRushProvider.IsReady||endlessForceVisualPreview){playable=true;playLabel="PREVIEW UI";playAction=StartEndlessPreview;}
 #endif
             var play=ERButton(erContent,"ER_LOBBY_PLAY",playLabel,.12f,.112f,.88f,.202f,playAction);
             play.interactable=playable;
-            if(!ERUnlocked)
-                ERText(erContent,"ER_UNLOCK", $"Clear Level {endlessUnlockAfterLevel} to unlock",TypographyPresetId.SmallLabel,.05f,.203f,.95f,.235f,34f,TypographyPalette.TextCream,ERTeal);
-            var nav=ERArt(erContent,"ER_NAV","MAIN_NAV_01",0,0,1,.10f,false,MapPurple);
+            var nav=ERArt(erRoot,"ER_NAV","MAIN_NAV_01",0,0,1,.10f,false,MapPurple);erNav=nav.rectTransform;
+            erNavBleed=Panel(erNav,"ER_NAV_BLEED",nav.sprite!=null?new Color32(128,54,209,255):MapPurple);
+            Canvas.ForceUpdateCanvases();ERPinNav();
             ERNavTile(nav.rectTransform,"ER_NAV_SHOP","MAIN_SHOP_01",0,.32f,false,null);
             var home=ERRound(nav.rectTransform,"ER_NAV_PLAY",Color.clear,.33f,.045f,.66f,.96f);
             home.raycastTarget=true;var homeButton=home.gameObject.AddComponent<Button>();homeButton.targetGraphic=home;
             homeButton.onClick.AddListener(()=>{if(!appPaused&&!erBusy)ShowLevelMap();});
-            ERText(home.rectTransform,"ER_NAV_PLAY_ICON","▶",TypographyPresetId.PrimaryButton,.15f,.45f,.85f,.96f,59f);
+            var playIcon=ERArt(home.rectTransform,"ER_NAV_PLAY_ICON","ER_NAV_PLAY_ICON",.15f,.47f,.85f,.93f);
+            playIcon.sprite=ERPlayIcon();playIcon.color=Color.white;playIcon.preserveAspect=true;playIcon.enabled=true;
             ERText(home.rectTransform,"ER_NAV_PLAY_LABEL","Play",TypographyPresetId.PrimaryButton,.07f,.04f,.93f,.46f,43f);
             ERNavTile(nav.rectTransform,"ER_NAV_CHALLENGE","MAIN_CHALLENGE_01",.67f,1,true,null);
         }
 
+        // Same bar as the map: full width at the bottom of the safe area, filled down to the edge of the screen.
+        private void ERPinNav()
+        {
+            float width=erContent.rect.width;if(width<=0)return;
+            erNav.anchorMin=erNav.anchorMax=erNav.pivot=new Vector2(.5f,0);erNav.anchoredPosition=Vector2.zero;
+            erNav.sizeDelta=new Vector2(width,width*170f/LevelMapLayout.ReferenceWidth);
+            float below=erBackdrop.InverseTransformPoint(erRoot.TransformPoint(erRoot.rect.min)).y-erBackdrop.rect.yMin;
+            erNavBleed.gameObject.SetActive(below>.5f);if(below<=.5f)return;
+            erNavBleed.anchorMin=Vector2.zero;erNavBleed.anchorMax=new Vector2(1,0);erNavBleed.pivot=new Vector2(.5f,1);
+            erNavBleed.anchoredPosition=new Vector2(0,2);erNavBleed.sizeDelta=new Vector2(0,below+4);
+        }
         private void StartEndless()
         {
             if(!ERUnlocked||!EndlessRushProvider.IsReady)return;
@@ -232,7 +262,7 @@ namespace SupermarketRush.Mobile
             erBest=ERText(register,"ER_BEST","BEST 0",TypographyPresetId.GameplayLabel,.14f,.20f,.86f,.37f,48f,ERDarkGold,Color.clear);
             var track=ERRound(register,"ER_RECORD_TRACK",ERDarkGold,.17f,.105f,.83f,.196f);
             erFill=ERRound(track.rectTransform,"ER_RECORD_FILL",ERGold,.015f,.13f,.015f,.87f);
-            erRecord=ERRound(erContent,"ER_NEW_RECORD",ERGold,.06f,.855f,.55f,.902f);
+            erRecord=ERRound(erContent,"ER_NEW_RECORD",ERGold,.035f,.858f,.415f,.902f); // clear of ER_POINTS
             ERText(erRecord.rectTransform,"ER_NEW_RECORD_LABEL","NEW RECORD!",TypographyPresetId.BadgeLabel,.03f,.05f,.97f,.95f,46f,ERDarkGold,Color.clear);
             erRecord.gameObject.SetActive(false);
 
@@ -292,6 +322,7 @@ namespace SupermarketRush.Mobile
                 tile.Product.rectTransform.localScale=Vector3.one;tile.Product.rectTransform.anchoredPosition=Vector2.zero;
                 tile.Product.color=Color.white;
                 tile.Product.sprite=empty?null:VisualSlot.Find(ERItem(item));tile.Product.enabled=!empty&&tile.Product.sprite!=null;
+                tile.Empty=empty;
                 if(!empty)tile.Stamped=false;else if(stable)tile.Stamped=true;
                 tile.Stamp.enabled=empty&&tile.Stamped&&tile.Stamp.sprite!=null;
                 tile.Stamp.rectTransform.localScale=Vector3.one;tile.Stamp.color=Color.white;
@@ -299,9 +330,18 @@ namespace SupermarketRush.Mobile
                 tile.Badge.enabled=tile.Warning>0;tile.Countdown.gameObject.SetActive(tile.Warning>0);
                 tile.Countdown.text=tile.Warning.ToString();tile.Badge.color=tile.Warning==1?ERWarning1:ERWarning2;
                 tile.Face.color=ERTile;tile.Selection.enabled=i==erSelected;
-                tile.Threat.color=tile.Warning>0?new Color(tile.Badge.color.r,tile.Badge.color.g,tile.Badge.color.b,.11f):Color.clear;
-                tile.Edge.color=tile.Warning==1?ERWarning1:tile.Warning==2?ERWarning2:i==erSelected?ERGold:ERTeal;
+                ERWarn(tile,i,0);
             }
+        }
+        // A threatened slot that is already empty has nothing left to lose: its warning stays readable but steps back.
+        private void ERWarn(ERCell tile,int i,float pulse)
+        {
+            bool warned=tile.Warning>0,quiet=warned&&tile.Empty;
+            Color tint=tile.Warning==1?ERWarning1:tile.Warning==2?ERWarning2:i==erSelected?ERGold:ERTeal,badge=tile.Warning==1?ERWarning1:ERWarning2;
+            badge.a=tile.Countdown.alpha=quiet?.45f:1;tile.Badge.color=badge;
+            if(quiet)tint=Color.Lerp(ERTeal,tint,.35f);else if(warned&&pulse>0)tint.a=.80f+.20f*pulse;
+            tile.Edge.color=tint;tile.Badge.rectTransform.localScale=Vector3.one*(quiet?1:1+.045f*pulse);
+            tile.Threat.color=!warned||quiet?Color.clear:new Color(tint.r,tint.g,tint.b,pulse>0?.075f+.075f*pulse:.11f);
         }
         private void ERGesture(int a,int b)
         {
@@ -363,8 +403,7 @@ namespace SupermarketRush.Mobile
             instruction.textWrappingMode=TextWrappingModes.Normal;
             ERButton(card,"ER_TUT_OK","GOT IT",.12f,.075f,.88f,.24f,()=>
             {
-                if(!erPreview){PlayerPrefs.SetInt(ERTutorialKey,1);PlayerPrefs.Save();}
-                ERCloseOverlay();
+                ERLessonSeen();ERCloseOverlay();
             });
         }
         private void ERShowSaleTutorial(int threshold)
@@ -375,7 +414,14 @@ namespace SupermarketRush.Mobile
             var instruction=ERText(card,"ER_SALE_TUT_BODY",$"Match to charge. Every {threshold} valid moves restock empty slots.",TypographyPresetId.Tutorial,.08f,.27f,.92f,.43f,45f,ERDarkGold,Color.clear);
             instruction.textWrappingMode=TextWrappingModes.Normal;
             ERButton(card,"ER_SALE_TUT_OK","GOT IT",.12f,.075f,.88f,.24f,()=>
-            {PlayerPrefs.SetInt(ERSaleTutKey,1);PlayerPrefs.Save();ERCloseOverlay();});
+            {ERLessonSeen();ERCloseOverlay();});
+        }
+        // However a lesson is closed, it was seen: the button and the system Back both land here.
+        private void ERLessonSeen()
+        {
+            string key=erModalKind=="ER_TUTORIAL"?ERTutorialKey:erModalKind=="ER_SALE_TUTORIAL"?ERSaleTutKey:null;
+            if(key==null||erPreview)return;
+            PlayerPrefs.SetInt(key,1);PlayerPrefs.Save();
         }
         private void ERMiniWarning(RectTransform parent,int moves,float l,float b,float r,float t)
         {
@@ -407,6 +453,7 @@ namespace SupermarketRush.Mobile
             }else StartEndless();});
             ERButton(card,"ER_RESULT_HOME","HOME",.24f,.045f,.76f,.135f,ShowEndlessLobby,false);
             if(final.Score<=final.BestAtStart)ERSound(FeedbackPlanner.LoseSound,.9f,1,true);
+            else if(!erRecordShown)ERSound(FeedbackPlanner.WinSound,.78f,1.1f,true); // a first record has no badge during the run
         }
         private void ERShowSettings()
         {
@@ -423,7 +470,7 @@ namespace SupermarketRush.Mobile
             if(erOverlay!=null)
             {
                 if(erModalKind=="ER_RESULT"){ShowEndlessLobby();return;}
-                ERCloseOverlay();return;
+                ERLessonSeen();ERCloseOverlay();return;
             }
             if(screen=="endless-lobby"){ShowLevelMap();return;}
             if(screen=="endless-game")

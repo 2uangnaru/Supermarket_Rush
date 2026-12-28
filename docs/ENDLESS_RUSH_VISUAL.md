@@ -1,6 +1,6 @@
 # Endless Rush — Visual & integration handoff (28/12/2026)
 
-Trạng thái: **visual concept đã được chủ dự án duyệt**, mã Unity UI/VFX là bản triển khai chờ Unity review; **engine chưa có trong nhánh visual**. Không merge riêng nhánh này vào main. Base main `013414ffdf3442e7aeb4bbfec89d2409219ca0e5`, contract chung `f88194bb6cc1e52379be4934b88baad505a5fe03`.
+Trạng thái: **visual concept đã được chủ dự án duyệt**, mã Unity UI/VFX đã tích hợp với engine thật và đạt Unity Play Mode ngày 28/12/2026 (xem "Pass 3" ở cuối); máy thật và người chơi thật còn chờ. Các mục dưới ghi theo thời điểm viết ở nhánh visual. Base main `013414ffdf3442e7aeb4bbfec89d2409219ca0e5`, contract chung `f88194bb6cc1e52379be4934b88baad505a5fe03`.
 
 ## Phân chia nhánh
 
@@ -75,3 +75,31 @@ Mã mới: `Presentation/EndlessRushFeel.cs` là tuning pure C#; `UI/MobileProto
 - `cd tests/endless-feel && dotnet run --project EndlessRush.FeelChecks.csproj --configuration Release -- <absolute-repo-root>`: test actual C# feel math, contract bất biến, Roslyn syntax ở Release/Editor/Development. Workflow **Endless Rush visual checks** chạy độc lập Core CI. Không thay thế compile Unity uGUI.
 - Unity **Play Mode**, Main Map hoặc Challenge lobby → menu **Supermarket Rush > Endless Rush > Run visual fixture smoke (Play Mode)**. Giữ Game View focus. Editor smoke check 49 cell, cảnh báo đúng tọa độ, Raid & Sale quantity, cả x2..x7, điểm 5250, record, result, 2 motion mode, không ghi PlayerPrefs. Menu là test script mới chưa chạy Unity trong môi trường hiện tại.
 - Chưa có Unity Editor/device thực ở workspace. Cần xem mắt: chữ combo không che hàng, HUD score/record không overlap, rung và timing trên máy nhỏ, SFX nghe đủ rõ, frame rate/pool trên thiết bị. Không tuyên bố Unity build/flow gameplay engine đã pass trước tích hợp.
+
+## Pass 3 — Tích hợp engine thật (28/12/2026, feature/endless-rush-integration)
+
+Không bỏ hay đơn giản hóa hiệu ứng nào của pass 1–2. Chỉ sửa lỗi thấy được khi chơi với engine thật:
+
+| Lỗi | Sửa |
+|---|---|
+| Khi swap, một món trượt xuống dưới ô bên cạnh và biến mất tới cuối animation | Hai món swap vẽ ở lớp FX (`ER_SWAP_ITEM`), cùng thời lượng và easing |
+| Đóng hướng dẫn bằng Back không được ghi nhớ; bài SALE hiện lại sau mỗi nước | Đóng cách nào cũng tính là đã xem |
+| Ván đầu tiên (chưa có kỷ lục) treo NEW RECORD từ match đầu | Badge chỉ khi có kỷ lục để phá; ván đầu ăn mừng ở màn kết quả |
+| Editor/Development: chế độ đang khóa lại mở bản PREVIEW | PREVIEW chỉ khi thiếu engine hoặc bật `endlessForceVisualPreview` |
+| Font không có glyph `▶` ở tab Play | Sprite vẽ một lần (`ER_NAV_PLAY_ICON`) |
+| Thanh Shop–Play–Challenge của lobby không chạm đáy trên màn hình dài | Cùng công thức với Map, có phần nền tràn (`ER_NAV_BLEED`) |
+| NEW RECORD che điểm cộng; dòng "Clear Level 10" đè bảng BEST và lặp chữ trên nút | Thu badge về bên trái; bỏ dòng lặp |
+| Tiếng nạp năng lượng cắt ngang tiếng phá kỷ lục (cùng audio voice) | Nhường khi voice đang phát |
+| Ô cảnh báo đã trống vẫn đỏ rực như còn hàng để mất | Viền và số đếm dịu lại, vẫn đọc được; sáng lại nếu SALE nạp hàng vào ô |
+
+Kiểm thử trong Unity (không `-nographics`, không `-quit`):
+
+```
+Unity -batchmode -projectPath <unity> -executeMethod SupermarketRush.EditorTools.EndlessRushPlaySmoke.Run [-erPart first|story|screens] [-erShots <thư mục>] -logFile <log>
+```
+
+Bài này chơi bằng input qua EventSystem và engine đã đăng ký, so từng ô trên màn hình với engine sau mỗi nước, và chạy luôn visual fixture smoke. Ba phần độc lập nhau. Cũng có trong menu **Supermarket Rush > Endless Rush**.
+
+Đo trên PC, 390x844: 7 cascade 3,2 giây ở 60 fps, khung chậm nhất dưới 19 ms; khóa input trung vị 0,56 giây mỗi nước; không để lại object sau Retry.
+
+Còn mở: máy thật (fps, rung, nghe SFX), người chơi thật. Lobby có thêm một máy tính tiền trống cạnh nhân vật, giữ nguyên vì là bố cục của nhánh visual.

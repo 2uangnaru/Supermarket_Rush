@@ -1,6 +1,6 @@
 # Endless Rush: logic, test và cân bằng (28/12/2026)
 
-Nhánh `feature/endless-rush-logic`, tạo từ commit contract `f88194b`. Trạng thái: **ĐỀ XUẤT**, chờ tích hợp và review cùng `feature/endless-rush-visual`. Không merge riêng nhánh này vào main.
+Nhánh `feature/endless-rush-logic`, tạo từ commit contract `f88194b`. Trạng thái: đã tích hợp với `feature/endless-rush-visual` ngày 28/12/2026 (xem [visual và tích hợp](ENDLESS_RUSH_VISUAL.md)); tuning vẫn là **ĐỀ XUẤT** cho tới khi có playtest người thật.
 
 ## 1. File
 
@@ -121,7 +121,7 @@ Kỷ lục phồng lên trong khi trình độ không đổi, và cộng dồn q
 | Ghép thử với `feature/endless-rush-visual` (`cd45f40`), bản tạm, không commit | ĐẠT: ghép không xung đột; Play Mode chơi trọn 2 ván qua input của UI; hàng, dấu SOLD OUT, đếm ngược, kỷ lục và tiến độ Campaign đều khớp; smoke Campaign mặc định đạt |
 | Biên dịch với .NET của Unity | Sạch; **chạy** trên .NET 8 do CI xác nhận (máy local chặn DLL vừa biên dịch) |
 
-CHƯA KIỂM CHỨNG: máy thật, hình ảnh và nhịp animation (phạm vi review visual), người chơi thật.
+CHƯA KIỂM CHỨNG: máy thật, người chơi thật.
 
 ## 8. Giới hạn và điểm cần chủ dự án quyết
 

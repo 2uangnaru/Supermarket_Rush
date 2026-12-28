@@ -188,9 +188,12 @@ Giữ nguyên toàn bộ Visual ID cũ (`BG_01`, `HUD_01..18`, `BOARD_01..04`, `
 | `BOOSTER_SHELF_WOOD` / `BOOSTER_CONTACT_SHADOW` | Kệ gỗ siêu thị và bóng tiếp xúc oval dưới 3 booster `HUD_14/15/16` trong footer (bỏ nền hồng `HUD_06`). |
 | `HUD_12_CART_0..3` / `HUD_13_CART_0..3` | Nút tròn tối giản `P2` viền trắng ngọc mang icon giỏ trắng (Player xanh hướng phải `→`, Rival AI tím hướng trái `←`, chuyển vàng rực khi `≥ 85%`), chỉ hiện khi tiến trình `> 0%`, chạy bám đầu thanh và dừng gọn tách hẳn khỏi `VS` ở `100%`. |
 
-## Endless Rush (visual concept duyệt 28/12/2026; Unity review pending)
+## Endless Rush (visual concept duyệt 28/12/2026; đã đạt Unity Play Mode, chờ máy thật)
 Nhánh riêng `feature/endless-rush-visual`, không dùng lại ID cho gameplay campaign. ER_BG_01, ER_HUD_SCORE_01, ER_BOARD_FRAME_01 là ba sprite mới trong Resources/Visuals. ER_CELL_Rxx_Cxx là cell stable ID. ER_SCORE, ER_BEST, ER_RECORD_TRACK/FILL, ER_NEW_RECORD, ER_SALE_TAG/SEG_N/COUNT đọc snapshot. ER_CELL_EDGE/COUNT_BADGE: tím khi 2, đỏ khi 1, tọa độ từ engine. ER_RAID_HAND/CARGO chỉ có trong raid; ER_MATCH_SPARK, ER_GRAVITY_ITEM, ER_SALE_DROP/SWEEP đọc frame. Các hiệu ứng không nhận raycast, Reduced Motion có trạng thái tĩnh. ER_NAV_* và ER_LOBBY/TUT/RESULT_* là flow riêng. Danh sách và nghiệm thu: [ENDLESS_RUSH_VISUAL.md](ENDLESS_RUSH_VISUAL.md).
 
 
 ### Endless Rush — feel pass 2 (28/12/2026)
 Slot mới: `ER_CHARGE_COMET`, `ER_SALE_SEG_FILL_N`, `ER_SALE_BURST`, `ER_SALE_REFILL_STREAK`, `ER_RAID_IMPACT`, `ER_RAID_SAVE_SPARK`, `ER_RECORD_SPARK`, `ER_CELL_THREAT`, `ER_CELL_SELECTION`, `ER_HAPTIC`. Giữ toàn bộ ID ER/campaign đã có. Sprite bind lại từ asset có sẵn VFX_SALE_ENERGY_TRAIL/ACTIVATION_BURST/REFILL_STREAK/SPARKLE, FX_COMBO; không thêm/mượn asset ngoài. `ER_POINTS` chuyển lên register, không chồng `ER_FEEDBACK`. Score count-up và badge progress là presentation snapshot. Pool image, tag charge/drop, raid một tay, warning và stamp được tune trong EndlessRushFeel. Reduced Motion không mất dữ liệu. Xem [Endless Rush visual handoff](ENDLESS_RUSH_VISUAL.md).
+
+### Endless Rush — tích hợp (28/12/2026)
+Slot mới: `ER_SWAP_ITEM` (hai món đang swap, lớp FX), `ER_NAV_BLEED` (nền thanh nav tràn xuống mép màn hình). `ER_NAV_PLAY_ICON` chuyển từ chữ sang sprite. Bỏ `ER_UNLOCK` vì lặp chữ trên `ER_LOBBY_PLAY`. Các ID khác giữ nguyên.
