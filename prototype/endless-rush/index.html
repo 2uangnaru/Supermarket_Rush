@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Supermarket Rush — Endless Rush (Challenge Prototype)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-root" id="appRoot">
+    <div class="phone-stage" id="phoneStage">
+      <div class="teal-bg"></div>
+
+      <!-- ==================== SCREEN 1: CHALLENGE LOBBY ==================== -->
+      <section class="screen" id="lobbyScreen">
+        <header class="lobby-header">
+          <img class="lobby-logo" src="../../unity/Assets/Resources/Visuals/HUD_08.png" alt="Supermarket Rush" />
+          <div class="header-actions">
+            <button class="icon-btn debug-pill" id="btnLobbyDebug" title="Debug & Balance Panel">DEBUG</button>
+            <button class="icon-btn" id="btnLobbySettings" title="Settings">
+              <img src="../../unity/Assets/Resources/Visuals/MAIN_SETTINGS_01.png" alt="Settings" />
+            </button>
+          </div>
+        </header>
+
+        <main class="lobby-body">
+          <div class="challenge-hero-card">
+            <div class="challenge-ribbon">CHALLENGE PROTOTYPE</div>
+            <h1 class="challenge-title candy-gold">ENDLESS RUSH</h1>
+            <p class="challenge-subtitle">Arcade Checkout • Beat Your Best Score!</p>
+
+            <div class="lobby-showcase">
+              <div class="showcase-items">
+                <img src="../../unity/Assets/Resources/Visuals/ITEM_01.png" alt="Tomato" />
+                <img src="../../unity/Assets/Resources/Visuals/ITEM_02.png" alt="Milk" />
+                <img src="../../unity/Assets/Resources/Visuals/ITEM_03.png" alt="Cheese" />
+                <img src="../../unity/Assets/Resources/Visuals/ITEM_04.png" alt="Eggs" />
+              </div>
+              <div class="lobby-best-box">
+                <div class="lobby-best-label">BEST SCORE</div>
+                <div class="lobby-best-value" id="lobbyBestScore">0</div>
+                <div class="lobby-runs-meta" id="lobbyRunsMeta">No runs yet • 7×7 Board</div>
+              </div>
+            </div>
+
+            <div class="lobby-pills">
+              <span class="feature-pill">7×7 No Auto-Refill</span>
+              <span class="feature-pill">⚡ Flash Sale Loops</span>
+              <span class="feature-pill">✋ Scattered Rival</span>
+              <span class="feature-pill">🔥 Up to x3 Combo</span>
+            </div>
+
+            <button class="primary-cta" id="btnStartEndless">PLAY ENDLESS</button>
+            <div class="lobby-links">
+              <button class="mini-link-btn" id="btnShowTut">? How to Play</button>
+              <button class="mini-link-btn" id="btnResetBest">Reset Best</button>
+            </div>
+          </div>
+        </main>
+
+        <div class="nav-toast" id="navToast">Demo Prototype — Play Mode untouched</div>
+        <nav class="bottom-nav" aria-label="Main Navigation">
+          <button class="nav-tab" id="tabShop" title="Shop">
+            <img src="../../unity/Assets/Resources/Visuals/MAIN_SHOP_01.png" alt="Shop" />
+          </button>
+          <button class="nav-tab play-tab" id="tabPlay" title="Play Mode">
+            <img src="../../unity/Assets/Resources/Visuals/MAIN_PLAY_01.png" alt="Play" />
+          </button>
+          <button class="nav-tab active" id="tabChallenge" title="Challenge">
+            <img src="../../unity/Assets/Resources/Visuals/MAIN_CHALLENGE_01.png" alt="Challenge" />
+          </button>
+        </nav>
+      </section>
+
+      <!-- ==================== SCREEN 2: ENDLESS GAMEPLAY ==================== -->
+      <section class="screen hidden" id="gameScreen">
+        <header class="game-header">
+          <button class="icon-btn teal-btn" id="btnBackToLobby" title="Back to Challenge">◀</button>
+          <div class="game-title-pill">ENDLESS RUSH</div>
+          <div class="header-actions">
+            <button class="icon-btn debug-pill" id="btnGameDebug">DBG</button>
+            <button class="icon-btn" id="btnGameSettings" title="Settings">
+              <img src="../../unity/Assets/Resources/Visuals/MAIN_SETTINGS_01.png" alt="Settings" />
+            </button>
+          </div>
+        </header>
+
+        <!-- Arcade Cash-Register Score HUD -->
+        <div class="register-hud" id="registerHud">
+          <div class="new-record-chip" id="newRecordChip">NEW RECORD!</div>
+          <div class="register-top-row">
+            <div class="register-lcd" id="scoreTarget">
+              <div class="lcd-label">
+                <span>SCORE</span>
+                <span id="hudMoveCount">MOVE 0</span>
+              </div>
+              <div class="lcd-score" id="hudScore">0</div>
+            </div>
+            <div class="register-best-col">
+              <div class="best-head">
+                <span>BEST</span>
+                <span id="hudBestPct">0%</span>
+              </div>
+              <div class="best-num" id="hudBest">0</div>
+              <div class="record-track">
+                <div class="record-fill" id="recordFill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dedicated Flash Sale Energy Bar -->
+        <div class="sale-hud" id="saleHud">
+          <div class="sale-tag-icon" id="saleTarget">
+            <img id="saleTagImg" src="../../unity/Assets/Resources/Visuals/FLASH_SALE_BODY_GRAY.png" alt="Flash Sale" />
+          </div>
+          <div class="sale-bar-wrap">
+            <div class="sale-bar-header">
+              <span>⚡ FLASH SALE</span>
+              <span class="sale-energy-text" id="saleEnergyText">0 / 4</span>
+            </div>
+            <div class="sale-bar-track">
+              <div class="sale-bar-fill" id="saleBarFill"></div>
+              <div class="sale-segments" id="saleSegments"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Non-blocking Combo Callout Area -->
+        <div class="combo-strip">
+          <div class="combo-callout" id="comboCallout"></div>
+        </div>
+
+        <!-- Sculpted Gold Board Tray + Teal Cells -->
+        <div class="board-wrap">
+          <div class="board-tray" id="boardTray">
+            <div class="board-inner">
+              <div class="board-grid" id="boardGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact footer status (board stock & valid moves) -->
+        <div class="game-footer-info">
+          <span id="footerStock">ITEMS: 49 / 49</span>
+          <span id="footerSales">FLASH SALES: 0</span>
+          <span id="footerMovesAvail">MOVES: 0</span>
+        </div>
+
+        <!-- FX Layer (Collect Trails, Rival Hand, Sweep Banner, Floating Score) -->
+        <div class="fx-layer" id="fxLayer">
+          <div class="sale-sweep-banner" id="saleSweepBanner">⚡ FLASH SALE! ⚡</div>
+        </div>
+      </section>
+
+      <!-- ==================== MODAL: FIRST-TIME TUTORIAL ==================== -->
+      <div class="modal-backdrop hidden" id="tutModal">
+        <div class="modal-card">
+          <h2 class="modal-title">HOW TO PLAY</h2>
+          <div class="tut-steps">
+            <div class="tut-row">
+              <div class="tut-visual">
+                <img src="../../unity/Assets/Resources/Visuals/BOARD_SOLD_OUT_01.png" alt="SOLD OUT" />
+              </div>
+              <div class="tut-text">
+                <strong>No Auto-Refill!</strong> Matched tiles turn <strong>SOLD OUT</strong>. Chain cascades for up to <strong>×3 Score</strong>!
+              </div>
+            </div>
+            <div class="tut-row">
+              <div class="tut-visual">
+                <img src="../../unity/Assets/Resources/Visuals/FLASH_SALE_BODY_GOLD.png" alt="Flash Sale" />
+              </div>
+              <div class="tut-text">
+                Every valid move adds <strong>+1 Flash Sale energy</strong>. Fill the bar to drop fresh goods onto SOLD OUT tiles!
+              </div>
+            </div>
+            <div class="tut-row">
+              <div class="tut-visual warn-sample">
+                <img src="../../unity/Assets/Resources/Visuals/HAND_02.png" alt="Rival Hand" />
+              </div>
+              <div class="tut-text">
+                <strong>Watch Purple → Red tiles!</strong> Clear or drop them in 2 moves before the Rival Hand snatches them!
+              </div>
+            </div>
+          </div>
+          <button class="primary-cta" id="btnTutGotIt">LET'S RUSH!</button>
+        </div>
+      </div>
+
+      <!-- ==================== MODAL: SETTINGS ==================== -->
+      <div class="modal-backdrop hidden" id="settingsModal">
+        <div class="modal-card">
+          <h2 class="modal-title">SETTINGS</h2>
+          <div class="setting-row">
+            <span>Sound SFX</span>
+            <button class="toggle-btn on" id="togSound">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>Vibration</span>
+            <button class="toggle-btn on" id="togHaptics">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>Reduced Motion</span>
+            <button class="toggle-btn off" id="togMotion">OFF</button>
+          </div>
+          <button class="mini-link-btn" id="btnSettingsTut" style="width:100%;">? How to Play</button>
+          <button class="primary-cta" id="btnSettingsResume">RESUME</button>
+          <button class="secondary-cta" id="btnSettingsRetry">RETRY RUN</button>
+          <button class="mini-link-btn" id="btnSettingsLobby" style="width:100%;">Back to Challenge Lobby</button>
+        </div>
+      </div>
+
+      <!-- ==================== MODAL: GAME OVER / NEW RECORD ==================== -->
+      <div class="modal-backdrop hidden" id="gameOverModal">
+        <div class="modal-card">
+          <h2 class="modal-title" id="goTitle">GAME OVER</h2>
+          <div class="gameover-score-card">
+            <div class="lobby-best-label" id="goSubLabel">FINAL SCORE</div>
+            <div class="gameover-final-score" id="goFinalScore">0</div>
+            <div class="lobby-runs-meta" id="goBestLine">BEST SCORE: 0</div>
+          </div>
+          <div class="gameover-stats">
+            <div class="stat-box"><div class="k">Moves</div><div class="v" id="goMoves">0</div></div>
+            <div class="stat-box"><div class="k">Max Combo</div><div class="v" id="goCombo">×1</div></div>
+            <div class="stat-box"><div class="k">Flash Sales</div><div class="v" id="goSales">0</div></div>
+            <div class="stat-box"><div class="k">Saved / Stolen</div><div class="v" id="goRival">0 / 0</div></div>
+          </div>
+          <button class="primary-cta" id="btnGoRetry">RETRY NOW</button>
+          <button class="secondary-cta" id="btnGoLobby">CHALLENGE LOBBY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== DEBUG & BALANCE PANEL ==================== -->
+    <aside class="debug-drawer hidden" id="debugDrawer">
+      <div class="dbg-head">
+        <span class="dbg-title">ENDLESS DEBUG &amp; TUNING</span>
+        <button class="dbg-btn" id="btnCloseDebug">✕</button>
+      </div>
+
+      <div class="dbg-sec">
+        <div class="dbg-sec-title">Quick Presets (Applies on New Run)</div>
+        <div class="dbg-btn-grid">
+          <button class="dbg-btn gold" id="preBaseline">Baseline 7×7 (4/20)</button>
+          <button class="dbg-btn" id="preTuned3All">Rec 1: 7×7 (4 / All)</button>
+          <button class="dbg-btn" id="pre5Items">Rec 2: 7×7 (3 / 24)</button>
+          <button class="dbg-btn" id="pre8x8">Rec 3: 8×8 (4 / 28)</button>
+        </div>
+      </div>
+
+      <div class="dbg-sec">
+        <div class="dbg-sec-title">Board &amp; Flash Sale Config</div>
+        <div class="dbg-row">
+          <span>Board Size</span>
+          <input type="range" id="cfgSize" min="5" max="8" value="7" />
+          <span class="dbg-val" id="valSize">7×7</span>
+        </div>
+        <div class="dbg-row">
+          <span>Item Types</span>
+          <input type="range" id="cfgItems" min="3" max="6" value="4" />
+          <span class="dbg-val" id="valItems">4</span>
+        </div>
+        <div class="dbg-row">
+          <span>Sale Energy</span>
+          <input type="range" id="cfgSaleEnergy" min="2" max="8" value="4" />
+          <span class="dbg-val" id="valSaleEnergy">4</span>
+        </div>
+        <div class="dbg-row">
+          <span>Sale Refill</span>
+          <input type="range" id="cfgSaleRefill" min="6" max="49" value="20" />
+          <span class="dbg-val" id="valSaleRefill">20</span>
+        </div>
+        <div class="dbg-row">
+          <span>Refill All Empty</span>
+          <input type="checkbox" id="cfgSaleAll" />
+        </div>
+      </div>
+
+      <div class="dbg-sec">
+        <div class="dbg-sec-title">AI Rival &amp; Reference Best Score</div>
+        <div class="dbg-row">
+          <span>AI Grab Cells</span>
+          <input type="range" id="cfgRivalCells" min="1" max="8" value="4" />
+          <span class="dbg-val" id="valRivalCells">4</span>
+        </div>
+        <div class="dbg-row">
+          <span>AI Interval</span>
+          <input type="range" id="cfgRivalInt" min="0" max="10" value="0" />
+          <span class="dbg-val" id="valRivalInt">Auto</span>
+        </div>
+        <div class="dbg-row">
+          <span>Ref Best Score</span>
+          <input type="number" id="cfgRefBest" min="0" step="100" value="0" />
+        </div>
+        <button class="dbg-btn gold" id="btnApplyConfig">Apply &amp; Restart Run</button>
+      </div>
+
+      <div class="dbg-sec">
+        <div class="dbg-sec-title">Instant State QA Triggers</div>
+        <div class="dbg-btn-grid">
+          <button class="dbg-btn" id="qaCombo">🔥 Test Combo x3</button>
+          <button class="dbg-btn" id="qaWarn2">🟣 Warn (2 moves)</button>
+          <button class="dbg-btn warn" id="qaWarn1">🔴 Warn (1 move)</button>
+          <button class="dbg-btn warn" id="qaGrab">✋ Rival Grab Now</button>
+          <button class="dbg-btn" id="qaSoldOut">🏷 Stamp SOLD OUT</button>
+          <button class="dbg-btn gold" id="qaFlashSale">⚡ Flash Sale Now</button>
+          <button class="dbg-btn gold" id="qaNewRecord">👑 New Record!</button>
+          <button class="dbg-btn warn" id="qaGameOver">💀 Game Over</button>
+        </div>
+      </div>
+
+      <div class="dbg-sec">
+        <div class="dbg-sec-title">Live Director &amp; Multi-Seed Sim</div>
+        <div class="dbg-sim-out" id="dbgLiveState">Director idle</div>
+        <button class="dbg-btn" id="btnRunSim">▶ Run 60-Seed Sim (Current Config)</button>
+        <div class="dbg-sim-out" id="dbgSimOut">Click above to benchmark current config across 60 seeds.</div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
