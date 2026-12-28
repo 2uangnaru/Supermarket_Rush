@@ -16,15 +16,17 @@ namespace SupermarketRush.Presentation
     }
     public readonly struct EndlessReferenceLayout
     {
-        public readonly float Aspect,BoardBottom,BoardTop,HudTop,RegisterBottom,FeedbackBottom,FeedbackTop;
+        public readonly float Aspect,BoardWidth,RegisterWidth,BoardBottom,BoardTop,HudTop,RegisterBottom,FeedbackBottom,FeedbackTop;
         public EndlessReferenceLayout(float aspect)
         {
             Aspect=aspect;
-            // A 9:20 phone has more height than the 9:16 mockup. Share it above the HUD and below the board,
-            // rather than creating a large unused gap between the HUD and the board.
+            // Tall-phone tuning from the 1080x2340 simulator: keep the gold tray prominent,
+            // reduce the title-to-HUD gap, and retain square cells. Only the transparent tray padding may overscan.
             float extra=Math.Max(0,9f/16f-aspect);
-            BoardBottom=.055f+.70f*extra; BoardTop=BoardBottom+.992f*aspect;
-            HudTop=.897f-.70f*extra; RegisterBottom=HudTop-.600f*aspect/1.5f;
+            BoardWidth=.999f+Math.Min(.041f,extra*.58f);
+            RegisterWidth=.602f+Math.Min(.038f,extra*.52f);
+            BoardBottom=.055f+.49f*extra; BoardTop=BoardBottom+BoardWidth*aspect;
+            HudTop=.897f-.48f*extra; RegisterBottom=HudTop-RegisterWidth*aspect/1.5f;
             FeedbackBottom=BoardTop+.007f;FeedbackTop=Math.Min(RegisterBottom-.006f,FeedbackBottom+.145f*aspect);
         }
     }

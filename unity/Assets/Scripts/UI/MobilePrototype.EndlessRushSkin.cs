@@ -160,6 +160,12 @@ namespace SupermarketRush.Mobile
         private void ERReferenceTitle()
         {
             erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.891f,1,1);
+            // Approved-style title sprite. Keep the live text fallback if the art is absent.
+            if(VisualSlot.Find("ER_GAME_TITLE_01")!=null)
+            {
+                ERArt(erReferenceHeader,"ER_TITLE","ER_GAME_TITLE_01",.145f,.035f,.855f,.96f,true);
+                return;
+            }
             var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.19f,.16f,.81f,.91f,116f,new Color32(255,237,185,255),new Color32(5,57,58,255));
             t.OnPreRenderText+=ERArchTitle;
             // Short warm accents on either side, as in the reference; no decorative text or game state.
@@ -203,9 +209,10 @@ namespace SupermarketRush.Mobile
             if(Mathf.Abs(erReferenceAspect-layout.Aspect)<.00001f)return;
             erReferenceAspect=layout.Aspect;
             erContent.GetComponent<AspectRatioFitter>().aspectRatio=layout.Aspect;
-            Stretch((RectTransform)erBoard.parent,.004f,layout.BoardBottom,.996f,layout.BoardTop);
-            Stretch((RectTransform)erRegisterRoot.parent,.065f,layout.RegisterBottom,.665f,layout.HudTop);
-            Stretch((RectTransform)erSaleRoot.parent,.675f,layout.RegisterBottom,.955f,layout.HudTop);
+            float side=(1-layout.BoardWidth)*.5f;
+            Stretch((RectTransform)erBoard.parent,side,layout.BoardBottom,1-side,layout.BoardTop);
+            Stretch((RectTransform)erRegisterRoot.parent,.045f,layout.RegisterBottom,.045f+layout.RegisterWidth,layout.HudTop);
+            Stretch((RectTransform)erSaleRoot.parent,.690f,layout.RegisterBottom,.985f,layout.HudTop);
             Stretch(erFeedback.rectTransform,.04f,layout.FeedbackBottom,.96f,layout.FeedbackTop);
             Canvas.ForceUpdateCanvases();
         }

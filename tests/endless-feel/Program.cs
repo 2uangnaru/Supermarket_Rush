@@ -55,12 +55,13 @@ static class Program
         Check(EndlessRushFeel.RaidSeconds(0)==0,"empty raid no hand");
         for(int i=0;i<49;i++)Check(EndlessRushFeel.SaleLandingDelay(i)<=.121f&&EndlessRushFeel.StampDelay(i,0)<=.101f,"stagger bounded");
         // Actual responsive layout math: full safe height, 9:16 width cap, a near-edge-to-edge square board at the bottom.
-        foreach(var size in new[]{(320,568),(258,560),(360,800),(390,844),(412,915),(768,1024),(834,1194),(390,763),(342,744),(292,595)})
+        foreach(var size in new[]{(320,568),(258,560),(360,800),(390,844),(412,915),(768,1024),(834,1194),(390,763),(342,744),(292,595),(1080,2208),(1080,2134),(540,1260)})
         {
             var g=EndlessRushFeel.ReferenceLayout(size.Item1,size.Item2);
             Check(g.Aspect<=9f/16f&&g.Aspect<=size.Item1/(float)size.Item2,"content aspect");
-            Check(g.BoardBottom>.04f&&g.BoardBottom<.15f&&Math.Abs((g.BoardTop-g.BoardBottom)/g.Aspect-.992f)<.0001f,"near-full-width bottom-anchored square board");
-            Check(g.RegisterBottom-g.BoardTop>.045f&&g.RegisterBottom-g.BoardTop<.07f,"bounded HUD/tray gap on tall devices");
+            Check(g.BoardBottom>.04f&&g.BoardBottom<.15f&&g.BoardWidth>=.998f&&g.BoardWidth<=1.04001f&&Math.Abs((g.BoardTop-g.BoardBottom)/g.Aspect-g.BoardWidth)<.0001f,"near-full-width bottom-anchored square board");
+            Check(g.RegisterBottom-g.BoardTop>.045f&&g.RegisterBottom-g.BoardTop<.085f,"bounded HUD/tray gap on tall devices");
+            Check(.045f+g.RegisterWidth<.690f&&g.BoardWidth*.95f<1f&&g.BoardWidth*.83f<1f,"register, sale, opaque tray and grid inside safe area");
             Check(g.BoardTop<g.FeedbackBottom&&g.FeedbackBottom<g.FeedbackTop&&g.FeedbackTop<g.RegisterBottom&&g.RegisterBottom<g.HudTop,"board, callout, HUD do not overlap");
         }
         Check(EndlessRushFeel.ProductVisualFactor==1.10f,"same item scale in stable and moving views");
@@ -75,7 +76,8 @@ static class Program
             "unity/Assets/Scripts/UI/MobilePrototype.EndlessRushFeel.cs",
             "unity/Assets/Scripts/UI/MobilePrototype.EndlessRushSkin.cs",
             "unity/Assets/Scripts/UI/EndlessRushPointer.cs",
-            "unity/Assets/Editor/EndlessRushVisualSmoke.cs"
+            "unity/Assets/Editor/EndlessRushVisualSmoke.cs",
+            "unity/Assets/Editor/EndlessRushPlaySmoke.cs"
         };
         foreach(string[] symbols in new[]{Array.Empty<string>(),new[]{"UNITY_EDITOR"},new[]{"DEVELOPMENT_BUILD"}})
         foreach(string source in sources)

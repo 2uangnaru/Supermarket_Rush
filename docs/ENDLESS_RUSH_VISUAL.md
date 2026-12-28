@@ -123,3 +123,12 @@ Chủ dự án gửi hai ảnh simulator sau Pass 4; màn game còn khoảng tr�
 - Tỉ lệ 9:20: phân bổ phần chiều cao dư đều phía trên HUD và dưới board, giữ khoảng HUD–Board khoảng 5.8% safe height; vẫn tray vuông 99.2% chiều rộng, không ép méo item. Grid bằng 81.6% tray, nằm trong phần lòng của frame art (gold lip ~8–9%), giữ scale sản phẩm và VFX. Dừng overlay top-shade cắt ngang safe area. Four charge slots có màu amber riêng đối lập track, BEST text căn gần crown.
 - Lobby: nền riêng `ER_LOBBY_BG_01` (asset mới từ mockup đã duyệt: supermarket teal, quầy thu ngân vàng với keypad, sàn vàng ấm; không bake UI); bỏ hẳn `ER_LOBBY_REGISTER` rỗng. Character thật của game và Best Score động nằm trọn foreground. Title plate teal lớn 2 dòng, tagline nền kem, score plate nâu vàng + crown, nút Play lớn, ba nav tab nổi. Lobby dùng full safe height với width cap 9:16. Cấu trúc Play/Shop/Challenge, saves, unlock, retry, engine, Campaign không đổi.
 - Gate: ảnh Unity Normal, Warning2, Warning1, lobby 9:16 + 9:20, không còn dải màu cắt ngang phía trên, không bị cell che gold frame; kiểm khoảng HUD–board theo screen, kiểm 4 segment, label và nav. Test code không thay thế kiểm ảnh thật.
+
+
+## Pass 6 — Tinh chỉnh simulator Punch Hole Left (1080×2340)
+
+Ảnh gameplay Main của chủ dự án sau Pass 5: viền vàng đã đủ, nhưng board còn hơi nhỏ, khoảng từ title đến HUD lớn và title TMP mỏng hơn mockup. Giữ nguyên Lobby, Campaign, engine, trạng thái cảnh báo, SOLD OUT, Flash Sale, VFX, input và save.
+
+- Thêm sprite title dùng riêng gameplay `ER_GAME_TITLE_01`: chữ kem 3D nổi trên viền teal đậm + tia vàng, transparent, với TMP fallback. Không bake điểm, tag, item hay board.
+- Trên màn dài: register lớn hơn (60.2–64% content width), đưa HUD lên; tăng độ rộng danh nghĩa tray vuông lên 99.9–104%, chỉ phần lề alpha được overscan, viền vàng opaque và grid nằm trong safe area. Grid 83% tray, vẫn 49 ô vuông, product scale không đổi. Sale bounds tách biệt register, không chồng chéo.
+- Bổ sung hình học safe area 1080×2340 (có/không bottom inset), 540×1260 và smoke Unity ở 1080×2340. CI chỉ kiểm code/toán/manifest; cần chủ dự án playtest và gửi screenshot normal + warning để chốt độ giống mockup.
