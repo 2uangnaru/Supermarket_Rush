@@ -1,6 +1,6 @@
 # Booster: Quay lại, Đảo hàng, Búa
 
-Nhánh `feature/boosters`, 28/12/2026. Chưa lên main. Đã có TUT ở ba level mở, xem [Tutorial](TUTORIAL_SYSTEM.md).
+Nhánh `feature/boosters`, 28/12/2026. Lên main 28/12/2026 theo yêu cầu chủ dự án để chơi thử. Đã có TUT ở ba level mở, xem [Tutorial](TUTORIAL_SYSTEM.md).
 
 ## Đã duyệt (chủ dự án, 28/12/2026)
 

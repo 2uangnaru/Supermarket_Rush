@@ -683,3 +683,4 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - ĐỀ XUẤT, đã code chờ chơi thử: chữ của từng bước, thêm bước giới thiệu nút mới, bàn tay thôi nhắc sau ba nước không dùng, Level 21 chỉ vào món cần lấy được nhiều nhất và còn đường thắng.
 - ĐÃ KIỂM CHỨNG: core checks và Play Mode smoke ba bài học trong Unity 6000.0.80f1. CHƯA KIỂM CHỨNG: máy thật và người chơi mới.
 - Không đổi luật, board, level, catalog hay thứ tự level. Xem [Tutorial](TUTORIAL_SYSTEM.md).
+- 28/12/2026: ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử: icon, logic, trạng thái khóa và TUT ba booster. Luật chi tiết và chữ TUT vẫn là ĐỀ XUẤT cho tới khi chủ dự án xác nhận.

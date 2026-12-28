@@ -4,7 +4,7 @@
 
 Level 1 và Level 4: đã lên main 24/12/2026. Level 2 (AI và vùng cảnh báo): đã lên main 28/12/2026 theo yêu cầu chủ dự án sau khi xem demo. Chưa thử trên máy thật và với người chơi mới.
 
-Level 6, 12, 21 (booster): nhánh `feature/boosters`, 28/12/2026, chờ chơi thử, chưa lên main.
+Level 6, 12, 21 (booster): lên main 28/12/2026 theo yêu cầu chủ dự án để chơi thử, chờ xác nhận sau khi thử.
 
 Người chơi mới được chỉ tận tay đúng sáu lần. Mỗi bài chỉ hiện một lần, và không hiện ở level đã qua.
 
