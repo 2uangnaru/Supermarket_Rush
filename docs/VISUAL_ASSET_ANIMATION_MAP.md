@@ -37,7 +37,7 @@
 | HUD_11 | VS strip above the board | Container for avatars, reaction labels, HUD_11_BADGE and two meters |
 | HUD_12 | Player progress track | Collected goal items divided by total goal items |
 | HUD_13 | Rival progress track | Món Rival đã lấy chia cho tổng số ô đỏ tối đa của các đợt. Thanh trống khi level không có Rival Event. |
-| HUD_14–16 | Booster strip, left to right | Optional sprites for three inactive placeholders |
+| HUD_14–16 | Booster strip, left to right: Undo (Quay lại 1 nước), Shuffle (Đảo hàng), Hammer (Búa) | Optional sprites for three inactive placeholders. The IDs name the slots (left, centre, right), not the booster; icons and order changed on 28/12/2026 |
 | HUD_17 | Timed rival countdown bar | Thin strip at the bottom of the warning text, above the board. Visible only while a timed threat is active; fill = remaining active seconds, Danger colour in the last 3 s. Optional sprite HUD_17 (track); fill uses the HUD_17_FILL child |
 | HUD_18 | FLASH SALE tracker pill (ĐỀ XUẤT 12/12/2026) | Small gold pill in the free strip under HUD_08, above CHAR_01. Text `SALE IN 3 \| 2 WAVES LEFT`, last wave `LAST SALE IN n`, item types when `saleVisibility=items`, suffix ` \| SOONER IF STUCK` when the level opts into `saleRescue`. Only on sale levels; hidden after the last wave. Never red (distinct from HUD_04/HUD_17), never over the board. Optional sprite HUD_18; placement is a placeholder for the art pipeline |
 | HAND_01 | Player hand over match target (ID lưu cho asset cũ) | Đã ngừng hiển thị theo quyết định 18/12/2026. |
