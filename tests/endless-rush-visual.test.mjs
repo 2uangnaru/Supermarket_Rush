@@ -35,6 +35,47 @@ const previewRows=ui.match(/private static readonly string\[\] ERPreviewBoard=\s
 assert.equal(previewRows.length,7);
 assert(previewRows.every(r=>r.length===7&&/^[TMBO.]{7}$/.test(r)));
 for(const target of targets)assert.notEqual(previewRows.join('')[target],'.');
+
+// Verify the editor-only long cascade fixture is a genuinely solvable 7-wave Match/Gravity sequence.
+// This independent fixture check is not the production engine and produces no runtime gameplay.
+const comboRows=ui.match(/private static readonly string\[\] ERPreviewComboBoard=\s*\{([\s\S]*?)\};/)[1]
+ .match(/"[^"]+"/g).map(row=>row.slice(1,-1));
+const waveLists=ui.match(/private static readonly int\[\]\[\] ERPreviewComboWaves=\s*\{([\s\S]*?)\};/)[1]
+ .match(/new\[\]\{[^}]+\}/g).map(s=>s.match(/\d+/g).map(Number));
+assert.equal(comboRows.length,7);assert.equal(waveLists.length,7);
+function matches(board){
+ const hit=new Set();
+ for(let r=0;r<7;r++)for(let c=0;c<7;c++){
+  const i=r*7+c,v=board[i];if(v==='.')continue;
+  const mark=xs=>xs.forEach(x=>hit.add(x));
+  if(c+2<7&&board[i+1]===v&&board[i+2]===v)mark([i,i+1,i+2]);
+  if(r+2<7&&board[i+7]===v&&board[i+14]===v)mark([i,i+7,i+14]);
+  if(r+1<7&&c+1<7&&board[i+1]===v&&board[i+7]===v&&board[i+8]===v)mark([i,i+1,i+7,i+8]);
+ }
+ return [...hit].sort((a,b)=>a-b);
+}
+function gravity(board){
+ const next=Array(49).fill('.');
+ for(let c=0;c<7;c++){let w=6;for(let r=6;r>=0;r--)if(board[r*7+c]!=='.')next[w--*7+c]=board[r*7+c];}
+ return next;
+}
+let cb=comboRows.join('').split('');assert.equal(cb.length,49);assert.deepEqual(matches(cb),[]);
+const move=ui.match(/const int a=(\d+),b=(\d+);/);const from=Number(move[1]),to=Number(move[2]);
+assert.equal(Math.abs(Math.floor(from/7)-Math.floor(to/7))+Math.abs(from%7-to%7),1);
+[cb[from],cb[to]]=[cb[to],cb[from]];
+let fixtureScore=4380;
+for(const [w,hits] of waveLists.entries()){
+ assert.deepEqual(matches(cb),hits,'exact union of wave '+(w+1));
+ hits.forEach(i=>{assert.notEqual(cb[i],'.');cb[i]='.';});
+ fixtureScore+=hits.length*(w+1)*10;cb=gravity(cb);
+}
+assert.deepEqual(matches(cb),[]);assert.equal(fixtureScore,5250);
+const fx=readFileSync(path.join(root,'unity/Assets/Scripts/UI/MobilePrototype.EndlessRushFeel.cs'),'utf8');
+assert(fx.includes('erBusy=false;erAnimation=null;'),'release input after final render');
+assert(fx.includes('ERSetCharge(s.SaleCharge,s.SaleThreshold)'),'charge snapshot authority');
+assert(fx.includes('f.Cells.Where(i=>erDisplayed.Board[i]!=EndlessSnapshot.Empty)'), 'raid actual frame cells');
+assert(fx.includes('ERReleaseFx')&&fx.includes('MaxPooledVfx'),'bounded retained pool');
+
 const artDir=path.join(root,'unity/Assets/Resources/Visuals');
 const ids=['ER_BG_01','ER_HUD_SCORE_01','ER_BOARD_FRAME_01'];
 let guids=new Set();
@@ -47,7 +88,7 @@ for(const id of ids){
  assert(meta.includes('spriteMode: 1')&&meta.includes('textureType: 8'));
  const guid=meta.match(/^guid: ([a-f0-9]{32})$/m)[1];assert(!guids.has(guid));guids.add(guid);
 }
-for(const p of ['EndlessRushPointer.cs','MobilePrototype.EndlessRush.cs'])
+for(const p of ['EndlessRushPointer.cs','MobilePrototype.EndlessRush.cs','MobilePrototype.EndlessRushFeel.cs'])
  assert(existsSync(path.join(root,'unity/Assets/Scripts/UI',p+'.meta')));
-console.log('ENDLESS RUSH visual reference checks PASS: '+cases.length+' safe-area cases, '+hitChecks+' cell-center mappings, warning fixture, +3 imported sprite manifests.');
+console.log('ENDLESS RUSH visual reference checks PASS: '+cases.length+' safe-area cases, '+hitChecks+' cell-center mappings, warning fixture, 7 exact cascade waves and sample record, +3 imported sprite manifests.');
 console.log('Reference geometry/static fixtures only — not Unity import, compilation, Play Mode or gameplay verification.');

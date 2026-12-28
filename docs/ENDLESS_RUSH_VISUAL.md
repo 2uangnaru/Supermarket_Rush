@@ -50,3 +50,28 @@ Existing art: ITEM_01, ITEM_02, ITEM_11, ITEM_12, HAND_02, BOARD_SOLD_OUT_01, FL
 - Sau adapter: tick `endlessDeveloperUnlock` Inspector (Editor/Development only) để Play ngay. Test tap/swipe invalid, pause/resume/back, overlay, restart, Home/Play tab, stage 2→1 rồi raid đúng 4 ô, Sale cùng lượt raid và refill stamp, record và reduced motion.
 - Device QA 320×568, 390×844, 412×915, 768×1024, inset notch/home bar: không clip header/board, 49 ô vuông đúng hit target, thử đổi aspect giữa animation. Cần tune art HUD, motion timing bằng Play Mode và mắt chủ dự án; mockup không phải ảnh capture Unity.
 - Chạy Expanded Unit Checks, Play Mode Smoke (Production, V5.0, Balanced), toàn bộ CI core on exact integration HEAD; kiểm Level 1 tutorial, L4 sale, L6, map Play, win/lose/retry/navigation/save không đổi. Chưa merge main khi chưa qua gate.
+
+## Pass 2 — Game Feel & QA (28/12/2026, visual branch)
+
+**ĐỀ XUẤT tuning để Play Mode review**, không thay đổi contract/framework logic. Dựa trên sprite / SFX đã có của Supermarket Rush, không thêm nhạc hay đổi asset Campaign.
+
+| Event | Feedback đã implement |
+|---|---|
+| Swap / invalid | Swap ease-out 125ms, invalid lắc 160ms, không đổi turn/score/charge; không khóa input vì invalid. |
+| Match / combo | Pop + shrink, gold face hit và spark tại đúng các ô match; x2–x7/... caption lấy **wave thật**, tăng pitch/pop/scale theo tier 1–5, cap độ mạnh chứ không cap con số. |
+| Score / record | Count-up bằng delta snapshot, tween tối đa 380ms, +điểm thật riêng trên register, best bar theo kỷ lục đầu run; badge New Record kích đúng một lần khi count-up vượt best. Không chặn thao tác để đợi effect. |
+| Cảnh báo | Tím 2 lượt / đỏ 1 lượt, viền + tint trong slot, badge rõ, vẫn ưu tiên chỉ báo ô được chọn độc lập. Không retarget từ presentation. |
+| Raid | Một tay purple sleeve xuất hiện, quét nhanh qua actual taken cells (~315–630ms cho 1–4 món), mỗi món bay ra khỏi board, không trừ điểm giả; một cue/haptic. Raid frame rỗng (cứu cả 4) hiện NICE SAVE, không có tay/điểm giả. |
+| Sale | Charge comet theo snapshot có tăng charge, bar segment đúng số thực (tối đa 8 segment nếu cấu hình lớn); tag nổ glow khi **Sale frame** có thật; sweep, streak và drop từ trên theo cột, hàng thấp chạm trước, stamp chỉ mất khi hàng đến. Sau frame hiện đúng số charge thật; không broken remnant vì wave vô hạn. |
+| Sold Out | Stamp mới rơi/nén nhẹ có staggering theo hàng (~280ms), chạy ngoài input lock khi stable; snap effect cũ trước nước tiếp theo, không đóng dấu khoảng trống tạm giữa cascade. |
+| Âm thanh / haptic | Reuse SFX_01/02/03/04/05/07/08/09/10 hiện hữu; local 2 audio voices độc lập Campaign, pitch/gain theo event, sound off tắt ngay; rung chuẩn platform chỉ 1 event đáng kể/move nếu bật Vibration. Reduced Motion snap item nhưng giữ thông tin, caption tĩnh và cue gộp. |
+| An toàn & performance | Pool sprite VFX (giữ tối đa 96 image rảnh, số đang dùng phụ thuộc frame), effect không raycast; pause / focus ngừng animation/audio; resize cancel gesture và fast-forward về đúng frame snapshot, không resolve lại logic. |
+
+Mã mới: `Presentation/EndlessRushFeel.cs` là tuning pure C#; `UI/MobilePrototype.EndlessRushFeel.cs` là visual frame player. Contract giữ nguyên commit f88194b; engine Claude có thể merge riêng mà không sửa luật. Haptic là standard Handheld.Vibrate, cần đo cảm giác máy thật, không tuyên bố haptic custom mức nhẹ/mạnh.
+
+### Review & kiểm chứng
+- PREVIEW UI trong Editor/Development (Inspector `endlessForceVisualPreview` nếu engine đã sẵn sàng). Normal → tím 2 → đỏ 1 → Raid 4 món + gravity → Sale refill → **7x SAMPLE** (board fixture mới, một swap hợp lệ chạy 7 cascade thực sự, test xác nhận union match mỗi wave). Điểm sample 4,380→5,250, charge 0→1; chỉ visual fixture không lưu best, không gọi production engine. Kết thúc là result sample.
+- `node tests/endless-rush-visual.test.mjs`: 8 safe-area, 392 center hits, exact 7-wave fixture, target/stamp asset manifest và ranh giới visual/logic.
+- `dotnet run --project tests/endless-feel/EndlessRush.FeelChecks.csproj --configuration Release -- <repo-root>`: test actual C# feel math, contract bất biến, Roslyn syntax ở Release/Editor/Development. Workflow **Endless Rush visual checks** chạy độc lập Core CI. Không thay thế compile Unity uGUI.
+- Unity **Play Mode**, Main Map hoặc Challenge lobby → menu **Supermarket Rush > Endless Rush > Run visual fixture smoke (Play Mode)**. Giữ Game View focus. Editor smoke check 49 cell, cảnh báo đúng tọa độ, Raid & Sale quantity, cả x2..x7, điểm 5250, record, result, 2 motion mode, không ghi PlayerPrefs. Menu là test script mới chưa chạy Unity trong môi trường hiện tại.
+- Chưa có Unity Editor/device thực ở workspace. Cần xem mắt: chữ combo không che hàng, HUD score/record không overlap, rung và timing trên máy nhỏ, SFX nghe đủ rõ, frame rate/pool trên thiết bị. Không tuyên bố Unity build/flow gameplay engine đã pass trước tích hợp.

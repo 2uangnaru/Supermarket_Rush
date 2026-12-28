@@ -16,6 +16,7 @@ namespace SupermarketRush.Mobile
         [SerializeField, Min(1)] private int endlessUnlockAfterLevel=10;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField] private bool endlessDeveloperUnlock;
+        [SerializeField] private bool endlessForceVisualPreview;
 #endif
         private const string ERBestKey="rush.endless.best.v1", ERTutorialKey="rush.endless.tutorial.v1", ERSaleTutKey="rush.endless.sale-tutorial.v1";
         private static readonly Color ERTeal=new Color32(13,89,89,255), ERTile=new Color32(10,72,74,255),
@@ -38,7 +39,7 @@ namespace SupermarketRush.Mobile
         private sealed class ERCell
         {
             public RectTransform Root;
-            public Image Edge, Face, Product, Stamp, Badge;
+            public Image Edge, Face, Product, Stamp, Badge, Threat, Selection;
             public TMP_Text Countdown;
             public bool Stamped;
             public int Warning;
@@ -156,6 +157,7 @@ namespace SupermarketRush.Mobile
         private void ERCloseView()
         {
             if(erAnimation!=null){StopCoroutine(erAnimation);erAnimation=null;}
+            ERResetFeel();
             if(erRoot!=null){erRoot.gameObject.SetActive(false);Destroy(erRoot.gameObject);}
             if(erBackdrop!=null){erBackdrop.gameObject.SetActive(false);Destroy(erBackdrop.gameObject);}
             erRoot=erBackdrop=erContent=erBoard=erGrid=erFx=erOverlay=null;
@@ -179,7 +181,7 @@ namespace SupermarketRush.Mobile
             string playLabel=playable?"PLAY":!ERUnlocked?$"UNLOCK AFTER LEVEL {endlessUnlockAfterLevel}":"COMING SOON";
             Action playAction=StartEndless;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(!playable){playable=true;playLabel="PREVIEW UI";playAction=StartEndlessPreview;}
+            if(!playable||endlessForceVisualPreview){playable=true;playLabel="PREVIEW UI";playAction=StartEndlessPreview;}
 #endif
             var play=ERButton(erContent,"ER_LOBBY_PLAY",playLabel,.12f,.112f,.88f,.202f,playAction);
             play.interactable=playable;
@@ -217,14 +219,14 @@ namespace SupermarketRush.Mobile
         }
         private void ERBuildGame(EndlessSnapshot initial,bool preview,IEndlessRushSession session)
         {
-            ERCreateRoot("endless-game");erSession=session;erPreview=preview;
+            ERCreateRoot("endless-game");erSession=session;erPreview=preview;ERCreateAudio();
             ERText(erContent,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.145f,.906f,.855f,.994f,88f,TypographyPalette.TextCream,ERTeal);
             ERButton(erContent,"ER_BACK","‹",.025f,.915f,.135f,.985f,ERBack,false);
             var settings=ERArt(erContent,"ER_SETTINGS","MAIN_SETTINGS_01",.872f,.917f,.98f,.993f,true,new Color32(255,220,150,255));
             settings.raycastTarget=true;var settingsButton=settings.gameObject.AddComponent<Button>();settingsButton.targetGraphic=settings;
             settingsButton.onClick.AddListener(()=>{if(!erBusy&&!appPaused)ERShowSettings();});
 
-            var register=ERFit(erContent,"ER_REGISTER",.035f,.665f,.64f,.905f,1.5f);
+            var register=ERFit(erContent,"ER_REGISTER",.035f,.665f,.64f,.905f,1.5f);erRegisterRoot=register;
             ERArt(register,"ER_HUD_SCORE_01","ER_HUD_SCORE_01",0,0,1,1,false,ERDarkGold);
             erScore=ERText(register,"ER_SCORE","0",TypographyPresetId.RewardNumber,.14f,.455f,.86f,.714f,114f,TypographyPalette.TextCream,ERDarkGold);
             erBest=ERText(register,"ER_BEST","BEST 0",TypographyPresetId.GameplayLabel,.14f,.20f,.86f,.37f,48f,ERDarkGold,Color.clear);
@@ -234,13 +236,10 @@ namespace SupermarketRush.Mobile
             ERText(erRecord.rectTransform,"ER_NEW_RECORD_LABEL","NEW RECORD!",TypographyPresetId.BadgeLabel,.03f,.05f,.97f,.95f,46f,ERDarkGold,Color.clear);
             erRecord.gameObject.SetActive(false);
 
-            var sale=ERFit(erContent,"ER_SALE",.65f,.665f,.965f,.905f,.72f);
+            var sale=ERFit(erContent,"ER_SALE",.65f,.665f,.965f,.905f,.72f);erSaleRoot=sale;
             erSaleTag=ERArt(sale,"ER_SALE_TAG","FLASH_SALE_BODY_GOLD",0,0,1,1,false,ERGold);
             var saleTrack=ERRound(sale,"ER_SALE_TRACK",ERDarkGold,.12f,.215f,.88f,.335f);
-            erSegments=new Image[initial.SaleThreshold];
-            for(int i=0;i<erSegments.Length;i++)
-                erSegments[i]=ERRound(saleTrack.rectTransform,"ER_SALE_SEG_"+i,new Color32(188,115,20,255),
-                    (float)i/erSegments.Length+.018f,.12f,(float)(i+1)/erSegments.Length-.018f,.88f);
+            erChargeTrack=saleTrack.rectTransform;ERMakeChargeSegments(initial.SaleThreshold);
             erCharge=ERText(sale,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.12f,.055f,.88f,.21f,65f,ERDarkGold,Color.clear);
 
             erBoard=ERFit(erContent,"ER_BOARD",.018f,.04f,.982f,.62f,1);
@@ -250,8 +249,9 @@ namespace SupermarketRush.Mobile
             var hit=Panel(erGrid,"ER_BOARD_INPUT",new Color(1,1,1,0));Stretch(hit,0,0,1,1);
             hit.GetComponent<Image>().raycastTarget=true;erPointer=hit.gameObject.AddComponent<EndlessRushPointer>();erPointer.Gesture=ERGesture;
             erFx=Panel(erContent,"ER_FX_LAYER",Color.clear,false);Stretch(erFx,0,0,1,1);
-            erFeedback=ERText(erFx,"ER_FEEDBACK","",TypographyPresetId.ComboFeedback,.03f,.605f,.97f,.676f,98f,TypographyPalette.TextGold,TypographyPalette.OutlineRed);
-            erBonus=ERText(erFx,"ER_POINTS","",TypographyPresetId.GameplayCounter,.15f,.625f,.85f,.658f,55f,TypographyPalette.TextCream,ERDarkGold);
+            erFeedback=ERText(erFx,"ER_FEEDBACK","",TypographyPresetId.ComboFeedback,.035f,.602f,.965f,.671f,98f,TypographyPalette.TextGold,TypographyPalette.OutlineRed);
+            erFeedback.gameObject.SetActive(false);
+            erBonus=ERText(register,"ER_POINTS","",TypographyPresetId.GameplayCounter,.54f,.748f,1f,.96f,65f,TypographyPalette.TextGold,ERDarkGold);
             erBonus.gameObject.SetActive(false);
             ERRender(initial,true);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -270,35 +270,22 @@ namespace SupermarketRush.Mobile
             Stretch(root,l,b,r,t);
             var edge=ERRound(root,"ER_CELL_EDGE",ERTeal,.025f,.025f,.975f,.975f);
             var face=ERRound(root,"ER_CELL_FACE",ERTile,.075f,.075f,.925f,.925f);
+            var threat=ERRound(root,"ER_CELL_THREAT",Color.clear,.082f,.082f,.918f,.918f);
+            var selection=ERRound(root,"ER_CELL_SELECTION",new Color(1,.79f,.20f,.24f),.115f,.115f,.885f,.885f);
+            selection.enabled=false;
             var product=ERArt(root,"ER_PRODUCT","ITEM_01",.08f,.08f,.92f,.92f);
             var stamp=ERArt(root,"ER_STAMP","BOARD_SOLD_OUT_01",.095f,.095f,.905f,.905f);
             var badge=ERRound(root,"ER_COUNT_BADGE",ERWarning2,.67f,.67f,1.04f,1.04f);
             var number=ERText(badge.rectTransform,"ER_COUNT","2",TypographyPresetId.GameplayCounter,.02f,.02f,.98f,.98f,48f,Color.white,ERTeal);
-            erCells[i]=new ERCell{Root=root,Edge=edge,Face=face,Product=product,Stamp=stamp,Badge=badge,Countdown=number};
+            erCells[i]=new ERCell{Root=root,Edge=edge,Face=face,Product=product,Stamp=stamp,Badge=badge,Countdown=number,Threat=threat,Selection=selection};
         }
         private static string ERItem(char id)
         {
             switch(id){case 'T':return "ITEM_01";case 'M':return "ITEM_02";case 'B':return "ITEM_11";case 'O':return "ITEM_12";default:return null;}
         }
-        private void ERHud(EndlessSnapshot s)
-        {
-            erScore.text=s.Score.ToString("N0");erBest.text="BEST "+s.BestScore.ToString("N0");
-            float ratio=s.BestAtStart>0?Mathf.Clamp01((float)s.Score/s.BestAtStart):s.Score>0?1f:0f;
-            erFill.rectTransform.anchorMax=new Vector2(.015f+.97f*ratio,.87f);
-            ERSetCharge(s.SaleCharge,s.SaleThreshold);
-            if(s.Score>s.BestAtStart && s.Score>0){erRecordShown=true;}
-            erRecord.gameObject.SetActive(erRecordShown);
-        }
-        private void ERSetCharge(int charge,int threshold)
-        {
-            erCharge.text=$"{charge}/{threshold}";
-            for(int i=0;i<erSegments.Length;i++)
-                erSegments[i].color=i<charge?ERGold:new Color32(190,117,30,255);
-            erSaleTag.color=Color.white;
-        }
         private void ERRender(EndlessSnapshot s,bool stable)
         {
-            erDisplayed=s;ERHud(s);
+            ERHud(s);erDisplayed=s;
             for(int i=0;i<erCells.Length;i++)
             {
                 var tile=erCells[i];char item=s.Board[i];bool empty=item==EndlessSnapshot.Empty;
@@ -307,38 +294,19 @@ namespace SupermarketRush.Mobile
                 tile.Product.sprite=empty?null:VisualSlot.Find(ERItem(item));tile.Product.enabled=!empty&&tile.Product.sprite!=null;
                 if(!empty)tile.Stamped=false;else if(stable)tile.Stamped=true;
                 tile.Stamp.enabled=empty&&tile.Stamped&&tile.Stamp.sprite!=null;
-                tile.Stamp.rectTransform.localScale=Vector3.one;
+                tile.Stamp.rectTransform.localScale=Vector3.one;tile.Stamp.color=Color.white;
                 tile.Warning=s.RaidCells.Contains(i)?s.RaidMovesLeft:0;
                 tile.Badge.enabled=tile.Warning>0;tile.Countdown.gameObject.SetActive(tile.Warning>0);
                 tile.Countdown.text=tile.Warning.ToString();tile.Badge.color=tile.Warning==1?ERWarning1:ERWarning2;
-                tile.Face.color=ERTile;
+                tile.Face.color=ERTile;tile.Selection.enabled=i==erSelected;
+                tile.Threat.color=tile.Warning>0?new Color(tile.Badge.color.r,tile.Badge.color.g,tile.Badge.color.b,.11f):Color.clear;
                 tile.Edge.color=tile.Warning==1?ERWarning1:tile.Warning==2?ERWarning2:i==erSelected?ERGold:ERTeal;
-            }
-        }
-        private void ERTick()
-        {
-            if(erRoot==null||erBoard==null)return;
-            if(appPaused||!appFocused||Input.touchCount>1)erPointer?.Cancel();
-            if(erDisplayed==null)return;
-            float seconds=Time.unscaledTime;
-            for(int i=0;i<erCells.Length;i++)
-            {
-                var cell=erCells[i];
-                Color tint=cell.Warning==1?ERWarning1:cell.Warning==2?ERWarning2:i==erSelected?ERGold:ERTeal;
-                if(!feel.reducedMotion&&!appPaused&&appFocused&&erOverlay==null&&cell.Warning>0)
-                {
-                    float speed=cell.Warning==1?10f:5f;
-                    tint.a=.65f+.35f*(.5f+.5f*Mathf.Sin(seconds*speed));
-                    cell.Badge.rectTransform.localScale=Vector3.one*(1+.07f*Mathf.Sin(seconds*speed));
-                }
-                else cell.Badge.rectTransform.localScale=Vector3.one;
-                cell.Edge.color=tint;
             }
         }
         private void ERGesture(int a,int b)
         {
             if(erBusy||erPreview||erSession==null||erOverlay!=null||screen!="endless-game"||
-                appPaused||!appFocused||erDisplayed.IsOver)return;
+                appPaused||!appFocused||erDisplayed==null||erDisplayed.IsOver||a<0||a>=49||b<0||b>=49)return;
             if(a==b)
             {
                 if(erDisplayed.Board[a]==EndlessSnapshot.Empty){erSelected=-1;return;}
@@ -346,11 +314,11 @@ namespace SupermarketRush.Mobile
                 if(erSelected<0||Math.Abs(erSelected/7-a/7)+Math.Abs(erSelected%7-a%7)!=1){erSelected=a;return;}
                 b=a;a=erSelected;
             }
-            erSelected=-1;
+            erSelected=-1;ERFinishInvalid();
             EndlessMove m;
             try { m=erSession.TrySwap(a,b); }
             catch(Exception ex){Debug.LogError("Endless Rush move failed: "+ex.Message);ERShowMessage("UNAVAILABLE","Unable to continue this run.","HOME",ShowEndlessLobby);return;}
-            if(m==null||!m.Accepted){PlaySound(FeedbackPlanner.InvalidSound);return;}
+            if(m==null||!m.Accepted){ERInvalid(a,b);return;}
             erBusy=true;erPointer.Cancel();
             // Score persists only after accepted stable engine moves; never from animation or preview.
             ERSaveRecord(m.Final);
@@ -361,151 +329,6 @@ namespace SupermarketRush.Mobile
             if(erPreview)return;
             var previous=PlayerPrefs.GetInt(ERBestKey,0);
             if(stable.Score>previous){PlayerPrefs.SetInt(ERBestKey,stable.Score);PlayerPrefs.Save();}
-        }
-        private IEnumerator ERBeat(float duration,Action<float> update)
-        {
-            if(feel.reducedMotion||duration<=0){update(1);yield break;}
-            float elapsed=0;
-            while(elapsed<duration)
-            {
-                if(!appPaused&&appFocused)elapsed+=Mathf.Min(Time.unscaledDeltaTime,.05f);
-                update(Mathf.Clamp01(elapsed/duration));yield return null;
-            }
-            update(1);
-        }
-        private Vector2 ERCellPosition(int index)
-        {
-            return erFx.InverseTransformPoint(erCells[index].Root.position);
-        }
-        private Image ERFloating(string id,string asset,int index,float fraction)
-        {
-            var r=ERArt(erFx,id,asset,0,0,0,0);
-            var rect=r.rectTransform;rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
-            float edge=erCells[index].Root.rect.width*fraction;
-            rect.sizeDelta=new Vector2(edge,edge);rect.anchoredPosition=ERCellPosition(index);
-            return r;
-        }
-        private IEnumerator ERPlayMove(EndlessMove move)
-        {
-            // Do not treat frame snapshots as stable: newly empty cells are stamped only at final resolution.
-            foreach(var frame in move.Frames)
-            {
-                if(feel.reducedMotion){ERRender(frame.After,false);continue;}
-                switch(frame.Kind)
-                {
-                    case EndlessFrameKind.Swap:
-                        PlaySound(FeedbackPlanner.SwapSound);
-                        if(frame.Cells.Count==2)
-                        {
-                            int a=frame.Cells[0],b=frame.Cells[1];
-                            var from=erCells[a].Product.rectTransform;var to=erCells[b].Product.rectTransform;
-                            Vector2 d=erCells[a].Root.InverseTransformPoint(erCells[b].Root.position);
-                            yield return ERBeat(.13f,p=>{from.anchoredPosition=d*p;to.anchoredPosition=-d*p;});
-                        }
-                        break;
-                    case EndlessFrameKind.Match:
-                        PlaySound(frame.Combo>1?FeedbackPlanner.ComboSound:FeedbackPlanner.MatchSound,1,1+.07f*Mathf.Min(frame.Combo,5));
-                        if(frame.Combo>1)erFeedback.text="COMBO x"+frame.Combo+"!";
-                        var sparks=new List<Image>();
-                        foreach(int cell in frame.Cells)
-                            sparks.Add(ERFloating("ER_MATCH_SPARK",frame.Combo>1?"FX_COMBO":"VFX_SALE_SPARKLE",cell,1.3f));
-                        yield return ERBeat(.23f,p=>
-                        {
-                            foreach(int i in frame.Cells)
-                            {
-                                var icon=erCells[i].Product;icon.rectTransform.localScale=Vector3.one*(1+.16f*Mathf.Sin(p*Mathf.PI)-p*.8f);
-                                icon.color=new Color(1,1,1,1-p);
-                                erCells[i].Face.color=Color.Lerp(ERTile,ERGold,Mathf.Sin(p*Mathf.PI)*.75f);
-                            }
-                            foreach(var spark in sparks){spark.color=new Color(1,1,.8f,Mathf.Sin(p*Mathf.PI));spark.rectTransform.localScale=Vector3.one*(.55f+p);}
-                            erFeedback.rectTransform.localScale=Vector3.one*(1+.17f*Mathf.Sin(p*Mathf.PI));
-                        });
-                        foreach(var spark in sparks)Destroy(spark.gameObject);
-                        break;
-                    case EndlessFrameKind.Gravity:
-                    {
-                        var falls=new List<(Image Visual,Vector2 From,Vector2 To)>();
-                        foreach(var motion in frame.Motions)
-                        {
-                            char prod=erDisplayed.Board[motion.From];
-                            if(prod==EndlessSnapshot.Empty)continue;
-                            var floating=ERFloating("ER_GRAVITY_ITEM",ERItem(prod),motion.From,.83f);
-                            falls.Add((floating,ERCellPosition(motion.From),ERCellPosition(motion.To)));
-                            erCells[motion.From].Product.enabled=false;
-                        }
-                        if(falls.Count>0)
-                        {
-                            foreach(var motion in frame.Motions)erCells[motion.To].Product.enabled=false;
-                            yield return ERBeat(.19f,p=>{foreach(var fall in falls)fall.Visual.rectTransform.anchoredPosition=Vector2.LerpUnclamped(fall.From,fall.To,p*p);});
-                            foreach(var fall in falls)Destroy(fall.Visual.gameObject);
-                        }
-                        break;
-                    }
-                    case EndlessFrameKind.Raid:
-                        foreach(int i in frame.Cells)
-                        {
-                            if(erDisplayed.Board[i]==EndlessSnapshot.Empty)continue;
-                            var hand=ERFloating("ER_RAID_HAND","HAND_02",i,2.6f);
-                            var from=ERCellPosition(i)+new Vector2(erFx.rect.width*.65f,erFx.rect.height*.08f);
-                            var target=ERCellPosition(i)+new Vector2(erCells[i].Root.rect.width*.55f,erCells[i].Root.rect.height*.35f);
-                            hand.rectTransform.anchoredPosition=from;
-                            yield return ERBeat(.11f,p=>hand.rectTransform.anchoredPosition=Vector2.Lerp(from,target,p));
-                            PlaySound(FeedbackPlanner.GrabSound);
-                            erCells[i].Product.enabled=false;
-                            var cargo=ERFloating("ER_RAID_CARGO",ERItem(erDisplayed.Board[i]),i,.85f);
-                            var cargoStart=ERCellPosition(i);
-                            hand.transform.SetAsLastSibling();
-                            yield return ERBeat(.14f,p=>{hand.rectTransform.anchoredPosition=Vector2.Lerp(target,from,p);cargo.rectTransform.anchoredPosition=cargoStart+(from-target)*p;});
-                            Destroy(hand.gameObject);Destroy(cargo.gameObject);
-                        }
-                        break;
-                    case EndlessFrameKind.Sale:
-                    {
-                        ERSetCharge(frame.After.SaleThreshold,frame.After.SaleThreshold);erFeedback.text="FLASH SALE!";
-                        var glow=new List<(Image Visual,Vector2 From,Vector2 To)>();
-                        var sweep=ERRound(erFx,"ER_SALE_SWEEP",new Color(1,.81f,.16f,0),.055f,.56f,.945f,.59f);
-                        var sparkles=new List<Image>();
-                        foreach(int i in frame.Cells)
-                        {
-                            char item=frame.After.Board[i];if(item==EndlessSnapshot.Empty)continue;
-                            var drop=ERFloating("ER_SALE_DROP",ERItem(item),i,.89f);
-                            Vector2 end=ERCellPosition(i),start=end+Vector2.up*(erBoard.rect.height*.32f);
-                            drop.rectTransform.anchoredPosition=start;
-                            glow.Add((drop,start,end));
-                            sparkles.Add(ERFloating("ER_SALE_SPARK", "VFX_SALE_SPARKLE",i,1.3f));
-                        }
-                        PlaySound(FeedbackPlanner.ComboSound);
-                        yield return ERBeat(.33f,p=>
-                        {
-                            erSaleTag.color=Color.Lerp(Color.white,new Color(1,.91f,.49f),Mathf.Sin(p*Mathf.PI));
-                            erFeedback.rectTransform.localScale=Vector3.one*(1+.18f*Mathf.Sin(p*Mathf.PI));
-                            foreach(var g in glow)g.Visual.rectTransform.anchoredPosition=Vector2.LerpUnclamped(g.From,g.To,1-(1-p)*(1-p));
-                            sweep.color=new Color(1,.82f,.18f,.68f*Mathf.Sin(p*Mathf.PI));
-                            sweep.rectTransform.anchorMin=new Vector2(.055f,.56f-.50f*p);
-                            sweep.rectTransform.anchorMax=new Vector2(.945f,.59f-.50f*p);
-                            foreach(var sp in sparkles){sp.color=new Color(1,1,.64f,Mathf.Sin(p*Mathf.PI));sp.rectTransform.localScale=Vector3.one*(.60f+p*.60f);}
-                        });
-                        foreach(var g in glow)Destroy(g.Visual.gameObject);
-                        foreach(var sp in sparkles)Destroy(sp.gameObject);Destroy(sweep.gameObject);
-                        break;
-                    }
-                }
-                ERRender(frame.After,false);
-            }
-            var newStamps=new List<int>();
-            for(int i=0;i<erCells.Length;i++)if(move.Final.Board[i]==EndlessSnapshot.Empty&&!erCells[i].Stamped)newStamps.Add(i);
-            ERRender(move.Final,true);
-            if(newStamps.Count>0)
-            {
-                PlaySound(FeedbackPlanner.SoldOutSound);
-                yield return ERBeat(.22f,p=>{foreach(int i in newStamps){erCells[i].Stamp.rectTransform.localScale=Vector3.one*(1+.45f*(1-p));erCells[i].Stamp.color=new Color(1,1,1,p);}});
-            }
-            // End the input lock at the stable board; do not leave a stale transition overlay.
-            if(!string.IsNullOrEmpty(erFeedback.text))yield return ERBeat(.12f,_=>{});
-            erFeedback.text="";erFeedback.rectTransform.localScale=Vector3.one;erBusy=false;erAnimation=null;
-            if(move.Final.IsOver)ERShowResult(move.Final);
-            else if(!erPreview&&move.Final.Turn>0&&move.Final.SaleCharge>0&&PlayerPrefs.GetInt(ERSaleTutKey,0)==0)
-                ERShowSaleTutorial(move.Final.SaleThreshold);
         }
         private RectTransform ERModal(string id,float aspect= .8f)
         {
@@ -536,7 +359,7 @@ namespace SupermarketRush.Mobile
             ERMiniWarning(card,2,.12f,.47f,.39f,.75f);
             ERText(card,"ER_TUT_ARROW","→",TypographyPresetId.RewardNumber,.43f,.50f,.57f,.73f,68f,ERGold,ERDarkGold);
             ERMiniWarning(card,1,.61f,.47f,.88f,.75f);
-            var instruction=ERText(card,"ER_TUT_BODY","Clear glowing items before they get grabbed!",TypographyPresetId.Tutorial,.08f,.27f,.92f,.45f,47f,ERDarkGold,Color.clear);
+            var instruction=ERText(card,"ER_TUT_BODY","Clear or move groceries out of the glowing slots!",TypographyPresetId.Tutorial,.08f,.27f,.92f,.45f,47f,ERDarkGold,Color.clear);
             instruction.textWrappingMode=TextWrappingModes.Normal;
             ERButton(card,"ER_TUT_OK","GOT IT",.12f,.075f,.88f,.24f,()=>
             {
@@ -583,15 +406,16 @@ namespace SupermarketRush.Mobile
 #endif
             }else StartEndless();});
             ERButton(card,"ER_RESULT_HOME","HOME",.24f,.045f,.76f,.135f,ShowEndlessLobby,false);
-            PlaySound(final.Score>final.BestAtStart?FeedbackPlanner.WinSound:FeedbackPlanner.LoseSound);
+            if(final.Score<=final.BestAtStart)ERSound(FeedbackPlanner.LoseSound,.9f,1,true);
         }
         private void ERShowSettings()
         {
             var card=ERModal("ER_SETTINGS_MODAL",.90f);
             ERText(card,"ER_SETTINGS_TITLE","SETTINGS",TypographyPresetId.ScreenTitle,.04f,.81f,.96f,.96f,76f);
-            ERButton(card,"ER_SOUND","SOUND: "+(enableSound?"ON":"OFF"),.14f,.57f,.86f,.76f,()=>{enableSound=!enableSound;if(!enableSound){soundSource?.Stop();stampSoundSource?.Stop();}SaveSettings();ERShowSettings();},false);
-            ERButton(card,"ER_MOTION","REDUCED MOTION: "+(feel.reducedMotion?"ON":"OFF"),.09f,.35f,.91f,.54f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();},false);
-            ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.14f,.09f,.86f,.29f,ERCloseOverlay);
+            ERButton(card,"ER_SOUND","SOUND: "+(enableSound?"ON":"OFF"),.12f,.61f,.88f,.77f,()=>{enableSound=!enableSound;if(!enableSound){erCueVoice?.Stop();erAccentVoice?.Stop();}SaveSettings();ERShowSettings();},false);
+            ERButton(card,"ER_HAPTIC","VIBRATION: "+(enableHaptics?"ON":"OFF"),.12f,.43f,.88f,.59f,()=>{enableHaptics=!enableHaptics;SaveSettings();ERShowSettings();},false);
+            ERButton(card,"ER_MOTION","REDUCED MOTION: "+(feel.reducedMotion?"ON":"OFF"),.06f,.25f,.94f,.41f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();},false);
+            ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.14f,.06f,.86f,.22f,ERCloseOverlay);
         }
         private void ERBack()
         {
@@ -614,44 +438,106 @@ namespace SupermarketRush.Mobile
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        // Explicit visual-fixture storyboard, not gameplay/RNG or production score data.
+        // Editor-only visual fixtures. The second scenario is a precomputed legal seven-wave
+        // cascade used to exercise actual Match/Gravity presentation, not a runtime engine.
         private static readonly string[] ERPreviewBoard=
         {
             "T...O..","BOMTBMO","MTBOTBB","OBMTBOM","TMOBMT O".Replace(" ",""),"BOTMOBT","MTBO MTB".Replace(" ","")
         };
         private static readonly int[] ERPreviewTargets={8,19,31,41}; // R2C2,R3C6,R5C4,R6C7
-        private char[] ERPreviewCells()=>string.Concat(ERPreviewBoard).ToCharArray();
-        private EndlessSnapshot ERPreviewSnapshot(int stage)
+        private static readonly string[] ERPreviewComboBoard=
         {
-            char[] cells=ERPreviewCells();int charge=stage<2?2:stage==2?3:stage==3?3:stage==4?0:1;
-            int score=stage<2?3240:stage<5?3480:5240;
-            int countdown=stage==1?2:stage==2?1:0;
-            if(stage>=3)foreach(int i in ERPreviewTargets)cells[i]='.';
-            if(stage>=3)for(int c=0;c<7;c++)
+            "OBOTBBO","MBOBOTM","TOMMBBM","OMBTBMO","BMOMOTO","OOMBBTB","TMMOBOB"
+        };
+        private static readonly int[][] ERPreviewComboWaves=
+        {
+            new[]{30,37,44},new[]{30,31,32},new[]{25,32,39,46},
+            new[]{45,46,47},new[]{44,45,46},new[]{35,36,37},new[]{29,36,43}
+        };
+        private static EndlessSnapshot ERPreviewState(IEnumerable<char> board,int score,int charge,int turn,
+            int warning=0,EndlessLossReason loss=EndlessLossReason.None)
+            =>new EndlessSnapshot(board,score,5000,charge,4,turn,warning>0?ERPreviewTargets:Array.Empty<int>(),warning,loss);
+        private static EndlessFrame ERPreviewGravity(EndlessSnapshot before)
+        {
+            var board=Enumerable.Repeat(EndlessSnapshot.Empty,49).ToArray();
+            var motions=new List<EndlessMotion>();
+            for(int c=0;c<7;c++)
             {
-                int w=6;for(int r=6;r>=0;r--)if(cells[r*7+c]!='.')cells[w--*7+c]=cells[r*7+c];
-                while(w>=0)cells[w--*7+c]='.';
+                int w=6;for(int r=6;r>=0;r--)
+                {
+                    int from=r*7+c;if(before.Board[from]==EndlessSnapshot.Empty)continue;
+                    int to=w--*7+c;board[to]=before.Board[from];
+                    if(from!=to)motions.Add(new EndlessMotion(from,to));
+                }
             }
-            if(stage>=4)for(int i=0;i<7;i++)if(cells[i]=='.')cells[i]="TMBO"[i%4];
-            if(stage==5){cells[1]='.';cells[2]='.';}
-            if(stage>=6){score=4380;return new EndlessSnapshot(cells,score,5000,2,4,6,Array.Empty<int>(),0,EndlessLossReason.SoldOut);}
-            return new EndlessSnapshot(cells,score,5000,charge,4,stage,countdown>0?ERPreviewTargets:Array.Empty<int>(),countdown);
+            var after=ERPreviewState(board,before.Score,before.SaleCharge,before.Turn);
+            return new EndlessFrame(EndlessFrameKind.Gravity,after,motions.Select(m=>m.To).Distinct(),0,motions);
         }
         private void StartEndlessPreview()
         {
-            erPreviewStep=0;ERBuildGame(ERPreviewSnapshot(0),true,null);ERShowTutorial();
+            erPreviewStep=0;ERBuildGame(ERPreviewState(string.Concat(ERPreviewBoard),3240,2,0),true,null);ERShowTutorial();
+        }
+        private void ERPreviewPlay(IReadOnlyList<EndlessFrame> frames)
+        {
+            var final=frames[frames.Count-1].After;
+            erBusy=true;erAnimation=StartCoroutine(ERPlayMove(new EndlessMove(true,frames,final)));
         }
         private void ERAdvancePreview()
         {
-            if(!erPreview||erBusy)return;
+            if(!erPreview||erBusy||erOverlay!=null)return;
             erPreviewStep=Math.Min(6,erPreviewStep+1);
-            var step=erPreviewStep;var final=ERPreviewSnapshot(step);
-            if(step<3){ERRender(final,true);return;}
-            if(step==6){erRecordShown=false;ERRender(final,true);ERShowResult(final);return;}
-            EndlessFrameKind kind=step==3?EndlessFrameKind.Raid:step==4?EndlessFrameKind.Sale:EndlessFrameKind.Match;
-            var targets=step==3?ERPreviewTargets:step==4?Enumerable.Range(0,49).Where(i=>erDisplayed.Board[i]=='.'&&final.Board[i]!='.').ToArray():new[]{1,2};
-            erBusy=true;
-            erAnimation=StartCoroutine(ERPlayMove(new EndlessMove(true,new[]{new EndlessFrame(kind,final,targets,step==5?4:0)},final)));
+            int step=erPreviewStep;
+            if(step<=2)
+            {
+                ERRender(ERPreviewState(erDisplayed.Board,step==1?3240:3480,step==1?2:3,step,step==1?2:1),true);
+                return;
+            }
+            if(step==3)
+            {
+                var board=erDisplayed.Board.ToArray();
+                var taken=ERPreviewTargets.Where(i=>board[i]!=EndlessSnapshot.Empty).ToArray();
+                foreach(int i in taken)board[i]=EndlessSnapshot.Empty;
+                var takenState=ERPreviewState(board,erDisplayed.Score,3,3);
+                var raid=new EndlessFrame(EndlessFrameKind.Raid,takenState,taken);
+                ERPreviewPlay(new[]{raid,ERPreviewGravity(takenState)});
+                return;
+            }
+            if(step==4)
+            {
+                var board=erDisplayed.Board.ToArray();
+                var refill=Enumerable.Range(0,49).Where(i=>board[i]==EndlessSnapshot.Empty)
+                    .OrderBy(i=>i%7).ThenByDescending(i=>i/7).Take(12).ToArray();
+                foreach(int i in refill)board[i]="TMBO"[(i+i/7)%4];
+                ERPreviewPlay(new[]{new EndlessFrame(EndlessFrameKind.Sale,ERPreviewState(board,erDisplayed.Score,0,4),refill)});
+                return;
+            }
+            if(step==5)
+            {
+                // A distinctly labelled new fixture, not an unexplained refill into the previous board.
+                ERFinishStamps();ERStopChargeFlight();erHudReady=false;erRecordShown=false;
+                erBonus.gameObject.SetActive(false);erFeedback.gameObject.SetActive(false);
+                var previewLabel=erContent.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t=>t.name=="ER_PREVIEW_LABEL");
+                if(previewLabel!=null)previewLabel.text="7x SAMPLE";
+                char[] board=string.Concat(ERPreviewComboBoard).ToCharArray();int score=4380;
+                ERRender(ERPreviewState(board,score,0,5),true);
+                const int a=30,b=31;char temp=board[a];board[a]=board[b];board[b]=temp;
+                var frames=new List<EndlessFrame>{new EndlessFrame(EndlessFrameKind.Swap,ERPreviewState(board,score,0,5),new[]{a,b})};
+                for(int wave=0;wave<ERPreviewComboWaves.Length;wave++)
+                {
+                    int[] hits=ERPreviewComboWaves[wave];
+                    foreach(int i in hits)board[i]=EndlessSnapshot.Empty;
+                    score+=hits.Length*(wave+1)*10; // fixed QA scoring, never used by the engine
+                    var match=ERPreviewState(board,score,0,5);
+                    frames.Add(new EndlessFrame(EndlessFrameKind.Match,match,hits,wave+1));
+                    var gravity=ERPreviewGravity(match);frames.Add(gravity);board=gravity.After.Board.ToArray();
+                }
+                frames.Add(new EndlessFrame(EndlessFrameKind.Stable,ERPreviewState(board,score,1,5),Array.Empty<int>()));
+                ERPreviewPlay(frames);
+                return;
+            }
+            // Result preview: consume the terminal fixture snapshot, don't write PlayerPrefs.
+            var terminal=ERPreviewState(erDisplayed.Board,erDisplayed.Score,erDisplayed.SaleCharge,6,0,EndlessLossReason.NoMoves);
+            ERRender(terminal,true);ERFinalizeScore();ERShowResult(terminal);
         }
 #endif
     }
