@@ -681,6 +681,7 @@ namespace SupermarketRush.Checks
             motion.Advance(BoardWarningMotion.FadeInSeconds*.5f,false);
             check(motion.IncomingOpacity==1f&&motion.Urgency==0f,"Normal warning settles at approved opacity and speed");
 
+            check(motion.CountScale>=1f&&motion.CountScale<=1.045f,"Cell numbers breathe within bounds");
             float wave=motion.Wave, opacity=motion.BorderOpacity;
             motion.Show(oldZone,true,false);
             check(Math.Abs(motion.Wave-wave)<1e-5&&Math.Abs(motion.BorderOpacity-opacity)<1e-5,
@@ -711,7 +712,7 @@ namespace SupermarketRush.Checks
             motion.Advance(BoardWarningMotion.FadeOutSeconds,false);
             check(!motion.HasVisibleZone&&motion.BorderOpacity==0f&&motion.OutgoingBorderOpacity==0f,"No stale warning after fade-out");
             motion.Show(oldZone,true,true);
-            check(motion.IncomingOpacity==1f&&motion.BorderOpacity==1f&&motion.Pulse==.5f&&motion.HudScale==1f&&motion.Highlight==0f,
+            check(motion.IncomingOpacity==1f&&motion.BorderOpacity==1f&&motion.Pulse==.5f&&motion.HudScale==1f&&motion.CountScale==1f&&motion.Highlight==0f,
                 "Reduced Motion snaps to the original static urgent appearance");
             motion.Show(newZone,false,true);
             check(motion.Outgoing.Count==0&&motion.IncomingOpacity==1f&&motion.Urgency==0f,"Reduced Motion retargets immediately");

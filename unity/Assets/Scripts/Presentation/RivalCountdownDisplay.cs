@@ -5,10 +5,21 @@ using SupermarketRush.Core;
 
 namespace SupermarketRush.Presentation
 {
+    // One threatened cell as the player sees it. Moves: moves still guaranteed before the Rival acts (0: only a running timer).
+    // Urgent turns together with the countdown tag. Empty: nothing is left to take there.
+    public readonly struct CellWarning
+    {
+        public readonly int Cell, Moves;
+        public readonly bool Urgent, Empty;
+        public CellWarning(int cell,int moves,bool urgent,bool empty){Cell=cell;Moves=moves;Urgent=urgent;Empty=empty;}
+        public string Text=>Moves>0?Moves.ToString():"!";
+    }
+
     // Read-only presentation of the next Rival action. Pending events never become actual warnings here.
     public static class RivalCountdownDisplay
     {
         public const string Wait="WAIT", Safe="SAFE";
+        public const double UrgentSeconds=3.0;
 
         public static string Text(Level level,State state,RivalClock clock)
         {
@@ -52,6 +63,33 @@ namespace SupermarketRush.Presentation
             if(active.Count>0)return string.Join(" / ",active);
             if(!pending)return Safe;
             return unknown||earliest==long.MaxValue?Wait:Moves(earliest);
+        }
+
+        // The single urgency decision for the tag, the cells and the faces.
+        public static bool Urgent(Level level,State state,RivalClock clock,RivalEvent e)
+        {
+            if(!RuleEngine.IsTimed(e))return RuleEngine.FloorMovesLeft(level,state,e)<=1;
+            int k=RuleEngine.EventIndex(level,e);
+            return clock!=null&&(clock.Expired(k)||clock.Remaining(k)<=UrgentSeconds);
+        }
+
+        // Announced cells only, in board order. A cell in two zones shows the one that comes first.
+        public static List<CellWarning> Cells(Level level,State state,RivalClock clock)
+        {
+            var cells=new SortedDictionary<int,CellWarning>();
+            foreach(var e in RuleEngine.Warnings(level,state))
+            {
+                bool urgent=Urgent(level,state,clock,e);
+                int floor=RuleEngine.FloorMovesLeft(level,state,e);
+                // A hybrid never acts before the next move, even with an authored floor of zero.
+                int moves=RuleEngine.IsImmediate(e)?floor:Math.Max(1,floor);
+                foreach(int cell in RuleEngine.Zone(level,state,e))
+                {
+                    if(cells.TryGetValue(cell,out var known)&&(known.Urgent&&!urgent||known.Urgent==urgent&&known.Moves<=moves))continue;
+                    cells[cell]=new CellWarning(cell,moves,urgent,state.Board[cell]=='.');
+                }
+            }
+            return cells.Values.ToList();
         }
 
         private static string ActiveText(Level level,State state,RivalClock clock,RivalEvent e,int k)
