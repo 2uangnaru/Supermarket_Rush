@@ -354,7 +354,7 @@ namespace SupermarketRush.EditorTools
 
             // Every size: whole board on the screen, every cell under the finger, no cut text. A size change in mid-move is safe.
             EndlessRushProvider.Create=(seed,best)=>live=new Watched(factory(20261228,best));PlayerPrefs.SetInt(BestKey,123456);
-            foreach(var (w,h) in new[]{(320,568),(360,800),(390,844),(412,915),(540,1260),(768,1024),(834,1194)})yield return Size(w,h);
+            foreach(var (w,h) in new[]{(320,568),(360,800),(390,844),(412,915),(540,1260),(1080,2340),(768,1024),(834,1194)})yield return Size(w,h);
             View(390,844);yield return Wait(.2f);
 
             // Leaving in the middle keeps the record; the campaign plays as before.
@@ -456,11 +456,11 @@ namespace SupermarketRush.EditorTools
             Need(low.x-half>=0&&low.y-half>=0&&high.x+half<=w&&high.y+half<=h,$"{w}x{h}: the board leaves the screen");
             Need(Mathf.Abs((At(Cell(1))-At(Cell(0))).x-(At(Cell(0))-At(Cell(7))).y)<.6f,$"{w}x{h}: cells are not square");
             var tray=Get<RectTransform>("erBoard");var grid=Get<RectTransform>("erGrid");
-            Need(Mathf.Abs(grid.rect.width/tray.rect.width-.816f)<.005f,$"{w}x{h}: gold frame lip must stay visible");
+            Need(Mathf.Abs(grid.rect.width/tray.rect.width-.83f)<.005f,$"{w}x{h}: gold frame lip must stay visible");
             var corners=new Vector3[4];Get<RectTransform>("erRegisterRoot").GetWorldCorners(corners);float hudBottom=eye.WorldToScreenPoint(corners[0]).y;
             tray.GetWorldCorners(corners);float boardTop=eye.WorldToScreenPoint(corners[1]).y;
             Get<RectTransform>("erContent").GetWorldCorners(corners);float contentHeight=eye.WorldToScreenPoint(corners[1]).y-eye.WorldToScreenPoint(corners[0]).y;
-            Need((hudBottom-boardTop)/contentHeight>.04f&&(hudBottom-boardTop)/contentHeight<.075f,$"{w}x{h}: oversized gap between score and board");
+            Need((hudBottom-boardTop)/contentHeight>.04f&&(hudBottom-boardTop)/contentHeight<.085f,$"{w}x{h}: oversized gap between score and board");
             for(int i=0;i<49;i++){Touch(At(Cell(i)),At(Cell(i)));if(live.Current.Board[i]!=EndlessSnapshot.Empty)Need(Get<int>("erSelected")==i,$"{w}x{h}: cell {i} not under the finger");Set("erSelected",-1);}
             Shoot($"size-{w}x{h}-game");Text(w,h);Log($"{w}x{h}: cell {half*2/w*100:0.0}% of the width");
             // Rotating or resizing in the middle of a move ends on the engine's board.

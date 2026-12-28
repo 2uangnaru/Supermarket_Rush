@@ -269,7 +269,7 @@ namespace SupermarketRush.Mobile
             ERText(erRecord.rectTransform,"ER_NEW_RECORD_LABEL","NEW RECORD!",TypographyPresetId.BadgeLabel,.03f,.05f,.97f,.95f,46f,ERDarkGold,Color.clear);
             erRecord.gameObject.SetActive(false);
 
-            var sale=ERFit(erContent,"ER_SALE",.675f,.67f,.955f,.897f,.72f);erSaleRoot=sale;
+            var sale=ERFit(erContent,"ER_SALE",.690f,.67f,.985f,.897f,.76f);erSaleRoot=sale;
             // Existing SALE sprite has transparent padding above the eyelet; compensate without changing the asset.
             erSaleTag=ERArt(sale,"ER_SALE_TAG","FLASH_SALE_BODY_GOLD",0,0,1,1.25f,false,ERGold);
             var saleTrack=ERSkinImage(sale,"ER_SALE_TRACK",ERSkin.BrownWell,.12f,.235f,.88f,.36f);
@@ -282,7 +282,7 @@ namespace SupermarketRush.Mobile
             ERRound(erBoard,"ER_BOARD_OPAQUE_WELL",new Color32(14,98,91,255),.047f,.07f,.953f,.955f);
             ERArt(erBoard,"ER_BOARD_FRAME_01","ER_BOARD_FRAME_01",0,0,1,1,false,ERTeal);
             // The frame art has an 8–9% opaque gold lip. Stay inside it so the upper corners and full rim remain visible.
-            erGrid=Panel(erBoard,"ER_GRID",Color.clear,false);Stretch(erGrid,.092f,.098f,.908f,.914f);
+            erGrid=Panel(erBoard,"ER_GRID",Color.clear,false);Stretch(erGrid,.085f,.085f,.915f,.915f);
             for(int index=0;index<EndlessSnapshot.Count;index++)ERBuildCell(index);
             var hit=Panel(erGrid,"ER_BOARD_INPUT",new Color(1,1,1,0));Stretch(hit,0,0,1,1);
             hit.GetComponent<Image>().raycastTarget=true;erPointer=hit.gameObject.AddComponent<EndlessRushPointer>();erPointer.Gesture=ERGesture;
