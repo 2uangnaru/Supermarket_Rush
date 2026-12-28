@@ -54,6 +54,15 @@ static class Program
         }
         Check(EndlessRushFeel.RaidSeconds(0)==0,"empty raid no hand");
         for(int i=0;i<49;i++)Check(EndlessRushFeel.SaleLandingDelay(i)<=.121f&&EndlessRushFeel.StampDelay(i,0)<=.101f,"stagger bounded");
+        // Actual responsive layout math: full safe height, 9:16 width cap, a near-edge-to-edge square board at the bottom.
+        foreach(var size in new[]{(320,568),(258,560),(360,800),(390,844),(412,915),(768,1024),(834,1194),(390,763),(342,744)})
+        {
+            var g=EndlessRushFeel.ReferenceLayout(size.Item1,size.Item2);
+            Check(g.Aspect<=9f/16f&&g.Aspect<=size.Item1/(float)size.Item2,"content aspect");
+            Check(g.BoardBottom>.04f&&g.BoardBottom<.06f&&Math.Abs((g.BoardTop-g.BoardBottom)/g.Aspect-.992f)<.0001f,"near-full-width bottom-anchored square board");
+            Check(g.BoardTop<g.FeedbackBottom&&g.FeedbackBottom<g.FeedbackTop&&g.FeedbackTop<g.RegisterBottom&&g.RegisterBottom<g.HudTop,"board, callout, HUD do not overlap");
+        }
+        Check(EndlessRushFeel.ProductVisualFactor==1.10f,"same item scale in stable and moving views");
         // Compile shared data contract and assert a snapshot stays an immutable authority.
         var b=Enumerable.Repeat('T',49).ToArray();var targets=new[]{8,19,31,41};
         var s=new EndlessSnapshot(b,700,500,1,4,5,targets,2);b[0]='.';targets[0]=1;
@@ -63,6 +72,7 @@ static class Program
         string[] sources={
             "unity/Assets/Scripts/UI/MobilePrototype.EndlessRush.cs",
             "unity/Assets/Scripts/UI/MobilePrototype.EndlessRushFeel.cs",
+            "unity/Assets/Scripts/UI/MobilePrototype.EndlessRushSkin.cs",
             "unity/Assets/Scripts/UI/EndlessRushPointer.cs",
             "unity/Assets/Editor/EndlessRushVisualSmoke.cs"
         };
