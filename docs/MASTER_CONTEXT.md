@@ -664,3 +664,23 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - Bài hướng dẫn Level 2: lớp tối chừa cả con số trên góc ô.
 - ĐÃ KIỂM CHỨNG: Expanded Checks (175.023 kiểm tra countdown trên 158 level và 27.427 trạng thái Production), Play Mode smoke của ba catalog Campaign (thêm bước so số trên ô với engine), smoke TUT, smoke Endless Rush trên bản đã ghép main `4b1b8f5`, ảnh thật ở 390×844, 320×568 và 768×1024.
 - CHƯA KIỂM CHỨNG: máy thật và người chơi thật.
+
+## Decision Log — Icon booster (28/12/2026, nhánh feature/booster-icons)
+- ĐÃ DUYỆT (chủ dự án): bỏ Bom, thay bằng Quay lại 1 nước (Undo). Icon Undo dùng phương án A, mũi tên quay đầu. Đảo hàng giữ nguyên icon hai mũi tên vòng ban đầu (chủ dự án chọn, không dùng bản mũi tên bắt chéo). Thứ tự trái sang phải: **Quay lại (`HUD_14`), Đảo hàng (`HUD_15`), Búa (`HUD_16`)**.
+- ĐÃ TRIỂN KHAI: chỉ đổi `HUD_14` và `HUD_16`, `HUD_15` giữ nguyên file. ID vẫn là vị trí ô, giữ GUID, import settings, layout và code. Hình Búa giữ nguyên file, chỉ đổi ô.
+- CHƯA LÀM: cả ba nút vẫn inactive, chưa có logic, số lượt dùng, unlock hay analytics. Luật của từng booster là ĐỀ XUẤT, chưa chốt. Mọi level vẫn phải thắng được không cần booster.
+- ĐÃ KIỂM CHỨNG: Unity 6000.0.80f1 Play Mode, Level 5 ở 390×844 và 768×1024, ba sprite load đúng ô và không có lỗi console (chụp khi `HUD_15` còn là bản mũi tên bắt chéo; sau đó trả về đúng file gốc). Các bộ test JS đạt. Chưa xem trên máy thật.
+
+## Decision Log — Logic booster và mở khóa (28/12/2026, nhánh feature/boosters)
+- ĐÃ DUYỆT (chủ dự án): mở khóa lần lượt từ trái qua phải, Quay lại ở Level 6, Đảo hàng ở Level 12, Búa ở Level 21. Mỗi loại tặng 2 lượt, một cho TUT và một để dùng thật. Ba level này không trùng TUT, món mới, cơ chế mới hay level Hard.
+- ĐỀ XUẤT, đã code chờ chơi thử: luật chi tiết của từng booster, dùng Quay lại ở màn thua (giữ Win Streak), hoàn lượt khi quay lại qua một booster khác, Búa từ chối nếu làm hết nước đi, Đảo hàng luôn còn đường thắng.
+- CHƯA CHỐT: nguồn lượt sau khi hết 2 lượt tặng. TUT ba booster: xem mục dưới.
+- ĐÃ KIỂM CHỨNG: core checks, Expanded Checks và Play Mode smoke trong Unity 6000.0.80f1. CHƯA KIỂM CHỨNG: máy thật và người chơi thật.
+- Không đổi level, catalog, generator, solver hay luật nước đi. Xem [Booster](BOOSTERS.md).
+
+## Decision Log — TUT ba booster (28/12/2026, nhánh feature/boosters)
+- ĐÃ DUYỆT (chủ dự án): mỗi booster có TUT và một lượt dùng thử ở level mở. Riêng Undo đi trước một nước theo bàn tay, rồi bàn tay mới chỉ vào nút Undo.
+- ĐỀ XUẤT, đã code chờ chơi thử: chữ của từng bước, thêm bước giới thiệu nút mới, bàn tay thôi nhắc sau ba nước không dùng, Level 21 chỉ vào món cần lấy được nhiều nhất và còn đường thắng.
+- ĐÃ KIỂM CHỨNG: core checks và Play Mode smoke ba bài học trong Unity 6000.0.80f1. CHƯA KIỂM CHỨNG: máy thật và người chơi mới.
+- Không đổi luật, board, level, catalog hay thứ tự level. Xem [Tutorial](TUTORIAL_SYSTEM.md).
+- 28/12/2026: ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử: icon, logic, trạng thái khóa và TUT ba booster. Luật chi tiết và chữ TUT vẫn là ĐỀ XUẤT cho tới khi chủ dự án xác nhận.

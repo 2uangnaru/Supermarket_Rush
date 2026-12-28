@@ -17,14 +17,16 @@ namespace SupermarketRush.Checks
             Check(sale==3&&rival==1,"the Rival starts on Level 2, FLASH SALE on Level 4");
             for(int i=0;i<levels.Length;i++)
             {
-                var expected=i==0?TutorialLesson.Basics:i==sale?TutorialLesson.Sale:i==rival?TutorialLesson.Rival:TutorialLesson.None;
-                Check(TutorialPlan.For(levels,i,i,false,false,false,false)==expected,"new player on Level "+(i+1));
-                Check(TutorialPlan.For(levels,i,i+1,false,false,false,false)==TutorialLesson.None,"a cleared level teaches nothing, Level "+(i+1));
-                Check(TutorialPlan.For(levels,i,i,true,true,true,false)==TutorialLesson.None,"no lesson twice, Level "+(i+1));
-                Check(TutorialPlan.For(levels,i,levels.Length,true,true,true,true)==expected,"editor replay, Level "+(i+1));
+                var expected=i==0?TutorialLesson.Basics:i==sale?TutorialLesson.Sale:i==rival?TutorialLesson.Rival:
+                    i==5?TutorialLesson.Undo:i==11?TutorialLesson.Shuffle:i==20?TutorialLesson.Hammer:TutorialLesson.None;
+                Check(TutorialPlan.For(levels,i,i,_=>false,false)==expected,"new player on Level "+(i+1));
+                Check(TutorialPlan.For(levels,i,i+1,_=>false,false)==TutorialLesson.None,"a cleared level teaches nothing, Level "+(i+1));
+                Check(TutorialPlan.For(levels,i,i,_=>true,false)==TutorialLesson.None,"no lesson twice, Level "+(i+1));
+                Check(TutorialPlan.For(levels,i,levels.Length,_=>true,true)==expected,"editor replay, Level "+(i+1));
             }
-            Check(TutorialPlan.For(levels,-1,0,false,false,false,false)==TutorialLesson.None&&TutorialPlan.For(null,0,0,false,false,false,false)==TutorialLesson.None,"no level, no lesson");
-            Check(new[]{TutorialLesson.Basics,TutorialLesson.Sale,TutorialLesson.Rival}.Select(TutorialPlan.SeenKey).Distinct().Count()==3,"each lesson is remembered on its own");
+            Check(TutorialPlan.For(levels,-1,0,_=>false,false)==TutorialLesson.None&&TutorialPlan.For(null,0,0,_=>false,false)==TutorialLesson.None,"no level, no lesson");
+            var lessons=((TutorialLesson[])Enum.GetValues(typeof(TutorialLesson))).Where(l=>l!=TutorialLesson.None).ToArray();
+            Check(lessons.Select(TutorialPlan.SeenKey).Distinct().Count()==lessons.Length,"each lesson is remembered on its own");
 
             foreach(char item in RuleEngine.Items)Check(TutorialPlan.Plural(item)!="items","a name for "+item);
 
@@ -102,12 +104,48 @@ namespace SupermarketRush.Checks
             }
             Check(TutorialPlan.TakenText(0).Contains("nothing")&&TutorialPlan.TakenText(1).Contains("1 item<")&&TutorialPlan.TakenText(3).Contains("3 items<"),"what the Rival took");
 
+            // Undo on Level 6: the move the hand asks for collects something, keeps the game and the win, so skipping Undo costs nothing.
+            {
+                var level=levels[5];var start=RuleEngine.Start(level);var move=Best(level,start,false);
+                Check(move!=null,"the Undo lesson has a move to show");
+                var turn=RuleEngine.Play(level,start,move);
+                Check(turn.State.Outcome==Outcome.Playing&&turn.State.Remaining.Values.Sum()<start.Remaining.Values.Sum(),"the shown move fills the list and the game goes on");
+                Check(Solver.Solve(level,turn.State).Solution!=null,"a win is left without Undo");
+                Check(TutorialPlan.Focus(level,start,move).Length<=TutorialPlan.MaxHoles-1,"the shown match can be lit");
+            }
+            // Shuffle on Level 12: it works on the very first board.
+            Check(RuleEngine.Shuffle(levels[11],RuleEngine.Start(levels[11])).Valid,"Shuffle has a winnable layout at the start of Level 12");
+            // Hammer on Level 21: at the start and after every possible first move, the hand shows a wanted item with a win after it.
+            {
+                var level=levels[20];var start=RuleEngine.Start(level);int shown=0;
+                foreach(var first in new Move[]{null}.Concat(RuleEngine.ValidMoves(level,start.Board)))
+                {
+                    var state=first==null?start:RuleEngine.Play(level,start,first).State;string before=state.Board;
+                    var cell=TutorialPlan.SuggestHit(level,state).First(r=>r!=null);
+                    Check(state.Board==before,"suggesting an item changes nothing");
+                    if(cell.Length==0){Check(first!=null,"the Hammer lesson has an item to show");continue;}
+                    var hit=RuleEngine.Hammer(level,state,cell[0]);
+                    Check(state.Remaining.TryGetValue(state.Board[cell[0]],out int left)&&left>0,"the hand shows a wanted item");
+                    Check(hit.Valid&&(hit.State.Outcome==Outcome.Win||Solver.Solve(level,hit.State).Solution!=null),"the shown item keeps a win");
+                    shown++;
+                }
+                Check(shown>=5,"most boards get a hand");
+            }
+            foreach(Booster b in Enum.GetValues(typeof(Booster)))
+            {
+                Check(TutorialPlan.BoosterOf(TutorialLesson.Undo+(int)b)==b,"the lesson of "+b);
+                Check(new[]{TutorialPlan.UnlockText(b),TutorialPlan.TapText(b)}.All(t=>t.Contains(b.ToString()))&&TutorialPlan.UsedText(b,1).Contains("1 free "+b)&&!TutorialPlan.UsedText(b,0).Contains("0"),"the words of "+b);
+            }
+            Check(new[]{TutorialLesson.None,TutorialLesson.Basics,TutorialLesson.Sale,TutorialLesson.Rival}.All(l=>TutorialPlan.BoosterOf(l)==null),"the other lessons have no booster");
+
             Check(TutorialPlan.SwipeAt(0,false).Alpha==0,"the hand fades in");
             for(int i=0;i<=400;i++)
             {
                 float t=i*TutorialPlan.SwipePeriod/200;
                 foreach(bool reduced in new[]{false,true})
                 {
+                    var tap=TutorialPlan.TapAt(t,reduced);
+                    Check(tap.Lift>=0&&tap.Lift<=1&&tap.Scale>=.9f&&tap.Scale<=1.2f&&(!reduced||tap.Lift==0&&tap.Scale==1),"tap in range");
                     var (move,scale,alpha)=TutorialPlan.SwipeAt(t,reduced);
                     Check(move>=0&&move<=1&&alpha>=0&&alpha<=1&&scale>=.9f&&scale<=1.2f,"swipe in range");
                     if(reduced)Check(scale==1&&alpha==1&&(move==0||move==1),"Reduced Motion: no travel, zoom or fade");

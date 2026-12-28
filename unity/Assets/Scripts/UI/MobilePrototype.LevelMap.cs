@@ -223,6 +223,7 @@ namespace SupermarketRush.Mobile
             if (mapResultRecorded || outcome == Outcome.Playing || debugPlayMode) return;
             mapResultRecorded = true;
             bool cleared = progress.RecordResult(levelIndex + 1, outcome);
+            poseBeforeResult = PlayerPrefs.GetInt(MainCharacterStateKey, (int)MapPose.Idle);
             if (cleared)
             {
                 PlayerPrefs.SetInt(ProgressKey, progress.Cleared);
@@ -233,6 +234,16 @@ namespace SupermarketRush.Mobile
             var pose = outcome == Outcome.Lose ? MapPose.Lose :
                 progress.ConsecutiveWins >= 3 ? MapPose.WinStreak : MapPose.Win;
             PlayerPrefs.SetInt(MainCharacterStateKey, (int)pose);
+            PlayerPrefs.Save();
+        }
+
+        // Undo on the lose screen: the attempt goes on, so nothing of the loss stays saved.
+        private void TakeBackLoss()
+        {
+            mapResultRecorded = false;
+            progress.RevertLoss();
+            PlayerPrefs.SetInt(ProgressKey + ".streak", progress.ConsecutiveWins);
+            PlayerPrefs.SetInt(MainCharacterStateKey, poseBeforeResult);
             PlayerPrefs.Save();
         }
 

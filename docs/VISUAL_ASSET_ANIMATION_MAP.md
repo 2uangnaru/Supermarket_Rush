@@ -38,7 +38,7 @@
 | HUD_11 | VS strip above the board | Container for avatars, reaction labels, HUD_11_BADGE and two meters |
 | HUD_12 | Player progress track | Collected goal items divided by total goal items |
 | HUD_13 | Rival progress track | Món Rival đã lấy chia cho tổng số ô đỏ tối đa của các đợt. Thanh trống khi level không có Rival Event. |
-| HUD_14–16 | Booster strip, left to right | Optional sprites for three inactive placeholders |
+| HUD_14–16 | Booster strip, left to right: Undo (Quay lại 1 nước), Shuffle (Đảo hàng), Hammer (Búa) | Working buttons since `feature/boosters` (ĐỀ XUẤT, [BOOSTERS.md](BOOSTERS.md)). Before its unlock level a slot shows `BOOSTER_LOCKED_01` and `LV n`; after it, `BOOSTER_COUNT_01` with the uses left; dimmed when it cannot be used now. The IDs name the slots (left, centre, right), not the booster; Undo replaced the Bomb and the order changed on 28/12/2026 |
 | HUD_17 | Timed rival countdown bar | Thin strip at the bottom of the warning text, above the board. Visible only while a timed threat is active; fill = remaining active seconds, Danger colour in the last 3 s. Optional sprite HUD_17 (track); fill uses the HUD_17_FILL child |
 | HUD_18 | FLASH SALE tracker pill (ĐỀ XUẤT 12/12/2026) | Small gold pill in the free strip under HUD_08, above CHAR_01. Text `SALE IN 3 \| 2 WAVES LEFT`, last wave `LAST SALE IN n`, item types when `saleVisibility=items`, suffix ` \| SOONER IF STUCK` when the level opts into `saleRescue`. Only on sale levels; hidden after the last wave. Never red (distinct from HUD_04/HUD_17), never over the board. Optional sprite HUD_18; placement is a placeholder for the art pipeline |
 | HAND_01 | Player hand over match target (ID lưu cho asset cũ) | Đã ngừng hiển thị theo quyết định 18/12/2026. |
@@ -67,6 +67,8 @@ Fresh Market (ĐỀ XUẤT 22/12/2026, thêm ID mới, không đổi ID cũ): IT
 | ANIM_14 | Timer expire pulse | 350 ms vertical pulse of HUD_17 when the active timer reaches zero; skipped with reduced motion. Placeholder tween, final FX pending. (Was ANIM_13 on the unmerged time-rival branch; renumbered at integration because main assigned ANIM_13 to SOLD OUT.) |
 | ANIM_17 | FLASH SALE sweep banner (ĐỀ XUẤT) | 350 ms (`saleSweep`) gold strip with FLASH SALE text sweeping left to right along the top row; fades in and out, no fall, no stamp, no popup. Skipped with reduced motion. Optional sprite ANIM_17. Placeholder tween |
 | ANIM_18 | FLASH SALE restock drop (ĐỀ XUẤT) | 300 ms (`saleDrop`) restocked items fall in from above the board with a small ease-out-back bounce, then the normal cascade. Driven by `FeelPlanner.SaleDrops` (frame kind Sale). Reduced motion: instant |
+| ANIM_19 | Undo return (ĐỀ XUẤT) | 220 ms (`undo`) pop of the items that came back or changed. Input stays open. Reduced motion: instant |
+| ANIM_20 | Shuffle (ĐỀ XUẤT) | 460 ms (`shuffle`) every moved item flies above the tiles, through the middle of the board, to its new cell. Driven by `FeelPlanner.ShuffleMotions`. Reduced motion: instant |
 
 FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2. Reduced motion bypasses tweens. Combo counts player match waves per turn, not item count. Major nonterminal reaction cooldown 3 valid turns, terminal win/lose overrides. Resolve board first; reaction does not lock input. These are prototype timings, not final acceptance. Actual UI/animation clips, mobile frame pacing, touch QA need Unity.
 
@@ -114,7 +116,8 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `INTRO_VIDEO_01` / `INTRO_POSTER_01` / `INTRO_SKIP_01` | First-launch intro video and its first picture, which Loading dissolves into (`ANIM_INTRO_ARRIVE`), and its small pink Skip label (fades in halfway) (proposal 24/12/2026). See [Intro video](INTRO_VIDEO.md) |
 | `INTRO_SIGN_01` / `ANIM_INTRO_SIGN` | SALE sign cut from the last video frame: fills the screen, then parts between A and L (SA / LE) to reveal Level 1. Replaced by a short fade with Reduced Motion |
 | `HAND_04` / `ANIM_TUT_SWIPE` | Pointing hand of the first-time lessons and its 1.7 s swipe loop. Pivot on the finger tip, 1.12 cells wide (Microsoft Fluent Emoji 3D, MIT) (proposal 24/12/2026). See [Tutorial](TUTORIAL_SYSTEM.md) |
-| `TUT_BUBBLE_01` / `TUT_RING_01` / `TUT_DIM_01` | Speech card over the avatar row with CHAR_01_P03 (Level 2: CHAR_02_R04, CHAR_01_P05, CHAR_01_P04), gold ring around a goal, the SALE tag or the Rival countdown, and the dim shader with rounded cut-outs |
+| `ANIM_TUT_TAP` | The same hand tapping a booster button or an item, 1.15 s loop (`TutorialPlan.TapAt`): lifts off and grows a little, then presses. Reduced Motion: still (proposal 28/12/2026) |
+| `TUT_BUBBLE_01` / `TUT_RING_01` / `TUT_DIM_01` | Speech card over the avatar row with CHAR_01_P03 (Level 2: CHAR_02_R04, CHAR_01_P05, CHAR_01_P04), gold ring around a goal, the SALE tag, the Rival countdown or a booster button with its count badge, and the dim shader with rounded cut-outs |
 
 ## FLASH SALE (ĐỀ XUẤT 12/12/2026)
 HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nào trước đó (ANIM_13 SOLD OUT, ANIM_14 timer, ANIM_15/16 map, HUD_17 timer, SFX_10 SOLD OUT). SFX_11 được giữ chỗ cho âm thanh FLASH SALE, chưa có file và chưa phát. Luật và smoke test: [FLASH_SALE.md](FLASH_SALE.md).

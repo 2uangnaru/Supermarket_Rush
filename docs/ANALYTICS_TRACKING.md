@@ -14,6 +14,7 @@ Opt-in local tracking: enable **Enable Local Tracking** on MobilePrototype inspe
 | rival_grab / rival_miss | Số món lấy được, item chỉ có giá trị khi cùng một loại hàng. Source là move hoặc timer. Hết giờ lúc đứng yên giữ nguyên Turn. |
 | sale_wave | FLASH SALE wave landed (ĐỀ XUẤT): quantity = items restocked, source = `sale` (scheduled) or `sale-early` (dead board before the wave) |
 | swap_valid reason after_timer | the move was accepted after a timer had expired (simultaneity rule: accepted before zero counts as in time) |
+| booster_use | Người chơi dùng booster (ĐỀ XUẤT): item = `undo`, `shuffle` hoặc `hammer`, turn = lượt lúc bấm. Undo ở màn thua có reason `after_loss`: ván đó tiếp tục, nên một attempt có thể có hai `level_end`; tính theo `level_end` cuối. Món Búa lấy ghi ở `match` với source `booster` |
 | app_pause / app_resume | active-time correction, not a quit |
 | debug_hint / debug_undo | exclude assisted attempts |
 

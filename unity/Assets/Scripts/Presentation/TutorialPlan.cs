@@ -5,33 +5,43 @@ using SupermarketRush.Core;
 
 namespace SupermarketRush.Presentation
 {
-    public enum TutorialLesson { None, Basics, Sale, Rival }
+    public enum TutorialLesson { None, Basics, Sale, Rival, Undo, Shuffle, Hammer }
 
     // First-time lessons (24/12/2026): how to play on Level 1, FLASH SALE on the first level that has one.
-    // 28/12/2026: the Red Zone on the first level with a Rival.
+    // 28/12/2026: the Red Zone on the first level with a Rival, and each booster on the level that unlocks it.
     // Advice only: it never changes the rules, the board or the turn, and every legal move stays allowed. See docs/TUTORIAL_SYSTEM.md.
     public static class TutorialPlan
     {
-        public const string Hand="HAND_04", Bubble="TUT_BUBBLE_01", Ring="TUT_RING_01", Dim="TUT_DIM_01", Swipe="ANIM_TUT_SWIPE";
-        public const string BasicsSeenKey="rush.tutorial.basics.v1", SaleSeenKey="rush.tutorial.sale.v1", RivalSeenKey="rush.tutorial.rival.v1";
+        public const string Hand="HAND_04", Bubble="TUT_BUBBLE_01", Ring="TUT_RING_01", Dim="TUT_DIM_01", Swipe="ANIM_TUT_SWIPE", Tap="ANIM_TUT_TAP";
+        public const string BasicsSeenKey="rush.tutorial.basics.v1", SaleSeenKey="rush.tutorial.sale.v1", RivalSeenKey="rush.tutorial.rival.v1",
+            UndoSeenKey="rush.tutorial.undo.v1", ShuffleSeenKey="rush.tutorial.shuffle.v1", HammerSeenKey="rush.tutorial.hammer.v1";
 
         // The first picture of a lesson advances by itself, or at once when the player taps.
-        public const float Settle=.35f, GoalBeat=1.9f, NeedBeat=3f, DangerBeat=2.8f, FinishBeat=2.8f, FadeIn=.24f, FadeOut=.14f, IdleHint=4.5f;
-        public const float SwipePeriod=1.7f;
+        public const float Settle=.35f, GoalBeat=1.9f, NeedBeat=3f, DangerBeat=2.8f, FinishBeat=2.8f, UnlockBeat=3f, FadeIn=.24f, FadeOut=.14f, IdleHint=4.5f;
+        public const float SwipePeriod=1.7f, TapPeriod=1.15f;
+        // A booster lesson asks again after this many moves made instead of using it, then lets the player be.
+        public const int BoosterPasses=2;
         // HAND_04: the finger tip inside the square picture (from the bottom left), and its size against the side of a cell.
         public const float TipX=.28f, TipY=.79f, HandPerCell=1.12f;
         public const int MaxHoles=16;
         private const int SearchBudget=6000;
 
         // Only a player who has not cleared the level yet, once per lesson. "replay" is the editor's request.
-        public static TutorialLesson For(IReadOnlyList<Level> levels,int index,int cleared,bool basicsSeen,bool saleSeen,bool rivalSeen,bool replay)
+        public static TutorialLesson For(IReadOnlyList<Level> levels,int index,int cleared,Func<TutorialLesson,bool> seen,bool replay)
+        {
+            var lesson=At(levels,index);
+            return lesson!=TutorialLesson.None&&(replay||(cleared<=index&&!seen(lesson)))?lesson:TutorialLesson.None;
+        }
+        private static TutorialLesson At(IReadOnlyList<Level> levels,int index)
         {
             if(levels==null||index<0||index>=levels.Count)return TutorialLesson.None;
-            bool fresh=cleared<=index;
-            if(index==0)return replay||(fresh&&!basicsSeen)?TutorialLesson.Basics:TutorialLesson.None;
-            if(index==First(levels,RuleEngine.HasSale))return replay||(fresh&&!saleSeen)?TutorialLesson.Sale:TutorialLesson.None;
-            return index==First(levels,HasRival)&&(replay||(fresh&&!rivalSeen))?TutorialLesson.Rival:TutorialLesson.None;
+            if(index==0)return TutorialLesson.Basics;
+            if(index==First(levels,RuleEngine.HasSale))return TutorialLesson.Sale;
+            if(index==First(levels,HasRival))return TutorialLesson.Rival;
+            foreach(Booster b in Enum.GetValues(typeof(Booster)))if(index==BoosterRules.UnlockLevel(b)-1)return TutorialLesson.Undo+(int)b;
+            return TutorialLesson.None;
         }
+        public static Booster? BoosterOf(TutorialLesson lesson)=>lesson>=TutorialLesson.Undo?(Booster)(lesson-TutorialLesson.Undo):(Booster?)null;
         public static bool HasRival(Level level)=>level.rivalEvents!=null&&level.rivalEvents.Length>0;
         public static int First(IReadOnlyList<Level> levels,Func<Level,bool> has)
         {
@@ -39,7 +49,11 @@ namespace SupermarketRush.Presentation
             return -1;
         }
 
-        public static string SeenKey(TutorialLesson lesson)=>lesson==TutorialLesson.Sale?SaleSeenKey:lesson==TutorialLesson.Rival?RivalSeenKey:BasicsSeenKey;
+        public static string SeenKey(TutorialLesson lesson)
+        {
+            switch(lesson){case TutorialLesson.Sale:return SaleSeenKey;case TutorialLesson.Rival:return RivalSeenKey;case TutorialLesson.Undo:return UndoSeenKey;
+                case TutorialLesson.Shuffle:return ShuffleSeenKey;case TutorialLesson.Hammer:return HammerSeenKey;default:return BasicsSeenKey;}
+        }
 
         // An item the list needs more often than the shelf holds: the reason FLASH SALE exists. '\0' when there is none.
         public static char ShortItem(Level level,State state)
@@ -68,6 +82,13 @@ namespace SupermarketRush.Presentation
         public const string DangerText="I'm taking "+Red+"everything"+End+" in "+Red+"this zone"+End+"!"; // Not "red zone": the tiles are purple on the screen.
         public static string RescueText(int moves)=>Red+(moves==1?"1 move left!":moves+" moves left!")+End+" Grab what you need first!";
         public static string TakenText(int count)=>(count==0?"She got "+Red+"nothing"+End+"!":"She took "+Red+count+(count==1?" item":" items")+End+"!")+" Now "+Gold+"finish your list"+End+".";
+
+        public static string UnlockText(Booster b)=>"New booster! "+Gold+b+End+(b==Booster.Undo?" takes back a move.":b==Booster.Shuffle?" mixes up the shelf.":" grabs any item.");
+        public const string TryText="First, make "+Red+"this move"+End+".";
+        public static string TapText(Booster b)=>b==Booster.Undo?"Changed your mind? <nobr>Tap "+Gold+"Undo"+End+"!":b==Booster.Shuffle?"Need a new layout? <nobr>Tap "+Gold+"Shuffle"+End+"!":"Tap the "+Gold+"Hammer"+End+" to pick it up!";
+        public static string PickText(bool pointed)=>pointed?"Now tap an item. Try "+Red+"this one"+End+"!":"Now tap an item "+Red+"you need"+End+"!";
+        public static string UsedText(Booster b,int left)=>(b==Booster.Undo?"Your move is back!":b==Booster.Shuffle?"All mixed up!":"Got it!")+
+            (left>0?" "+Red+left+" free "+b+End+" left.":"");
 
         // Cells the first match of a move clears, plus the two swapped cells.
         public static int[] Focus(Level level,State state,Move move)
@@ -132,6 +153,40 @@ namespace SupermarketRush.Presentation
             return 200+Score(before,turn,match,false)+saved*20-lost*5;
         }
 
+        // Best item to point the Hammer at: a wanted one that brings in the most, with a win still proven after it. Same protocol as Suggest.
+        public static IEnumerable<int[]> SuggestHit(Level level,State state)
+        {
+            var options=new List<(int Cell,State Next,int Score)>();
+            for(int i=0;i<state.Board.Length;i++)
+            {
+                if(!state.Remaining.TryGetValue(state.Board[i],out int left)||left==0)continue;
+                var hit=RuleEngine.Hammer(level,state,i);
+                if(hit.Valid)options.Add((i,hit.State,state.Remaining.Values.Sum()-hit.State.Remaining.Values.Sum()));
+                yield return null;
+            }
+            int budget=SearchBudget;
+            foreach(var o in options.OrderByDescending(o=>o.Score))
+            {
+                bool wins=o.Next.Outcome==Outcome.Win;
+                if(!wins&&budget>0)foreach(var r in Solver.Search(level,o.Next,budget,true))
+                {
+                    if(r==null){yield return null;continue;}
+                    budget-=r.States;wins=r.Solution!=null;
+                }
+                if(!wins)continue;
+                yield return new[]{o.Cell};yield break;
+            }
+            yield return Array.Empty<int>();
+        }
+
+        // One tap of the pointing hand: how far it is lifted off the target (0 = touching) and its size.
+        public static (float Lift,float Scale) TapAt(float seconds,bool reducedMotion)
+        {
+            if(reducedMotion)return (0,1);
+            float p=seconds/TapPeriod;p-=(float)Math.Floor(p);
+            float down=Ease((p-.18f)/.20f)*(1-Ease((p-.52f)/.26f));
+            return (1-down,1.12f-.16f*down);
+        }
         // One swipe of the pointing hand: where it is between the two cells, its size and its opacity.
         public static (float Move,float Scale,float Alpha) SwipeAt(float seconds,bool reducedMotion)
         {
