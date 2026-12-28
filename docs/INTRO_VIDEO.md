@@ -1,5 +1,7 @@
 # Intro video lần mở game đầu tiên
 
+**Cập nhật 28/12/2026:** chủ dự án thấy video dài và chốt bản ngắn 13,9 giây (nhánh `feature/intro-short`). Bỏ 10 giây đầu (đi ngoài phố, vào cửa, chạy giữa kệ hàng); câu nhạc mở đầu viết lại trên hợp âm chủ; từ cảnh nhặt cà chua trở đi giữ nguyên. Chuyển cảnh biển SALE không đổi.
+
 **Trạng thái 24/12/2026:** đã đưa lên `main` theo yêu cầu chủ dự án để chơi thử, chờ xác nhận sau khi thử (nhánh `feature/intro-video`). Chủ dự án đã chọn bản dựng video và nhạc đoạn mất hàng ("kiểu 3 nhạc buồn"), và yêu cầu làm hiệu ứng nối vào Level 1.
 
 ## Luồng
@@ -10,7 +12,7 @@ Người chơi mới: **Intro video (không có màn Loading) → biển SALE m�
 - Đánh dấu đã xem ngay khi bắt đầu, để máy không phát được video không bị thử lại mỗi lần mở.
 - Không có Loading ở lần đầu: khung hình đầu tiên của app là `INTRO_POSTER_01` (đúng hình đầu của video). Dữ liệu game và Level 1 được chuẩn bị phía sau hình đó, rồi video chạy (khoảng 0,3 giây sau trên Unity Editor). Lượt, luật, dữ liệu level và save không đổi. Tracker tạm dừng trong lúc xem.
 - Dữ liệu game lỗi thì quay về màn Loading thường, có nút Retry. Logo "Made with Unity" của bản build là phần riêng của Unity, vẫn hiện trước intro.
-- **Skip** là nhãn hồng nhỏ cùng nền với nhãn SAFE và cùng font với nút PLAY (Lilita One, in hoa), ở góc trên bên phải trong Safe Area. Nhãn mờ dần hiện ra từ **giữa video (khoảng 12 giây)** và tự mờ đi trước khi máy quay lao vào biển SALE. Vùng bấm rộng hơn nhãn. Trước nửa video không bỏ qua được; Android Back chỉ có tác dụng khi nhãn đang hiện.
+- **Skip** là nhãn hồng nhỏ cùng nền với nhãn SAFE và cùng font với nút PLAY (Lilita One, in hoa), ở góc trên bên phải trong Safe Area. Nhãn mờ dần hiện ra từ **giữa video (khoảng 7 giây)** và tự mờ đi trước khi máy quay lao vào biển SALE. Vùng bấm rộng hơn nhãn. Trước nửa video không bỏ qua được; Android Back chỉ có tác dụng khi nhãn đang hiện.
 - Thoát game giữa chừng cũng tính là đã xem: lần mở sau vào Level Map.
 - Video lỗi, không sẵn sàng sau 4 giây hoặc đứng hình 2,5 giây thì vào thẳng Level 1.
 - Sound tắt thì video im lặng. App vào nền thì video tạm dừng và chạy tiếp khi quay lại.
@@ -32,7 +34,7 @@ Video 720×1280 (9:16) luôn phủ kín màn hình và giữ tỷ lệ. Điện 
 
 | ID | File | Vai trò |
 |---|---|---|
-| `INTRO_VIDEO_01` | `Resources/Video/INTRO_VIDEO_01.mp4` | Video 23,9 giây, H.264 Baseline + AAC, 15,3 MB |
+| `INTRO_VIDEO_01` | `Resources/Video/INTRO_VIDEO_01.mp4` | Video 13,9 giây, H.264 Baseline + AAC, 8,9 MB. Mở đầu bằng cảnh nhân vật chính nhặt quả cà chua (chủ dự án chốt 28/12/2026) |
 | `INTRO_POSTER_01` | `Resources/Visuals/INTRO_POSTER_01.jpg` | Hình đầu của video, hiện ngay khi mở app |
 | `IntroGrade` | `Resources/Visuals/IntroGrade.shader`, số liệu ở `IntroPlan` | Chỉnh màu video và biển SALE sáng, tươi như game; file video giữ màu gốc |
 | `INTRO_SIGN_01` | `Resources/Visuals/INTRO_SIGN_01.png` | Biển SALE cắt từ khung cuối, nối thêm nền đỏ trên và dưới |
@@ -51,5 +53,5 @@ Thay video khác: khung cuối phải có biển đỏ rộng hết khung; chỉ
 ## Còn mở
 
 - Video tạo bằng Google Flow và còn dấu ✦ ở góc dưới bên phải. Trước khi phát hành cần bản không dấu và xác nhận quyền dùng thương mại.
-- Video thêm khoảng 15 MB vào bản cài.
+- Video thêm khoảng 9 MB vào bản cài.
 - Chưa đo trên thiết bị Android/iOS thật. Trên Unity Editor video phát đúng thời lượng khi máy rảnh, và chậm lại khi máy quá tải.
