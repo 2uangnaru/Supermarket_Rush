@@ -114,3 +114,12 @@ Chủ dự án gửi screenshot Main (portrait 258 × ~560 visible) và mockup 3
 - Item scale 110% sprite canvas (ảnh có 20–40% transparent margins), scale đồng nhất giữa stable/swap/gravity/raid/refill; stamp lớn hơn. Nền tray có opaque well do alpha center asset cũ thấp. Cell nền teal gradient nhẹ, neon viền sáng + halo tím (2)/đỏ (1), badge tròn viền kem, red urgency rays chỉ khi không reduced motion. Không đổi target hoặc timing.
 - Sprite UI phụ dùng cache runtime một lần, không sửa file sản phẩm/campaign. Giữ raycast thật và **không dùng screenshot làm gameplay**. Tuning điểm/charge vẫn từ snapshot.
 - Gate trước merge: Unity capture đúng HEAD ở 390×844 và 360×640, normal / warning 2 / warning 1 / sold out / sale & combo, đối chiếu side-by-side với ảnh **Endless Rush grocery puzzle UI.png**; chạy Play Mode Smoke thật và regression, kiểm text/geometry trên 7 size, warning đúng ô, không clip badge. Chưa kết luận giống mockup pixel-for-pixel khi chưa có capture Unity. Không merge main chỉ dựa vào CI toán/syntax.
+
+
+## Pass 5 — Actual-device screenshots: layout and lobby fidelity
+
+Chủ dự án gửi hai ảnh simulator sau Pass 4; màn game còn khoảng trống lớn ở giữa và ô hàng che mất mép vàng trên, màn lobby vẫn dùng nền gameplay với máy đăng ký rỗng lần hai.
+
+- Tỉ lệ 9:20: phân bổ phần chiều cao dư đều phía trên HUD và dưới board, giữ khoảng HUD–Board khoảng 5.8% safe height; vẫn tray vuông 99.2% chiều rộng, không ép méo item. Grid bằng 81.6% tray, nằm trong phần lòng của frame art (gold lip ~8–9%), giữ scale sản phẩm và VFX. Dừng overlay top-shade cắt ngang safe area. Four charge slots có màu amber riêng đối lập track, BEST text căn gần crown.
+- Lobby: nền riêng `ER_LOBBY_BG_01` (asset mới từ mockup đã duyệt: supermarket teal, quầy thu ngân vàng với keypad, sàn vàng ấm; không bake UI); bỏ hẳn `ER_LOBBY_REGISTER` rỗng. Character thật của game và Best Score động nằm trọn foreground. Title plate teal lớn 2 dòng, tagline nền kem, score plate nâu vàng + crown, nút Play lớn, ba nav tab nổi. Lobby dùng full safe height với width cap 9:16. Cấu trúc Play/Shop/Challenge, saves, unlock, retry, engine, Campaign không đổi.
+- Gate: ảnh Unity Normal, Warning2, Warning1, lobby 9:16 + 9:20, không còn dải màu cắt ngang phía trên, không bị cell che gold frame; kiểm khoảng HUD–board theo screen, kiểm 4 segment, label và nav. Test code không thay thế kiểm ảnh thật.

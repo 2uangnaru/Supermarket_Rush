@@ -277,7 +277,8 @@ namespace SupermarketRush.EditorTools
             Shoot("map");
             Set("endlessDeveloperUnlock",false);var journey=Get<ProgressFlow>("progress");
             Set("progress",new ProgressFlow(journey.Total,3));Tap("ER_NAV_MAP_CHALLENGE");yield return Wait(.2f);
-            Need(Screen=="endless-lobby","Challenge did not open the lobby");Shoot("lobby-locked");
+            Need(Screen=="endless-lobby","Challenge did not open the lobby");
+            Need(Get<RectTransform>("erBackdrop").name=="ER_LOBBY_BG_01"&&Node("ER_LOBBY_TITLE_PLATE")!=null&&Node("ER_LOBBY_REGISTER")==null,"lobby reference art and no duplicate empty register");Shoot("lobby-locked");
             Log("locked lobby button: "+Words("ER_LOBBY_PLAY_TEXT"));
             Need(!Node("ER_LOBBY_PLAY").GetComponent<Button>().interactable,"a locked mode can be entered: "+Words("ER_LOBBY_PLAY_TEXT"));
             Set("progress",journey);Call("ShowEndlessLobby");yield return Wait(.2f);
@@ -454,6 +455,12 @@ namespace SupermarketRush.EditorTools
             Vector2 low=At(Cell(42)),high=At(Cell(6));float half=(At(Cell(1))-At(Cell(0))).x*.5f;
             Need(low.x-half>=0&&low.y-half>=0&&high.x+half<=w&&high.y+half<=h,$"{w}x{h}: the board leaves the screen");
             Need(Mathf.Abs((At(Cell(1))-At(Cell(0))).x-(At(Cell(0))-At(Cell(7))).y)<.6f,$"{w}x{h}: cells are not square");
+            var tray=Get<RectTransform>("erBoard");var grid=Get<RectTransform>("erGrid");
+            Need(Mathf.Abs(grid.rect.width/tray.rect.width-.816f)<.005f,$"{w}x{h}: gold frame lip must stay visible");
+            var corners=new Vector3[4];Get<RectTransform>("erRegisterRoot").GetWorldCorners(corners);float hudBottom=eye.WorldToScreenPoint(corners[0]).y;
+            tray.GetWorldCorners(corners);float boardTop=eye.WorldToScreenPoint(corners[1]).y;
+            Get<RectTransform>("erContent").GetWorldCorners(corners);float contentHeight=eye.WorldToScreenPoint(corners[1]).y-eye.WorldToScreenPoint(corners[0]).y;
+            Need((hudBottom-boardTop)/contentHeight>.04f&&(hudBottom-boardTop)/contentHeight<.075f,$"{w}x{h}: oversized gap between score and board");
             for(int i=0;i<49;i++){Touch(At(Cell(i)),At(Cell(i)));if(live.Current.Board[i]!=EndlessSnapshot.Empty)Need(Get<int>("erSelected")==i,$"{w}x{h}: cell {i} not under the finger");Set("erSelected",-1);}
             Shoot($"size-{w}x{h}-game");Text(w,h);Log($"{w}x{h}: cell {half*2/w*100:0.0}% of the width");
             // Rotating or resizing in the middle of a move ends on the engine's board.

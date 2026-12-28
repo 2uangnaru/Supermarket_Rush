@@ -10,7 +10,7 @@ namespace SupermarketRush.Mobile
     public sealed partial class MobilePrototype
     {
         // Reference-matched gameplay skin. Only presentation; no engine, catalog or art changes outside Challenge.
-        private enum ERSkin { Tile, CreamButton, BackArrow, Gear, Crown, BrownWell, GoldFill, CreamPlaque, Circle, NeonHalo, NeonCore, Urgency, Accent, TopShade }
+        private enum ERSkin { Tile, CreamButton, BackArrow, Gear, Crown, BrownWell, GoldFill, CreamPlaque, Circle, NeonHalo, NeonCore, Urgency, Accent, TopShade, AmberSegment, TealBadge, BestPlate, PurpleTab }
         private static readonly Dictionary<ERSkin,Sprite> erSkinCache=new Dictionary<ERSkin,Sprite>();
         private float erReferenceAspect=-1f;
         private RectTransform erReferenceHeader;
@@ -47,17 +47,36 @@ namespace SupermarketRush.Mobile
                         c=new Color(v,v,v);float rim=ERCover(Mathf.Abs(d+.07f)-.018f);
                         c=ERLayer(c,Color.white,rim*.19f*(.5f+.5f*y));break;
                     }
+                    case ERSkin.TealBadge:
+                    {
+                        float d=Mathf.Min(ERRoundDistance(x,y-.17f,.79f,.75f,.38f),ERRoundDistance(x,y+.18f,.96f,.64f,.55f));
+                        a=ERCover(d);Color dark=new Color32(4,83,83,255),light=new Color32(15,177,173,255);
+                        c=Color.Lerp(dark,light,(y+1)*.5f);
+                        c=ERLayer(c,new Color32(175,248,230,255),ERCover(Mathf.Abs(d+.025f)-.022f)*.92f);
+                        c=ERLayer(c,dark,ERCover(Mathf.Abs(d+.10f)-.025f)*.48f);break;
+                    }
+                    case ERSkin.BestPlate:
+                    {
+                        float d=Mathf.Min(ERRoundDistance(x,y+.13f,.96f,.76f,.27f),ERRoundDistance(x,y-.63f,.51f,.28f,.19f));
+                        a=ERCover(d);Color cream=new Color32(255,246,200,255),gold=new Color32(240,131,12,255),brown=new Color32(127,41,2,255);
+                        c=Color.Lerp(gold,cream,(y+1)*.5f);
+                        float inner=ERCover(d+.115f);c=ERLayer(c,brown,inner);
+                        c=ERLayer(c,new Color32(255,180,43,255),ERCover(Mathf.Abs(d+.075f)-.025f));
+                        c=ERLayer(c,new Color32(187,74,8,255),inner*Mathf.Clamp01((y+1)*.32f));break;
+                    }
                     case ERSkin.CreamButton:
                     case ERSkin.CreamPlaque:
                     case ERSkin.BrownWell:
                     case ERSkin.GoldFill:
                     case ERSkin.Accent:
+                    case ERSkin.AmberSegment:
+                    case ERSkin.PurpleTab:
                     {
-                        bool fill=kind==ERSkin.GoldFill||kind==ERSkin.Accent,well=kind==ERSkin.BrownWell;
+                        bool fill=kind==ERSkin.GoldFill||kind==ERSkin.Accent,well=kind==ERSkin.BrownWell,amber=kind==ERSkin.AmberSegment,purple=kind==ERSkin.PurpleTab;
                         float radius=kind==ERSkin.CreamButton?.42f:kind==ERSkin.Accent?.70f:.32f;
                         float d=ERRoundDistance(x,y,.96f,.91f,radius);a=ERCover(d);
-                        Color low=well?new Color32(99,39,7,255):fill?new Color32(220,121,0,255):new Color32(224,148,65,255);
-                        Color high=well?new Color32(177,93,32,255):fill?new Color32(255,250,96,255):new Color32(255,249,218,255);
+                        Color low=purple?new Color32(118,28,179,255):amber?new Color32(131,62,8,255):well?new Color32(99,39,7,255):fill?new Color32(220,121,0,255):new Color32(224,148,65,255);
+                        Color high=purple?new Color32(204,100,255,255):amber?new Color32(221,146,44,255):well?new Color32(177,93,32,255):fill?new Color32(255,250,96,255):new Color32(255,249,218,255);
                         c=Color.Lerp(low,high,Mathf.Clamp01((y+.78f)/1.65f));
                         float inner=ERCover(d+.105f);c=ERLayer(c,low,(1-inner)*.44f);
                         float lip=ERCover(Mathf.Abs(d+.07f)-.026f);c=ERLayer(c,high,lip*.8f*Mathf.Clamp01((y+1)*.8f));
@@ -140,7 +159,6 @@ namespace SupermarketRush.Mobile
         }
         private void ERReferenceTitle()
         {
-            ERSkinImage(erContent,"ER_TITLE_BACKSHADE",ERSkin.TopShade,0,.84f,1,1);
             erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.891f,1,1);
             var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.19f,.16f,.81f,.91f,116f,new Color32(255,237,185,255),new Color32(5,57,58,255));
             t.OnPreRenderText+=ERArchTitle;
@@ -151,6 +169,29 @@ namespace SupermarketRush.Mobile
                 var ray=ERSkinImage(erReferenceHeader,"ER_TITLE_RAY_"+side+"_"+i,ERSkin.Accent,cx-.023f,cy-.035f,cx+.023f,cy+.035f);
                 ray.rectTransform.localRotation=Quaternion.Euler(0,0,(side==0?1:-1)*(i==0?16:-31));
             }
+        }
+        private void ERRefreshLobbyLayout()
+        {
+            if(erRoot==null||erContent==null)return;
+            Vector2 safe=erRoot.rect.size;if(safe.x<=1||safe.y<=1)return;
+            float aspect=EndlessRushFeel.ReferenceLayout(safe.x,safe.y).Aspect;
+            if(Mathf.Abs(erReferenceAspect-aspect)<.00001f)return;
+            erReferenceAspect=aspect;erContent.GetComponent<AspectRatioFitter>().aspectRatio=aspect;
+            Canvas.ForceUpdateCanvases();
+        }
+        private void ERBuildLobbyReferenceTitle()
+        {
+            var badge=ERSkinImage(erContent,"ER_LOBBY_TITLE_PLATE",ERSkin.TealBadge,.07f,.785f,.93f,.987f);
+            var title=ERText(badge.rectTransform,"ER_LOBBY_TITLE","ENDLESS\nRUSH",TypographyPresetId.DisplayTitle,.14f,.12f,.86f,.92f,154f,new Color32(255,238,185,255),new Color32(5,57,58,255));
+            title.textWrappingMode=TextWrappingModes.Normal;
+            for(int side=0;side<2;side++)for(int i=0;i<2;i++)
+            {
+                float x=side==0?.125f:.875f,y=.32f+i*.13f;
+                var ray=ERSkinImage(badge.rectTransform,"ER_LOBBY_RAY_"+side+"_"+i,ERSkin.Accent,x-.041f,y-.033f,x+.041f,y+.033f);
+                ray.rectTransform.localRotation=Quaternion.Euler(0,0,(side==0?1:-1)*(i==0?18:-30));
+            }
+            var plaque=ERSkinImage(erContent,"ER_LOBBY_SUB_PLATE",ERSkin.CreamPlaque,.19f,.742f,.81f,.805f);
+            ERText(plaque.rectTransform,"ER_LOBBY_SUB","Beat your best!",TypographyPresetId.GameplayLabel,.06f,.09f,.94f,.9f,65f,new Color32(116,43,8,255),Color.clear);
         }
         // Tall phones use the full safe height. Tablets retain the 9:16 content width; never stretch a cell.
         // Anchors are refreshed only when the safe-area aspect changes, before frame/resizing checks.
