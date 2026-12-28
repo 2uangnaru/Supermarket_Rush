@@ -615,6 +615,14 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - CHƯA CHỐT: dấu ✦ của Google Flow và quyền thương mại của video trước khi phát hành.
 - Xem [Intro video](INTRO_VIDEO.md).
 
+## Decision Log — Endless Rush: logic (nhánh feature/endless-rush-logic)
+
+- 28/12/2026 — ĐỀ XUẤT: engine Endless Rush theo contract `f88194b`. Dùng lại match, gravity và nước hợp lệ của `RuleEngine`; không đổi Campaign, catalog, generator, UI hay asset.
+- Theo yêu cầu chủ dự án: 7x7, T/M/B/O, không tự refill, 4 năng lượng mỗi SALE, tối đa 20 món, raid tối đa 4 ô lẻ báo trước đúng 2 nước, raid trước SALE, hỗ trợ từ kỷ lục OFF.
+- ĐỀ XUẤT từ mô phỏng: SALE 20 → 14 món, hàng nạp không tự tạo match, raid đầu ở nước 10 với nhịp 6 → 5 → 4, điểm nhân theo số wave.
+- CHƯA KIỂM CHỨNG: playtest người thật. Chưa merge main; chờ review cùng nhánh visual.
+- Xem [báo cáo](ENDLESS_RUSH_LOGIC_REPORT.md).
+
 ## Decision Log — TUT Level 1 và FLASH SALE (nhánh feature/tutorial)
 
 - 24/12/2026 — ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử, chờ xác nhận sau khi thử: TUT lần đầu ở Level 1 (cách chơi) và Level 4 (FLASH SALE, level đầu tiên có SALE). Chủ dự án chọn dạy SALE ở nơi SALE xuất hiện, không đổi thứ tự level. Đã xem demo và cho ghép vào game.

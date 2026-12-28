@@ -18,6 +18,9 @@
     <Compile Include="../../unity/Assets/Scripts/Core/ProgressFlow.cs" Link="ProgressFlow.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/AttemptReplay.cs" Link="AttemptReplay.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/RuleEngine.cs" Link="RuleEngine.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/EndlessRush/EndlessRushContract.cs" Link="EndlessRushContract.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/EndlessRush/EndlessRushRules.cs" Link="EndlessRushRules.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/EndlessRush/EndlessRushSession.cs" Link="EndlessRushSession.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/ItemCatalog.cs" Link="ItemCatalog.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/RivalClock.cs" Link="RivalClock.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/TimeAnalysis.cs" Link="TimeAnalysis.cs" />
@@ -49,6 +52,7 @@
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/ItemDirectorChecks.cs" Link="ItemDirectorChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/IntroChecks.cs" Link="IntroChecks.cs" />
     <Compile Include="../../unity/Assets/Scripts/Core/Checks/TutorialChecks.cs" Link="TutorialChecks.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Core/Checks/EndlessRushChecks.cs" Link="EndlessRushChecks.cs" />
     <None Include="../../unity/Assets/Resources/PrototypeLevels.json" Link="PrototypeLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/TimeRivalLevels.json" Link="TimeRivalLevels.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../unity/Assets/Resources/FlashSaleLevels.json" Link="FlashSaleLevels.json" CopyToOutputDirectory="PreserveNewest" />
