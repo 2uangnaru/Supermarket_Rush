@@ -9,23 +9,25 @@ using SupermarketRush.Presentation;
 
 namespace SupermarketRush.Mobile
 {
-    // First-time lessons on Level 1 and on the first FLASH SALE level: a dimmed screen with the important cells left bright,
+    // First-time lessons on Level 1, on the first level with a Rival and on the first FLASH SALE level: a dimmed screen with the important cells left bright,
     // the shopper's speech card over the avatar row and a pointing hand (docs/TUTORIAL_SYSTEM.md).
     // The whole layer ignores touches: any legal swipe works at any time and simply moves the lesson on.
     public sealed partial class MobilePrototype
     {
 #if UNITY_EDITOR
         // Editor only: the Supermarket Rush menu asks to see the lessons again during the next Play,
-        // starting right on Level 1 (1), right on the FLASH SALE level (2) or from wherever the game starts (3).
+        // starting right on Level 1 (1), right on the FLASH SALE level (2), from wherever the game starts (3) or right on the first Rival level (4).
         public const string TutorialReplayPref="rush.tutorial.replay";
         private int tutorialStart;
 #endif
-        private enum LessonStep { Goal, Swipe, Need, Charge, Finish, Idle }
+        private enum LessonStep { Goal, Swipe, Need, Charge, Finish, Danger, Rescue, Taken, Idle }
         private bool tutorialReplay;
         private TutorialLesson lesson;
         private LessonStep lessonStep;
         private State lessonState;          // The stable board this step was built for.
         private float lessonWait,lessonShown,lessonAlpha;
+        private int lessonTurn,lessonStolen;// Turn of that board, and what the Rival had taken before her warning.
+        private bool lessonThreat;          // The red zone has been explained; waiting for the Rival's turn.
         private bool lessonReady;           // The step has its text, cells and hand.
         private Coroutine lessonSearch;
         private RectTransform lessonLayer,lessonCard,lessonRing,lessonHand;
@@ -33,7 +35,7 @@ namespace SupermarketRush.Mobile
         private RawImage lessonDim;
         private Material lessonDimMaterial;
         private TMP_Text lessonText;
-        private Image lessonHandImage;
+        private Image lessonHandImage,lessonFace;
         private int[] lessonCells=System.Array.Empty<int>();
         private int handFrom=-1,handTo=-1;
         private RectTransform ringTarget;
@@ -52,7 +54,8 @@ namespace SupermarketRush.Mobile
         private void ShowStartScreen()
         {
 #if UNITY_EDITOR
-            int index=!UseProduction?-1:tutorialStart==1?0:tutorialStart==2?System.Array.FindIndex(catalog.levels,RuleEngine.HasSale):-1;
+            int index=!UseProduction?-1:tutorialStart==1?0:tutorialStart==2?TutorialPlan.First(catalog.levels,RuleEngine.HasSale):
+                tutorialStart==4?TutorialPlan.First(catalog.levels,TutorialPlan.HasRival):-1;
             if(index>=0){ShowAttempt(index,catalog.levels[index],RuleEngine.Start(catalog.levels[index]),"normal");return;}
 #endif
             ShowLevelMap();
@@ -63,9 +66,11 @@ namespace SupermarketRush.Mobile
             EndLesson();
             if(debugPlayMode||!UseProduction)return;
             lesson=TutorialPlan.For(catalog.levels,levelIndex,progress?.Cleared??0,
-                PlayerPrefs.GetInt(TutorialPlan.BasicsSeenKey,0)!=0,PlayerPrefs.GetInt(TutorialPlan.SaleSeenKey,0)!=0,tutorialReplay);
+                PlayerPrefs.GetInt(TutorialPlan.BasicsSeenKey,0)!=0,PlayerPrefs.GetInt(TutorialPlan.SaleSeenKey,0)!=0,
+                PlayerPrefs.GetInt(TutorialPlan.RivalSeenKey,0)!=0,tutorialReplay);
             if(lesson==TutorialLesson.None)return;
             BuildLessonLayer();
+            if(lesson==TutorialLesson.Rival){StartThreatLesson();return;}
             SetLessonStep(lesson==TutorialLesson.Basics?LessonStep.Goal:
                 TutorialPlan.ShortItem(level,state)=='\0'?LessonStep.Charge:LessonStep.Need);
         }
@@ -76,7 +81,7 @@ namespace SupermarketRush.Mobile
             StopLessonSearch();
             if(lessonLayer!=null){lessonLayer.gameObject.SetActive(false);Destroy(lessonLayer.gameObject);}
             if(lessonDimMaterial!=null)Destroy(lessonDimMaterial);
-            lessonLayer=lessonCard=lessonRing=lessonHand=ringTarget=null;lessonDim=null;lessonDimMaterial=null;lessonText=null;lessonGroup=null;lessonHandImage=null;
+            lessonLayer=lessonCard=lessonRing=lessonHand=ringTarget=null;lessonDim=null;lessonDimMaterial=null;lessonText=null;lessonGroup=null;lessonHandImage=lessonFace=null;
         }
         private void StopLessonSearch(){if(lessonSearch!=null)StopCoroutine(lessonSearch);lessonSearch=null;}
 
@@ -100,7 +105,7 @@ namespace SupermarketRush.Mobile
 
             lessonCard=LessonPlate(TutorialPlan.Bubble,Cream);
             var face=SpriteSlot(lessonCard,VisualIds.Player+"_P03",0,0,0,0);
-            face.name="TutorialFace";
+            face.name="TutorialFace";lessonFace=face;
             lessonText=Label(lessonCard,"TutorialSpeech",TypographyPresetId.LevelTitle,"");
             typography.Apply(lessonText,TypographyPresetId.LevelTitle,colorOverride:new Color32(107,27,69,255),
                 alignmentOverride:TextAlignmentOptions.MidlineLeft,useOutlineOverride:false,useShadowOverride:false,
@@ -128,7 +133,7 @@ namespace SupermarketRush.Mobile
         private void SetLessonStep(LessonStep step)
         {
             StopLessonSearch();
-            lessonStep=step;lessonState=state;lessonWait=0;lessonShown=0;lessonReady=false;
+            lessonStep=step;lessonState=state;lessonTurn=state.Turn;lessonWait=0;lessonShown=0;lessonReady=false;
         }
 
         // A stable new board after a move: what the player did decides the next step.
@@ -140,6 +145,7 @@ namespace SupermarketRush.Mobile
                 SetLessonStep(LessonStep.Idle);
                 return;
             }
+            if(lesson==TutorialLesson.Rival){AdvanceThreatLesson();return;}
             if(state.NextSaleWave>0)
             {
                 bool first=lessonStep==LessonStep.Need||lessonStep==LessonStep.Charge;
@@ -148,6 +154,24 @@ namespace SupermarketRush.Mobile
             }
             else SetLessonStep(LessonStep.Charge);
         }
+        // Nothing is said until the red zone appears: the first move is the player's own.
+        private void StartThreatLesson()
+        {
+            lessonStolen=state.Stolen;lessonThreat=RuleEngine.Warnings(level,state).Length>0;
+            SetLessonStep(lessonThreat?LessonStep.Danger:LessonStep.Idle);
+        }
+        private void AdvanceThreatLesson()
+        {
+            if(state.Turn<=lessonTurn){StartThreatLesson();return;} // Undo.
+            bool warned=RuleEngine.Warnings(level,state).Length>0;
+            if(!lessonThreat){if(warned)StartThreatLesson();else SetLessonStep(LessonStep.Idle);return;}
+            if(warned){SetLessonStep(LessonStep.Rescue);return;} // More moves to go, or she picked a new spot.
+            // Remembered only now, with the game still on: a player she beats here sees it again on the next try.
+            lessonThreat=false;MarkLessonSeen();SetLessonStep(LessonStep.Taken);
+        }
+        private int[] ThreatCells()=>RuleEngine.Warnings(level,state).SelectMany(e=>RuleEngine.Zone(level,state,e))
+            .Where(i=>state.Board[i]!='.').Distinct().OrderBy(i=>i).ToArray();
+        private int ThreatMoves()=>Mathf.Max(1,RuleEngine.Warnings(level,state).Select(e=>RuleEngine.FloorMovesLeft(level,state,e)).DefaultIfEmpty(1).Min());
         private void MarkLessonSeen(){PlayerPrefs.SetInt(TutorialPlan.SeenKey(lesson),1);PlayerPrefs.Save();}
 
         private void TickLesson()
@@ -173,12 +197,14 @@ namespace SupermarketRush.Mobile
             {
                 lessonShown+=delta;
                 float beat=lessonStep==LessonStep.Goal?TutorialPlan.GoalBeat:lessonStep==LessonStep.Need?TutorialPlan.NeedBeat:
-                    lessonStep==LessonStep.Finish?TutorialPlan.FinishBeat:float.MaxValue;
+                    lessonStep==LessonStep.Danger?TutorialPlan.DangerBeat:
+                    lessonStep==LessonStep.Finish||lessonStep==LessonStep.Taken?TutorialPlan.FinishBeat:float.MaxValue;
                 bool skip=beat<float.MaxValue&&lessonShown>.4f&&Input.GetMouseButtonDown(0);
                 if(lessonShown>=beat||skip)
                 {
                     // Same board, next picture: no fade in between.
-                    SetLessonStep(lessonStep==LessonStep.Goal?LessonStep.Swipe:lessonStep==LessonStep.Need?LessonStep.Charge:LessonStep.Idle);
+                    SetLessonStep(lessonStep==LessonStep.Goal?LessonStep.Swipe:lessonStep==LessonStep.Need?LessonStep.Charge:
+                        lessonStep==LessonStep.Danger?LessonStep.Rescue:LessonStep.Idle);
                     if(lessonStep==LessonStep.Idle)return;
                     lessonWait=TutorialPlan.Settle;PrepareLessonStep();
                     return;
@@ -208,6 +234,12 @@ namespace SupermarketRush.Mobile
                 case LessonStep.Finish:
                     PresentLesson(TutorialPlan.FinishText,null,null,false,null);
                     break;
+                case LessonStep.Danger:
+                    PresentLesson(TutorialPlan.DangerText,ThreatCells(),rivalCountdownRoot,false,null,VisualIds.Rival+"_R04");
+                    break;
+                case LessonStep.Taken:
+                    PresentLesson(TutorialPlan.TakenText(state.Stolen-lessonStolen),null,null,false,null,VisualIds.Player+(state.Stolen>lessonStolen?"_P04":"_P03"));
+                    break;
                 default:
                     lessonSearch=StartCoroutine(FindLessonMove(lessonStep==LessonStep.Charge));
                     break;
@@ -226,13 +258,21 @@ namespace SupermarketRush.Mobile
             yield return null;
             var slice=System.Diagnostics.Stopwatch.StartNew();
             Move move=null;
-            foreach(var found in TutorialPlan.Suggest(level,state,charge))
+            foreach(var found in TutorialPlan.Suggest(level,state,charge,lessonThreat))
             {
                 if(found!=null){move=found.FirstOrDefault();break;}
                 if(slice.Elapsed.TotalMilliseconds<TutorialSliceMilliseconds)continue;
                 yield return null;slice.Restart();
             }
             lessonSearch=null;
+            if(lessonStep==LessonStep.Rescue)
+            {
+                // The advice holds even when no winning move is proven; then only the hand stays away.
+                var cells=ThreatCells();
+                if(move!=null)cells=cells.Union(TutorialPlan.Focus(level,state,move)).ToArray();
+                PresentLesson(TutorialPlan.RescueText(ThreatMoves()),cells,rivalCountdownRoot,true,move,VisualIds.Player+"_P05");
+                yield break;
+            }
             if(move==null)
             {
                 // No proven winning move from here: say nothing rather than point somewhere wrong. The player can play on.
@@ -245,8 +285,9 @@ namespace SupermarketRush.Mobile
             else PresentLesson(TutorialPlan.ChargeText(RuleEngine.SaleMovesLeft(level,state)==1),TutorialPlan.Focus(level,state,move),saleTagRoot,false,move);
         }
 
-        private void PresentLesson(string text,int[] cells,RectTransform ring,bool list,Move move)
+        private void PresentLesson(string text,int[] cells,RectTransform ring,bool list,Move move,string face=VisualIds.Player+"_P03")
         {
+            lessonFace.sprite=VisualSlot.Find(face)??lessonFace.sprite;
             lessonText.text=text??"";
             lessonCard.gameObject.SetActive(text!=null);
             lessonCells=cells??System.Array.Empty<int>();lightList=list;ringTarget=ring;
@@ -271,7 +312,8 @@ namespace SupermarketRush.Mobile
                 float width=Mathf.Min(lessonLayer.rect.width-12,bar.width*1.0f),bottom=bar.yMin+bar.height*versus.Y0,top=bar.yMin+bar.height*versus.Y1;
                 top=Mathf.Max(top,row.yMax);bottom=Mathf.Min(bottom,row.yMin);
                 // The Rival countdown hangs below that row; half a capsule must not stick out under the card.
-                if(rivalCountdownRoot.gameObject.activeSelf)bottom=Mathf.Min(bottom,LessonRect(rivalCountdownRoot).yMin+4);
+                if(ringTarget==rivalCountdownRoot)bottom=Mathf.Max(bottom,CountdownPill().yMax+17); // The lesson is about it: clear of the pink foot too.
+                else if(rivalCountdownRoot.gameObject.activeSelf)bottom=Mathf.Min(bottom,LessonRect(rivalCountdownRoot).yMin+4);
                 float height=top-bottom+10;
                 lessonCard.anchoredPosition=new Vector2(bar.center.x,(top+bottom)*.5f-3);
                 lessonCard.sizeDelta=new Vector2(width+56,height+70);
@@ -297,6 +339,7 @@ namespace SupermarketRush.Mobile
                     lessonHoles[n++]=Hole(Inset(list,.272f,.728f,.735f,.945f),0);
                 }
                 if(ringTarget==saleTagRoot)lessonHoles[n++]=Hole(SaleTagRect(),4);
+                if(ringTarget==rivalCountdownRoot)lessonHoles[n++]=Hole(CountdownPill(),2);
                 var area=lessonLayer.rect;
                 lessonDimMaterial.SetVector("_Area",new Vector4(area.width,area.height,area.width*.5f,area.height*.5f));
                 lessonDimMaterial.SetVectorArray("_Holes",lessonHoles);
@@ -305,7 +348,7 @@ namespace SupermarketRush.Mobile
             }
             if(ringTarget!=null)
             {
-                var around=ringTarget==saleTagRoot?SaleTagRect():Inset(LessonRect(ringTarget),.03f,.97f,-.02f,1.0f);
+                var around=ringTarget==saleTagRoot?SaleTagRect():ringTarget==rivalCountdownRoot?CountdownPill():Inset(LessonRect(ringTarget),.03f,.97f,-.02f,1.0f);
                 lessonRing.anchoredPosition=around.center;
                 lessonRing.sizeDelta=around.size+Vector2.one*68;
                 lessonRing.localScale=Vector3.one*(feel.reducedMotion?1:1+.018f*Mathf.Sin(lessonShown*Mathf.PI));
@@ -320,6 +363,8 @@ namespace SupermarketRush.Mobile
                 lessonHandImage.color=new Color(1,1,1,alpha);
             }
         }
+        // The capsule itself; its root is wider on tablets.
+        private Rect CountdownPill()=>LessonRect(warningBackdrop.rectTransform);
         private Rect SaleTagRect()
         {
             // The aspect-locked tag picture, without its transparent margin.

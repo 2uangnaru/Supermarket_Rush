@@ -15,7 +15,7 @@ namespace SupermarketRush.EditorTools
     //   Unity -batchmode -projectPath <unity> -executeMethod SupermarketRush.EditorTools.TutorialSmoke.Run
     //         [-tutShots <folder>] [-tutSize 390x844] [-tutReduced] [-tutReplay] -logFile <log>
     // -tutReplay only checks the menu "Replay Tutorial": a player with progress lands on the SALE lesson and keeps that progress.
-    // A new player gets the lesson on Level 1 and on the first FLASH SALE level, follows the hand to a win and never sees them again.
+    // A new player gets the lesson on Level 1, on the first Rival level and on the first FLASH SALE level, follows the hand to a win and never sees them again.
     // Runs under its own product name, so the developer's saved progress is never read or written.
     [InitializeOnLoad]
     public static class TutorialSmoke
@@ -26,7 +26,7 @@ namespace SupermarketRush.EditorTools
         const BindingFlags Any=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
         static int stage{get=>SessionState.GetInt(Flag+".stage",0);set=>SessionState.SetInt(Flag+".stage",value);}
         static string failure{get=>SessionState.GetString(Flag+".failure","");set=>SessionState.SetString(Flag+".failure",value);}
-        static double started,at;static Camera eye;static RenderTexture target;static Texture2D pixels;static int shot,saleIndex;
+        static double started,at;static Camera eye;static RenderTexture target;static Texture2D pixels;static int shot,saleIndex,rivalIndex;
 
         static TutorialSmoke()
         {
@@ -76,11 +76,11 @@ namespace SupermarketRush.EditorTools
             if(folder=="")return;
             Directory.CreateDirectory(folder);File.WriteAllBytes(Path.Combine(folder,(shot++).ToString("00")+"-"+name+".png"),pixels.EncodeToPNG());
         }
-        static float Light(MobilePrototype app,int cell)
+        static float Light(MobilePrototype app,int cell,bool item=false)
         {
-            // The top left corner of the tile itself, away from the item on it.
+            // The top left corner of the tile itself, away from the item on it, or the middle of the item.
             var tile=Get<System.Collections.Generic.List<UnityEngine.UI.Image>>(app,"tileImages")[cell].rectTransform;
-            var p=eye.WorldToScreenPoint(tile.TransformPoint(new Vector3(tile.rect.width*-.36f,tile.rect.height*.36f,0)));
+            var p=eye.WorldToScreenPoint(tile.TransformPoint(item?Vector3.zero:new Vector3(tile.rect.width*-.36f,tile.rect.height*.36f,0)));
             float sum=0;int n=0,r=Mathf.Max(2,target.width/130);
             for(int y=-r;y<=r;y+=2)for(int x=-r;x<=r;x+=2){var c=pixels.GetPixel((int)p.x+x,(int)p.y+y);sum+=c.r+c.g+c.b;n++;}
             return sum/(3*n);
@@ -110,7 +110,7 @@ namespace SupermarketRush.EditorTools
         {
             if(!EditorApplication.isPlaying){if(stage==0&&failure=="")return;Finish();return;}
             if(started==0)started=EditorApplication.timeSinceStartup;
-            if(EditorApplication.timeSinceStartup-started>100)Fail("timeout at stage "+stage);
+            if(EditorApplication.timeSinceStartup-started>130)Fail("timeout at stage "+stage);
             if(failure!=""){EditorApplication.isPlaying=false;return;}
             var app=UnityEngine.Object.FindFirstObjectByType<MobilePrototype>();if(app==null)return;
             try
@@ -126,7 +126,7 @@ namespace SupermarketRush.EditorTools
                         eye.orthographic=true;eye.nearClipPlane=.01f;eye.farClipPlane=10;eye.enabled=false;
                         target=new RenderTexture(size[0],size[1],24,RenderTextureFormat.ARGB32);pixels=new Texture2D(size[0],size[1],TextureFormat.RGB24,false);
                         eye.targetTexture=target;canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=eye;canvas.planeDistance=1;
-                        saleIndex=Array.FindIndex(Get<LevelCatalog>(app,"catalog").levels,RuleEngine.HasSale);
+                        saleIndex=TutorialPlan.First(Get<LevelCatalog>(app,"catalog").levels,RuleEngine.HasSale);rivalIndex=TutorialPlan.First(Get<LevelCatalog>(app,"catalog").levels,TutorialPlan.HasRival);
                         Open(app,0);stage=1;return;
                     }
                     case 1: // "Collect 3 tomatoes!"
@@ -153,8 +153,8 @@ namespace SupermarketRush.EditorTools
                         if(waited<1.5)return;
                         if(!Seen(TutorialPlan.BasicsSeenKey)&&Get<State>(app,"state").Outcome!=Outcome.Win)Fail("Level 1 lesson not remembered");
                         Open(app,0);if(Seen(TutorialPlan.BasicsSeenKey)&&Get<TutorialLesson>(app,"lesson")!=TutorialLesson.None)Fail("the Level 1 lesson came back");
-                        for(int i=1;i<saleIndex;i++){Open(app,i);if(Get<TutorialLesson>(app,"lesson")!=TutorialLesson.None)Fail("a lesson on Level "+(i+1));}
-                        Open(app,saleIndex);stage=6;return;
+                        for(int i=1;i<saleIndex;i++)if(i!=rivalIndex){Open(app,i);if(Get<TutorialLesson>(app,"lesson")!=TutorialLesson.None)Fail("a lesson on Level "+(i+1));}
+                        Open(app,rivalIndex);stage=30;return;
                     case 6: // "You need 9 eggs. The shelf has only 8!"
                         if(!Shown(app)||Age(app)<.6f)return;
                         if(Step(app)!="Need")Fail("the SALE level starts with "+Step(app));
@@ -172,6 +172,46 @@ namespace SupermarketRush.EditorTools
                         if(!Shown(app)||Step(app)!="Idle"||Age(app)<.55f)return;
                         if(waited<TutorialPlan.IdleHint)Fail("the idle hint came too early");
                         Shoot(app,"sale-idle");Play(app);return;
+                    case 30: // The first move is the player's own: nothing on the screen yet.
+                        if(waited<1.2)return;
+                        if(Get<TutorialLesson>(app,"lesson")!=TutorialLesson.Rival||Get<CanvasGroup>(app,"lessonGroup").alpha>0)Fail("Level 2 does not start quietly");
+                        Shoot(app,"rival-start");
+                        Call(app,"TryMove",TutorialPlan.Suggest(Get<Level>(app,"level"),Get<State>(app,"state"),false).First(r=>r!=null).First());stage=31;return;
+                    case 31: // "I'm taking everything in this zone!"
+                    {
+                        if(Get<bool>(app,"busy")||!Shown(app)||Age(app)<.6f)return;
+                        if(Step(app)!="Danger")Fail("the red zone starts with "+Step(app));
+                        Log("\""+Words(app)+"\"");Shoot(app,"rival-danger");
+                        var now=Get<State>(app,"state");var lvl=Get<Level>(app,"level");var zone=RuleEngine.Zone(lvl,now,RuleEngine.Warnings(lvl,now)[0]);
+                        // The zone paints its own dark tiles, so compare the same product inside and outside it.
+                        int inside=zone.First(i=>now.Board[i]!='.'&&Enumerable.Range(0,now.Board.Length).Any(j=>now.Board[j]==now.Board[i]&&!zone.Contains(j)));
+                        int outside=Enumerable.Range(0,now.Board.Length).First(j=>now.Board[j]==now.Board[inside]&&!zone.Contains(j));
+                        if(Light(app,inside,true)<Light(app,outside,true)*1.4f)Fail("the dimmed screen does not single out the red zone: "+Light(app,inside,true)+" against "+Light(app,outside,true));
+                        var card=Get<RectTransform>(app,"lessonCard");var pill=Get<UnityEngine.UI.Image>(app,"warningBackdrop").rectTransform;var a=new Vector3[4];var b=new Vector3[4];card.GetWorldCorners(a);pill.GetWorldCorners(b);
+                        // The card picture has a 28 px shadow margin.
+                        if(a[0].y+27*card.lossyScale.y<b[1].y)Fail("the card covers the countdown");
+                        stage=32;return;
+                    }
+                    case 32: // "1 move left! Grab what you need first!"
+                        if(!Shown(app)||Step(app)!="Rescue"||Age(app)<.55f)return;
+                        if(Seen(TutorialPlan.RivalSeenKey))Fail("remembered before the Rival came");
+                        Shoot(app,"rival-rescue");Play(app);stage=33;return;
+                    case 33: // "She took 3 items! Now finish your list."
+                        if(Get<bool>(app,"busy")||!Shown(app)||Age(app)<.6f)return;
+                        if(Step(app)!="Taken"||!Seen(TutorialPlan.RivalSeenKey))Fail("after the Rival: "+Step(app)+", remembered "+Seen(TutorialPlan.RivalSeenKey));
+                        if(!Words(app).Contains(Get<State>(app,"state").Stolen+" item"))Fail("wrong count: "+Words(app));
+                        Log("\""+Words(app)+"\"");Shoot(app,"rival-taken");stage=34;return;
+                    case 34:
+                        if(Get<bool>(app,"busy"))return;
+                        if(Get<State>(app,"state").Outcome!=Outcome.Playing)
+                        {
+                            if(Get<State>(app,"state").Outcome!=Outcome.Win)Fail("following the hand lost Level 2");
+                            if(waited<1.5)return;
+                            Open(app,rivalIndex);if(Get<TutorialLesson>(app,"lesson")!=TutorialLesson.None)Fail("the Rival lesson came back");
+                            Open(app,saleIndex);stage=6;return;
+                        }
+                        if(!Shown(app)||Step(app)!="Idle"||Age(app)<.55f)return;
+                        Shoot(app,"rival-idle");Play(app);return;
                     case 20:
                         if(Get<RectTransform>(app,"loadingView")!=null||!Shown(app)||Age(app)<.4f)return;
                         if(Get<int>(app,"levelIndex")!=3||Get<TutorialLesson>(app,"lesson")!=TutorialLesson.Sale)Fail("the replay did not open the SALE lesson");
