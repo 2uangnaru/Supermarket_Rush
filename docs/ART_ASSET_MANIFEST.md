@@ -31,8 +31,8 @@ Sprite trong `unity/Assets/Resources/Visuals` dùng pivot (.5, .5) và import Sp
 | `HUD_12_FILL` | `HUD_12_FILL.png` | Stage6 UI Assets · `HUD_VS_PLAYER.png` (tách) | Sprite Resources | Gameplay | Fill trong HUD_12 | Giữa | Goals / total, trái sang phải | Đã bind |
 | `HUD_13` | `HUD_13.png` | Stage6 UI Assets · `HUD_VS_RIVAL.png` (tách) | Sprite Resources | Gameplay | Track rỗng phía Rival | Giữa | Mở màn | Đã bind |
 | `HUD_13_FILL` | `HUD_13_FILL.png` | Stage6 UI Assets · `HUD_VS_RIVAL.png` (tách) | Sprite Resources | Gameplay | Fill trong HUD_13 | Giữa | Stolen / capacity, phải sang trái | Đã bind |
-| `HUD_14` | `HUD_14.png` | Mũi tên quay đầu vàng 3D dựng riêng (phương án A, 28/12/2026), trên nền nút hồng của `HUD_15` cũ | Sprite Resources | Gameplay | Booster Quay lại 1 nước (Undo) inactive, ô trái | Giữa | Mở màn | Inactive |
-| `HUD_15` | `HUD_15.png` | Hai mũi tên bắt chéo vàng 3D dựng riêng (28/12/2026), trên nền nút hồng của `HUD_15` cũ; thay hai mũi tên vòng vì dễ nhầm với Undo | Sprite Resources | Gameplay | Booster Đảo hàng (Shuffle) inactive, ô giữa | Giữa | Mở màn | Inactive |
+| `HUD_14` | `HUD_14.png` | Mũi tên quay đầu vàng 3D dựng riêng (phương án A, 28/12/2026), trên nền nút hồng của `HUD_15` | Sprite Resources | Gameplay | Booster Quay lại 1 nước (Undo) inactive, ô trái | Giữa | Mở màn | Inactive |
+| `HUD_15` | `HUD_15.png` | Stage6 UI Assets · `BOOSTER_SHUFFLE.png` (recolored soft pastel-pink pad, clean pearl rim) | Sprite Resources | Gameplay | Booster Shuffle inactive | Giữa | Mở màn | Inactive |
 | `HUD_16` | `HUD_16.png` | Stage6 UI Assets · `BOOSTER_HAMMER.png` (recolored soft pastel-pink pad, clean pearl rim), chuyển nguyên file từ `HUD_14` ngày 28/12/2026; thay `BOOSTER_BOMB.png` | Sprite Resources | Gameplay | Booster Búa (Hammer) inactive, ô phải | Giữa | Mở màn | Inactive |
 | `CHAR_01` | `CHAR_01.png` | Avatar sheet · ô P01 | Sprite Resources | Gameplay | Composite 2.5D trong CHAR_01 | Giữa | Happy / mặc định và match | Đã bind |
 | `CHAR_02` | `CHAR_02.png` | Avatar sheet · ô R01 | Sprite Resources | Gameplay | Composite 2.5D trong CHAR_02 | Giữa | Default / mặc định và match | Đã bind |

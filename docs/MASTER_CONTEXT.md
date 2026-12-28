@@ -655,7 +655,7 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - Xem [visual và tích hợp](ENDLESS_RUSH_VISUAL.md), [logic và cân bằng](ENDLESS_RUSH_LOGIC_REPORT.md).
 
 ## Decision Log — Icon booster (28/12/2026, nhánh feature/booster-icons)
-- ĐÃ DUYỆT (chủ dự án): bỏ Bom, thay bằng Quay lại 1 nước (Undo). Icon Undo dùng phương án A, mũi tên quay đầu. Đảo hàng đổi sang hai mũi tên bắt chéo để không nhầm với Undo. Thứ tự trái sang phải: **Quay lại (`HUD_14`), Đảo hàng (`HUD_15`), Búa (`HUD_16`)**.
-- ĐÃ TRIỂN KHAI: chỉ thay ba file sprite. ID vẫn là vị trí ô, giữ GUID, import settings, layout và code. Hình Búa giữ nguyên file, chỉ đổi ô.
+- ĐÃ DUYỆT (chủ dự án): bỏ Bom, thay bằng Quay lại 1 nước (Undo). Icon Undo dùng phương án A, mũi tên quay đầu. Đảo hàng giữ nguyên icon hai mũi tên vòng ban đầu (chủ dự án chọn, không dùng bản mũi tên bắt chéo). Thứ tự trái sang phải: **Quay lại (`HUD_14`), Đảo hàng (`HUD_15`), Búa (`HUD_16`)**.
+- ĐÃ TRIỂN KHAI: chỉ đổi `HUD_14` và `HUD_16`, `HUD_15` giữ nguyên file. ID vẫn là vị trí ô, giữ GUID, import settings, layout và code. Hình Búa giữ nguyên file, chỉ đổi ô.
 - CHƯA LÀM: cả ba nút vẫn inactive, chưa có logic, số lượt dùng, unlock hay analytics. Luật của từng booster là ĐỀ XUẤT, chưa chốt. Mọi level vẫn phải thắng được không cần booster.
-- ĐÃ KIỂM CHỨNG: Unity 6000.0.80f1 Play Mode, Level 5 ở 390×844 và 768×1024, ba sprite load đúng ô và không có lỗi console. Các bộ test JS đạt. Chưa xem trên máy thật.
+- ĐÃ KIỂM CHỨNG: Unity 6000.0.80f1 Play Mode, Level 5 ở 390×844 và 768×1024, ba sprite load đúng ô và không có lỗi console (chụp khi `HUD_15` còn là bản mũi tên bắt chéo; sau đó trả về đúng file gốc). Các bộ test JS đạt. Chưa xem trên máy thật.
