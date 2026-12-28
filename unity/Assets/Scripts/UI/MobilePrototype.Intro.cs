@@ -27,7 +27,7 @@ namespace SupermarketRush.Mobile
         private GameObject introSkip;
         private CanvasGroup introSkipFade;
         private bool introEnded,introFailed,introSkipped,introPlaying;
-        private float introWait;
+        private float introWait,introArrival;
         // Editor capture only: a fixed step per picture, so a slow recording still shows the real motion.
         private static float introFixedStep=0;
 
@@ -45,13 +45,11 @@ namespace SupermarketRush.Mobile
             return IntroPlan.ShouldPlay(PlayerPrefs.GetInt(IntroPlan.SeenKey,0)!=0,best,replay);
         }
 
-        // First thing a new player sees: the first picture of the video, on the very first frame.
+        // Built behind Loading, so the video is ready by the time Loading is done.
         private bool OpenIntro()
         {
             var clip=Resources.Load<VideoClip>("Video/"+IntroPlan.Video);
             if(clip==null)return false;
-            // Marked before playing: a device that cannot play the video must not try again on every launch.
-            PlayerPrefs.SetInt(IntroPlan.SeenKey,1);PlayerPrefs.Save();
             BuildIntro(clip);
             return true;
         }
@@ -64,7 +62,7 @@ namespace SupermarketRush.Mobile
 
         private void BuildIntro(VideoClip clip)
         {
-            introEnded=introFailed=introSkipped=introPlaying=false;introWait=0;
+            introEnded=introFailed=introSkipped=introPlaying=false;introWait=introArrival=0;
             introView=Panel(canvas.GetComponent<RectTransform>(),IntroPlan.Video,Color.clear);
             Stretch(introView,0,0,1,1);
             VisualSlot.Mark(introView,IntroPlan.Video);
@@ -77,7 +75,7 @@ namespace SupermarketRush.Mobile
             introScreen=Panel(introView,"INTRO_SCREEN",Color.clear,false).gameObject.AddComponent<RawImage>();
             // Same picture as the first video frame, so the start of playback is invisible.
             var poster=VisualSlot.Find(IntroPlan.Poster)?.texture;
-            introScreen.texture=poster!=null?poster:introFrame;introScreen.raycastTarget=false;
+            introScreen.texture=poster!=null?poster:Texture2D.blackTexture;introScreen.raycastTarget=false;
             introScreen.material=introGrade=IntroGrade();
             Stretch(introScreen.rectTransform,0,0,1,1);
             var cover=introScreen.gameObject.AddComponent<AspectRatioFitter>();
@@ -124,14 +122,58 @@ namespace SupermarketRush.Mobile
             introVideo.Prepare();
         }
 
+        // Loading dissolves into the first picture of the video: its bar and characters go first, then its background.
+        // The camera is still gliding in when the film begins to move and the sound rises, so nothing starts with a jolt.
+        private IEnumerator DissolveIntoIntro()
+        {
+            // Marked before playing: a device that cannot play the video must not try again on every launch.
+            PlayerPrefs.SetInt(IntroPlan.SeenKey,1);PlayerPrefs.Save();
+            // The full bar waits for the video if it is not ready yet.
+            while(!introVideo.isPrepared&&!introFailed)
+            {
+                introWait+=Mathf.Min(Time.unscaledDeltaTime,.1f);
+                if(introWait>IntroPlan.PrepareTimeout)introFailed=true;
+                yield return null;
+            }
+            if(introFailed){CloseIntro();yield break;} // No video on this device: Loading opens Level 1 as usual.
+            introView.SetAsLastSibling();loadingOverlay.SetAsLastSibling();
+            var front=loadingContent.gameObject.AddComponent<CanvasGroup>();
+            var all=loadingOverlay.gameObject.AddComponent<CanvasGroup>();
+            for(float t=0;t<IntroPlan.Dissolve;t+=IntroDelta())
+            {
+                front.alpha=IntroPlan.LoadingFront(t);all.alpha=IntroPlan.LoadingBack(t);
+                if(all.alpha<1)TickIntroArrival();
+                if(t>=IntroPlan.DissolvePlay)StartIntroVideo();
+                yield return null;
+            }
+            CloseLoadingView();
+            yield return WaitForIntro();
+        }
+        private void StartIntroVideo()
+        {
+            if(introPlaying)return;
+            var voice=introVideo.GetTargetAudioSource(0);voice.mute=!enableSound;voice.volume=0;
+            introPlaying=true;introVideo.Play();
+        }
+        // The gentle camera move and the rising sound that carry Loading into the film.
+        private void TickIntroArrival()
+        {
+            introArrival+=IntroDelta();
+            introScreen.rectTransform.localScale=Vector3.one*(feel.reducedMotion?1:IntroPlan.ArrivalZoom(introArrival));
+            if(!introPlaying)return;
+            // The film takes over from the still picture on its first frame, even while Loading is still fading.
+            if(introVideo.frame>=1)introScreen.texture=introFrame;
+            introVideo.GetTargetAudioSource(0).volume=IntroVolume*IntroPlan.ArrivalSound((float)introVideo.time);
+        }
+
         // The still first picture stays up until the video really runs, so nothing jumps and nothing is black.
         private IEnumerator WaitForIntro()
         {
-            introVideo.GetTargetAudioSource(0).mute=!enableSound;
+            StartIntroVideo();
             while(introView!=null&&!introFailed)
             {
-                if(introVideo.isPrepared&&!introPlaying){introPlaying=true;introVideo.Play();}
-                if(introPlaying&&introVideo.frame>=1){introScreen.texture=introFrame;yield break;}
+                TickIntroArrival();
+                if(introScreen.texture==introFrame)yield break;
                 introWait+=Mathf.Min(Time.unscaledDeltaTime,.1f);
                 if(introWait>IntroPlan.PrepareTimeout)introFailed=true;
                 yield return null;
@@ -147,6 +189,7 @@ namespace SupermarketRush.Mobile
             {
                 float delta=Mathf.Min(Time.unscaledDeltaTime,.1f);
                 shown+=delta;
+                if(introArrival<IntroPlan.ArrivalEnd||introVideo.time<IntroPlan.ArrivalEnd)TickIntroArrival();
                 float film=(float)introVideo.time,length=(float)introVideo.length;
                 float word=IntroPlan.SkipOpacity(Mathf.Max(shown,film),length-film,length);
                 introSkipFade.alpha=word;
@@ -161,6 +204,7 @@ namespace SupermarketRush.Mobile
                 yield return null;
             }
             introPlaying=false;
+            introScreen.rectTransform.localScale=Vector3.one;
             introSkip.SetActive(false);
             introVideo.Pause();
 

@@ -14,6 +14,19 @@ namespace SupermarketRush.Checks
             Check(!IntroPlan.ShouldPlay(false,1,false),"a player with progress never sees it");
             Check(IntroPlan.ShouldPlay(true,9,true),"the editor can ask for a replay");
 
+            // Loading dissolves into the film: nothing jumps, and it is fully gone exactly when the dissolve ends.
+            Check(IntroPlan.LoadingFront(0)==1&&IntroPlan.LoadingBack(0)==1&&IntroPlan.ArrivalSound(0)==0,"Loading is whole and the film silent at first");
+            Check(IntroPlan.LoadingBack(IntroPlan.Dissolve)==0&&IntroPlan.ArrivalZoom(IntroPlan.ArrivalEnd)==1&&IntroPlan.ArrivalSound(IntroPlan.ArrivalEnd)==1,"the film arrives at full size and sound");
+            Check(IntroPlan.LoadingBack(IntroPlan.DissolvePlay)<.35f,"the film starts moving when it can be seen");
+            for(int i=1;i<=240;i++)
+            {
+                float t=i/60f,u=t-1/60f;
+                foreach(var (now,old,step) in new[]{(IntroPlan.LoadingFront(t),IntroPlan.LoadingFront(u),.08f),(IntroPlan.LoadingBack(t),IntroPlan.LoadingBack(u),.05f),(IntroPlan.ArrivalZoom(t),IntroPlan.ArrivalZoom(u),.002f)})
+                    Check(now<=old&&old-now<=step,"a soft dissolve");
+                Check(IntroPlan.LoadingFront(t)<=IntroPlan.LoadingBack(t),"the bar leaves before the background");
+                Check(IntroPlan.ArrivalSound(t)>=IntroPlan.ArrivalSound(u),"the sound only rises");
+            }
+
             // Skip: hidden for the first half, tappable after it, gone before the sign takes over.
             const float film=13.90f;
             for(int i=0;i<=256;i++)

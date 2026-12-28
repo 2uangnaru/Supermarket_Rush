@@ -95,7 +95,7 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 |---|---|
 | `LOADING_BG_01` / `LOADING_LOGO` | Full-screen graded variant of BG_01 and the shared HUD_08 logo |
 | `LOADING_CHAR_01` / `LOADING_TIP_ICON` | Transparent art cut from the approved Loading reference |
-| `LOADING_BAR_TRACK` / `LOADING_BAR_FILL` / `LOADING_TEXT` | Reuses HUD_12 and HUD_12_FILL. The bar and percentage report completed work at startup and when opening a level from the map |
+| `LOADING_BAR_TRACK` / `LOADING_BAR_FILL` / `LOADING_TEXT` | Reuses HUD_12 and HUD_12_FILL. The bar reports completed work at startup and when opening a level from the map. `LOADING_TEXT` only appears when loading fails (no percentage since 28/12/2026) |
 | `MAP_BACKDROP` | Solid backdrop covers viewport outside the map Safe Area |
 | `MAP_BG_01` / `MAP_PATH_01` | Legacy floor sprite and the fixed cream route sprite MAP_PATH_01 |
 | `MAP_LEVEL_{NN}` | Live catalog position. Completed is green, Current is gold, and Locked is gray with a lock. The fixed window has up to three locked nodes above Current and one completed below |
@@ -110,7 +110,7 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `RESULT_BADGE_OK` / `RESULT_BADGE_MISS` | Glossy 3D emerald checkmark & crimson X status circles (`128×128`) |
 | `LOSE_PLAYER_STEAM` | Player angry steam puffs on Lose Popup | Left and mirrored right (`LOSE_PLAYER_STEAM_R`) sprites beside `LOSE_PLAYER_ANGRY` ears |
 | `ANIM_16` | Gentle glow on Current. Static with Reduced Motion |
-| `INTRO_VIDEO_01` / `INTRO_POSTER_01` / `INTRO_SKIP_01` | First-launch intro video and its first picture, shown instead of Loading, and its small pink Skip label (fades in halfway) (proposal 24/12/2026). See [Intro video](INTRO_VIDEO.md) |
+| `INTRO_VIDEO_01` / `INTRO_POSTER_01` / `INTRO_SKIP_01` | First-launch intro video and its first picture, which Loading dissolves into (`ANIM_INTRO_ARRIVE`), and its small pink Skip label (fades in halfway) (proposal 24/12/2026). See [Intro video](INTRO_VIDEO.md) |
 | `INTRO_SIGN_01` / `ANIM_INTRO_SIGN` | SALE sign cut from the last video frame: fills the screen, then parts between A and L (SA / LE) to reveal Level 1. Replaced by a short fade with Reduced Motion |
 | `HAND_04` / `ANIM_TUT_SWIPE` | Pointing hand of the first-time lessons and its 1.7 s swipe loop. Pivot on the finger tip, 1.12 cells wide (Microsoft Fluent Emoji 3D, MIT) (proposal 24/12/2026). See [Tutorial](TUTORIAL_SYSTEM.md) |
 | `TUT_BUBBLE_01` / `TUT_RING_01` / `TUT_DIM_01` | Speech card over the avatar row with CHAR_01_P03, gold ring around a goal or the SALE tag, and the dim shader with rounded cut-outs |

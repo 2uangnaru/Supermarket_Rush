@@ -28,13 +28,13 @@ namespace SupermarketRush.EditorTools
         static string mode=>SessionState.GetString(Flag+".mode","full");
         static string shots=>SessionState.GetString(Flag+".shots","");
         static double started;static Camera eye;static RenderTexture target;static Texture2D pixels;
-        static int shot,lastFrame=-1;static double nextShot,videoStart,signStart,opened;static bool sawVideo,sawSkip,sawSign,sawRed;static float slowest;static int signFrames,signFrame;static double lastTime,skipShown=-1,opening=-1;
+        static int shot,lastFrame=-1;static double nextShot,videoStart,signStart,opened;static bool retried,broken,sawLoading,sawVideo,sawSkip,sawSign,sawRed;static float slowest;static int signFrames,signFrame;static double lastTime,skipShown=-1,opening=-1;
 
         static IntroSmoke()
         {
             if(!SessionState.GetBool(Flag,false))return;
             EditorApplication.update+=Tick;
-            Application.logMessageReceived+=(msg,_,type)=>{if((type==LogType.Exception||type==LogType.Error)&&failure=="")failure=msg;};
+            Application.logMessageReceived+=(msg,_,type)=>{if(broken&&!retried)return;if((type==LogType.Exception||type==LogType.Error)&&failure=="")failure=msg;};
         }
 
         [MenuItem("Supermarket Rush/Replay Intro Video On Next Play")]
@@ -96,7 +96,7 @@ namespace SupermarketRush.EditorTools
             bool moving=sign!=null&&sign.enabled;
             // One picture a second, then every frame from the last seconds of the video until the board is open.
             var film=Get<UnityEngine.Video.VideoPlayer>(app,"introVideo");
-            bool dense=SessionState.GetString(Flag+".dense","0")=="1"||moving||stage>=2||film!=null&&film.time>film.length-3;
+            bool dense=stage==0&&SessionState.GetString(Flag+".shots","")!=""||SessionState.GetString(Flag+".dense","0")=="1"||moving||stage>=2||film!=null&&film.time>film.length-3;
             if(!dense&&Time.unscaledTimeAsDouble<nextShot)return;
             nextShot=Time.unscaledTimeAsDouble+1;
             Canvas.ForceUpdateCanvases();eye.Render();
@@ -106,7 +106,7 @@ namespace SupermarketRush.EditorTools
             if(moving&&Red(.5f,.04f)&&Red(.5f,.96f)&&Red(.02f,.2f)&&Red(.98f,.8f))sawRed=true;
             if(shots=="")return;
             Directory.CreateDirectory(shots);
-            string tag=moving?"sign-"+(Time.unscaledTimeAsDouble-signStart).ToString("0.00"):"t-"+(Time.unscaledTimeAsDouble-videoStart).ToString("0.00");
+            string tag=stage==0?"load-"+(Time.realtimeSinceStartupAsDouble-opening).ToString("0.00"):moving?"sign-"+(Time.unscaledTimeAsDouble-signStart).ToString("0.00"):"t-"+(Time.unscaledTimeAsDouble-videoStart).ToString("0.00");
             File.WriteAllBytes(Path.Combine(shots,(shot++).ToString("0000")+"-"+tag+".png"),pixels.EncodeToPNG());
         }
 
@@ -126,9 +126,32 @@ namespace SupermarketRush.EditorTools
                 switch(stage)
                 {
                     case 0:
-                        if(loading!=null){Fail("a new player saw the Loading screen");return;}
+                        if(loading!=null)
+                        {
+                            if(!sawLoading){sawLoading=true;opening=Time.realtimeSinceStartupAsDouble;Log("Loading on frame "+Time.frameCount);}
+                            if(view==null&&mode!="novideo")Fail("the intro is not waiting behind Loading");
+                            // Two rare cases: this device cannot play the video, or the game data fails once and the player taps Retry.
+                            if(mode=="novideo")typeof(MobilePrototype).GetField("introFailed",Any).SetValue(app,true);
+                            if(Get<TMPro.TMP_Text>(app,"loadingStatus").gameObject.activeSelf)
+                            {
+                                if(mode!="retry"||retried){Fail("Loading shows a text: "+Get<TMPro.TMP_Text>(app,"loadingStatus").text);return;}
+                                retried=true;Log("failure shown: "+Get<TMPro.TMP_Text>(app,"loadingStatus").text);
+                                loading.GetComponentsInChildren<UnityEngine.UI.Button>().Single().onClick.Invoke();return;
+                            }
+                            var data=Get<LevelCatalog>(app,"catalog");
+                            if(mode=="retry"&&!broken&&data!=null){broken=true;data.levels[0]=null;}
+                            Shoot(app);return;
+                        }
+                        if(view==null&&mode=="novideo"&&sawLoading)
+                        {
+                            if(Get<string>(app,"screen")!="game"||!Get<RectTransform>(app,"board").gameObject.activeInHierarchy)Fail("Level 1 is not open without the video");
+                            if((bool)Call(app,"WantsIntro"))Fail("the broken video would be tried again");
+                            Log("no video: Loading opens Level 1");stage=9;EditorApplication.isPlaying=false;return;
+                        }
                         if(view==null){if(Get<string>(app,"screen")!="loading")Fail("a new player did not get the intro (screen "+Get<string>(app,"screen")+")");return;}
-                        if(opening<0){opening=Time.realtimeSinceStartupAsDouble;Log("first picture on frame "+Time.frameCount);}
+                        if(!sawLoading)Fail("a new player did not see Loading");
+                        if(mode=="retry"&&!retried)Fail("the failure was never shown");
+                        Shoot(app);
                         if(Get<UnityEngine.UI.RawImage>(app,"introScreen").texture!=video.targetTexture)return; // Still on the first picture.
                         typeof(MobilePrototype).GetField("introFixedStep",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,
                             SessionState.GetString(Flag+".fps","0")=="0"?0f:1f/int.Parse(SessionState.GetString(Flag+".fps","0")));
@@ -137,7 +160,7 @@ namespace SupermarketRush.EditorTools
                         if(PlayerPrefs.GetInt(IntroPlan.SeenKey,0)!=1)Fail("intro not remembered");
                         // Quitting halfway counts as seen: no progress yet, but the next launch must not play it again.
                         if((bool)Call(app,"WantsIntro"))Fail("the intro would play again after quitting halfway");
-                        Log("screen "+Screen.width+"x"+Screen.height+", video "+video.width+"x"+video.height+", "+video.length.ToString("0.00")+" s, running "+(Time.realtimeSinceStartupAsDouble-opening).ToString("0.00")+" s after the first picture");
+                        Log("screen "+Screen.width+"x"+Screen.height+", video "+video.width+"x"+video.height+", "+video.length.ToString("0.00")+" s, running "+(Time.realtimeSinceStartupAsDouble-opening).ToString("0.00")+" s after Loading appeared");
                         stage=1;return;
                     case 1:
                     {

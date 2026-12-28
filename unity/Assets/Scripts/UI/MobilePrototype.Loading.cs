@@ -181,29 +181,13 @@ namespace SupermarketRush.Mobile
 
         private IEnumerator Boot()
         {
-            // A brand new player never sees Loading: the intro is the first picture and the game is prepared behind it.
-            if(WantsIntro()&&OpenIntro())
-            {
-                bool ready=true;
-                foreach(var stage in new Action[]{ReadStartupCatalog,ReadStartupPreferences,DiscardLegacyAttempt,PrepareMapArt,
-                    ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,PrepareIntroLevel})
-                {
-                    yield return null;
-                    try{stage();}catch(Exception error){Debug.LogException(error,this);ready=false;break;}
-                    introView.SetAsLastSibling();
-                }
-                if(ready)
-                {
-                    yield return WaitForIntro();
-                    if(introView!=null)yield return PlayIntro();
-                    yield break;
-                }
-                CloseIntro(); // Something is wrong with the game data: the normal Loading shows it and offers Retry.
-            }
-            yield return PresentLoading(.85f,"Could not load the game","Retry",
-            ()=>StartCoroutine(Boot()),ResolveLoadingTip(null),LoadingBootBg,true,ReadStartupCatalog,
+            // A brand new player sees the same Loading first; the intro waits behind it and Loading dissolves into its first picture.
+            bool intro=WantsIntro()&&OpenIntro();
+            yield return PresentLoading(intro?IntroPlan.LoadingFill:.85f,"Could not load the game","Retry",
+            ()=>{CloseIntro();StartCoroutine(Boot());},ResolveLoadingTip(null),LoadingBootBg,true,ReadStartupCatalog,
             ReadStartupPreferences,DiscardLegacyAttempt,PrepareMapArt,
-            ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,ShowStartScreen);
+            ()=>VisualSlot.Find(LoadingLevelBg),InitializeSession,intro?PrepareIntroLevel:ShowStartScreen);
+            if(intro&&introView!=null&&loadingView==null)yield return PlayIntro();
         }
 
         private void StartMapLevel(int index) => TransitionToLevel(index,"normal",.58f);
@@ -241,11 +225,11 @@ namespace SupermarketRush.Mobile
         }
 
         private IEnumerator PresentLoading(float fillDuration,string failureText,string recoveryLabel,
-            Action recover,string initialTip,string backgroundId,bool showStatusText,params Action[] stages)
+            Action recover,string initialTip,string backgroundId,bool boot,params Action[] stages)
         {
-            BuildLoadingView(initialTip,backgroundId,showStatusText);
-            int completed=0,percent=0;
-            float displayed=0,openingTime=showStatusText?.12f:.06f;
+            BuildLoadingView(initialTip,backgroundId);
+            int completed=0;
+            float displayed=0,openingTime=boot?.12f:.06f;
             while(displayed<1)
             {
                 yield return null;
@@ -261,19 +245,16 @@ namespace SupermarketRush.Mobile
                 displayed=Mathf.MoveTowards(displayed,(float)completed/stages.Length,delta/fillDuration);
                 loadingFill.fillAmount=displayed;
                 UpdateLoadingCartRider(displayed);
-                if(!showStatusText)continue;
-                int nextPercent=Mathf.FloorToInt(displayed*100);
-                if(nextPercent==percent)continue;
-                percent=nextPercent;
-                typography.FormatLoadingStatus(loadingStatus,percent);
             }
 
             UpdateLoadingCartRider(1f,settled:true);
-            yield return new WaitForSecondsRealtime(showStatusText?.20f:.12f);
+            yield return new WaitForSecondsRealtime(boot?.20f:.12f);
+            if(introView!=null)yield return DissolveIntoIntro();
+            if(loadingOverlay==null)yield break;
             if(!feel.reducedMotion)
             {
                 var fade=loadingOverlay.gameObject.AddComponent<CanvasGroup>();
-                float fadeDuration=showStatusText?.16f:.14f;
+                float fadeDuration=boot?.16f:.14f;
                 for(float t=0;t<fadeDuration;t+=Time.unscaledDeltaTime)
                 {
                     fade.alpha=1-t/fadeDuration;
@@ -304,7 +285,7 @@ namespace SupermarketRush.Mobile
             }
         }
 
-        private void BuildLoadingView(string initialTip,string backgroundId,bool showStatusText)
+        private void BuildLoadingView(string initialTip,string backgroundId)
         {
             if(loadingOverlay!=null)CloseLoadingView();
             var root=canvas.GetComponent<RectTransform>();
@@ -334,17 +315,16 @@ namespace SupermarketRush.Mobile
             contentFit.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
             contentFit.aspectRatio=9f/16f;
 
-            // Balanced vertical rhythm: when status text ("LOADING... 100%") is omitted on BG-A transition,
-            // shift logo/character slightly lower and raise the bar + tip card so gaps stay evenly balanced.
-            var logo=SpriteSlot(loadingContent,"LOADING_LOGO",.11f,showStatusText?.785f:.765f,.89f,showStatusText?.975f:.955f);
+            // The bar alone shows progress (no percentage, owner 28/12/2026). LOADING_TEXT only appears for a failure.
+            var logo=SpriteSlot(loadingContent,"LOADING_LOGO",.11f,.765f,.89f,.955f);
             VisualSlot.Optional(logo,VisualIds.Logo);
             if(!logo.enabled) ModalText(loadingContent,"LOADING_TITLE","Supermarket Rush",
-                showStatusText?.79f:.77f,showStatusText?.965f:.945f,TypographyPresetId.DisplayTitle,76f);
+                .77f,.945f,TypographyPresetId.DisplayTitle,76f);
 
-            SpriteSlot(loadingContent,"LOADING_CART_SHADOW",showStatusText?.14f:.13f,showStatusText?.292f:.262f,
-                showStatusText?.86f:.87f,showStatusText?.352f:.322f);
-            var character=SpriteSlot(loadingContent,"LOADING_CHAR_01",showStatusText?.08f:.07f,showStatusText?.315f:.285f,
-                showStatusText?.92f:.93f,showStatusText?.765f:.745f);
+            SpriteSlot(loadingContent,"LOADING_CART_SHADOW",.13f,.262f,
+                .87f,.322f);
+            var character=SpriteSlot(loadingContent,"LOADING_CHAR_01",.07f,.285f,
+                .93f,.745f);
             if(!character.enabled) VisualSlot.Optional(character,"HOME_PLAYER_CART");
 
             // Option 1 Candy Casual typography: chunky LilitaOne gold gradient with deep purple 3D stroke & shadow
@@ -356,12 +336,11 @@ namespace SupermarketRush.Mobile
                 faceDilateOverride:0.06f,
                 maxSizeOverride:62f,
                 autoSizeOverride:true);
-            typography.FormatLoadingStatus(loadingStatus,0);
-            Stretch(loadingStatus.rectTransform,.08f,showStatusText?.226f:.248f,.92f,showStatusText?.292f:.300f);
-            loadingStatus.gameObject.SetActive(showStatusText);
+            Stretch(loadingStatus.rectTransform,.08f,.248f,.92f,.300f);
+            loadingStatus.gameObject.SetActive(false);
 
             loadingBarTrack=Panel(loadingContent,"LOADING_BAR_TRACK",Cream);
-            Stretch(loadingBarTrack,.085f,showStatusText?.155f:.180f,.915f,showStatusText?.213f:.240f);
+            Stretch(loadingBarTrack,.085f,.180f,.915f,.240f);
             VisualSlot.Mark(loadingBarTrack,"LOADING_BAR_TRACK");
             var trackImage=loadingBarTrack.GetComponent<Image>();
             SkinPanel(trackImage,VisualIds.PlayerProgress,Cream);
@@ -398,7 +377,7 @@ namespace SupermarketRush.Mobile
 
             // Warm cream tip card (HOME_STATUS_CARD) matching Tutorial/Win/Lose cards so megaphone & text pop cleanly
             loadingTipPanel=Panel(loadingContent,"LOADING_TIP_PANEL",Cream);
-            Stretch(loadingTipPanel,.065f,showStatusText?.040f:.058f,.935f,showStatusText?.142f:.160f);
+            Stretch(loadingTipPanel,.065f,.058f,.935f,.160f);
             VisualSlot.Mark(loadingTipPanel,"LOADING_TIP_PANEL");
             var tipSpriteId=VisualSlot.Find("HOME_STATUS_CARD")!=null?"HOME_STATUS_CARD"
                 :VisualSlot.Find("LOADING_TIP_PANEL")!=null?"LOADING_TIP_PANEL":VisualIds.Turn;
