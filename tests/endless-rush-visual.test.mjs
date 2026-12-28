@@ -15,10 +15,11 @@ for(const [w,h,l,t,r,b] of cases){
  // Gameplay fills safe height, caps width at 9:16 on tablets, and keeps the square tray prominent.
  const contentW=Math.min(safeW,safeH*9/16),contentH=safeH,aspect=contentW/contentH;
  const extra=Math.max(0,9/16-aspect);
- const trayWidth=.999+Math.min(.041,extra*.58),registerWidth=.602+Math.min(.038,extra*.52);
+ const trayWidth=1.004+Math.min(.036,extra*.50),registerWidth=.612+Math.min(.030,extra*.42);
  const tray=contentW*trayWidth,grid=tray*.83,cell=grid/7;
- const bottom=.055+.49*extra,top=bottom+tray/contentH,hudBottom=.897-.48*extra-registerWidth*aspect/1.5;
- const feedbackBottom=top+.007,feedbackTop=Math.min(hudBottom-.006,feedbackBottom+.145*aspect);
+ const bottom=.055+Math.min(.082,.84*extra),top=bottom+tray/contentH;
+ const hudGap=.0485+Math.min(.0215,.18*extra),hudBottom=top+hudGap;
+ const feedbackBottom=top+.005,feedbackTop=Math.min(hudBottom-.004,feedbackBottom+.155*aspect);
  assert(tray<=contentW*1.040001&&grid<=contentW&&cell>0&&top<hudBottom);
  assert(.045+registerWidth<.690,"register and sale must never overlap");
  assert(trayWidth*(.95)<1,"opaque tray edge stays in safe area");
@@ -95,7 +96,13 @@ assert(fx.includes('ERRefreshReferenceLayout();')&&fx.includes('EndlessRushFeel.
 
 
 const artDir=path.join(root,'unity/Assets/Resources/Visuals');
-const ids=['ER_BG_01','ER_HUD_SCORE_01','ER_BOARD_FRAME_01','ER_LOBBY_BG_01','ER_GAME_TITLE_01'];
+const ids=[
+ 'ER_BG_01','ER_HUD_SCORE_01','ER_BOARD_FRAME_01','ER_LOBBY_BG_01','ER_GAME_TITLE_01',
+ 'ER_LOBBY_TITLE_PLAQUE_01','ER_LOBBY_BEST_CARD_01','ER_MODAL_CARD_01','ER_MODAL_RIBBON_01',
+ 'ER_NEW_RECORD_BADGE_01','ER_BTN_CREAM_01','ER_BTN_ICON_SQ_01','ER_SCORE_WELL_01',
+ 'ER_BAR_FILL_GOLD_01','ER_CROWN_01','ER_ARROW_RIGHT_01','ER_NAV_TAB_PURPLE_01',
+ 'ER_NAV_TAB_GOLD_01','ER_NAV_SHOP_ICON_01','ER_NAV_CHALLENGE_ICON_01'
+];
 let guids=new Set();
 for(const id of ids){
  const png=readFileSync(path.join(artDir,id+'.png'));

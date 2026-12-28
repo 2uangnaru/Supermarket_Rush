@@ -20,12 +20,13 @@ namespace SupermarketRush.Mobile
         [SerializeField] private bool endlessForceVisualPreview;
 #endif
         private const string ERBestKey="rush.endless.best.v1", ERTutorialKey="rush.endless.tutorial.v1", ERSaleTutKey="rush.endless.sale-tutorial.v1";
-        private static readonly Color ERTeal=new Color32(13,89,89,255), ERTile=new Color32(15,91,84,255),
-            ERGold=new Color32(255,192,31,255), ERDarkGold=new Color32(133,65,16,255),
-            ERWarning2=new Color32(205,70,255,255), ERWarning1=new Color32(255,71,62,255);
-        private RectTransform erRoot,erBackdrop,erContent,erBoard,erGrid,erFx,erOverlay,erNav,erNavBleed;
+        private static readonly Color ERTeal=new Color32(10,82,76,255), ERTile=new Color32(16,96,88,255),
+            ERGold=new Color32(255,192,31,255), ERDarkGold=new Color32(114,44,8,255),
+            ERWarning2=new Color32(204,64,255,255), ERWarning1=new Color32(255,62,48,255),
+            ERChocolate=new Color32(96,36,8,255);
+        private RectTransform erRoot,erBackdrop,erContent,erBoard,erGrid,erFx,erOverlay,erModalSafe,erModalCard,erNav,erNavBleed;
         private TMP_Text erScore,erBest,erCharge,erFeedback,erBonus;
-        private Image erRecord, erSaleTag, erFill;
+        private Image erRecord,erSaleTag,erFill,erBestCrown,erBannerGlow,erSaleBannerArt;
         private Image[] erSegments;
         private readonly ERCell[] erCells=new ERCell[EndlessSnapshot.Count];
         private EndlessRushPointer erPointer;
@@ -34,6 +35,7 @@ namespace SupermarketRush.Mobile
         private Coroutine erAnimation;
         private bool erBusy,erPreview,erRecordShown;
         private int erSelected=-1,erPreviewStep;
+        private float erModalOpenElapsed=1f;
         private string erModalKind="";
         private static Sprite erRounded;
         private static Texture2D erRoundedTexture;
@@ -41,7 +43,7 @@ namespace SupermarketRush.Mobile
         private sealed class ERCell
         {
             public RectTransform Root;
-            public Image Edge, Face, Product, Stamp, Badge, Threat, Selection, Glow, CoreGlow, Urgency, BadgeRim;
+            public Image Edge, Face, Shadow, Product, Stamp, Badge, Threat, Selection, Glow, CoreGlow, Urgency, BadgeRim;
             public TMP_Text Countdown;
             public bool Stamped, Empty;
             public int Warning;
@@ -82,12 +84,18 @@ namespace SupermarketRush.Mobile
         private static Sprite ERPlayIcon()
         {
             if(erPlayIcon!=null)return erPlayIcon;
-            const int n=64;var texture=new Texture2D(n,n,TextureFormat.RGBA32,false){name="ER_RUNTIME_PLAY",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            const int n=128;var texture=new Texture2D(n,n,TextureFormat.RGBA32,false){name="ER_RUNTIME_PLAY",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
             var pixels=new Color32[n*n];
             for(int y=0;y<n;y++)for(int x=0;x<n;x++)
             {
-                float edge=Mathf.Min(x-12f,(54f-x)*.5f-Mathf.Abs(y+.5f-n*.5f)*.9f);
-                pixels[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(Mathf.Clamp01(edge+.5f)*255));
+                float fx=(x+.5f)/n*2f-1f, fy=(y+.5f)/n*2f-1f;
+                // Softly rounded plump white 3D play triangle
+                float e1=fx+.56f;
+                float e2=(.70f-fx)*.54f-Mathf.Abs(fy)*.84f;
+                float d=Mathf.Min(e1,e2);
+                float a=Mathf.Clamp01(d*24f+.5f);
+                float shade=Mathf.Lerp(.88f,1f,Mathf.Clamp01((fy+1f)*.55f));
+                pixels[y*n+x]=new Color32((byte)(255*shade),(byte)(252*shade),(byte)(245*shade),(byte)Mathf.RoundToInt(a*255));
             }
             texture.SetPixels32(pixels);texture.Apply(false,true);
             erPlayIcon=Sprite.Create(texture,new Rect(0,0,n,n),new Vector2(.5f,.5f),100);erPlayIcon.name="ER_RUNTIME_PLAY";
@@ -106,6 +114,14 @@ namespace SupermarketRush.Mobile
             t.textWrappingMode=TextWrappingModes.NoWrap;t.overflowMode=TextOverflowModes.Ellipsis;
             Stretch(t.rectTransform,x0,y0,x1,y1);VisualSlot.Mark(t,id);return t;
         }
+        private TMP_Text ERCleanText(RectTransform parent,string id,string content,TypographyPresetId preset,
+            float x0,float y0,float x1,float y1,float max,Color color,bool wrap=false)
+        {
+            var t=ERText(parent,id,content,preset,x0,y0,x1,y1,max,color,Color.clear);
+            typography.Apply(t,preset,colorOverride:color,maxSizeOverride:max,useOutlineOverride:false,useShadowOverride:false,contentHint:content);
+            t.textWrappingMode=wrap?TextWrappingModes.Normal:TextWrappingModes.NoWrap;
+            return t;
+        }
         private RectTransform ERFit(RectTransform parent,string id,float x0,float y0,float x1,float y1,float aspect)
         {
             var boundary=Panel(parent,id+"_BOUNDS",Color.clear,false);Stretch(boundary,x0,y0,x1,y1);
@@ -121,20 +137,45 @@ namespace SupermarketRush.Mobile
             VisualSlot.Skin(i,asset,fallback??Color.clear,preserve);i.raycastTarget=false;
             VisualSlot.Mark(i,id);return i;
         }
+        private Image ERCrownArt(RectTransform parent,string id,float x0,float y0,float x1,float y1)
+        {
+            if(VisualSlot.Find("ER_CROWN_01")!=null)return ERArt(parent,id,"ER_CROWN_01",x0,y0,x1,y1,true);
+            return ERSkinImage(parent,id,ERSkin.Crown,x0,y0,x1,y1);
+        }
         private Button ERButton(RectTransform parent,string id,string label,float x0,float y0,float x1,float y1,Action action,bool primary=true)
         {
             var r=ERroundButton(parent,id,x0,y0,x1,y1,primary);
             var b=r.gameObject.AddComponent<Button>();b.targetGraphic=r;b.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)action();});
-            ERText(r.rectTransform,id+"_TEXT",label,primary?TypographyPresetId.PrimaryButton:TypographyPresetId.SecondaryButton,
-                .055f,.12f,.945f,.89f,76f,primary?TypographyPalette.TextWhite:TypographyPalette.TextDarkBrown,
-                primary?TypographyPalette.OutlineGreen:TypographyPalette.OutlineBrown);
+            if(primary)
+            {
+                var t=ERText(r.rectTransform,id+"_TEXT",label,TypographyPresetId.PrimaryButton,
+                    .07f,.14f,.93f,.88f,78f,TypographyPalette.TextWhite,TypographyPalette.OutlineGreen);
+                typography.Apply(t,TypographyPresetId.PrimaryButton,
+                    outlineOverride:new Color32(20,98,18,255),
+                    colorOverride:new Color32(255,253,242,255),
+                    maxSizeOverride:78f,
+                    useOutlineOverride:true,
+                    useShadowOverride:true,
+                    shadowOverride:new Color32(14,72,12,205),
+                    outlineWidthOverride:0.18f,
+                    faceDilateOverride:0.055f,
+                    shadowOffsetOverride:new Vector2(0f,-0.36f),
+                    contentHint:label);
+            }
+            else
+            {
+                var t=ERCleanText(r.rectTransform,id+"_TEXT",label,TypographyPresetId.GameplayLabel,
+                    .08f,.14f,.92f,.87f,56f,ERChocolate);
+                t.fontStyle=FontStyles.Bold;
+            }
             return b;
         }
         private Image ERroundButton(RectTransform parent,string id,float x0,float y0,float x1,float y1,bool primary)
         {
-            var image=ERRound(parent,id,primary?new Color32(55,177,16,255):new Color32(255,224,161,255),x0,y0,x1,y1);
-            if(primary&&VisualSlot.Find("UI_BUTTON_PRIMARY")!=null)
-                SkinPanel(image,"UI_BUTTON_PRIMARY",image.color);
+            string asset=primary?"UI_BUTTON_PRIMARY":"ER_BTN_CREAM_01";
+            Color fallback=primary?new Color32(55,177,16,255):new Color32(255,232,182,255);
+            var image=ERRound(parent,id,fallback,x0,y0,x1,y1);
+            if(VisualSlot.Find(asset)!=null)SkinPanel(image,asset,fallback);
             image.raycastTarget=true;return image;
         }
 
@@ -148,8 +189,7 @@ namespace SupermarketRush.Mobile
         }
         private void ERNavTile(RectTransform parent,string id,string asset,float left,float right,bool active,Action action)
         {
-            bool lobby=screen=="endless-lobby"&&id.StartsWith("ER_NAV_");
-            var tile=lobby?ERSkinImage(parent,id,active?ERSkin.GoldFill:ERSkin.PurpleTab,left,.015f,right,.995f):ERRound(parent,id,active?ERGold:Color.clear,left,.045f,right,.96f);
+            var tile=ERRound(parent,id,active?ERGold:Color.clear,left,.045f,right,.96f);
             tile.raycastTarget=action!=null;
             if(asset!=null)ERArt(tile.rectTransform,id+"_ICON",asset,.11f,.03f,.89f,.98f);
             if(action!=null)
@@ -158,6 +198,39 @@ namespace SupermarketRush.Mobile
                 button.transition=Selectable.Transition.None;
                 button.onClick.AddListener(()=>{if(!busy&&!erBusy&&loadingView==null&&!appPaused&&appFocused)action();});
             }
+        }
+        private Image ERLobbyNavTab(RectTransform parent,string id,string iconAsset,Sprite runtimeIcon,string label,float left,float right,bool active,Action action)
+        {
+            string tabAsset=active?"ER_NAV_TAB_GOLD_01":"ER_NAV_TAB_PURPLE_01";
+            var tile=ERPanelArt(parent,id,tabAsset,active?ERSkin.GoldFill:ERSkin.PurpleTab,left,active?.01f:.02f,right,active?1.04f:.98f);
+            tile.raycastTarget=action!=null;
+            if(iconAsset!=null&&VisualSlot.Find(iconAsset)!=null)
+                ERArt(tile.rectTransform,id+"_ICON",iconAsset,.16f,.36f,.84f,.96f,true);
+            else if(runtimeIcon!=null)
+            {
+                var icon=ERArt(tile.rectTransform,id+"_ICON",id+"_ICON",.20f,.44f,.80f,.90f,true);
+                icon.sprite=runtimeIcon;icon.color=Color.white;icon.preserveAspect=true;icon.enabled=true;
+            }
+            var caption=ERText(tile.rectTransform,id+"_LABEL",label,TypographyPresetId.GameplayLabel,.04f,.04f,.96f,.39f,40f);
+            typography.Apply(caption,TypographyPresetId.GameplayLabel,
+                outlineOverride:active?new Color32(118,42,4,255):new Color32(62,16,96,255),
+                colorOverride:active?new Color32(255,253,238,255):Color.white,
+                maxSizeOverride:40f,
+                useOutlineOverride:true,
+                useShadowOverride:true,
+                shadowOverride:active?new Color32(92,28,2,190):new Color32(42,10,68,185),
+                outlineWidthOverride:0.17f,
+                faceDilateOverride:0.045f,
+                shadowOffsetOverride:new Vector2(0f,-0.28f),
+                contentHint:label);
+            caption.text=label; // preserve Title Case ("Shop", "Play", "Challenge")
+            if(action!=null)
+            {
+                var button=tile.gameObject.AddComponent<Button>();button.targetGraphic=tile;
+                button.transition=Selectable.Transition.None;
+                button.onClick.AddListener(()=>{if(!busy&&!erBusy&&loadingView==null&&!appPaused&&appFocused)action();});
+            }
+            return tile;
         }
         private void ERCreateRoot(string nextScreen)
         {
@@ -176,11 +249,14 @@ namespace SupermarketRush.Mobile
         private void ERCloseView()
         {
             if(erAnimation!=null){StopCoroutine(erAnimation);erAnimation=null;}
+            ERCloseOverlay();
             ERResetFeel();
             if(erRoot!=null){erRoot.gameObject.SetActive(false);Destroy(erRoot.gameObject);}
             if(erBackdrop!=null){erBackdrop.gameObject.SetActive(false);Destroy(erBackdrop.gameObject);}
-            erRoot=erBackdrop=erContent=erBoard=erGrid=erFx=erOverlay=erNav=erNavBleed=null;
-            erScore=erBest=erCharge=erFeedback=erBonus=null;erRecord=erSaleTag=erFill=null;erSegments=null;
+            erRoot=erBackdrop=erContent=erBoard=erGrid=erFx=erOverlay=erModalSafe=erModalCard=erNav=erNavBleed=null;
+            erScore=erBest=erCharge=erFeedback=erBonus=null;
+            erRecord=erSaleTag=erFill=erBestCrown=erBannerGlow=erSaleBannerArt=null;
+            erSegments=null;
             erReferenceAspect=-1f;erReferenceHeader=null;
             erDisplayed=null;erSession=null;erPointer=null;erBusy=false;erPreview=false;erRecordShown=false;erSelected=-1;erModalKind="";
             Array.Clear(erCells,0,erCells.Length);
@@ -191,12 +267,51 @@ namespace SupermarketRush.Mobile
             ERCreateRoot("endless-lobby");
             Canvas.ForceUpdateCanvases();ERRefreshLobbyLayout();
             ERBuildLobbyReferenceTitle();
-            // The checkout register is part of the new lobby-only background; no second empty score HUD.
-            ERArt(erContent,"ER_LOBBY_HERO","MAIN_CHAR_IDLE",-.04f,.32f,.74f,.75f);
-            var scoreCard=ERSkinImage(erContent,"ER_LOBBY_BEST",ERSkin.BestPlate,.09f,.205f,.91f,.348f).rectTransform;
-            ERText(scoreCard,"ER_LOBBY_BEST_LABEL","BEST SCORE",TypographyPresetId.GameplayLabel,.19f,.66f,.81f,.945f,68f,new Color32(255,237,185,255),new Color32(113,43,6,255));
-            ERSkinImage(scoreCard,"ER_LOBBY_BEST_CROWN",ERSkin.Crown,.15f,.16f,.34f,.64f);
-            ERText(scoreCard,"ER_LOBBY_BEST_VAL",PlayerPrefs.GetInt(ERBestKey,0).ToString("N0"),TypographyPresetId.RewardNumber,.34f,.12f,.89f,.68f,160f,new Color32(255,229,130,255),new Color32(113,43,6,255));
+            // Grounded housewife + shopping cart hero balanced tightly beside the yellow checkout register in ER_LOBBY_BG_01.
+            ERArt(erContent,"ER_LOBBY_HERO","MAIN_CHAR_IDLE",-.06f,.315f,.73f,.765f);
+
+            // Sculpted 3D BEST SCORE card with integrated top arch (BEST SCORE cleanly inside dark-brown arched cap, crown + value centered below).
+            bool hasBestCard=VisualSlot.Find("ER_LOBBY_BEST_CARD_01")!=null;
+            var scoreCard=(hasBestCard
+                ? ERArt(erContent,"ER_LOBBY_BEST","ER_LOBBY_BEST_CARD_01",.060f,.202f,.940f,.360f,true)
+                : ERSkinImage(erContent,"ER_LOBBY_BEST",ERSkin.BestPlate,.09f,.205f,.91f,.348f)).rectTransform;
+            var bestTitle=ERText(scoreCard,"ER_LOBBY_BEST_LABEL","BEST SCORE",TypographyPresetId.GameplayLabel,
+                .31f,hasBestCard?.555f:.66f,.69f,hasBestCard?.745f:.945f,40f);
+            typography.Apply(bestTitle,TypographyPresetId.GameplayLabel,
+                outlineOverride:new Color32(62,18,0,255),
+                colorOverride:new Color32(255,244,210,255),
+                maxSizeOverride:40f,
+                useOutlineOverride:true,
+                useShadowOverride:true,
+                shadowOverride:new Color32(42,10,0,185),
+                outlineWidthOverride:0.13f,
+                faceDilateOverride:0.03f,
+                shadowOffsetOverride:new Vector2(0f,-0.22f),
+                contentHint:"BEST SCORE");
+            int bestVal=PlayerPrefs.GetInt(ERBestKey,0);
+            string bestStr=bestVal.ToString("N0");
+            // Center the crown + score pair optically inside the dark chocolate pill regardless of digit count (0 vs 5,000 vs 123,456).
+            float valWidth=Mathf.Clamp(.12f+bestStr.Length*.068f,.17f,.46f);
+            float crownW=.128f;
+            float groupW=crownW+.022f+valWidth;
+            float startX=Mathf.Max(.165f,.50f-groupW*.5f);
+            float endX=Mathf.Min(.845f,startX+groupW);
+            ERCrownArt(scoreCard,"ER_LOBBY_BEST_CROWN",startX,.15f,startX+crownW,.52f);
+            var bestNum=ERText(scoreCard,"ER_LOBBY_BEST_VAL",bestStr,TypographyPresetId.RewardNumber,
+                startX+crownW+.022f,.13f,endX,.55f,130f);
+            typography.Apply(bestNum,TypographyPresetId.RewardNumber,
+                outlineOverride:new Color32(66,22,2,255),
+                colorOverride:new Color32(255,242,190,255),
+                alignmentOverride:TextAlignmentOptions.Left,
+                maxSizeOverride:134f,
+                useOutlineOverride:true,
+                useShadowOverride:true,
+                shadowOverride:new Color32(44,12,0,210),
+                outlineWidthOverride:0.16f,
+                faceDilateOverride:0.05f,
+                shadowOffsetOverride:new Vector2(0f,-0.38f),
+                contentHint:bestStr);
+
             bool playable=ERUnlocked && EndlessRushProvider.IsReady;
             string playLabel=playable?"PLAY":!ERUnlocked?$"UNLOCK AFTER LEVEL {endlessUnlockAfterLevel}":"COMING SOON";
             Action playAction=StartEndless;
@@ -204,19 +319,16 @@ namespace SupermarketRush.Mobile
             // Only without an engine, or when asked for: a locked mode looks locked here too.
             if(!EndlessRushProvider.IsReady||endlessForceVisualPreview){playable=true;playLabel="PREVIEW UI";playAction=StartEndlessPreview;}
 #endif
-            var play=ERButton(erContent,"ER_LOBBY_PLAY",playLabel,.075f,.111f,.925f,.202f,playAction);
-            play.interactable=playable;play.GetComponentInChildren<TMP_Text>().fontSizeMax=playable?118f:76f;
-            var nav=ERArt(erRoot,"ER_NAV","MAIN_NAV_01",0,0,1,.10f,false,MapPurple);erNav=nav.rectTransform;
-            erNavBleed=Panel(erNav,"ER_NAV_BLEED",nav.sprite!=null?new Color32(128,54,209,255):MapPurple);
+            var play=ERButton(erContent,"ER_LOBBY_PLAY",playLabel,.075f,.108f,.925f,.196f,playAction);
+            play.interactable=playable;play.GetComponentInChildren<TMP_Text>().fontSizeMax=playable?114f:66f;
+
+            // Bottom 3-tab nav (Shop - Play - Challenge) matching demo 02 left frame with clean icons & zero purple fringes.
+            var nav=ERArt(erRoot,"ER_NAV","MAIN_NAV_01",0,0,1,.10f,false,new Color32(108,36,162,255));erNav=nav.rectTransform;
+            erNavBleed=Panel(erNav,"ER_NAV_BLEED",new Color32(108,36,162,255));
             Canvas.ForceUpdateCanvases();ERPinNav();
-            ERNavTile(nav.rectTransform,"ER_NAV_SHOP","MAIN_SHOP_01",0,.32f,false,null);
-            var home=ERSkinImage(nav.rectTransform,"ER_NAV_PLAY",ERSkin.PurpleTab,.333f,.015f,.666f,.995f);
-            home.raycastTarget=true;var homeButton=home.gameObject.AddComponent<Button>();homeButton.targetGraphic=home;
-            homeButton.onClick.AddListener(()=>{if(!appPaused&&!erBusy)ShowLevelMap();});
-            var playIcon=ERArt(home.rectTransform,"ER_NAV_PLAY_ICON","ER_NAV_PLAY_ICON",.15f,.47f,.85f,.93f);
-            playIcon.sprite=ERPlayIcon();playIcon.color=Color.white;playIcon.preserveAspect=true;playIcon.enabled=true;
-            ERText(home.rectTransform,"ER_NAV_PLAY_LABEL","Play",TypographyPresetId.PrimaryButton,.07f,.04f,.93f,.46f,43f);
-            ERNavTile(nav.rectTransform,"ER_NAV_CHALLENGE","MAIN_CHALLENGE_01",.67f,1,true,null);
+            ERLobbyNavTab(nav.rectTransform,"ER_NAV_SHOP","ER_NAV_SHOP_ICON_01",null,"Shop",.008f,.330f,false,null);
+            ERLobbyNavTab(nav.rectTransform,"ER_NAV_PLAY",null,ERPlayIcon(),"Play",.336f,.664f,false,ShowLevelMap);
+            ERLobbyNavTab(nav.rectTransform,"ER_NAV_CHALLENGE","ER_NAV_CHALLENGE_ICON_01",null,"Challenge",.670f,.992f,true,null);
         }
 
         // Same bar as the map: full width at the bottom of the safe area, filled down to the edge of the screen.
@@ -254,42 +366,83 @@ namespace SupermarketRush.Mobile
         {
             ERCreateRoot("endless-game");erSession=session;erPreview=preview;ERCreateAudio();
             ERReferenceTitle();
-            ERIconButton(erContent,"ER_BACK",ERSkin.BackArrow,.035f,.15f,ERBack);
-            ERIconButton(erContent,"ER_SETTINGS",ERSkin.Gear,.85f,.965f,ERShowSettings);
 
-            var register=ERFit(erContent,"ER_REGISTER",.065f,.67f,.665f,.897f,1.5f);erRegisterRoot=register;
+            var register=ERFit(erContent,"ER_REGISTER",.008f,.67f,.650f,.897f,1.5f);erRegisterRoot=register;
             ERArt(register,"ER_HUD_SCORE_01","ER_HUD_SCORE_01",0,0,1,1,false,ERDarkGold);
-            erScore=ERText(register,"ER_SCORE","0",TypographyPresetId.RewardNumber,.14f,.435f,.86f,.725f,156f,new Color32(255,237,182,255),ERDarkGold);
-            ERSkinImage(register,"ER_BEST_CROWN",ERSkin.Crown,.175f,.205f,.305f,.375f);
-            erBest=ERText(register,"ER_BEST","BEST 0",TypographyPresetId.GameplayLabel,.31f,.20f,.88f,.37f,65f,new Color32(116,43,8,255),Color.clear);
+            // Bold bright cream 3D score filling the dark chocolate screen cleanly for 0 through 999,999+.
+            erScore=ERText(register,"ER_SCORE","0",TypographyPresetId.RewardNumber,.14f,.435f,.86f,.712f,184f);
+            typography.Apply(erScore,TypographyPresetId.RewardNumber,
+                outlineOverride:new Color32(62,18,0,255),
+                colorOverride:new Color32(255,244,205,255),
+                maxSizeOverride:184f,
+                useOutlineOverride:true,
+                useShadowOverride:true,
+                shadowOverride:new Color32(38,10,0,220),
+                outlineWidthOverride:0.14f,
+                faceDilateOverride:0.065f,
+                shadowOffsetOverride:new Vector2(0f,-0.34f),
+                contentHint:"0");
+            erBestCrown=ERCrownArt(register,"ER_BEST_CROWN",.24f,.235f,.36f,.372f);
+            erBest=ERCleanText(register,"ER_BEST","BEST 0",TypographyPresetId.GameplayLabel,.37f,.232f,.86f,.370f,58f,ERChocolate);
             erBest.alignment=TextAlignmentOptions.Left;
-            var track=ERSkinImage(register,"ER_RECORD_TRACK",ERSkin.BrownWell,.16f,.085f,.84f,.205f);
-            erFill=ERSkinImage(track.rectTransform,"ER_RECORD_FILL",ERSkin.GoldFill,.015f,.13f,.015f,.87f);
-            erRecord=ERRound(erContent,"ER_NEW_RECORD",ERGold,.035f,.858f,.415f,.902f); // clear of ER_POINTS
-            ERText(erRecord.rectTransform,"ER_NEW_RECORD_LABEL","NEW RECORD!",TypographyPresetId.BadgeLabel,.03f,.05f,.97f,.95f,46f,ERDarkGold,Color.clear);
+            erBest.fontStyle=FontStyles.Bold;
+            var track=ERPanelArt(register,"ER_RECORD_TRACK","ER_SCORE_WELL_01",ERSkin.BrownWell,.145f,.114f,.855f,.216f);
+            erFill=ERPanelArt(track.rectTransform,"ER_RECORD_FILL","ER_BAR_FILL_GOLD_01",ERSkin.GoldFill,.016f,.13f,.016f,.87f);
+
+            // Celebratory NEW RECORD! crown+laurel ribbon perched cleanly on the top rim of the cash register (matches demo 03 right).
+            bool hasRecordRibbon=VisualSlot.Find("ER_NEW_RECORD_BADGE_01")!=null;
+            erRecord=hasRecordRibbon
+                ? ERArt(register,"ER_NEW_RECORD","ER_NEW_RECORD_BADGE_01",.06f,.64f,.94f,1.12f,true)
+                : ERRound(register,"ER_NEW_RECORD",ERGold,.12f,.84f,.88f,1.02f);
+            var recLabel=ERCleanText(erRecord.rectTransform,"ER_NEW_RECORD_LABEL","NEW RECORD!",TypographyPresetId.BadgeLabel,
+                hasRecordRibbon?.21f:.04f,hasRecordRibbon?.27f:.08f,hasRecordRibbon?.79f:.96f,hasRecordRibbon?.56f:.92f,
+                36f,new Color32(174,30,18,255));
+            recLabel.fontStyle=FontStyles.Bold;
+            if(hasRecordRibbon)recLabel.OnPreRenderText+=ERArchTitle;
             erRecord.gameObject.SetActive(false);
 
-            var sale=ERFit(erContent,"ER_SALE",.690f,.67f,.985f,.897f,.76f);erSaleRoot=sale;
+            var sale=ERFit(erContent,"ER_SALE",.624f,.67f,.980f,.897f,.74f);erSaleRoot=sale;
             // Existing SALE sprite has transparent padding above the eyelet; compensate without changing the asset.
             erSaleTag=ERArt(sale,"ER_SALE_TAG","FLASH_SALE_BODY_GOLD",0,0,1,1.25f,false,ERGold);
-            var saleTrack=ERSkinImage(sale,"ER_SALE_TRACK",ERSkin.BrownWell,.12f,.235f,.88f,.36f);
+            var saleTrack=ERSkinImage(sale,"ER_SALE_TRACK",ERSkin.BrownWell,.13f,.265f,.87f,.395f);
             erChargeTrack=saleTrack.rectTransform;ERMakeChargeSegments(initial.SaleThreshold);
-            ERSkinImage(sale,"ER_SALE_COUNT_PLAQUE",ERSkin.CreamPlaque,.10f,.045f,.90f,.224f);
-            erCharge=ERText(sale,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.12f,.055f,.88f,.21f,81f,new Color32(116,43,8,255),Color.clear);
+            var salePlaque=ERPanelArt(sale,"ER_SALE_COUNT_PLAQUE","ER_BTN_CREAM_01",ERSkin.CreamPlaque,.14f,.068f,.86f,.248f);
+            erCharge=ERCleanText(salePlaque.rectTransform,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.08f,.10f,.92f,.90f,72f,ERChocolate);
+            erCharge.fontStyle=FontStyles.Bold;
 
             erBoard=ERFit(erContent,"ER_BOARD",.004f,.055f,.996f,.62f,1);
-            // The supplied tray sprite has semi-transparent center pixels. The solid backing prevents teal BG bleeding through.
-            ERRound(erBoard,"ER_BOARD_OPAQUE_WELL",new Color32(14,98,91,255),.047f,.07f,.953f,.955f);
+            // Solid inner well strictly inside the 8.4% gold rim of ER_BOARD_FRAME_01 — zero teal ears poking out at top corners.
+            ERSkinImage(erBoard,"ER_BOARD_OPAQUE_WELL",ERSkin.BoardWell,.076f,.076f,.924f,.924f);
             ERArt(erBoard,"ER_BOARD_FRAME_01","ER_BOARD_FRAME_01",0,0,1,1,false,ERTeal);
             // The frame art has an 8–9% opaque gold lip. Stay inside it so the upper corners and full rim remain visible.
             erGrid=Panel(erBoard,"ER_GRID",Color.clear,false);Stretch(erGrid,.085f,.085f,.915f,.915f);
             for(int index=0;index<EndlessSnapshot.Count;index++)ERBuildCell(index);
             var hit=Panel(erGrid,"ER_BOARD_INPUT",new Color(1,1,1,0));Stretch(hit,0,0,1,1);
             hit.GetComponent<Image>().raycastTarget=true;erPointer=hit.gameObject.AddComponent<EndlessRushPointer>();erPointer.Gesture=ERGesture;
+
             erFx=Panel(erContent,"ER_FX_LAYER",Color.clear,false);Stretch(erFx,0,0,1,1);
-            erFeedback=ERText(erFx,"ER_FEEDBACK","",TypographyPresetId.ComboFeedback,.035f,.602f,.965f,.671f,98f,TypographyPalette.TextGold,TypographyPalette.OutlineRed);
+            erBannerGlow=ERSkinImage(erFx,"ER_BANNER_GLOW",ERSkin.BannerGlow,.02f,.60f,.98f,.68f);
+            erBannerGlow.gameObject.SetActive(false);
+            erSaleBannerArt=ERArt(erFx,"ER_SALE_BANNER_ART","VFX_SALE_SWEEP_TEXT",.04f,.595f,.96f,.685f,true);
+            erSaleBannerArt.gameObject.SetActive(false);
+            erFeedback=ERText(erFx,"ER_FEEDBACK","",TypographyPresetId.ComboFeedback,.03f,.602f,.97f,.675f,112f,TypographyPalette.TextGold,TypographyPalette.OutlineRed);
+            typography.Apply(erFeedback,TypographyPresetId.ComboFeedback,
+                outlineOverride:new Color32(162,22,12,255),
+                colorOverride:Color.white,
+                maxSizeOverride:112f,
+                useOutlineOverride:true,
+                useShadowOverride:true,
+                shadowOverride:new Color32(94,14,4,220),
+                outlineWidthOverride:0.24f,
+                faceDilateOverride:0.08f,
+                shadowOffsetOverride:new Vector2(0f,-0.46f),
+                contentHint:"COMBO x4!");
+            erFeedback.enableVertexGradient=true;
+            erFeedback.colorGradient=new VertexGradient(new Color32(255,248,180,255),new Color32(255,248,180,255),new Color32(255,186,28,255),new Color32(255,186,28,255));
+            erFeedback.OnPreRenderText+=ERArchTitle;
             erFeedback.gameObject.SetActive(false);
-            erBonus=ERText(register,"ER_POINTS","",TypographyPresetId.GameplayCounter,.54f,.748f,1f,.96f,65f,TypographyPalette.TextGold,ERDarkGold);
+
+            erBonus=ERText(register,"ER_POINTS","",TypographyPresetId.GameplayCounter,.60f,.72f,1.02f,.94f,62f,TypographyPalette.TextGold,ERDarkGold);
             erBonus.gameObject.SetActive(false);
             ERRefreshReferenceLayout();
             ERRender(initial,true);
@@ -307,22 +460,23 @@ namespace SupermarketRush.Mobile
             float l=col/7f,b=(6-row)/7f,r=(col+1)/7f,t=(7-row)/7f;
             var root=Panel(erGrid,$"ER_CELL_R{row+1:00}_C{col+1:00}",Color.clear,false);
             Stretch(root,l,b,r,t);
-            var edge=ERSkinImage(root,"ER_CELL_EDGE",ERSkin.Tile,.025f,.025f,.975f,.975f,ERTeal);
-            var face=ERSkinImage(root,"ER_CELL_FACE",ERSkin.Tile,.047f,.047f,.953f,.953f,ERTile);
-            var threat=ERSkinImage(root,"ER_CELL_THREAT",ERSkin.Tile,.065f,.065f,.935f,.935f,Color.clear);
-            var selection=ERRound(root,"ER_CELL_SELECTION",new Color(1,.79f,.20f,.24f),.095f,.095f,.905f,.905f);
+            var edge=ERSkinImage(root,"ER_CELL_EDGE",ERSkin.Tile,.020f,.020f,.980f,.980f,ERTeal);
+            var face=ERSkinImage(root,"ER_CELL_FACE",ERSkin.Tile,.038f,.038f,.962f,.962f,ERTile);
+            var threat=ERSkinImage(root,"ER_CELL_THREAT",ERSkin.Tile,.055f,.055f,.945f,.945f,Color.clear);
+            var selection=ERRound(root,"ER_CELL_SELECTION",new Color(1,.82f,.24f,.28f),.085f,.085f,.915f,.915f);
             selection.enabled=false;
+            var shadow=ERSkinImage(root,"ER_ITEM_SHADOW",ERSkin.ItemShadow,.06f,.02f,.94f,.90f);
             float inset=(1-EndlessRushFeel.ProductVisualFactor)*.5f;
             var product=ERArt(root,"ER_PRODUCT","ITEM_01",inset,inset,1-inset,1-inset);
-            var stamp=ERArt(root,"ER_STAMP","BOARD_SOLD_OUT_01",.045f,.045f,.955f,.955f);
-            var urgency=ERSkinImage(root,"ER_WARNING_RAYS",ERSkin.Urgency,-.22f,-.22f,1.22f,1.22f);
-            var glow=ERSkinImage(root,"ER_WARNING_HALO",ERSkin.NeonHalo,-.12f,-.12f,1.12f,1.12f);
-            var core=ERSkinImage(root,"ER_WARNING_NEON",ERSkin.NeonCore,-.12f,-.12f,1.12f,1.12f);
-            var rim=ERSkinImage(root,"ER_COUNT_RIM",ERSkin.Circle,.62f,.62f,1.12f,1.12f);
-            var badge=ERSkinImage(root,"ER_COUNT_BADGE",ERSkin.Circle,.655f,.655f,1.085f,1.085f,ERWarning2);
-            var number=ERText(badge.rectTransform,"ER_COUNT","2",TypographyPresetId.GameplayCounter,.02f,.02f,.98f,.98f,62f,Color.white,Color.clear);
+            var stamp=ERArt(root,"ER_STAMP","BOARD_SOLD_OUT_01",.04f,.04f,.96f,.96f);
+            var urgency=ERSkinImage(root,"ER_WARNING_RAYS",ERSkin.Urgency,-.25f,-.25f,1.25f,1.25f);
+            var glow=ERSkinImage(root,"ER_WARNING_HALO",ERSkin.NeonHalo,-.14f,-.14f,1.14f,1.14f);
+            var core=ERSkinImage(root,"ER_WARNING_NEON",ERSkin.NeonCore,-.14f,-.14f,1.14f,1.14f);
+            var rim=ERSkinImage(root,"ER_COUNT_RIM",ERSkin.Circle,.60f,.60f,1.12f,1.12f);
+            var badge=ERSkinImage(root,"ER_COUNT_BADGE",ERSkin.Circle,.645f,.645f,1.075f,1.075f,ERWarning2);
+            var number=ERCleanText(badge.rectTransform,"ER_COUNT","2",TypographyPresetId.GameplayCounter,.02f,.02f,.98f,.98f,62f,Color.white);
             urgency.enabled=glow.enabled=core.enabled=rim.enabled=false;
-            erCells[i]=new ERCell{Root=root,Edge=edge,Face=face,Product=product,Stamp=stamp,Badge=badge,Countdown=number,Threat=threat,Selection=selection,Glow=glow,CoreGlow=core,Urgency=urgency,BadgeRim=rim};
+            erCells[i]=new ERCell{Root=root,Edge=edge,Face=face,Shadow=shadow,Product=product,Stamp=stamp,Badge=badge,Countdown=number,Threat=threat,Selection=selection,Glow=glow,CoreGlow=core,Urgency=urgency,BadgeRim=rim};
         }
         private static string ERItem(char id)
         {
@@ -337,6 +491,7 @@ namespace SupermarketRush.Mobile
                 tile.Product.rectTransform.localScale=Vector3.one;tile.Product.rectTransform.anchoredPosition=Vector2.zero;
                 tile.Product.color=Color.white;
                 tile.Product.sprite=empty?null:VisualSlot.Find(ERItem(item));tile.Product.enabled=!empty&&tile.Product.sprite!=null;
+                if(tile.Shadow!=null)tile.Shadow.enabled=tile.Product.enabled;
                 tile.Empty=empty;
                 if(!empty)tile.Stamped=false;else if(stable)tile.Stamped=true;
                 tile.Stamp.enabled=empty&&tile.Stamped&&tile.Stamp.sprite!=null;
@@ -357,18 +512,18 @@ namespace SupermarketRush.Mobile
             bool warned=tile.Warning>0,quiet=warned&&tile.Empty;
             Color tint=tile.Warning==1?ERWarning1:tile.Warning==2?ERWarning2:i==erSelected?ERGold:ERTeal,badge=tile.Warning==1?ERWarning1:ERWarning2;
             badge.a=tile.Countdown.alpha=quiet?.45f:1;tile.Badge.color=badge;
-            if(quiet)tint=Color.Lerp(ERTeal,tint,.35f);else if(warned&&pulse>0)tint.a=.80f+.20f*pulse;
-            tile.Edge.color=tint;var badgeScale=Vector3.one*(quiet?1:1+.045f*pulse);
+            if(quiet)tint=Color.Lerp(ERTeal,tint,.35f);else if(warned&&pulse>0)tint.a=.82f+.18f*pulse;
+            tile.Edge.color=tint;var badgeScale=Vector3.one*(quiet?1:1+.05f*pulse);
             tile.Badge.rectTransform.localScale=tile.BadgeRim.rectTransform.localScale=badgeScale;
-            tile.BadgeRim.enabled=warned;tile.BadgeRim.color=new Color(1,.97f,.88f,quiet?.40f:1);
-            // Bright white inner line + purple/red halo, not a flat tinted square. Still exactly the engine's warned cell.
+            tile.BadgeRim.enabled=warned;tile.BadgeRim.color=new Color(1,.98f,.92f,quiet?.40f:1);
+            // Bright white inner line + vivid purple/red halo, matching demo Warning 2 & Warning 1.
             tile.Glow.enabled=tile.CoreGlow.enabled=warned;
-            Color neon=tile.Warning==1?new Color32(255,55,22,255):new Color32(210,46,255,255);
-            neon.a=quiet?.20f:.78f+.22f*pulse;tile.Glow.color=neon;
-            var white=Color.Lerp(Color.white,neon,.09f);white.a=quiet?.30f:.92f+.08f*pulse;tile.CoreGlow.color=white;
+            Color neon=tile.Warning==1?new Color32(255,50,18,255):new Color32(206,42,255,255);
+            neon.a=quiet?.22f:.84f+.16f*pulse;tile.Glow.color=neon;
+            var white=Color.Lerp(Color.white,neon,.08f);white.a=quiet?.30f:.94f+.06f*pulse;tile.CoreGlow.color=white;
             tile.Urgency.enabled=warned&&!quiet&&tile.Warning==1&&!feel.reducedMotion;
-            tile.Urgency.color=new Color(1,.35f,.09f,.48f+.48f*pulse);
-            tile.Threat.color=!warned||quiet?Color.clear:new Color(tint.r,tint.g,tint.b,pulse>0?.035f+.055f*pulse:.05f);
+            tile.Urgency.color=new Color(1,.36f,.10f,.60f+.40f*pulse);
+            tile.Threat.color=!warned||quiet?Color.clear:new Color(tint.r,tint.g,tint.b,pulse>0?.05f+.06f*pulse:.065f);
         }
         private void ERGesture(int a,int b)
         {
@@ -397,50 +552,112 @@ namespace SupermarketRush.Mobile
             var previous=PlayerPrefs.GetInt(ERBestKey,0);
             if(stable.Score>previous){PlayerPrefs.SetInt(ERBestKey,stable.Score);PlayerPrefs.Save();}
         }
-        private RectTransform ERModal(string id,float aspect= .8f)
+
+        // Full-bleed modal dim covers notch & home bar on the root Canvas; card lives safely inside ER_MODAL_SAFE.
+        private RectTransform ERModal(string id,float aspect=.84f,float topMargin=.10f,float bottomMargin=.10f)
         {
             ERCloseOverlay();erModalKind=id;erPointer?.Cancel();erSelected=-1;
-            erOverlay=Panel(erRoot,id,new Color32(15,36,44,205));Stretch(erOverlay,0,0,1,1);
+            var canvasRoot=canvas!=null?canvas.GetComponent<RectTransform>():erRoot;
+            erOverlay=Panel(canvasRoot,id,new Color32(8,26,34,206));Stretch(erOverlay,0,0,1,1);
             erOverlay.GetComponent<Image>().raycastTarget=true;erOverlay.SetAsLastSibling();
-            var card=ERFit(erOverlay,id+"_CARD_BOUNDS",.07f,.10f,.93f,.90f,aspect);
-            ERRound(card,id+"_EDGE",ERGold,0,0,1,1);
-            ERRound(card,id+"_BODY",Cream,.023f,.025f,.977f,.975f);
+            erModalSafe=Panel(erOverlay,id+"_SAFE",Color.clear,false);
+            ERSyncModalSafeArea();
+            var card=ERFit(erModalSafe,id+"_CARD_BOUNDS",.06f,bottomMargin,.94f,1f-topMargin,aspect);
+            erModalCard=card;
+            bool hasCardArt=VisualSlot.Find("ER_MODAL_CARD_01")!=null;
+            if(hasCardArt)
+            {
+                var bg=ERPanelArt(card,id+"_BODY","ER_MODAL_CARD_01",ERSkin.CreamPlaque,0,0,1,1);
+                VisualSlot.Mark(bg,id+"_BODY");
+            }
+            else
+            {
+                ERRound(card,id+"_EDGE",ERGold,0,0,1,1);
+                ERRound(card,id+"_BODY",Cream,.026f,.028f,.974f,.972f);
+            }
+            erModalOpenElapsed=feel.reducedMotion?1f:0f;
+            if(!feel.reducedMotion)card.localScale=Vector3.one*.92f;
             return card;
+        }
+        private void ERSyncModalSafeArea()
+        {
+            if(erModalSafe==null||safe==null)return;
+            erModalSafe.anchorMin=safe.anchorMin;erModalSafe.anchorMax=safe.anchorMax;
+            erModalSafe.offsetMin=Vector2.zero;erModalSafe.offsetMax=Vector2.zero;
+        }
+        private void ERModalRibbonHeader(RectTransform card,string id,string heading,float yBottom,float yTop,float maxFont=76f)
+        {
+            bool hasRibbon=VisualSlot.Find("ER_MODAL_RIBBON_01")!=null;
+            RectTransform host=card;
+            if(hasRibbon)
+            {
+                var ribbon=ERArt(card,id+"_RIBBON","ER_MODAL_RIBBON_01",-.08f,yBottom,1.08f,yTop,true);
+                host=ribbon.rectTransform;
+            }
+            var t=ERText(host,id,heading,TypographyPresetId.ScreenTitle,
+                hasRibbon?.19f:.06f,hasRibbon?.26f:yBottom,hasRibbon?.81f:.94f,hasRibbon?.84f:yTop,maxFont);
+            typography.Apply(t,TypographyPresetId.ScreenTitle,
+                outlineOverride:new Color32(138,20,10,255),
+                colorOverride:new Color32(255,248,224,255),
+                maxSizeOverride:maxFont,
+                useOutlineOverride:true,
+                useShadowOverride:true,
+                shadowOverride:new Color32(84,12,4,210),
+                outlineWidthOverride:0.18f,
+                faceDilateOverride:0.055f,
+                shadowOffsetOverride:new Vector2(0f,-0.34f),
+                contentHint:heading);
+            if(hasRibbon)t.OnPreRenderText+=ERArchTitle;
         }
         private void ERCloseOverlay()
         {
             if(erOverlay!=null){erOverlay.gameObject.SetActive(false);Destroy(erOverlay.gameObject);}
-            erOverlay=null;erModalKind="";
+            erOverlay=null;erModalSafe=null;erModalCard=null;erModalKind="";
         }
         private void ERShowMessage(string titleText,string body,string buttonText,Action action)
         {
-            var card=ERModal("ER_MESSAGE",1.02f);
-            ERText(card,"ER_MESSAGE_TITLE",titleText,TypographyPresetId.ScreenTitle,.04f,.73f,.96f,.95f,76f,TypographyPalette.TextGold,TypographyPalette.OutlineRed);
-            ERText(card,"ER_MESSAGE_BODY",body,TypographyPresetId.BodyText,.09f,.37f,.91f,.71f,48f,ERDarkGold,Color.clear).textWrappingMode=TextWrappingModes.Normal;
-            ERButton(card,"ER_MESSAGE_OK",buttonText,.12f,.08f,.88f,.30f,action);
+            var card=ERModal("ER_MESSAGE",1.04f,.20f,.20f);
+            ERModalRibbonHeader(card,"ER_MESSAGE_TITLE",titleText,.82f,1.12f,72f);
+            ERCleanText(card,"ER_MESSAGE_BODY",body,TypographyPresetId.BodyText,.10f,.38f,.90f,.76f,48f,ERChocolate,true);
+            ERButton(card,"ER_MESSAGE_OK",buttonText,.14f,.10f,.86f,.31f,action);
         }
         private void ERShowTutorial()
         {
-            var card=ERModal("ER_TUTORIAL",.94f);
-            ERText(card,"ER_TUT_TITLE","WATCH OUT!",TypographyPresetId.ScreenTitle,.04f,.78f,.96f,.96f,84f,TypographyPalette.TextGold,TypographyPalette.OutlineRed);
-            ERMiniWarning(card,2,.12f,.47f,.39f,.75f);
-            ERText(card,"ER_TUT_ARROW","→",TypographyPresetId.RewardNumber,.43f,.50f,.57f,.73f,68f,ERGold,ERDarkGold);
-            ERMiniWarning(card,1,.61f,.47f,.88f,.75f);
-            var instruction=ERText(card,"ER_TUT_BODY","Clear or move groceries out of the glowing slots!",TypographyPresetId.Tutorial,.08f,.27f,.92f,.45f,47f,ERDarkGold,Color.clear);
-            instruction.textWrappingMode=TextWrappingModes.Normal;
-            ERButton(card,"ER_TUT_OK","GOT IT",.12f,.075f,.88f,.24f,()=>
+            // Faithful to approved demo 02 center frame: WATCH OUT! curved red ribbon, glowing purple 2 -> red 1 tiles, crisp instruction, glossy green GOT IT.
+            var card=ERModal("ER_TUTORIAL",.90f,.16f,.18f);
+            ERModalRibbonHeader(card,"ER_TUT_TITLE","WATCH OUT!",.81f,1.11f,76f);
+            ERMiniWarning(card,2,.10f,.46f,.41f,.77f);
+            if(VisualSlot.Find("ER_ARROW_RIGHT_01")!=null)
+                ERArt(card,"ER_TUT_ARROW","ER_ARROW_RIGHT_01",.425f,.545f,.575f,.685f,true);
+            else
+                ERText(card,"ER_TUT_ARROW","→",TypographyPresetId.RewardNumber,.43f,.50f,.57f,.73f,68f,ERGold,ERDarkGold);
+            ERMiniWarning(card,1,.59f,.46f,.90f,.77f);
+            var instruction=ERCleanText(card,"ER_TUT_BODY","Clear glowing items\nbefore they get grabbed!",TypographyPresetId.Tutorial,.09f,.265f,.91f,.445f,48f,ERChocolate,true);
+            instruction.fontStyle=FontStyles.Bold;
+            ERButton(card,"ER_TUT_OK","GOT IT",.14f,.075f,.86f,.235f,()=>
             {
                 ERLessonSeen();ERCloseOverlay();
             });
         }
         private void ERShowSaleTutorial(int threshold)
         {
-            var card=ERModal("ER_SALE_TUTORIAL",.91f);
-            ERText(card,"ER_SALE_TUT_TITLE","FLASH SALE!",TypographyPresetId.ScreenTitle,.04f,.78f,.96f,.96f,78f,TypographyPalette.TextGold,TypographyPalette.OutlineRed);
-            ERArt(card,"ER_SALE_TUT_TAG","FLASH_SALE_BODY_GOLD",.27f,.43f,.73f,.78f);
-            var instruction=ERText(card,"ER_SALE_TUT_BODY",$"Match to charge. Every {threshold} valid moves restock empty slots.",TypographyPresetId.Tutorial,.08f,.27f,.92f,.43f,45f,ERDarkGold,Color.clear);
-            instruction.textWrappingMode=TextWrappingModes.Normal;
-            ERButton(card,"ER_SALE_TUT_OK","GOT IT",.12f,.075f,.88f,.24f,()=>
+            var card=ERModal("ER_SALE_TUTORIAL",.88f,.16f,.18f);
+            ERModalRibbonHeader(card,"ER_SALE_TUT_TITLE","FLASH SALE!",.81f,1.11f,74f);
+            var tagBox=ERFit(card,"ER_SALE_TUT_TAG_BOX",.25f,.45f,.75f,.81f,.74f);
+            ERArt(tagBox,"ER_SALE_TUT_TAG","FLASH_SALE_BODY_GOLD",0,0,1,1.25f,false,ERGold);
+            var previewTrack=ERSkinImage(tagBox,"ER_SALE_TUT_TRACK",ERSkin.BrownWell,.13f,.265f,.87f,.395f);
+            for(int i=0;i<4;i++)
+            {
+                float x0=.038f+i*(.213f+.024f);
+                var seg=ERSkinImage(previewTrack.rectTransform,"ER_SALE_TUT_SEG_"+i,ERSkin.AmberSegment,x0,.14f,x0+.213f,.86f);
+                if(i<3)ERSkinImage(seg.rectTransform,"ER_SALE_TUT_FILL_"+i,ERSkin.GoldFill,0,0,1,1);
+            }
+            var previewCount=ERPanelArt(tagBox,"ER_SALE_TUT_COUNT_BG","ER_BTN_CREAM_01",ERSkin.CreamPlaque,.14f,.068f,.86f,.248f);
+            var pcText=ERCleanText(previewCount.rectTransform,"ER_SALE_TUT_COUNT",$"3/{threshold}",TypographyPresetId.GameplayCounter,.08f,.10f,.92f,.90f,56f,ERChocolate);
+            pcText.fontStyle=FontStyles.Bold;
+            var instruction=ERCleanText(card,"ER_SALE_TUT_BODY",$"Match to charge. Every {threshold} valid moves restock empty slots.",TypographyPresetId.Tutorial,.11f,.265f,.89f,.430f,43f,ERChocolate,true);
+            instruction.fontStyle=FontStyles.Bold;
+            ERButton(card,"ER_SALE_TUT_OK","GOT IT",.14f,.075f,.86f,.235f,()=>
             {ERLessonSeen();ERCloseOverlay();});
         }
         // However a lesson is closed, it was seen: the button and the system Back both land here.
@@ -453,43 +670,112 @@ namespace SupermarketRush.Mobile
         private void ERMiniWarning(RectTransform parent,int moves,float l,float b,float r,float t)
         {
             var root=ERFit(parent,"ER_TUT_CELL_"+moves,l,b,r,t,1);
-            ERRound(root,"ER_TUT_EDGE",moves==2?ERWarning2:ERWarning1,0,0,1,1);
-            ERRound(root,"ER_TUT_FACE",ERTile,.07f,.07f,.93f,.93f);
-            ERArt(root,"ER_TUT_ITEM","ITEM_12",.08f,.08f,.92f,.92f);
-            var badge=ERRound(root,"ER_TUT_BADGE",moves==2?ERWarning2:ERWarning1,.65f,.65f,1.04f,1.04f);
-            ERText(badge.rectTransform,"ER_TUT_MOVES",moves.ToString(),TypographyPresetId.GameplayCounter,.04f,.04f,.96f,.96f,70f);
+            Color neon=moves==1?new Color32(255,52,18,255):new Color32(206,44,255,255);
+            ERSkinImage(root,"ER_TUT_EDGE",ERSkin.Tile,.04f,.04f,.96f,.96f,ERTile);
+            ERSkinImage(root,"ER_TUT_SHADOW",ERSkin.ItemShadow,.10f,.06f,.90f,.86f);
+            ERArt(root,"ER_TUT_ITEM","ITEM_12",.08f,.08f,.92f,.92f,true);
+            if(moves==1)
+            {
+                var rays=ERSkinImage(root,"ER_TUT_RAYS",ERSkin.Urgency,-.26f,-.26f,1.26f,1.26f);
+                rays.color=new Color(1,.36f,.10f,.92f);
+            }
+            var halo=ERSkinImage(root,"ER_TUT_HALO",ERSkin.NeonHalo,-.14f,-.14f,1.14f,1.14f);halo.color=neon;
+            var core=ERSkinImage(root,"ER_TUT_CORE",ERSkin.NeonCore,-.14f,-.14f,1.14f,1.14f);core.color=Color.Lerp(Color.white,neon,.08f);
+            ERSkinImage(root,"ER_TUT_BADGE_RIM",ERSkin.Circle,.62f,.62f,1.10f,1.10f,new Color32(255,250,238,255));
+            var badge=ERSkinImage(root,"ER_TUT_BADGE",ERSkin.Circle,.665f,.665f,1.055f,1.055f,moves==2?ERWarning2:ERWarning1);
+            ERCleanText(badge.rectTransform,"ER_TUT_MOVES",moves.ToString(),TypographyPresetId.GameplayCounter,.04f,.04f,.96f,.96f,68f,Color.white);
         }
         private void ERShowResult(EndlessSnapshot final)
         {
-            screen="endless-result";var card=ERModal("ER_RESULT",.70f);
-            ERArt(card,"ER_RESULT_CHARACTER",final.Score>final.BestAtStart?"MAIN_CHAR_WIN":"MAIN_CHAR_LOSE",.16f,.65f,.84f,1.20f);
-            string heading=final.Score>final.BestAtStart?"NEW RECORD!":final.Loss==EndlessLossReason.SoldOut?"SOLD OUT!":"NO MOVES!";
-            ERText(card,"ER_RESULT_TITLE",heading,TypographyPresetId.ScreenTitle,.035f,.64f,.965f,.79f,80f,TypographyPalette.TextGold,TypographyPalette.OutlineRed);
-            ERText(card,"ER_RESULT_SCORE_LABEL","SCORE",TypographyPresetId.GameplayLabel,.10f,.565f,.90f,.64f,50f,ERDarkGold,Color.clear);
-            var scorePanel=ERRound(card,"ER_RESULT_SCORE_PANEL",ERDarkGold,.12f,.45f,.88f,.56f);
-            ERText(scorePanel.rectTransform,"ER_RESULT_SCORE",final.Score.ToString("N0"),TypographyPresetId.RewardNumber,.05f,.02f,.95f,.98f,110f,TypographyPalette.TextGold,TypographyPalette.OutlineBrown);
-            ERText(card,"ER_RESULT_BEST","BEST SCORE  "+final.BestScore.ToString("N0"),TypographyPresetId.GameplayLabel,.04f,.375f,.96f,.447f,47f,ERDarkGold,Color.clear);
+            // Faithful to approved demo 02 right frame: angry housewife + steam (or cheering hero for New Record) peeking
+            // above a curved 3D red ribbon, sculpted cream/gold card, recessed chocolate score well, crown+best, progress pill, TRY AGAIN & HOME.
+            screen="endless-result";
+            bool isRecord=final.Score>final.BestAtStart;
+            var card=ERModal("ER_RESULT",.68f,.20f,.09f);
+
+            // Character peeks dynamically above the top of the card behind the red ribbon!
+            string charAsset=isRecord
+                ?(VisualSlot.Find("WIN_PLAYER_CHEER")!=null?"WIN_PLAYER_CHEER":"MAIN_CHAR_WIN")
+                :(VisualSlot.Find("LOSE_PLAYER_ANGRY")!=null?"LOSE_PLAYER_ANGRY":"MAIN_CHAR_LOSE");
+            var hero=ERArt(card,"ER_RESULT_CHARACTER",charAsset,.10f,.92f,.90f,1.34f,true);
+            if(!isRecord&&VisualSlot.Find("LOSE_PLAYER_STEAM")!=null)
+            {
+                ERArt(card,"ER_RESULT_STEAM_L","LOSE_PLAYER_STEAM",.01f,1.02f,.24f,1.18f,true);
+                var sr=ERArt(card,"ER_RESULT_STEAM_R","LOSE_PLAYER_STEAM",.76f,1.02f,.99f,1.18f,true);
+                sr.rectTransform.localScale=new Vector3(-1f,1f,1f);
+            }
+
+            string heading=isRecord?"NEW RECORD!":final.Loss==EndlessLossReason.SoldOut?"SOLD OUT!":"NO MOVES!";
+            ERModalRibbonHeader(card,"ER_RESULT_TITLE",heading,.82f,1.08f,76f);
+
+            var scoreLbl=ERCleanText(card,"ER_RESULT_SCORE_LABEL","SCORE",TypographyPresetId.GameplayLabel,.10f,.758f,.90f,.828f,48f,ERChocolate);
+            scoreLbl.fontStyle=FontStyles.Bold;
+
+            var scorePanel=ERPanelArt(card,"ER_RESULT_SCORE_PANEL","ER_SCORE_WELL_01",ERSkin.BrownWell,.10f,.575f,.90f,.750f);
+            var scoreVal=ERText(scorePanel.rectTransform,"ER_RESULT_SCORE",final.Score.ToString("N0"),TypographyPresetId.RewardNumber,.06f,.06f,.94f,.94f,124f);
+            typography.Apply(scoreVal,TypographyPresetId.RewardNumber,
+                outlineOverride:new Color32(62,18,0,255),
+                colorOverride:new Color32(255,244,205,255),
+                maxSizeOverride:124f,
+                useOutlineOverride:true,
+                useShadowOverride:true,
+                shadowOverride:new Color32(38,10,0,210),
+                outlineWidthOverride:0.15f,
+                faceDilateOverride:0.055f,
+                shadowOffsetOverride:new Vector2(0f,-0.34f),
+                contentHint:final.Score.ToString("N0"));
+
+            // Crown + BEST SCORE optically centered on one line.
+            string bestLine="BEST SCORE  "+final.BestScore.ToString("N0");
+            float bTextW=Mathf.Clamp(.26f+bestLine.Length*.027f,.44f,.64f);
+            float bCrownW=.095f, bGap=.018f;
+            float bStartX=Mathf.Max(.10f,.50f-(bCrownW+bGap+bTextW)*.5f);
+            ERCrownArt(card,"ER_RESULT_CROWN",bStartX,.480f,bStartX+bCrownW,.548f);
+            var bestText=ERCleanText(card,"ER_RESULT_BEST",bestLine,TypographyPresetId.GameplayLabel,bStartX+bCrownW+bGap,.480f,Mathf.Min(.92f,bStartX+bCrownW+bGap+bTextW+.06f),.548f,43f,ERChocolate);
+            bestText.alignment=TextAlignmentOptions.Left;
+            bestText.fontStyle=FontStyles.Bold;
+
             float ratio=final.BestScore==0?0:Mathf.Clamp01((float)final.Score/final.BestScore);
-            var track=ERRound(card,"ER_RESULT_TRACK",ERDarkGold,.12f,.32f,.76f,.371f);
-            ERRound(track.rectTransform,"ER_RESULT_FILL",ERGold,.015f,.10f,.015f+.97f*ratio,.90f);
-            ERText(card,"ER_RESULT_PERCENT",Mathf.RoundToInt(ratio*100)+"%",TypographyPresetId.GameplayLabel,.77f,.31f,.95f,.38f,40f,ERDarkGold,Color.clear);
-            ERButton(card,"ER_RETRY","TRY AGAIN",.12f,.15f,.88f,.285f,()=>{if(erPreview){
+            var track=ERPanelArt(card,"ER_RESULT_TRACK","ER_SCORE_WELL_01",ERSkin.BrownWell,.10f,.388f,.74f,.452f);
+            var fillImg=ERPanelArt(track.rectTransform,"ER_RESULT_FILL","ER_BAR_FILL_GOLD_01",ERSkin.GoldFill,.016f,.13f,.016f+.968f*ratio,.87f);
+            fillImg.enabled=ratio>.001f;
+            var pct=ERCleanText(card,"ER_RESULT_PERCENT",Mathf.RoundToInt(ratio*100)+"%",TypographyPresetId.GameplayLabel,.755f,.384f,.915f,.456f,42f,ERChocolate);
+            pct.fontStyle=FontStyles.Bold;
+
+            ERButton(card,"ER_RETRY","TRY AGAIN",.10f,.205f,.90f,.342f,()=>{if(erPreview){
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 StartEndlessPreview();
 #endif
             }else StartEndless();});
-            ERButton(card,"ER_RESULT_HOME","HOME",.24f,.045f,.76f,.135f,ShowEndlessLobby,false);
+            ERButton(card,"ER_RESULT_HOME","HOME",.24f,.075f,.76f,.175f,ShowEndlessLobby,false);
+
             if(final.Score<=final.BestAtStart)ERSound(FeedbackPlanner.LoseSound,.9f,1,true);
             else if(!erRecordShown)ERSound(FeedbackPlanner.WinSound,.78f,1.1f,true); // a first record has no badge during the run
         }
         private void ERShowSettings()
         {
-            var card=ERModal("ER_SETTINGS_MODAL",.90f);
-            ERText(card,"ER_SETTINGS_TITLE","SETTINGS",TypographyPresetId.ScreenTitle,.04f,.81f,.96f,.96f,76f);
-            ERButton(card,"ER_SOUND","SOUND: "+(enableSound?"ON":"OFF"),.12f,.61f,.88f,.77f,()=>{enableSound=!enableSound;if(!enableSound){erCueVoice?.Stop();erAccentVoice?.Stop();}SaveSettings();ERShowSettings();},false);
-            ERButton(card,"ER_HAPTIC","VIBRATION: "+(enableHaptics?"ON":"OFF"),.12f,.43f,.88f,.59f,()=>{enableHaptics=!enableHaptics;SaveSettings();ERShowSettings();},false);
-            ERButton(card,"ER_MOTION","REDUCED MOTION: "+(feel.reducedMotion?"ON":"OFF"),.06f,.25f,.94f,.41f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();},false);
-            ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.14f,.06f,.86f,.22f,ERCloseOverlay);
+            var card=ERModal("ER_SETTINGS_MODAL",.86f,.15f,.15f);
+            ERModalRibbonHeader(card,"ER_SETTINGS_TITLE","SETTINGS",.84f,1.12f,74f);
+            ERSettingToggleRow(card,"ER_SOUND","SOUND","SET_SOUND_ICON",enableSound,.63f,.785f,()=>{enableSound=!enableSound;if(!enableSound){erCueVoice?.Stop();erAccentVoice?.Stop();}SaveSettings();ERShowSettings();});
+            ERSettingToggleRow(card,"ER_HAPTIC","VIBRATION","SET_VIBRATION_ICON",enableHaptics,.455f,.61f,()=>{enableHaptics=!enableHaptics;SaveSettings();ERShowSettings();});
+            ERSettingToggleRow(card,"ER_MOTION","REDUCED MOTION",null,feel.reducedMotion,.28f,.435f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();});
+            ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.14f,.085f,.86f,.235f,ERCloseOverlay);
+        }
+        private void ERSettingToggleRow(RectTransform card,string id,string label,string iconAsset,bool isOn,float y0,float y1,Action click)
+        {
+            var row=ERPanelArt(card,id,"ER_BTN_CREAM_01",ERSkin.CreamPlaque,.09f,y0,.91f,y1);
+            row.raycastTarget=true;
+            var btn=row.gameObject.AddComponent<Button>();btn.targetGraphic=row;
+            btn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)click();});
+            bool hasIcon=iconAsset!=null&&VisualSlot.Find(iconAsset)!=null;
+            if(hasIcon)ERArt(row.rectTransform,id+"_ICON",iconAsset,.05f,.18f,.17f,.82f,true);
+            var txt=ERCleanText(row.rectTransform,id+"_TEXT",label,TypographyPresetId.GameplayLabel,hasIcon?.19f:.08f,.14f,.70f,.86f,42f,ERChocolate);
+            txt.alignment=TextAlignmentOptions.Left;txt.fontStyle=FontStyles.Bold;
+            string toggleAsset=isOn?"SET_TOGGLE_ON":"SET_TOGGLE_OFF";
+            if(VisualSlot.Find(toggleAsset)!=null)
+                ERArt(row.rectTransform,id+"_TOGGLE",toggleAsset,.71f,.15f,.94f,.85f,true);
+            else
+                ERCleanText(row.rectTransform,id+"_STATE",isOn?"ON":"OFF",TypographyPresetId.GameplayLabel,.72f,.14f,.94f,.86f,40f,isOn?TypographyPalette.TextPositive:TypographyPalette.TextSoftBrown);
         }
         private void ERBack()
         {
@@ -502,11 +788,12 @@ namespace SupermarketRush.Mobile
             if(screen=="endless-lobby"){ShowLevelMap();return;}
             if(screen=="endless-game")
             {
-                var card=ERModal("ER_LEAVE",1f);
-                ERText(card,"ER_LEAVE_TITLE","LEAVE RUN?",TypographyPresetId.ScreenTitle,.04f,.75f,.96f,.95f,70f);
-                ERText(card,"ER_LEAVE_BODY","Your best score is saved.",TypographyPresetId.BodyText,.09f,.57f,.91f,.74f,43f,ERDarkGold,Color.clear);
-                ERButton(card,"ER_LEAVE_RESUME","KEEP PLAYING",.12f,.30f,.88f,.54f,ERCloseOverlay);
-                ERButton(card,"ER_LEAVE_CONFIRM","LEAVE",.22f,.075f,.78f,.26f,ShowEndlessLobby,false);
+                var card=ERModal("ER_LEAVE",.94f,.18f,.18f);
+                ERModalRibbonHeader(card,"ER_LEAVE_TITLE","LEAVE RUN?",.82f,1.12f,72f);
+                var body=ERCleanText(card,"ER_LEAVE_BODY","Your best score is saved.",TypographyPresetId.BodyText,.10f,.59f,.90f,.785f,46f,ERChocolate,true);
+                body.fontStyle=FontStyles.Bold;
+                ERButton(card,"ER_LEAVE_RESUME","KEEP PLAYING",.11f,.34f,.89f,.55f,ERCloseOverlay);
+                ERButton(card,"ER_LEAVE_CONFIRM","LEAVE",.21f,.105f,.79f,.29f,ShowEndlessLobby,false);
             }
             else ShowEndlessLobby();
         }
@@ -590,6 +877,8 @@ namespace SupermarketRush.Mobile
                 // A distinctly labelled new fixture, not an unexplained refill into the previous board.
                 ERFinishStamps();ERStopChargeFlight();erHudReady=false;erRecordShown=false;
                 erBonus.gameObject.SetActive(false);erFeedback.gameObject.SetActive(false);
+                if(erBannerGlow!=null)erBannerGlow.gameObject.SetActive(false);
+                if(erSaleBannerArt!=null)erSaleBannerArt.gameObject.SetActive(false);
                 var previewLabel=erContent.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t=>t.name=="ER_PREVIEW_LABEL");
                 if(previewLabel!=null)previewLabel.text="7x SAMPLE";
                 char[] board=string.Concat(ERPreviewComboBoard).ToCharArray();int score=4380;
