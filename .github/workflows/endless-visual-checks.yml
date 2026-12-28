@@ -34,4 +34,5 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - run: dotnet run --project tests/endless-feel/EndlessRush.FeelChecks.csproj --configuration Release -- "$GITHUB_WORKSPACE"
+      - working-directory: tests/endless-feel
+        run: dotnet run --project EndlessRush.FeelChecks.csproj --configuration Release -- "$GITHUB_WORKSPACE"
