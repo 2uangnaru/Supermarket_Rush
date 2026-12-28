@@ -630,3 +630,10 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - Làm tối màn hình chỉ dùng cho hai bài lần đầu; không khóa thao tác, không đổi luật, board, solver hay save. Shopping List hai món: mỗi món nằm giữa nửa ô của mình.
 - CHƯA KIỂM CHỨNG: máy thật và người chơi mới.
 - Xem [Tutorial](TUTORIAL_SYSTEM.md).
+
+## Decision Log — Endless Rush (28/12/2026, nhánh feature/endless-rush-visual)
+- ĐÃ DUYỆT visual concept: mode Challenge solo high-score, palette teal–orange riêng, register điểm, Flash Sale, board 7×7, warning AI tím 2 / đỏ 1 ngay trên 4 ô riêng lẻ; không nhân vật AI đứng thường trực. Shop–Play–Challenge ở lobby/main; gameplay fullscreen.
+- ĐỀ XUẤT unlock khi clear Level 10 (config), best score local lifetime, không giới hạn entry hoặc SALE wave, không timer. Bonus từ kỷ lục trước chưa chốt, không rig RNG.
+- Tách UI/VFX và engine thuần C# song song qua contract `Core/EndlessRush/EndlessRushContract.cs` (commit f88194b); giữ nguyên rules/campaign generator. Runtime preview chỉ Editor/Development, không ghi record.
+- ĐÃ KIỂM CHỨNG reference 8 safe areas, 392 cell center cases, asset/meta checks; CHƯA KIỂM CHỨNG Unity/engine. Chờ branch logic của Claude và Unity integration QA trước merge. Xem [Endless Rush handoff](ENDLESS_RUSH_VISUAL.md).
+
