@@ -148,7 +148,8 @@ namespace SupermarketRush.Mobile
         }
         private void ERNavTile(RectTransform parent,string id,string asset,float left,float right,bool active,Action action)
         {
-            var tile=ERRound(parent,id,active?ERGold:Color.clear,left,.045f,right,.96f);
+            bool lobby=screen=="endless-lobby"&&id.StartsWith("ER_NAV_");
+            var tile=lobby?ERSkinImage(parent,id,active?ERSkin.GoldFill:ERSkin.PurpleTab,left,.015f,right,.995f):ERRound(parent,id,active?ERGold:Color.clear,left,.045f,right,.96f);
             tile.raycastTarget=action!=null;
             if(asset!=null)ERArt(tile.rectTransform,id+"_ICON",asset,.11f,.03f,.89f,.98f);
             if(action!=null)
@@ -163,10 +164,11 @@ namespace SupermarketRush.Mobile
             ERCloseView();
             CloseModal();CloseLevelMap();SetGameplayVisible(false);
             screen=nextScreen;CancelGesture();
-            erBackdrop=Panel(canvas.GetComponent<RectTransform>(),"ER_BG_01",ERTeal);
+            string backdropId=nextScreen=="endless-lobby"&&VisualSlot.Find("ER_LOBBY_BG_01")!=null?"ER_LOBBY_BG_01":"ER_BG_01";
+            erBackdrop=Panel(canvas.GetComponent<RectTransform>(),backdropId,ERTeal);
             erBackdrop.SetAsFirstSibling();Stretch(erBackdrop,0,0,1,1);
             var bg=erBackdrop.GetComponent<Image>();
-            VisualSlot.Skin(bg,"ER_BG_01",ERTeal);VisualSlot.Mark(bg,"ER_BG_01");Cover(bg);
+            VisualSlot.Skin(bg,backdropId,ERTeal);VisualSlot.Mark(bg,backdropId);Cover(bg);
             erRoot=Panel(safe,"ER_SAFE_VIEW",Color.clear,false);Stretch(erRoot,0,0,1,1);
             erContent=ERFit(erRoot,"ER_CONTENT",0,0,1,1,9f/16f);
             erContent.gameObject.AddComponent<RectMask2D>();
@@ -187,14 +189,14 @@ namespace SupermarketRush.Mobile
         {
             if(busy||loadingView!=null)return;
             ERCreateRoot("endless-lobby");
-            ERText(erContent,"ER_LOBBY_TITLE","ENDLESS\nRUSH",TypographyPresetId.DisplayTitle,.08f,.805f,.92f,.986f,115f,TypographyPalette.TextCream,ERTeal).textWrappingMode=TextWrappingModes.Normal;
-            ERText(erContent,"ER_LOBBY_SUB","Beat your best!",TypographyPresetId.BodyText,.12f,.755f,.88f,.81f,46f,TypographyPalette.TextCream,ERTeal);
-            ERArt(erContent,"ER_LOBBY_HERO","MAIN_CHAR_IDLE",.025f,.34f,.68f,.755f);
-            ERArt(erContent,"ER_LOBBY_REGISTER","ER_HUD_SCORE_01",.53f,.43f,.975f,.705f);
-            var scoreCard=ERFit(erContent,"ER_LOBBY_BEST",.14f,.197f,.86f,.398f,1.5f);
-            ERArt(scoreCard,"ER_LOBBY_BEST_ART","ER_HUD_SCORE_01",0,0,1,1,false,ERDarkGold);
-            ERText(scoreCard,"ER_LOBBY_BEST_VAL",PlayerPrefs.GetInt(ERBestKey,0).ToString("N0"),TypographyPresetId.RewardNumber,.15f,.46f,.85f,.72f,96f);
-            ERText(scoreCard,"ER_LOBBY_BEST_LABEL","BEST SCORE",TypographyPresetId.GameplayLabel,.15f,.16f,.85f,.35f,48f,ERDarkGold,Color.clear);
+            Canvas.ForceUpdateCanvases();ERRefreshLobbyLayout();
+            ERBuildLobbyReferenceTitle();
+            // The checkout register is part of the new lobby-only background; no second empty score HUD.
+            ERArt(erContent,"ER_LOBBY_HERO","MAIN_CHAR_IDLE",-.04f,.32f,.74f,.75f);
+            var scoreCard=ERSkinImage(erContent,"ER_LOBBY_BEST",ERSkin.BestPlate,.09f,.205f,.91f,.348f).rectTransform;
+            ERText(scoreCard,"ER_LOBBY_BEST_LABEL","BEST SCORE",TypographyPresetId.GameplayLabel,.19f,.66f,.81f,.945f,68f,new Color32(255,237,185,255),new Color32(113,43,6,255));
+            ERSkinImage(scoreCard,"ER_LOBBY_BEST_CROWN",ERSkin.Crown,.15f,.16f,.34f,.64f);
+            ERText(scoreCard,"ER_LOBBY_BEST_VAL",PlayerPrefs.GetInt(ERBestKey,0).ToString("N0"),TypographyPresetId.RewardNumber,.34f,.12f,.89f,.68f,160f,new Color32(255,229,130,255),new Color32(113,43,6,255));
             bool playable=ERUnlocked && EndlessRushProvider.IsReady;
             string playLabel=playable?"PLAY":!ERUnlocked?$"UNLOCK AFTER LEVEL {endlessUnlockAfterLevel}":"COMING SOON";
             Action playAction=StartEndless;
@@ -202,13 +204,13 @@ namespace SupermarketRush.Mobile
             // Only without an engine, or when asked for: a locked mode looks locked here too.
             if(!EndlessRushProvider.IsReady||endlessForceVisualPreview){playable=true;playLabel="PREVIEW UI";playAction=StartEndlessPreview;}
 #endif
-            var play=ERButton(erContent,"ER_LOBBY_PLAY",playLabel,.12f,.112f,.88f,.202f,playAction);
-            play.interactable=playable;
+            var play=ERButton(erContent,"ER_LOBBY_PLAY",playLabel,.075f,.111f,.925f,.202f,playAction);
+            play.interactable=playable;play.GetComponentInChildren<TMP_Text>().fontSizeMax=playable?118f:76f;
             var nav=ERArt(erRoot,"ER_NAV","MAIN_NAV_01",0,0,1,.10f,false,MapPurple);erNav=nav.rectTransform;
             erNavBleed=Panel(erNav,"ER_NAV_BLEED",nav.sprite!=null?new Color32(128,54,209,255):MapPurple);
             Canvas.ForceUpdateCanvases();ERPinNav();
             ERNavTile(nav.rectTransform,"ER_NAV_SHOP","MAIN_SHOP_01",0,.32f,false,null);
-            var home=ERRound(nav.rectTransform,"ER_NAV_PLAY",Color.clear,.33f,.045f,.66f,.96f);
+            var home=ERSkinImage(nav.rectTransform,"ER_NAV_PLAY",ERSkin.PurpleTab,.333f,.015f,.666f,.995f);
             home.raycastTarget=true;var homeButton=home.gameObject.AddComponent<Button>();homeButton.targetGraphic=home;
             homeButton.onClick.AddListener(()=>{if(!appPaused&&!erBusy)ShowLevelMap();});
             var playIcon=ERArt(home.rectTransform,"ER_NAV_PLAY_ICON","ER_NAV_PLAY_ICON",.15f,.47f,.85f,.93f);
@@ -222,7 +224,7 @@ namespace SupermarketRush.Mobile
         {
             float width=erContent.rect.width;if(width<=0)return;
             erNav.anchorMin=erNav.anchorMax=erNav.pivot=new Vector2(.5f,0);erNav.anchoredPosition=Vector2.zero;
-            erNav.sizeDelta=new Vector2(width,width*170f/LevelMapLayout.ReferenceWidth);
+            erNav.sizeDelta=new Vector2(width,width*.185f);
             float below=erBackdrop.InverseTransformPoint(erRoot.TransformPoint(erRoot.rect.min)).y-erBackdrop.rect.yMin;
             erNavBleed.gameObject.SetActive(below>.5f);if(below<=.5f)return;
             erNavBleed.anchorMin=Vector2.zero;erNavBleed.anchorMax=new Vector2(1,0);erNavBleed.pivot=new Vector2(.5f,1);
@@ -259,7 +261,8 @@ namespace SupermarketRush.Mobile
             ERArt(register,"ER_HUD_SCORE_01","ER_HUD_SCORE_01",0,0,1,1,false,ERDarkGold);
             erScore=ERText(register,"ER_SCORE","0",TypographyPresetId.RewardNumber,.14f,.435f,.86f,.725f,156f,new Color32(255,237,182,255),ERDarkGold);
             ERSkinImage(register,"ER_BEST_CROWN",ERSkin.Crown,.175f,.205f,.305f,.375f);
-            erBest=ERText(register,"ER_BEST","BEST 0",TypographyPresetId.GameplayLabel,.31f,.20f,.86f,.37f,65f,new Color32(116,43,8,255),Color.clear);
+            erBest=ERText(register,"ER_BEST","BEST 0",TypographyPresetId.GameplayLabel,.31f,.20f,.88f,.37f,65f,new Color32(116,43,8,255),Color.clear);
+            erBest.alignment=TextAlignmentOptions.Left;
             var track=ERSkinImage(register,"ER_RECORD_TRACK",ERSkin.BrownWell,.16f,.085f,.84f,.205f);
             erFill=ERSkinImage(track.rectTransform,"ER_RECORD_FILL",ERSkin.GoldFill,.015f,.13f,.015f,.87f);
             erRecord=ERRound(erContent,"ER_NEW_RECORD",ERGold,.035f,.858f,.415f,.902f); // clear of ER_POINTS
@@ -278,7 +281,8 @@ namespace SupermarketRush.Mobile
             // The supplied tray sprite has semi-transparent center pixels. The solid backing prevents teal BG bleeding through.
             ERRound(erBoard,"ER_BOARD_OPAQUE_WELL",new Color32(14,98,91,255),.047f,.07f,.953f,.955f);
             ERArt(erBoard,"ER_BOARD_FRAME_01","ER_BOARD_FRAME_01",0,0,1,1,false,ERTeal);
-            erGrid=Panel(erBoard,"ER_GRID",Color.clear,false);Stretch(erGrid,.06f,.085f,.94f,.965f);
+            // The frame art has an 8–9% opaque gold lip. Stay inside it so the upper corners and full rim remain visible.
+            erGrid=Panel(erBoard,"ER_GRID",Color.clear,false);Stretch(erGrid,.092f,.098f,.908f,.914f);
             for(int index=0;index<EndlessSnapshot.Count;index++)ERBuildCell(index);
             var hit=Panel(erGrid,"ER_BOARD_INPUT",new Color(1,1,1,0));Stretch(hit,0,0,1,1);
             hit.GetComponent<Image>().raycastTarget=true;erPointer=hit.gameObject.AddComponent<EndlessRushPointer>();erPointer.Gesture=ERGesture;
@@ -303,9 +307,9 @@ namespace SupermarketRush.Mobile
             float l=col/7f,b=(6-row)/7f,r=(col+1)/7f,t=(7-row)/7f;
             var root=Panel(erGrid,$"ER_CELL_R{row+1:00}_C{col+1:00}",Color.clear,false);
             Stretch(root,l,b,r,t);
-            var edge=ERRound(root,"ER_CELL_EDGE",ERTeal,.025f,.025f,.975f,.975f);
+            var edge=ERSkinImage(root,"ER_CELL_EDGE",ERSkin.Tile,.025f,.025f,.975f,.975f,ERTeal);
             var face=ERSkinImage(root,"ER_CELL_FACE",ERSkin.Tile,.047f,.047f,.953f,.953f,ERTile);
-            var threat=ERRound(root,"ER_CELL_THREAT",Color.clear,.065f,.065f,.935f,.935f);
+            var threat=ERSkinImage(root,"ER_CELL_THREAT",ERSkin.Tile,.065f,.065f,.935f,.935f,Color.clear);
             var selection=ERRound(root,"ER_CELL_SELECTION",new Color(1,.79f,.20f,.24f),.095f,.095f,.905f,.905f);
             selection.enabled=false;
             float inset=(1-EndlessRushFeel.ProductVisualFactor)*.5f;

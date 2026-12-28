@@ -19,8 +19,12 @@ namespace SupermarketRush.Presentation
         public readonly float Aspect,BoardBottom,BoardTop,HudTop,RegisterBottom,FeedbackBottom,FeedbackTop;
         public EndlessReferenceLayout(float aspect)
         {
-            Aspect=aspect; BoardBottom=.055f; BoardTop=BoardBottom+.992f*aspect;
-            HudTop=.897f; RegisterBottom=HudTop-.600f*aspect/1.5f;
+            Aspect=aspect;
+            // A 9:20 phone has more height than the 9:16 mockup. Share it above the HUD and below the board,
+            // rather than creating a large unused gap between the HUD and the board.
+            float extra=Math.Max(0,9f/16f-aspect);
+            BoardBottom=.055f+.70f*extra; BoardTop=BoardBottom+.992f*aspect;
+            HudTop=.897f-.70f*extra; RegisterBottom=HudTop-.600f*aspect/1.5f;
             FeedbackBottom=BoardTop+.007f;FeedbackTop=Math.Min(RegisterBottom-.006f,FeedbackBottom+.145f*aspect);
         }
     }
