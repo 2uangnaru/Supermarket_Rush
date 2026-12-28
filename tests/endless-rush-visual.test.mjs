@@ -12,11 +12,15 @@ const cases=[
 let hitChecks=0;
 for(const [w,h,l,t,r,b] of cases){
  const safeW=w-l-r,safeH=h-t-b;
- // Mirrors ERFit (9:16) + square tray bounds and ER_GRID.
- const contentW=Math.min(safeW,safeH*9/16),contentH=contentW*16/9;
- const tray=Math.min(contentW*.964,contentH*.58),grid=tray*.83,cell=grid/7;
- assert(tray<=contentW&&tray<=contentH*.58&&cell>0);
- assert(.62<.665,'tray does not overlap score header');
+ // Gameplay fills safe height, caps width at 9:16 on tablets, and anchors its square board at 5.5% from bottom.
+ const contentW=Math.min(safeW,safeH*9/16),contentH=safeH,aspect=contentW/contentH;
+ const tray=contentW*.992,grid=tray*.88,cell=grid/7;
+ const bottom=.055,top=bottom+tray/contentH,hudBottom=.897-.6*aspect/1.5;
+ const feedbackBottom=top+.007,feedbackTop=Math.min(hudBottom-.006,feedbackBottom+.145*aspect);
+ assert(tray<=contentW&&cell>0&&top<hudBottom);
+ assert(bottom<.06&&tray/contentW>.98,'reference board fills width and sits near bottom');
+ assert(feedbackTop>feedbackBottom,'feedback must not cover board or HUD');
+ assert.equal(contentH,safeH,'no letterboxed safe height on tall phones');
  // Grid cell centers and tap mapping at every device ratio.
  for(let row=0;row<7;row++)for(let col=0;col<7;col++){
   const x=(col+.5)*cell,y=(row+.5)*cell;
@@ -75,6 +79,11 @@ assert(fx.includes('erBusy=false;erAnimation=null;'),'release input after final 
 assert(fx.includes('ERSetCharge(s.SaleCharge,s.SaleThreshold)'),'charge snapshot authority');
 assert(fx.includes('f.Cells.Where(i=>erDisplayed.Board[i]!=EndlessSnapshot.Empty)'), 'raid actual frame cells');
 assert(fx.includes('ERReleaseFx')&&fx.includes('MaxPooledVfx'),'bounded retained pool');
+const skin=readFileSync(path.join(root,'unity/Assets/Scripts/UI/MobilePrototype.EndlessRushSkin.cs'),'utf8');
+assert(skin.includes('ReferenceLayout(safeSize.x,safeSize.y)')&&skin.includes('ERArchTitle'));
+for(const id of ['ER_WARNING_HALO','ER_WARNING_NEON','ER_COUNT_RIM','ER_BEST_CROWN','ER_BOARD_OPAQUE_WELL'])assert(ui.includes(id),id);
+assert(fx.includes('ERRefreshReferenceLayout();')&&fx.includes('EndlessRushFeel.ProductVisualFactor'));
+
 
 const artDir=path.join(root,'unity/Assets/Resources/Visuals');
 const ids=['ER_BG_01','ER_HUD_SCORE_01','ER_BOARD_FRAME_01'];
@@ -88,7 +97,7 @@ for(const id of ids){
  assert(meta.includes('spriteMode: 1')&&meta.includes('textureType: 8'));
  const guid=meta.match(/^guid: ([a-f0-9]{32})$/m)[1];assert(!guids.has(guid));guids.add(guid);
 }
-for(const p of ['EndlessRushPointer.cs','MobilePrototype.EndlessRush.cs','MobilePrototype.EndlessRushFeel.cs'])
+for(const p of ['EndlessRushPointer.cs','MobilePrototype.EndlessRush.cs','MobilePrototype.EndlessRushFeel.cs','MobilePrototype.EndlessRushSkin.cs'])
  assert(existsSync(path.join(root,'unity/Assets/Scripts/UI',p+'.meta')));
 console.log('ENDLESS RUSH visual reference checks PASS: '+cases.length+' safe-area cases, '+hitChecks+' cell-center mappings, warning fixture, 7 exact cascade waves and sample record, +3 imported sprite manifests.');
 console.log('Reference geometry/static fixtures only — not Unity import, compilation, Play Mode or gameplay verification.');
