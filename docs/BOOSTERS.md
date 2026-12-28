@@ -1,0 +1,51 @@
+# Booster: Quay lại, Đảo hàng, Búa
+
+Nhánh `feature/boosters`, 28/12/2026. Chưa lên main. TUT của ba booster chưa làm; TUT Rival đã lên main (`0707257`) nên có thể ghép tiếp.
+
+## Đã duyệt (chủ dự án, 28/12/2026)
+
+| Ô | Booster | Mở ở | Tặng |
+|---|---|---|---|
+| Trái (`HUD_14`) | Quay lại 1 nước (Undo) | Level 6 | 2 lượt |
+| Giữa (`HUD_15`) | Đảo hàng (Shuffle) | Level 12 | 2 lượt |
+| Phải (`HUD_16`) | Búa (Hammer) | Level 21 | 2 lượt |
+
+- Hai lượt tặng: một lượt cho TUT, một lượt để dùng thật.
+- Trước level mở, ô hiện ổ khóa kèm số level (`LV 6`, `LV 12`, `LV 21`), dùng font Lilita One như `LEVEL n`. Chữ phải cách hai bên nút ít nhất 12% và cách đáy ít nhất 14%; `BoosterSmoke` tự kiểm điều này.
+- TUT của Undo: hướng dẫn đi trước một nước, rồi bàn tay chỉ vào Undo.
+
+## Luật (ĐỀ XUẤT, đã code, chờ chơi thử)
+
+Chung cho cả ba:
+- Không tốn nước, không làm Rival đếm lùi, không tích FLASH SALE.
+- Chỉ dùng được khi board đứng yên. Level nào cũng vẫn thắng được không cần booster.
+- Lượt đã dùng được lưu ngay. Chơi lại level không trả lại lượt.
+
+**Quay lại 1 nước.** Trả board, Shopping List, hàng Rival đã lấy, FLASH SALE và đồng hồ về đúng trước nước vừa đi. Dùng được cả ở màn thua: ván chơi tiếp, Win Streak được giữ. Nếu bước vừa rồi là Đảo hàng hoặc Búa thì lượt của booster đó được trả lại. Ô mờ đi khi chưa có gì để quay lại.
+
+**Đảo hàng.** Xếp lại các món đang có vào đúng các ô đang có hàng, nên số món và ô trống không đổi. Cách xếp mới không có match sẵn, còn nước đi, và luôn được solver chứng minh còn đường thắng. Cùng một board luôn ra cùng một cách xếp. Nếu không tìm được cách xếp thắng, ô mờ đi và không trừ lượt.
+
+**Búa.** Chạm Búa rồi chạm một món. Món đó vào Shopping List nếu còn cần, sau đó hàng rơi và cascade như thường. Dùng được trong vùng đỏ. Chạm Búa lần nữa để cất, không mất lượt; vuốt khi đang cầm Búa là đi một nước bình thường. Búa từ chối, không trừ lượt, nếu phá món đó làm board hết nước đi ngay.
+
+## Code
+
+- `Core/Boosters.cs`: level mở, số lượt, `RuleEngine.Hammer`, `RuleEngine.ShuffleSearch`. Undo không cần luật riêng, chỉ trả về `State` cũ.
+- `UI/MobilePrototype.Boosters.cs`: ba nút, ô khóa, số lượt, chế độ cầm Búa, chuyển động.
+- `ProgressFlow.RevertLoss`: trả lại chuỗi thắng khi Undo ở màn thua.
+- Lưu ở `rush.progress.v1<slot>.booster.undo|shuffle|hammer`. Chưa có key nghĩa là còn đủ 2 lượt tặng, nên người chơi cũ đã qua Level 21 có ngay đủ ba booster.
+- Đảo hàng thử tối đa 120 cách xếp, chia nhỏ theo frame nên không đứng hình.
+- `AttemptReplay` chưa ghi booster. Game hiện không lưu ván dở nên chưa ảnh hưởng; nếu bật lại lưu ván thì phải thêm.
+
+## Đã kiểm chứng
+
+- `BoosterChecks` trên 50 level: 30.249 kiểm tra, gồm cả phần ghi nhận dữ liệu.
+- `BoosterSmoke` trong Unity Play Mode ở 390×844, 768×1024 và 360×640 (Reduced Motion): Level 5 khóa cả ba, Level 6 Undo trong ván và ở màn thua, Level 12 Đảo hàng, Level 21 Búa, Level 11 Undo trả đồng hồ về đúng giây lúc đi nước đó.
+- Đảo hàng lúc đầu level trên máy tính: trung bình 9 ms, lâu nhất 48 ms.
+
+## Chưa làm, chưa chốt
+
+- TUT ở Level 6, 12, 21.
+- Nguồn lượt sau khi dùng hết 2 lượt tặng (chưa có shop hay coin). Khi hết, ô hiện 0 và mờ đi.
+- Giới hạn số lần Undo mỗi ván: chưa cần khi chỉ có 2 lượt, xét lại khi có nguồn lượt mới.
+- Ở vài thế đã hỏng, không có cách xếp nào thắng được, nên Đảo hàng bị mờ đúng lúc người chơi muốn dùng.
+- Chưa thử trên máy thật. Chưa đo thời gian Đảo hàng trên điện thoại.

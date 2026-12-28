@@ -90,6 +90,7 @@ namespace SupermarketRush.Mobile
             }
             progress=new ProgressFlow(catalog.levels.Length, PlayerPrefs.GetInt(ProgressKey,0),
                 PlayerPrefs.GetInt(ProgressKey+".streak",0));
+            boosters=new BoosterInventory(b=>PlayerPrefs.GetInt(BoosterKey(b),BoosterRules.FreeUses));
             enableSound=PlayerPrefs.GetInt(SoundKey,enableSound?1:0)!=0;
             enableHaptics=PlayerPrefs.GetInt(HapticKey,enableHaptics?1:0)!=0;
             feel.reducedMotion=PlayerPrefs.GetInt(MotionKey,feel.reducedMotion?1:0)!=0;

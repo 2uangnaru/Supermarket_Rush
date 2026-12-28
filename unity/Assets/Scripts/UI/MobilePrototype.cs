@@ -36,7 +36,9 @@ namespace SupermarketRush.Mobile
             get
             {
 #if UNITY_EDITOR
-                int v=UnityEditor.EditorPrefs.GetInt(PlaytestCatalogPref,-1);
+                // A smoke run may pin its catalog for its own editor process; the menu setting is shared by every open editor.
+                int v=UnityEditor.SessionState.GetInt(PlaytestCatalogPref,-1);
+                if(v<0)v=UnityEditor.EditorPrefs.GetInt(PlaytestCatalogPref,-1);
                 if(v>=0)return (CatalogChoice)v;
 #endif
                 return playtestCatalog;
@@ -120,9 +122,8 @@ namespace SupermarketRush.Mobile
         private readonly List<int> freshStampCells=new List<int>(64);
         private bool reducedStampSoundPlayed;
         private readonly List<TMP_Text> tileLabels=new List<TMP_Text>();
-        private readonly Stack<State> undo=new Stack<State>();
-        private readonly Stack<double[]> undoClock=new Stack<double[]>();
-        private readonly Stack<bool> undoIdleGrab=new Stack<bool>();
+        private struct UndoStep{public State State;public double[] Clock;public bool IdleGrab;public Booster? Booster;}
+        private readonly Stack<UndoStep> undo=new Stack<UndoStep>();
         private readonly List<Button> controls=new List<Button>();
         private static readonly Color Tile=new Color32(209,167,120,255);
         private static readonly Color Danger=new Color32(225,113,112,255);
@@ -219,9 +220,9 @@ namespace SupermarketRush.Mobile
             else
             {
                 BuildBoosterShelf();
-                AddBoosterSlot(VisualIds.BoosterLeft,.110f,.330f);
-                AddBoosterSlot(VisualIds.BoosterCenter,.390f,.610f);
-                AddBoosterSlot(VisualIds.BoosterRight,.670f,.890f);
+                AddBoosterSlot(Booster.Undo,VisualIds.BoosterLeft,.110f,.330f);
+                AddBoosterSlot(Booster.Shuffle,VisualIds.BoosterCenter,.390f,.610f);
+                AddBoosterSlot(Booster.Hammer,VisualIds.BoosterRight,.670f,.890f);
             }
             reactionText=Label(reaction,"ReactionText",TypographyPresetId.ComboFeedback,maxSize:84f);Stretch(reactionText.rectTransform,.24f,0,.76f,1);
             playerPop=SpriteSlot(reaction,VisualIds.PlayerPop,0,0,.24f,1);rivalPop=SpriteSlot(reaction,VisualIds.RivalPop,.76f,0,1,1);
@@ -519,7 +520,7 @@ namespace SupermarketRush.Mobile
             cart.rectTransform.pivot=new Vector2(.5f,.5f);
             return cart;
         }
-        private void AddBoosterSlot(string id,float left,float right)
+        private void AddBoosterSlot(Booster booster,string id,float left,float right)
         {
             var host=boosterCluster!=null?boosterCluster:footer;
             // Grounded warm oval contact shadow centered right beneath the booster bottom contact edge (y=0.22)
@@ -536,6 +537,7 @@ namespace SupermarketRush.Mobile
             var image=slot.GetComponent<Image>();
             VisualSlot.Skin(image,id,image.color,true);
             if(image.sprite!=null)image.color=Color.white;
+            DressBoosterSlot(booster,image,id);
         }
         private static RectTransform Panel(RectTransform parent,string name,Color color,bool image=true)
         {
@@ -622,7 +624,7 @@ namespace SupermarketRush.Mobile
             tracker?.Begin(level,state,source);
             rivalClock=level.rivalEvents!=null&&level.rivalEvents.Any(RuleEngine.IsTimed)?new RivalClock(level):null;
             rivalClock?.Restore(state,null);timerText="";
-            undoClock.Clear();undoIdleGrab.Clear();
+            ResetBoosters();
             undo.Clear();selected=-1;CancelGesture();
             foreach(var old in tileImages){old.gameObject.SetActive(false);Destroy(old.gameObject);}
             tileWarps.Clear();itemShadows.Clear();
@@ -788,7 +790,7 @@ namespace SupermarketRush.Mobile
                     if(rivalClock.Expired(k)&&RuleEngine.CanExpire(level,state,k))
                     {
                         var grab=RuleEngine.Expire(level,state,k);
-                        if(debugPlayMode)PushUndo(true);else RecordMapResult(grab.State.Outcome);
+                        PushUndo(true);if(!debugPlayMode)RecordMapResult(grab.State.Outcome);
                         CancelTutorialSearch();busy=true;StartCoroutine(Animate(grab,0,true));return;
                     }
             var warnings=RuleEngine.Warnings(level,state);
@@ -976,6 +978,7 @@ namespace SupermarketRush.Mobile
             }
             RenderTutorial();
             foreach(var button in controls)button.interactable=!busy;
+            if(settled)RefreshBoosters();
         }
         private bool UpdateSoldOutMark(int cell,bool empty,bool settled,List<int> newStampCells)
         {
@@ -1027,6 +1030,12 @@ namespace SupermarketRush.Mobile
             if(!validRelease||busy||screen!="game"||from<0||state==null||
                 state.Outcome!=Outcome.Playing)return;
             Vector2 delta=end-pointerStart;
+            if(hammerArmed)
+            {
+                // A tap picks the item; a swipe is an ordinary move and puts the hammer away.
+                if(delta.magnitude<boardProjection.Cell*.25f){UseHammer(from);return;}
+                ArmHammer(false);
+            }
             if(delta.magnitude>=boardProjection.Cell*.25f)
             {
                 int row=from/level.columns+1,col=from%level.columns+1,r=row,c=col;
@@ -1082,12 +1091,13 @@ namespace SupermarketRush.Mobile
             if(!next.Valid){PlaySound(FeedbackPlanner.InvalidSound);tracker?.Invalid();invalidAttempts++;showHintResult=false;result.text="No match - turn unchanged";RefreshTutorial();Render(state.Board,state.Remaining);StartCoroutine(InvalidFeedback(move));return;}
             invalidAttempts=0;
             CancelTutorialSearch();
-            if(debugPlayMode)PushUndo(false);
-            else RecordMapResult(next.State.Outcome);
+            PushUndo(false);
+            if(!debugPlayMode)RecordMapResult(next.State.Outcome);
             StartCoroutine(Animate(next,inputAt,false,expiredAtInput));
         }
-        // GD Undo keeps the clock with the state: undoing returns the exact remaining time of that moment.
-        private void PushUndo(bool idleGrab){undo.Push(state);undoClock.Push(rivalClock?.Snapshot());undoIdleGrab.Push(idleGrab);}
+        // Undo keeps the clock with the state: undoing returns the exact remaining time of that moment.
+        private void PushUndo(bool idleGrab,Booster? booster=null)=>
+            undo.Push(new UndoStep{State=state,Clock=rivalClock?.Snapshot(),IdleGrab=idleGrab,Booster=booster});
         private IEnumerator InvalidFeedback(Move move)
         {
             int i=RuleEngine.Index(level,move.r1,move.c1),j=RuleEngine.Index(level,move.r2,move.c2);
@@ -1751,8 +1761,9 @@ namespace SupermarketRush.Mobile
             if(feel.reducedMotion||seconds<=0f)yield break;
             for(float t=0f;t<seconds&&expectedEpoch==visualEpoch;t+=Time.unscaledDeltaTime)yield return null;
         }
-        private IEnumerator Animate(TurnResult next,long inputAt,bool rivalOnly=false,bool[] expiredAtInput=null)
+        private IEnumerator Animate(TurnResult next,long inputAt,bool rivalOnly=false,bool[] expiredAtInput=null,Booster? booster=null)
         {
+            ArmHammer(false);
             // A valid new resolution starts from the settled marks, with no tools from the previous turn still moving.
             FinishSoldOutStamps();
             reducedStampSoundPlayed=false;
@@ -1810,7 +1821,8 @@ namespace SupermarketRush.Mobile
                 before=f.Board;priorGoals=f.Remaining;
             }
             state=next.State;
-            if(rivalOnly)tracker?.CommitRival(next);else tracker?.Commit(next,inputAt,expiredAtInput);
+            if(booster.HasValue)tracker?.BoosterUsed(booster.Value,state,next.Frames);
+            else if(rivalOnly)tracker?.CommitRival(next);else tracker?.Commit(next,inputAt,expiredAtInput);
             rivalClock?.Sync(state);timerText="";busy=false;activeAnimationId="";
             var plan=FeelPlanner.Reaction(next,lastMajorTurn);
             if(plan.Intensity>=2)lastMajorTurn=state.Turn;
@@ -1919,7 +1931,7 @@ namespace SupermarketRush.Mobile
             Stretch(label.rectTransform,.06f,bottom,.94f,top);
             VisualSlot.Mark(label,id);
         }
-        private void ModalButton(RectTransform parent,string id,string text,float bottom,float top,Action click,
+        private RectTransform ModalButton(RectTransform parent,string id,string text,float bottom,float top,Action click,
             float left=.12f,float right=.88f,string skin="UI_BUTTON_PRIMARY",bool iconOnly=false,
             TypographyPresetId preset=TypographyPresetId.PrimaryButton,Color? outlineOverride=null)
         {
@@ -1929,12 +1941,13 @@ namespace SupermarketRush.Mobile
             if(iconOnly)VisualSlot.Skin(image,style,Purple,true);
             else SkinPanel(image,style,Purple);
             var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(()=>{if(!busy)click();});
-            if(iconOnly&&image.sprite!=null)return;
+            if(iconOnly&&image.sprite!=null)return rect;
             Color resolvedOutline=outlineOverride??ResolveButtonOutline(style,image.sprite!=null);
             Color resolvedShadow=ResolveButtonShadow(resolvedOutline);
             var label=Label(rect,"Label",preset,text,outline:resolvedOutline);
             typography.Apply(label,preset,outlineOverride:resolvedOutline,shadowOverride:resolvedShadow,contentHint:text);
             Stretch(label.rectTransform,.10f,.16f,.90f,.89f);
+            return rect;
         }
         private static Color ResolveButtonOutline(string skin,bool hasSprite)
         {
@@ -2045,7 +2058,9 @@ namespace SupermarketRush.Mobile
             }
             else
             {
-                ModalButton(p,"LOSE_03","Retry",.088f,.202f,()=>RestartLevelWithLoading(levelIndex),.06f,.72f,preset:TypographyPresetId.PrimaryButton);
+                bool undoReady=BoosterReady(Booster.Undo);
+                if(undoReady)AddCountBadge(ModalButton(p,"LOSE_05","Undo",.088f,.202f,UndoLoss,.06f,.385f,preset:TypographyPresetId.PrimaryButton),Booster.Undo,.84f,.62f,1.04f,1.16f);
+                ModalButton(p,"LOSE_03","Retry",.088f,.202f,()=>RestartLevelWithLoading(levelIndex),undoReady?.415f:.06f,.72f,preset:TypographyPresetId.PrimaryButton);
                 ModalButton(p,"LOSE_04","Map",.088f,.202f,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
             }
             for(int c=p.childCount-1;c>=0;c--)
@@ -2081,6 +2096,7 @@ namespace SupermarketRush.Mobile
             TickVsClashFx();
             TickSaleTagIdle();
             TickLesson();
+            TickHammer();
             if(debugPlayMode||busy||loadingView!=null||!Input.GetKeyDown(KeyCode.Escape))return;
             if(introView!=null){SkipIntro();return;}
             NavigateBack();
@@ -2139,14 +2155,21 @@ namespace SupermarketRush.Mobile
         private void Undo()
         {
             if(busy||undo.Count==0)return;
+            StepBack();
+            tracker?.Undo(level,state);result.text="Undo (GD only)";
+        }
+        // Back to the previous decision point. Returns the booster whose use is undone, if that was the last step.
+        private Booster? StepBack()
+        {
             FinishSoldOutStamps();
             // The clock returns with the state. An idle timed grab is undone together with the move before it (the
             // previous decision point); restoring its at-zero snapshot would replay the grab at once.
-            double[] clockAt=null;bool idle=true;
-            while(idle&&undo.Count>0){state=undo.Pop();clockAt=undoClock.Pop();idle=undoIdleGrab.Pop();}
-            if(idle)clockAt=null;
-            tracker?.Undo(level,state);rivalClock?.Restore(state,clockAt);timerText="";selected=-1;CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();ResetSaleVfxState(clearActiveEffects:true);playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
-            invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");result.text="Undo (GD only)";Render(state.Board,state.Remaining);
+            var step=undo.Pop();
+            while(step.IdleGrab&&undo.Count>0)step=undo.Pop();
+            state=step.State;
+            rivalClock?.Restore(state,step.IdleGrab?null:step.Clock);timerText="";selected=-1;ResetCollectVfx(clearPulses:true);CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();ResetSaleVfxState(clearActiveEffects:true);playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
+            invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");Render(state.Board,state.Remaining);
+            return step.Booster;
         }
         private void Hint()
         {

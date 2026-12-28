@@ -136,6 +136,18 @@ namespace SupermarketRush.Analytics
             if(waveCount>=2)Emit("combo",state.Turn,waves:waveCount);
             Warn(state,previous);readyAt=Now;EndIfTerminal();
         }
+        // A player booster: the board changed without a turn, or (Undo) went back to an earlier one, even after a loss.
+        public void BoosterUsed(Booster booster,State next,System.Collections.Generic.IReadOnlyList<Frame> frames=null)
+        {
+            if(!started||(ended&&booster!=Booster.Undo))return;
+            Emit("booster_use",state.Turn,item:booster.ToString().ToLowerInvariant(),reason:ended?"after_loss":null);
+            ended=false;
+            var previous=booster==Booster.Undo?null:state;state=next;
+            if(frames!=null)foreach(var f in frames.Where(f=>f.Kind==FrameKind.Match))
+                foreach(var count in f.Counts.OrderBy(p=>p.Key))
+                    Emit("match",state.Turn,item:count.Key.ToString(),quantity:count.Value,source:f.Source);
+            Warn(state,previous);readyAt=Now;EndIfTerminal();
+        }
         private void EmitRivalAction(Frame frame,string source)
         {
             string item=frame.Counts.Count==1?frame.Counts.Keys.First().ToString():null;

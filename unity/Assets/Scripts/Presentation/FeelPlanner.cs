@@ -47,6 +47,8 @@ namespace SupermarketRush.Presentation
             VfxSaleBurst="VFX_SALE_ACTIVATION_BURST", VfxSaleTrail="VFX_SALE_ENERGY_TRAIL",
             VfxSaleStreak="VFX_SALE_REFILL_STREAK", VfxSaleSparkle="VFX_SALE_SPARKLE",
             VfxSaleSweepText="VFX_SALE_SWEEP_TEXT";
+        // Boosters (28/12/2026): the slot before its unlock level, the uses-left badge, and the two board changes without a frame.
+        public const string BoosterLocked="BOOSTER_LOCKED_01", BoosterCount="BOOSTER_COUNT_01", UndoReturn="ANIM_19", Shuffle="ANIM_20";
         public static string Grocery(char item)
         {
             switch(item){case 'T':return "ITEM_01";case 'M':return "ITEM_02";case 'C':return "ITEM_03";
@@ -72,7 +74,7 @@ namespace SupermarketRush.Presentation
     {
         public float swap=.18f, invalid=.38f, match=.24f, square=.28f, gravity=.28f,
             grab=.56f, miss=.34f, reaction=.75f, majorReaction=1.00f, collect=.40f,
-            saleSweep=.34f, saleDrop=.38f;
+            saleSweep=.34f, saleDrop=.38f, undo=.22f, shuffle=.46f;
         public bool reducedMotion;
         public float Duration(string id)
         {
@@ -82,6 +84,7 @@ namespace SupermarketRush.Presentation
                 case VisualIds.Gravity:t=gravity;break;case VisualIds.Grab:t=grab;break;
                 case VisualIds.Miss:t=miss;break;case VisualIds.Collect:t=collect;break;
                 case VisualIds.SaleSweep:t=saleSweep;break;case VisualIds.SaleDrop:t=saleDrop;break;
+                case VisualIds.UndoReturn:t=undo;break;case VisualIds.Shuffle:t=shuffle;break;
                 default:t=reaction;break;}
             return reducedMotion?0f:Clamp(t);
         }
@@ -144,6 +147,21 @@ namespace SupermarketRush.Presentation
                     if(from!=to)result.Add(new ItemMotion(from,to));
                 }
             }
+            return result.ToArray();
+        }
+        // Shuffle: each item that changed cells, from a cell where that product stood to one where it stands now.
+        public static ItemMotion[] ShuffleMotions(string before,string after)
+        {
+            var from=new Dictionary<char,Queue<int>>();
+            for(int i=0;i<before.Length;i++)
+            {
+                if(before[i]==after[i]||before[i]=='.')continue;
+                if(!from.TryGetValue(before[i],out var cells))from[before[i]]=cells=new Queue<int>();
+                cells.Enqueue(i);
+            }
+            var result=new List<ItemMotion>();
+            for(int i=0;i<after.Length;i++)
+                if(before[i]!=after[i]&&after[i]!='.')result.Add(new ItemMotion(from[after[i]].Dequeue(),i));
             return result.ToArray();
         }
         // Restock drop: every landed item falls in from just above the board (row index + 1 cells), lowest first.

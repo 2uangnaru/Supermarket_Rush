@@ -24,6 +24,8 @@ ItemDirectorChecks.Run(journey,journeyMeta,Console.WriteLine);
 IntroChecks.Run(Console.WriteLine);
 // First-time lessons on Level 1 and Level 4: who sees them and a hand that always leads to a win.
 TutorialChecks.Run(journey,Console.WriteLine);
+// Boosters: unlock levels, free uses, and what Hammer, Shuffle and Undo promise on the 50 levels.
+BoosterChecks.Run(journey,Console.WriteLine);
 // Endless Rush engine: every frame re-derived by a second set of rules; campaign replays stay untouched.
 EndlessRushChecks.Run(new[]{journey,catalog},Console.WriteLine);
 var production=File.Exists(productionFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(productionFile),options):null;

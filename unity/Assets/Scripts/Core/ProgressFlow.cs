@@ -9,6 +9,7 @@ namespace SupermarketRush.Core
         public int Cleared { get; private set; }
         public int ConsecutiveWins { get; private set; }
         public bool Complete => Cleared == Total;
+        private int streakBeforeLoss;
         public int ContinueLevel => Math.Min(Total, Cleared + 1);
 
         public ProgressFlow(int total, int savedCleared, int savedConsecutiveWins = 0)
@@ -26,11 +27,17 @@ namespace SupermarketRush.Core
         {
             if (debug || !CanPlay(id)) return false;
             if (outcome != Outcome.Playing && outcome != Outcome.Win)
+            {
+                streakBeforeLoss = ConsecutiveWins;
                 ConsecutiveWins = 0;
+            }
             if (outcome != Outcome.Win || Complete || id != Cleared + 1) return false;
             Cleared = id;
             ConsecutiveWins++;
             return true;
         }
+
+        // Undo on the lose screen takes back the loss just recorded, so the streak it ended goes on.
+        public void RevertLoss() => ConsecutiveWins = streakBeforeLoss;
     }
 }

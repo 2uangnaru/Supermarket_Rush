@@ -168,7 +168,7 @@ namespace SupermarketRush.Core
     }
 
     // Pure, deterministic reference port. No Unity APIs, animation or random state.
-    public static class RuleEngine
+    public static partial class RuleEngine
     {
         // Item registry: one char per product, never renumbered (save data, level data and ITEM_xx sprites follow it).
         // T tomato, M milk, C cheese, E eggs, L lettuce, S steak (ITEM_01-06); Fresh Market 22/12/2026:

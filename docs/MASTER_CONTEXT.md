@@ -659,3 +659,10 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - ĐÃ TRIỂN KHAI: chỉ đổi `HUD_14` và `HUD_16`, `HUD_15` giữ nguyên file. ID vẫn là vị trí ô, giữ GUID, import settings, layout và code. Hình Búa giữ nguyên file, chỉ đổi ô.
 - CHƯA LÀM: cả ba nút vẫn inactive, chưa có logic, số lượt dùng, unlock hay analytics. Luật của từng booster là ĐỀ XUẤT, chưa chốt. Mọi level vẫn phải thắng được không cần booster.
 - ĐÃ KIỂM CHỨNG: Unity 6000.0.80f1 Play Mode, Level 5 ở 390×844 và 768×1024, ba sprite load đúng ô và không có lỗi console (chụp khi `HUD_15` còn là bản mũi tên bắt chéo; sau đó trả về đúng file gốc). Các bộ test JS đạt. Chưa xem trên máy thật.
+
+## Decision Log — Logic booster và mở khóa (28/12/2026, nhánh feature/boosters)
+- ĐÃ DUYỆT (chủ dự án): mở khóa lần lượt từ trái qua phải, Quay lại ở Level 6, Đảo hàng ở Level 12, Búa ở Level 21. Mỗi loại tặng 2 lượt, một cho TUT và một để dùng thật. Ba level này không trùng TUT, món mới, cơ chế mới hay level Hard.
+- ĐỀ XUẤT, đã code chờ chơi thử: luật chi tiết của từng booster, dùng Quay lại ở màn thua (giữ Win Streak), hoàn lượt khi quay lại qua một booster khác, Búa từ chối nếu làm hết nước đi, Đảo hàng luôn còn đường thắng.
+- CHƯA CHỐT: nguồn lượt sau khi hết 2 lượt tặng. CHƯA LÀM: TUT ba booster, ghép trên nền TUT Rival đã lên main (`0707257`).
+- ĐÃ KIỂM CHỨNG: core checks, Expanded Checks và Play Mode smoke trong Unity 6000.0.80f1. CHƯA KIỂM CHỨNG: máy thật và người chơi thật.
+- Không đổi level, catalog, generator, solver hay luật nước đi. Xem [Booster](BOOSTERS.md).
