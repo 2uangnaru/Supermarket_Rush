@@ -15,8 +15,9 @@
 | HUD_05 | Tutorial hint | Text node |
 | BOARD_01 | Lòng khay | Mesh bo góc và bóng trong theo BoardProjection |
 | BOARD_02 | Mặt gỗ của mọi ô | Sprite tách từ một ô của board 6×6 đã duyệt, chỉnh sắc độ và chiếu theo từng hàng |
-| BOARD_03 | Rival Threat Zone H2-T4 | Viền bo tròn ngoài cụm ô và nền Mận Berry Ấm sau món hàng theo video B đã duyệt. Animation polish (`BoardWarningMotion`) dùng opacity fade-in/out/retarget và cùng nhịp với HUD_04. |
-| BOARD_03_OUTGOING | Viền warning đang kết thúc/chuyển vùng | Layer runtime dùng đúng `BoardZoneGraphic` H2-T4, chỉ fade-out ngắn và bỏ qua raycast. Không có PNG hoặc màu/viền mới. |
+| BOARD_03 | Cảnh báo từng ô của Rival | Mỗi ô bị nhắm có một khung neon riêng theo kiểu Endless Rush: tím khi còn thời gian, đỏ kèm ba tia nhỏ ở góc khi HUD_04 vào trạng thái gấp. Nền ô mận khi tím, đỏ rượu khi đỏ. Ô đã SOLD OUT thì khung và số mờ đi. Mesh `BoardZoneGraphic`, không có PNG. Thay viền liền vùng H2-T4 (video B) từ 28/12/2026. `BoardWarningMotion` vẫn lo fade-in/out/chuyển vùng và nhịp thở chung với HUD_04. |
+| BOARD_03_COUNT | Số nước trên từng ô bị nhắm | Vòng tròn viền trắng ở góc trên phải của ô (`BOARD_03_COUNT_01`, `_02`...). Số nước còn được bảo đảm, lấy từ `RivalCountdownDisplay.Cells`. Đợt có đồng hồ: giây chỉ hiện ở HUD_04, số đổi đỏ cùng lúc với HUD_04; `!` khi không còn nước bảo đảm (True timer). |
+| BOARD_03_OUTGOING | Khung warning đang kết thúc/chuyển vùng | Layer runtime dùng đúng `BoardZoneGraphic`, chỉ fade-out ngắn cùng số của nó và bỏ qua raycast. Không có PNG hoặc màu/viền mới. |
 | BOARD_04 | Khung ngoài | Mesh theo phối cảnh, bevel mỏng và cạnh trước có độ dày |
 | BOARD_SOLD_OUT_01 | Mực in trên ô cạn hàng | PNG V2 với một vòng dày, hai sao và chữ SOLD OUT đậm, hẹp trên băng đỏ sẫm. Cùng mặt gỗ BOARD_02 |
 | BOARD_SOLD_OUT_01_Imprint | Vết hằn dưới mực | Viền hằn khớp silhouette dấu V2, phối shadow trong và highlight nhẹ theo ánh sáng của gỗ |
@@ -84,9 +85,9 @@ See [FEEDBACK_V2.md](FEEDBACK_V2.md) for GOAL_ITEM_01–06, FX_01/02, HAND_03 an
 
 ANIM_13 gom các ô mới SOLD OUT từ player, Rival, gravity và cascade khi board đã ổn định. Một đồng hồ unscaled điều khiển cả đợt. SFX_10 phát một lần tại điểm chạm của từng hàng theo tùy chọn Sound. Một AudioSource dành riêng thay đuôi tiếng cũ khi hàng kế tiếp chạm, và các điểm chạm rơi trong cùng một frame chỉ phát một tiếng. Các ô nhận lại hàng hủy hiệu ứng ngay theo snapshot render. Reduced Motion hiện dấu tĩnh ngay và phát một tiếng cho lượt. Con dấu xoay từ tư thế lộ mặt dưới sang ép phẳng rồi nghiêng theo hướng ngược lại khi nhấc. Thân dấu bay phía trên lớp Red Zone, không bị viền cảnh báo cắt ngang, và dùng chung một atlas. Con dấu giữ opacity 100% từ lúc xuất hiện đến gần cuối pha nhấc, chỉ fade ở đoạn cuối khoảng 16 ms. Trong đợt nhiều hàng, tất cả con dấu hạ cùng nhau đến sát gỗ. Từng hàng đi nốt một đoạn ngắn để chạm theo nhịp. Sau cú chạm cuối, toàn đợt cùng nhấc và lộ mực. Đợt một hàng giữ chuyển động cũ. Khi bắt đầu một lượt hợp lệ mới hoặc Rival bắt đầu resolve, đợt cũ chốt thành mực tĩnh ngay để không chồng lên swap, match và gravity. Các lớp hiệu ứng được chuẩn bị trước khung đầu của đợt đóng dấu. Bóng, tia, mực và vết hằn được cắt trong ô. Các lớp hiệu ứng bỏ qua raycast.
 
-Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, opacity/viền Red Zone, kích thước và độ hằn dấu, thời lượng, nén gỗ và impact. Nhịp theo hàng được cấu hình trong SoldOutStampWave. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
+Inspector `Board Look` điều khiển độ phối cảnh, tỷ lệ cạnh trên, rim/padding/gap, kích thước và bóng hàng, kích thước và độ hằn dấu, thời lượng, nén gỗ và impact. Nhịp theo hàng được cấu hình trong SoldOutStampWave. BOARD_01/03/04 và bóng đặt hàng được dựng bằng mesh uGUI.
 
-`Board Look → Wood Palette` chọn Warm Caramel, Honey Wood hoặc Peach Caramel. Shader `BoardWood` dùng alpha và relief gốc của BOARD_02, làm dịu vân gỗ rồi ánh xạ ba dải sáng tối riêng. Cùng palette cấp màu cho viền, lòng khay và cạnh trước BOARD_01/04. Bóng hàng nâu ấm có strength 0,32. Lớp phủ Red Zone 0,31 có viền và pulse cũ. Dấu V2 vẫn dùng một lớp mực và một lớp vết hằn riêng.
+`Board Look → Wood Palette` chọn Warm Caramel, Honey Wood hoặc Peach Caramel. Shader `BoardWood` dùng alpha và relief gốc của BOARD_02, làm dịu vân gỗ rồi ánh xạ ba dải sáng tối riêng. Cùng palette cấp màu cho viền, lòng khay và cạnh trước BOARD_01/04. Bóng hàng nâu ấm có strength 0,32. Dấu V2 vẫn dùng một lớp mực và một lớp vết hằn riêng.
 
 ## Mobile flow IDs
 See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOME_*` remain reserved for historical art review after Level Map replaces Home.

@@ -32,6 +32,13 @@ namespace SupermarketRush.Checks
                     Check((text==RivalCountdownDisplay.Safe)==!pending,"L"+l.id+" SAFE exactly when all events are done");
                     if(!warnings.Any(RuleEngine.IsTimed))Check(!text.Contains("s"),"L"+l.id+" no inactive timer seconds");
                 }
+                var cells=RivalCountdownDisplay.Cells(l,s,clock);
+                Check(cells.Select(c=>c.Cell).SequenceEqual(warnings.SelectMany(e=>RuleEngine.Zone(l,s,e)).Distinct().OrderBy(c=>c)),
+                    "L"+l.id+" marks exactly the announced cells at T"+s.Turn);
+                Check(cells.All(c=>c.Empty==(s.Board[c.Cell]=='.')&&c.Moves>=0&&c.Moves<int.MaxValue),"L"+l.id+" cell state");
+                Check(cells.Any(c=>c.Urgent)==warnings.Any(e=>RivalCountdownDisplay.Urgent(l,s,clock,e)),"L"+l.id+" cells and tag turn urgent together");
+                if(warnings.Length==1&&!RuleEngine.IsTimed(warnings[0]))
+                    Check(cells.All(c=>text==c.Text+(c.Moves==1?" MOVE":" MOVES")&&c.Urgent==(c.Moves==1)),"L"+l.id+" cell number matches the tag, red on the last move");
                 Check(key==s.Key&&warnings.SequenceEqual(RuleEngine.Warnings(l,s)),"display is read-only");
             }
 
@@ -59,6 +66,9 @@ namespace SupermarketRush.Checks
             Check(Text(l2,start)=="2 MOVES"&&RuleEngine.Warnings(l2,start).Length==0,"Level 2 pending countdown, red zone still hidden");
             var first=RuleEngine.Play(l2,start,l2.expectedSolution[0]).State;
             Check(Text(l2,first)=="1 MOVE"&&RuleEngine.Warnings(l2,first).Length==1,"Level 2 warning at move 1");
+            Check(RivalCountdownDisplay.Cells(l2,start,null).Count==0,"Level 2 marks no cell before the warning");
+            var marks=RivalCountdownDisplay.Cells(l2,first,null);
+            Check(marks.Count==4&&marks.All(c=>c.Urgent&&c.Text=="1"),"Level 2 marks four cells for the last move");
             var grab=RuleEngine.Play(l2,first,l2.expectedSolution[1]);
             Check(grab.Frames.Any(f=>f.Kind==FrameKind.Grab)&&Text(l2,grab.State)==RivalCountdownDisplay.Safe,
                 "Level 2 takes on move 2, then SAFE");
@@ -70,12 +80,17 @@ namespace SupermarketRush.Checks
 
             var l11=ordered[10];var s11=RuleEngine.Start(l11);var c11=Clock(l11,s11);
             Check(Text(l11,s11,c11)=="10s · 2M","Level 11 original hybrid timer format");
+            Check(RivalCountdownDisplay.Cells(l11,s11,c11).All(c=>!c.Urgent&&c.Text=="2"),"Level 11 cells show the guaranteed moves");
             c11.Tick(RivalClock.AnnounceSeconds+2,true);
             var before=Text(l11,s11,c11);
             c11.Tick(30,false);
             Check(Text(l11,s11,c11)==before&&before=="8s · 2M","paused clock does not tick");
             var clockSnapshot=c11.Snapshot();var resumed=Clock(l11,s11);resumed.Restore(s11,clockSnapshot);
             Check(Text(l11,s11,resumed)==before,"resume/Undo restore timer seconds");
+            resumed.Tick(4.9,true);
+            Check(RivalCountdownDisplay.Cells(l11,s11,resumed).All(c=>!c.Urgent),"cells stay calm above three seconds");
+            resumed.Tick(.2,true);
+            Check(RivalCountdownDisplay.Cells(l11,s11,resumed).All(c=>c.Urgent&&c.Text=="2"),"cells turn urgent with the timer, not with the moves");
             resumed.Tick(20,true);
             Check(Text(l11,s11,resumed)=="2 MOVES","expired hybrid retains move floor");
 
@@ -93,6 +108,17 @@ namespace SupermarketRush.Checks
             e.mode=RivalMode.Time;e.activateItem=null;e.activateCount=0;e.triggerTurn=int.MaxValue;e.countdown=1;
             ps=RuleEngine.Start(pendingTimer);
             Check(Text(pendingTimer,ps,Clock(pendingTimer,ps))==RivalCountdownDisplay.Wait,"unrepresentable future count uses WAIT");
+
+            var overlap=TimedRivalDesigner.Clone(l2);var near=overlap.rivalEvents[0];var far=TimedRivalDesigner.Clone(l2).rivalEvents[0];
+            near.triggerTurn=far.triggerTurn=0;near.countdown=1;far.countdown=3;overlap.rivalEvents=new[]{far,near};
+            var os=RuleEngine.Start(overlap);
+            Check(RuleEngine.Warnings(overlap,os).Length==2&&RivalCountdownDisplay.Cells(overlap,os,null).All(c=>c.Urgent&&c.Text=="1"),
+                "a cell in two zones shows the nearer threat once");
+            near.mode=RivalMode.Time;near.timerSeconds=6;near.expiry=RivalMode.Immediate;near.countdown=0;overlap.rivalEvents=new[]{near};
+            os=RuleEngine.Start(overlap);var oc=Clock(overlap,os);
+            Check(RivalCountdownDisplay.Cells(overlap,os,oc).All(c=>!c.Urgent&&c.Text=="!"),"a true timer without guaranteed moves shows no invented number");
+            near.expiry=RivalMode.NextMove;
+            Check(RivalCountdownDisplay.Cells(overlap,os,oc).All(c=>c.Text=="1"),"a floor-zero hybrid still waits for the next move");
 
             var chain=timePack.levels.Single(l=>l.id==112);var cs=RuleEngine.Start(chain);var cc=Clock(chain,cs);
             foreach(var m in chain.expectedSolution.Take(2)){cs=RuleEngine.Play(chain,cs,m).State;cc.Sync(cs);}

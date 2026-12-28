@@ -654,3 +654,13 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - Trong Editor/Development, `endlessDeveloperUnlock` bật sẵn để chơi thử ngay. Bản release vẫn mở sau khi qua Level 10 (ĐỀ XUẤT).
 - CHƯA KIỂM CHỨNG: máy thật (fps, rung, nghe SFX) và cảm giác của người chơi thật. Tuning vẫn là ĐỀ XUẤT cho tới khi playtest.
 - Xem [visual và tích hợp](ENDLESS_RUSH_VISUAL.md), [logic và cân bằng](ENDLESS_RUSH_LOGIC_REPORT.md).
+
+## Decision Log — Cảnh báo từng ô kiểu Challenge cho Campaign (28/12/2026, nhánh feature/campaign-cell-warning)
+
+- ĐÃ DUYỆT hướng hình (chủ dự án chọn bản B và gửi hình concept Endless Rush làm chuẩn): mỗi ô Rival sắp lấy có khung neon riêng và số nước còn lại, tím chuyển đỏ khi còn 1 nước. Thay viền liền vùng H2-T4 (video B, 21/12/2026). Chủ dự án duyệt bản dựng sau khi xem clip và yêu cầu đưa lên main ngày 28/12/2026.
+- Chỉ đổi trình bày. Vùng cảnh báo, countdown, timer, retarget, cách Rival lấy hàng, catalog và generator không đổi. `RivalCountdownDisplay` quyết định ô nào, số mấy và khi nào gấp; tag HUD_04, khuôn mặt và ô cùng dùng một phép tính.
+- Đợt có đồng hồ: số trên ô là số nước còn được bảo đảm, giây vẫn ở HUD_04, ô đổi đỏ cùng lúc với HUD_04 (≤ 3 giây hoặc đã hết giờ). True timer không còn nước bảo đảm hiện `!`, không bịa số.
+- Ô trong vùng đã SOLD OUT mờ đi ngay khi dấu đóng xuống và sáng lại khi SALE lấp hàng. Nhịp thở theo Endless Rush (4,5 → 8 rad/s), HUD_04 cùng nhịp; Reduced Motion đứng yên.
+- Bài hướng dẫn Level 2: lớp tối chừa cả con số trên góc ô.
+- ĐÃ KIỂM CHỨNG: Expanded Checks (175.023 kiểm tra countdown trên 158 level và 27.427 trạng thái Production), Play Mode smoke của ba catalog Campaign (thêm bước so số trên ô với engine), smoke TUT, smoke Endless Rush trên bản đã ghép main `4b1b8f5`, ảnh thật ở 390×844, 320×568 và 768×1024.
+- CHƯA KIỂM CHỨNG: máy thật và người chơi thật.
