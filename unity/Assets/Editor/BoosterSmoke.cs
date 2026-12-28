@@ -16,8 +16,9 @@ namespace SupermarketRush.EditorTools
 {
     // Play Mode smoke of the three boosters, runnable in batchmode with a graphics device (no -nographics, no -quit):
     //   Unity -batchmode -projectPath <unity> -executeMethod SupermarketRush.EditorTools.BoosterSmoke.Run
-    //         [-boosterShots <folder>] [-boosterSize 390x844] [-boosterReduced] -logFile <log>
+    //         [-boosterShots <folder>] [-boosterSize 390x844] [-boosterReduced] [-boosterLessons] -logFile <log>
     // Level 6: Undo in play and on the lose screen. Level 12: Shuffle, then Undo gives the use back. Level 21: Hammer.
+    // -boosterLessons plays the three first-time lessons by following the hand instead.
     // Runs under its own product name, so saved progress is never touched; it changes no EditorPrefs either.
     [InitializeOnLoad]
     public static class BoosterSmoke
@@ -27,7 +28,7 @@ namespace SupermarketRush.EditorTools
         const BindingFlags Any=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
         static int stage;static double started,at;static string failure="";
         static Camera eye;static RenderTexture target;static Texture2D pixels;static int shot;
-        static State before;static Queue<Move> losing;static int timedIndex,clockEvent;static double clockBefore;static string shuffledFrom;
+        static State before;static Queue<Move> losing;static int timedIndex,clockEvent;static double clockBefore;static string shuffledFrom;static int picked,passes;
 
         static BoosterSmoke()
         {
@@ -46,7 +47,9 @@ namespace SupermarketRush.EditorTools
             // Without this the whole game stands still whenever another window has the focus. Put back in Finish.
             SessionState.SetBool(Flag+".background",PlayerSettings.runInBackground);PlayerSettings.runInBackground=true;
             PlayerPrefs.DeleteAll();PlayerPrefs.SetInt(IntroPlan.SeenKey,1);PlayerPrefs.SetInt("rush.motion.v1",args.Contains("-boosterReduced")?1:0);
-            PlayerPrefs.SetInt(TutorialPlan.BasicsSeenKey,1);PlayerPrefs.SetInt(TutorialPlan.SaleSeenKey,1);
+            bool lessons=args.Contains("-boosterLessons");SessionState.SetBool(Flag+".lessons",lessons);
+            foreach(var key in new[]{TutorialPlan.BasicsSeenKey,TutorialPlan.SaleSeenKey,TutorialPlan.RivalSeenKey})PlayerPrefs.SetInt(key,1);
+            if(!lessons)foreach(var key in new[]{TutorialPlan.UndoSeenKey,TutorialPlan.ShuffleSeenKey,TutorialPlan.HammerSeenKey})PlayerPrefs.SetInt(key,1);
             PlayerPrefs.SetInt(Key,5);PlayerPrefs.SetInt(Key+".streak",3);PlayerPrefs.Save();
             SessionState.SetInt(MobilePrototype.PlaytestCatalogPref,(int)CatalogChoice.Production);
             SessionState.SetBool(Flag,true);
@@ -55,6 +58,13 @@ namespace SupermarketRush.EditorTools
             EditorSceneManager.OpenScene("Assets/Scenes/MobilePrototype.unity");
             EditorApplication.isPlaying=true;
         }
+
+        [MenuItem("Supermarket Rush/Replay Tutorial On Next Play/Level 6 (Undo)")]
+        static void ReplayUndo()=>EditorPrefs.SetInt(MobilePrototype.TutorialReplayPref,5);
+        [MenuItem("Supermarket Rush/Replay Tutorial On Next Play/Level 12 (Shuffle)")]
+        static void ReplayShuffle()=>EditorPrefs.SetInt(MobilePrototype.TutorialReplayPref,6);
+        [MenuItem("Supermarket Rush/Replay Tutorial On Next Play/Level 21 (Hammer)")]
+        static void ReplayHammer()=>EditorPrefs.SetInt(MobilePrototype.TutorialReplayPref,7);
 
         static int[] Size=>SessionState.GetString(Flag+".size","390x844").Split('x').Select(int.Parse).ToArray();
         static T Get<T>(object o,string name)=>(T)o.GetType().GetField(name,Any).GetValue(o);
@@ -93,6 +103,40 @@ namespace SupermarketRush.EditorTools
             typeof(MobilePrototype).GetField("progress",Any).SetValue(app,new ProgressFlow(Get<LevelCatalog>(app,"catalog").levels.Length,index,3));
             Call(app,"Load",index,"normal");at=Time.unscaledTimeAsDouble;
         }
+        // ---- Lessons ----
+        static string Words(MobilePrototype app)=>System.Text.RegularExpressions.Regex.Replace(Get<TMPro.TMP_Text>(app,"lessonText").text,"<[^>]*>","");
+        static string Step(MobilePrototype app)=>Get<object>(app,"lessonStep").ToString();
+        static bool Seen(string key)=>PlayerPrefs.GetInt(key,0)==1;
+        // True once this step has been on the screen for a moment; then its words, their fit and its picture are kept.
+        static bool Said(MobilePrototype app,string step,string words)
+        {
+            if(Time.unscaledTimeAsDouble-at>14)Check(false,"no "+step+" step, still "+Step(app));
+            if(Busy(app)||Step(app)!=step||!Get<bool>(app,"lessonReady")||Get<CanvasGroup>(app,"lessonGroup").alpha<1||Get<float>(app,"lessonShown")<.6f)return false;
+            var text=Get<TMPro.TMP_Text>(app,"lessonText");text.ForceMeshUpdate();
+            Log(step+": \""+Words(app)+"\", "+text.textInfo.lineCount+" lines, size "+text.fontSize.ToString("0"));
+            Check(Words(app).Contains(words),step+" says "+Words(app));
+            Check(text.textBounds.size.y<=text.rectTransform.rect.height+2&&text.textBounds.size.x<=text.rectTransform.rect.width+2,step+" text leaves the card");
+            Shoot("level"+(Get<int>(app,"levelIndex")+1)+"-"+step.ToLowerInvariant());
+            return true;
+        }
+        static bool HandOn(MobilePrototype app,RectTransform target)
+        {
+            var hand=Get<RectTransform>(app,"lessonHand");
+            return hand.gameObject.activeInHierarchy&&target.rect.Contains((Vector2)target.InverseTransformPoint(hand.position));
+        }
+        static Move Pointed(MobilePrototype app)
+        {
+            int a=Get<int>(app,"handFrom"),b=Get<int>(app,"handTo"),w=Get<Level>(app,"level").columns;
+            return a<0?null:new Move(a/w+1,a%w+1,b/w+1,b%w+1);
+        }
+        static int Needed(MobilePrototype app)=>Now(app).Remaining.Values.Sum();
+        static void Taught(MobilePrototype app,Booster b,string key)
+        {
+            Check(Left(app,b)==1&&Saved(b)==1,"the "+b+" lesson does not leave exactly one free use: "+Left(app,b)+", saved "+Saved(b));
+            Check(Seen(key),"the "+b+" lesson is not remembered");
+            Open(app,BoosterRules.UnlockLevel(b)-1);Check(Get<TutorialLesson>(app,"lesson")==TutorialLesson.None,"the "+b+" lesson came back");
+        }
+
         // The same pointer events a finger sends: down on one cell, up on the same cell (tap) or on another (swipe).
         static void Finger(MobilePrototype app,int from,int to)
         {
@@ -134,6 +178,7 @@ namespace SupermarketRush.EditorTools
                         eye.orthographic=true;eye.nearClipPlane=.01f;eye.farClipPlane=10;eye.enabled=false;
                         target=new RenderTexture(size[0],size[1],24,RenderTextureFormat.ARGB32);pixels=new Texture2D(size[0],size[1],TextureFormat.RGB24,false);
                         eye.targetTexture=target;canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=eye;canvas.planeDistance=1;
+                        if(SessionState.GetBool(Flag+".lessons",false)){Open(app,5);Next(100);return;}
                         Open(app,4);Next(1);return;
                     }
                     case 1: // Level 5: everything is still locked, and a tap on a locked slot does nothing.
@@ -261,6 +306,70 @@ namespace SupermarketRush.EditorTools
                         Tap(app,Booster.Undo);
                         Check(ReferenceEquals(before,Now(app))&&Math.Abs(Get<RivalClock>(app,"rivalClock").ElapsedSeconds(clockEvent)-clockBefore)<.001,"Undo did not bring the clock back");
                         stage=99;EditorApplication.isPlaying=false;return;
+
+                    case 100: // Level 6: what Undo does, on a lit button that is not greyed out.
+                        if(!Said(app,"Unlock","New booster! Undo"))return;
+                        Check(Slot(app,Booster.Undo).color==Color.white&&!Locked(app,Booster.Undo)&&Locked(app,Booster.Shuffle),"the new button does not look open");
+                        Check(!Get<CanvasGroup>(app,"lessonGroup").blocksRaycasts,"the lesson blocks touches");Next(101);return;
+                    case 101: // One move under the hand.
+                        if(!Said(app,"Try","First, make this move"))return;
+                        before=Now(app);picked=Needed(app);Call(app,"TryMove",Pointed(app));Next(102);return;
+                    case 102: // The hand taps Undo.
+                        if(!Said(app,"Tap","Tap Undo"))return;
+                        Check(Needed(app)<picked,"the shown move collected nothing");Check(HandOn(app,Slot(app,Booster.Undo).rectTransform),"the hand is not on Undo");
+                        Tap(app,Booster.Undo);Next(103);return;
+                    case 103:
+                        if(!Said(app,"Used","1 free Undo left"))return;
+                        Check(ReferenceEquals(before,Now(app)),"the move is not back");Next(104);return;
+                    case 104:
+                        if(Step(app)!="Quiet"||Get<CanvasGroup>(app,"lessonGroup").alpha>0){Check(waited<6,"the lesson does not end");return;}
+                        Taught(app,Booster.Undo,TutorialPlan.UndoSeenKey);Open(app,11);Next(105);return;
+                    case 105: // Level 12: Shuffle right at the start.
+                        if(!Said(app,"Unlock","New booster! Shuffle"))return;
+                        Next(106);return;
+                    case 106:
+                        if(!Said(app,"Tap","Tap Shuffle"))return;
+                        Check(HandOn(app,Slot(app,Booster.Shuffle).rectTransform),"the hand is not on Shuffle");
+                        before=Now(app);Tap(app,Booster.Shuffle);Next(107);return;
+                    case 107:
+                        if(!Said(app,"Used","1 free Shuffle left"))return;
+                        Check(before.Board!=Now(app).Board&&Now(app).Turn==0,"nothing was shuffled");
+                        Taught(app,Booster.Shuffle,TutorialPlan.ShuffleSeenKey);Open(app,20);Next(108);return;
+                    case 108: // Level 21: the Hammer, then an item. Putting it away goes one step back.
+                        if(!Said(app,"Unlock","New booster! Hammer"))return;
+                        Next(109);return;
+                    case 109:
+                        if(!Said(app,"Tap","Tap the Hammer"))return;
+                        Check(HandOn(app,Slot(app,Booster.Hammer).rectTransform),"the hand is not on the Hammer");
+                        Tap(app,Booster.Hammer);Next(110);return;
+                    case 110:
+                        if(!Said(app,"Pick","Now tap an item"))return;
+                        Tap(app,Booster.Hammer);Next(111);return;
+                    case 111:
+                        if(!Said(app,"Tap","Tap the Hammer"))return;
+                        Tap(app,Booster.Hammer);Next(112);return;
+                    case 112:
+                    {
+                        if(!Said(app,"Pick","Now tap an item"))return;
+                        var tiles=Get<List<Image>>(app,"tileImages");int cell=tiles.FindIndex(t=>t.rectTransform==Get<RectTransform>(app,"handTap"));
+                        Check(cell>=0&&HandOn(app,tiles[cell].rectTransform),"the hand is not on an item");if(cell<0)return;
+                        picked=Needed(app);Finger(app,cell,cell);Next(113);return;
+                    }
+                    case 113:
+                        if(!Said(app,"Used","1 free Hammer left"))return;
+                        Check(Needed(app)<picked&&Now(app).Turn==0,"the shown item was not collected");
+                        Taught(app,Booster.Hammer,TutorialPlan.HammerSeenKey);
+                        // A player who plays on instead: the hand asks a few times, then stays away for good and nothing is spent.
+                        PlayerPrefs.DeleteKey(TutorialPlan.HammerSeenKey);Open(app,20);passes=0;Next(114);return;
+                    case 114: // The lesson looks at the new board one frame after it settles.
+                        if(Busy(app)||waited<.3||!ReferenceEquals(Get<State>(app,"lessonState"),Now(app)))return;
+                        if(passes<=TutorialPlan.BoosterPasses)
+                        {
+                            Check(!Seen(TutorialPlan.HammerSeenKey)&&Step(app)!="Quiet","the lesson gave up after "+passes+" moves");
+                            passes++;Call(app,"TryMove",TutorialPlan.Suggest(Get<Level>(app,"level"),Now(app),false).First(r=>r!=null).First());Next(114);return;
+                        }
+                        Check(Step(app)=="Quiet"&&Seen(TutorialPlan.HammerSeenKey)&&Left(app,Booster.Hammer)==1,"the lesson does not let the player be: "+Step(app));
+                        stage=99;EditorApplication.isPlaying=false;return;
                 }
             }
             catch(Exception e){Check(false,e.GetType().Name+": "+(e.InnerException?.ToString()??e.ToString()));}
@@ -274,7 +383,7 @@ namespace SupermarketRush.EditorTools
             PlayerSettings.runInBackground=SessionState.GetBool(Flag+".background",false);SessionState.EraseBool(Flag+".background");
             bool ok=failure==""&&stage==99;
             foreach(var k in new[]{".shots",".size",".product"})SessionState.EraseString(Flag+k);
-            SessionState.EraseBool(Flag);SessionState.EraseInt(MobilePrototype.PlaytestCatalogPref);
+            SessionState.EraseBool(Flag+".lessons");SessionState.EraseBool(Flag);SessionState.EraseInt(MobilePrototype.PlaytestCatalogPref);
             Debug.Log(ok?"[Booster smoke] PASS":"[Booster smoke] FAIL: "+(failure!=""?failure:"stopped at stage "+stage));
             if(Application.isBatchMode)EditorApplication.Exit(ok?0:1);
         }

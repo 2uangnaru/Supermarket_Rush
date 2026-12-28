@@ -664,6 +664,12 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 ## Decision Log — Logic booster và mở khóa (28/12/2026, nhánh feature/boosters)
 - ĐÃ DUYỆT (chủ dự án): mở khóa lần lượt từ trái qua phải, Quay lại ở Level 6, Đảo hàng ở Level 12, Búa ở Level 21. Mỗi loại tặng 2 lượt, một cho TUT và một để dùng thật. Ba level này không trùng TUT, món mới, cơ chế mới hay level Hard.
 - ĐỀ XUẤT, đã code chờ chơi thử: luật chi tiết của từng booster, dùng Quay lại ở màn thua (giữ Win Streak), hoàn lượt khi quay lại qua một booster khác, Búa từ chối nếu làm hết nước đi, Đảo hàng luôn còn đường thắng.
-- CHƯA CHỐT: nguồn lượt sau khi hết 2 lượt tặng. CHƯA LÀM: TUT ba booster, ghép trên nền TUT Rival đã lên main (`0707257`).
+- CHƯA CHỐT: nguồn lượt sau khi hết 2 lượt tặng. TUT ba booster: xem mục dưới.
 - ĐÃ KIỂM CHỨNG: core checks, Expanded Checks và Play Mode smoke trong Unity 6000.0.80f1. CHƯA KIỂM CHỨNG: máy thật và người chơi thật.
 - Không đổi level, catalog, generator, solver hay luật nước đi. Xem [Booster](BOOSTERS.md).
+
+## Decision Log — TUT ba booster (28/12/2026, nhánh feature/boosters)
+- ĐÃ DUYỆT (chủ dự án): mỗi booster có TUT và một lượt dùng thử ở level mở. Riêng Undo đi trước một nước theo bàn tay, rồi bàn tay mới chỉ vào nút Undo.
+- ĐỀ XUẤT, đã code chờ chơi thử: chữ của từng bước, thêm bước giới thiệu nút mới, bàn tay thôi nhắc sau ba nước không dùng, Level 21 chỉ vào món cần lấy được nhiều nhất và còn đường thắng.
+- ĐÃ KIỂM CHỨNG: core checks và Play Mode smoke ba bài học trong Unity 6000.0.80f1. CHƯA KIỂM CHỨNG: máy thật và người chơi mới.
+- Không đổi luật, board, level, catalog hay thứ tự level. Xem [Tutorial](TUTORIAL_SYSTEM.md).

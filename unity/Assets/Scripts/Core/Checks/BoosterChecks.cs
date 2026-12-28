@@ -23,7 +23,7 @@ namespace SupermarketRush.Checks
                 int at=BoosterRules.UnlockLevel(b);
                 Check(!BoosterRules.Unlocked(b,at-2)&&BoosterRules.Unlocked(b,at-1)&&BoosterRules.Unlocked(b,levels.Length),b+" opens on its level and stays open");
                 Check(levels[at-1].GetDifficulty()==LevelDifficulty.Normal,b+" does not open on a Hard level");
-                Check(TutorialPlan.For(levels,at-1,at-1,false,false,false,false)==TutorialLesson.None,b+" shares its level with no other lesson");
+                Check(TutorialPlan.For(levels,at-1,at-1,_=>false,false)==TutorialLesson.Undo+(int)b,b+" shares its level with no other lesson");
                 Check(!(levels[at-1].rivalEvents??Array.Empty<RivalEvent>()).Any(RuleEngine.IsTimed),b+" opens without a running timer");
             }
             // Uses: two free ones, never below zero, and a saved count wins over the free ones.

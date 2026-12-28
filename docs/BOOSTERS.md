@@ -1,6 +1,6 @@
 # Booster: Quay lại, Đảo hàng, Búa
 
-Nhánh `feature/boosters`, 28/12/2026. Chưa lên main. TUT của ba booster chưa làm; TUT Rival đã lên main (`0707257`) nên có thể ghép tiếp.
+Nhánh `feature/boosters`, 28/12/2026. Chưa lên main. Đã có TUT ở ba level mở, xem [Tutorial](TUTORIAL_SYSTEM.md).
 
 ## Đã duyệt (chủ dự án, 28/12/2026)
 
@@ -39,12 +39,12 @@ Chung cho cả ba:
 ## Đã kiểm chứng
 
 - `BoosterChecks` trên 50 level: 30.249 kiểm tra, gồm cả phần ghi nhận dữ liệu.
-- `BoosterSmoke` trong Unity Play Mode ở 390×844, 768×1024 và 360×640 (Reduced Motion): Level 5 khóa cả ba, Level 6 Undo trong ván và ở màn thua, Level 12 Đảo hàng, Level 21 Búa, Level 11 Undo trả đồng hồ về đúng giây lúc đi nước đó.
+- `BoosterSmoke` trong Unity Play Mode ở 390×844, 768×1024 và 360×640 (Reduced Motion): Level 5 khóa cả ba, Level 6 Undo trong ván và ở màn thua, Level 12 Đảo hàng, Level 21 Búa, Level 11 Undo trả đồng hồ về đúng giây lúc đi nước đó. Thêm `-boosterLessons` để chạy ba bài TUT, cũng ở ba cỡ màn hình trên.
 - Đảo hàng lúc đầu level trên máy tính: trung bình 9 ms, lâu nhất 48 ms.
 
 ## Chưa làm, chưa chốt
 
-- TUT ở Level 6, 12, 21.
+- Khi cầm Búa ngoài bài TUT, gợi ý chỉ là món hàng nhấp nháy. Dòng "TAP AN ITEM" và "TRY ANOTHER ITEM" nằm ở hàng phản ứng chung, vốn không hiện trên các cỡ máy đã thử.
 - Nguồn lượt sau khi dùng hết 2 lượt tặng (chưa có shop hay coin). Khi hết, ô hiện 0 và mờ đi.
 - Giới hạn số lần Undo mỗi ván: chưa cần khi chỉ có 2 lượt, xét lại khi có nguồn lượt mới.
 - Ở vài thế đã hỏng, không có cách xếp nào thắng được, nên Đảo hàng bị mờ đúng lúc người chơi muốn dùng.

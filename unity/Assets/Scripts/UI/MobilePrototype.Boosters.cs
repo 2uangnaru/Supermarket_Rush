@@ -49,7 +49,7 @@ namespace SupermarketRush.Mobile
         private void ResetBoosters()
         {
             ArmHammer(false);
-            boosterProgress=progress.Cleared;shuffleBlocked=null;
+            boosterProgress=Mathf.Max(progress.Cleared,levelIndex);shuffleBlocked=null;
         }
         private bool BoosterReady(Booster b)
         {
@@ -63,7 +63,7 @@ namespace SupermarketRush.Mobile
             {
                 bool open=BoosterRules.Unlocked(slot.Kind,boosterProgress);
                 VisualSlot.Skin(slot.Icon,open?slot.Art:VisualIds.BoosterLocked,Purple,true);
-                if(open&&!BoosterReady(slot.Kind))slot.Icon.color=new Color(.74f,.69f,.82f,1);
+                if(open&&!BoosterReady(slot.Kind)&&!(lessonStep==LessonStep.Unlock&&LessonBooster==slot.Kind))slot.Icon.color=new Color(.74f,.69f,.82f,1);
                 slot.Lock.enabled=!open;
                 slot.Badge.gameObject.SetActive(open);
                 slot.Count.text=boosters.Left(slot.Kind).ToString();
@@ -83,7 +83,7 @@ namespace SupermarketRush.Mobile
             else ArmHammer(true);
         }
         private void SaveBooster(Booster b){PlayerPrefs.SetInt(BoosterKey(b),boosters.Left(b));PlayerPrefs.Save();}
-        private void SpendBooster(Booster b){boosters.Spend(b);SaveBooster(b);RefreshBoosters();}
+        private void SpendBooster(Booster b){boosters.Spend(b);SaveBooster(b);LessonBoosterSpent(b);RefreshBoosters();}
 
         private void UseUndo()
         {

@@ -1,10 +1,12 @@
 # Tutorial System
 
-## TUT lần đầu ở Level 1, Level 2 và Level 4
+## TUT lần đầu ở Level 1, 2, 4 và ba level mở booster
 
 Level 1 và Level 4: đã lên main 24/12/2026. Level 2 (AI và vùng cảnh báo): đã lên main 28/12/2026 theo yêu cầu chủ dự án sau khi xem demo. Chưa thử trên máy thật và với người chơi mới.
 
-Người chơi mới được chỉ tận tay đúng ba lần. Mỗi bài chỉ hiện một lần, và không hiện ở level đã qua.
+Level 6, 12, 21 (booster): nhánh `feature/boosters`, 28/12/2026, chờ chơi thử, chưa lên main.
+
+Người chơi mới được chỉ tận tay đúng sáu lần. Mỗi bài chỉ hiện một lần, và không hiện ở level đã qua.
 
 | Level | Bước | Chữ trên khung | Phần được chiếu sáng |
 |---|---|---|---|
@@ -18,23 +20,36 @@ Người chơi mới được chỉ tận tay đúng ba lần. Mỗi bài chỉ 
 | 4 | Tích SALE | Match items not on your list to fill FLASH SALE! | Các ô của match, thẻ FLASH SALE, bàn tay |
 | 4 | Nước cuối | One more off-list match to start the SALE! | Như trên |
 | 4 | Hàng về | Fresh items are in! Now finish your list. | Không làm tối |
+| 6 | Mở Undo | New booster! Undo takes back a move. | Nút Undo, viền vàng |
+| 6 | Đi thử | First, make this move. | Các ô của match, bàn tay vuốt mẫu |
+| 6 | Dùng thử | Changed your mind? Tap Undo! | Nút Undo, bàn tay chạm |
+| 12 | Mở Đảo hàng | New booster! Shuffle mixes up the shelf. | Nút Đảo hàng, viền vàng |
+| 12 | Dùng thử | Need a new layout? Tap Shuffle! | Nút Đảo hàng, bàn tay chạm |
+| 21 | Mở Búa | New booster! Hammer grabs any item. | Nút Búa, viền vàng |
+| 21 | Cầm Búa | Tap the Hammer to pick it up! | Nút Búa, bàn tay chạm |
+| 21 | Chọn món | Now tap an item. Try this one! | Món nên lấy, bàn tay chạm |
+| 6, 12, 21 | Dùng xong | Your move is back! / All mixed up! / Got it! + 1 free ... left. | Không làm tối |
 
 - Level 4 là level đầu tiên có FLASH SALE. Code tự tìm level này, không ghi cứng số 4. Số món và tên món lấy từ level.
 - Level 2 là level đầu tiên có AI, cũng do code tự tìm. Ở level này không nước nào cứu được hết đồ trong vùng (đã thử mọi nước hợp lệ), nên bài học không hứa cứu hết mà dạy lấy món mình cần trước. Bàn tay ưu tiên nước lấy được món cần trong vùng và vẫn còn đường thắng; không còn đường thắng thì chỉ hiện chữ. Chữ nói "this zone" thay vì "red zone" vì vùng đang hiển thị màu tím.
 - Bài Level 2 chỉ ghi nhớ đã học khi AI lấy xong mà ván còn tiếp. Thua ngay ở lượt đó thì lần chơi lại vẫn có bài học.
+- **Bài booster** ở đúng level mở booster đó (`BoosterRules.UnlockLevel`), và chỉ khi còn lượt. Lượt dùng trong bài là một trong hai lượt tặng, nên sau bài còn 1 lượt để dùng thật.
+  - Ghi nhớ đã học ngay khi lượt được dùng. Người chơi không dùng mà đi tiếp thì bàn tay hỏi lại sau hai nước đầu, sau nước thứ ba thì thôi hẳn và giữ nguyên hai lượt.
+  - Level 6: nước đi thử gom món cần và vẫn còn đường thắng, nên bỏ qua Undo cũng không sao. Level 21: bàn tay chỉ món cần, lấy được nhiều nhất và còn đường thắng; chạm món khác vẫn được. Cất Búa thì bài lùi lại một bước.
+  - Bài booster không có gợi ý khi đứng yên sau khi xong.
 - **Không khóa thao tác.** Lớp TUT bỏ qua mọi chạm; nước hợp lệ nào cũng được nhận. Người chơi đi nước khác thì bài học tính lại từ board mới.
 - Bàn tay chỉ trỏ vào nước đã được solver chứng minh còn đường thắng. Không tìm được thì bàn tay không hiện, không chỉ bừa.
 - Các hình mở đầu (mục tiêu, AI báo trước, vì sao cần SALE) tự chuyển sau 1,9 s, 2,8 s và 3 s, hoặc khi chạm màn hình.
 - Sau bài học, đứng yên 4,5 s thì bàn tay hiện lại, không làm tối và không có chữ.
 - TUT ẩn khi board đang chạy, khi mở Settings, popup, Loading hoặc intro. Reduced Motion: tay không trượt, không phóng to, chỉ đổi giữa ô đầu và ô cuối.
-- Không đổi luật, board, thứ tự level, lượt đi hay save. Chỉ thêm ba cờ PlayerPrefs `rush.tutorial.basics.v1`, `rush.tutorial.rival.v1` và `rush.tutorial.sale.v1`.
-- Đây là ngoại lệ duy nhất cho quy tắc "No dimming" của V1 bên dưới. Chỉ dùng cho ba bài lần đầu; phần còn lại của V1 giữ nguyên.
+- Không đổi luật, board, thứ tự level, lượt đi hay save. Chỉ thêm các cờ PlayerPrefs `rush.tutorial.<bài>.v1` với `<bài>` là `basics`, `rival`, `sale`, `undo`, `shuffle`, `hammer`.
+- Đây là ngoại lệ duy nhất cho quy tắc "No dimming" của V1 bên dưới. Chỉ dùng cho các bài lần đầu; phần còn lại của V1 giữ nguyên.
 
 Asset: `HAND_04` là emoji 3D "Backhand index pointing up" của Microsoft Fluent Emoji, giấy phép MIT (`HAND_04_LICENSE.txt` đi kèm). Đã xoay nghiêng, thu bề ngang mu bàn tay, thêm viền và bóng. Đầu ngón trỏ luôn nằm đúng giữa món hàng.
 
-Code: `TutorialPlan` (thuần, có test), `MobilePrototype.Tutorial.cs` (hiển thị), `TUT_DIM_01.shader` (làm tối có khoét ô). Test: `TutorialChecks` (CI và Expanded Checks) và `TutorialSmoke.Run` (Play Mode, đi theo bàn tay đến khi thắng cả ba level).
+Code: `TutorialPlan` (thuần, có test), `MobilePrototype.Tutorial.cs` (hiển thị), `TUT_DIM_01.shader` (làm tối có khoét ô). Test: `TutorialChecks` (CI và Expanded Checks) và `TutorialSmoke.Run` (Play Mode, đi theo bàn tay đến khi thắng Level 1, 2, 4), `BoosterSmoke.Run -boosterLessons` (ba bài booster).
 
-Xem lại trong Editor: menu **Supermarket Rush → Replay Tutorial On Next Play**, chọn Level 1, Level 2 hoặc Level 4, rồi bấm Play. Game mở thẳng level đó và giữ nguyên số level đã qua.
+Xem lại trong Editor: menu **Supermarket Rush → Replay Tutorial On Next Play**, chọn Level 1, 2, 4, 6, 12 hoặc 21, rồi bấm Play. Game mở thẳng level đó và giữ nguyên số level đã qua.
 
 # Tutorial System V1 — Adaptive, non-blocking
 
