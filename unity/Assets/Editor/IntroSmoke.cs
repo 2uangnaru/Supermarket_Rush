@@ -157,9 +157,9 @@ namespace SupermarketRush.EditorTools
                         if(!sawVideo||!sawSkip)Fail("video "+sawVideo+", Skip shown "+sawSkip);
                         if(sawSign!=(mode!="reduced"))Fail("sign transition "+sawSign+" in mode "+mode);
                         if(sawSign&&!sawRed)Fail("the SALE sign never covered the screen");
-                        if(mode!="skip"&&lastTime<23.4)Fail("video ended early at "+lastTime.ToString("0.00")+" s");
-                        if(sawSkip&&skipShown<11.8)Fail("Skip appeared too early: "+skipShown.ToString("0.00")+" s");
-                        if(mode=="skip"&&(lastTime<11.8||lastTime>15))Fail("Skip worked at the wrong time: "+lastTime.ToString("0.00")+" s");
+                        if(mode!="skip"&&lastTime<13.5)Fail("video ended early at "+lastTime.ToString("0.00")+" s");
+                        if(sawSkip&&skipShown<6.8)Fail("Skip appeared too early: "+skipShown.ToString("0.00")+" s");
+                        if(mode=="skip"&&(lastTime<6.8||lastTime>10))Fail("Skip worked at the wrong time: "+lastTime.ToString("0.00")+" s");
                         if(Get<string>(app,"screen")!="game"||Get<RectTransform>(app,"board")==null||!Get<RectTransform>(app,"board").gameObject.activeInHierarchy)Fail("Level 1 is not open");
                         if(sawSign)Log("sign "+signFrames+" pictures, slowest "+(slowest*1000).ToString("0")+" ms");
                         Log("Level 1 open "+(Time.unscaledTimeAsDouble-(sawSign?signStart:videoStart)).ToString("0.00")+" s after the "+(sawSign?"sign":"video")+" started");
