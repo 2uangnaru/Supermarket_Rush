@@ -614,6 +614,7 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - 24/12/2026 — theo góp ý của chủ dự án sau khi thử: bỏ đoạn chạy đến quầy SALE cuối (video còn 23,9 giây); lần đầu vào game không có màn Loading, video là hình đầu tiên; Skip đổi thành nhãn hồng của game; màu video chỉnh sáng và tươi hơn cho khớp game. Đưa lên main theo yêu cầu chủ dự án để chơi thử.
 - 28/12/2026 — ĐÃ DUYỆT qua demo: rút video còn 13,9 giây, mở đầu từ cảnh nhân vật chính nhặt quả cà chua (nhánh `feature/intro-short`). Skip vẫn hiện từ giữa video (khoảng 7 giây). Luật, level và chuyển cảnh không đổi.
 - CHƯA CHỐT: dấu ✦ của Google Flow và quyền thương mại của video trước khi phát hành.
+- 28/12/2026 — ĐÃ DUYỆT, chủ dự án xem clip và yêu cầu đưa lên main (nhánh `feature/intro-loading`). Theo yêu cầu chủ dự án: lần đầu vào game có lại màn Loading, tan dần sang video và tiếng tăng dần để không bất ngờ; bỏ chữ "LOADING... %" trên mọi màn Loading. Thay quyết định 24/12/2026 về việc không có Loading ở lần đầu. [Intro video](INTRO_VIDEO.md)
 - Xem [Intro video](INTRO_VIDEO.md).
 
 ## Decision Log — Endless Rush: logic (nhánh feature/endless-rush-logic)

@@ -25,6 +25,15 @@ namespace SupermarketRush.Presentation
         public const float WarmUp=2.4f;
         // A video that is not ready, or stops moving, never blocks the game.
         public const float PrepareTimeout=4f, StallTimeout=2.5f;
+        // Loading leads into the film: bar and characters fade, then the background dissolves into the first picture while the
+        // camera glides in. The film starts to move near the end of the dissolve and its sound rises from silence.
+        public const float LoadingFill=1.2f, Dissolve=1.0f, DissolvePlay=.70f, ArrivalEnd=2.5f;
+        private const float FrontFade=.40f, BackFrom=.22f, ArrivalMove=2.2f, ArrivalScale=.07f, SoundRise=1.1f;
+        public static float LoadingFront(float seconds)=>1-Smooth(seconds/FrontFade);
+        public static float LoadingBack(float seconds)=>1-Smooth((seconds-BackFrom)/(Dissolve-BackFrom));
+        public static float ArrivalZoom(float seconds){float r=1-Clamp(seconds/ArrivalMove);return 1+ArrivalScale*r*r*r;}
+        public static float ArrivalSound(float film)=>Smooth(film/SoundRise);
+        private static float Smooth(float v){v=Clamp(v);return v*v*(3-2*v);}
         // Colours of the video and the sign, measured against the main screen and the board.
         public const float GradeGamma=.80f, GradeRed=1.03f, GradeGreen=1.04f, GradeBlue=1.18f, GradeSaturation=1.22f;
         // Skip is a small label that fades in halfway and is gone again before the last push-in reaches the SALE sign.
