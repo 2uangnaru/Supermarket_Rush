@@ -1,0 +1,38 @@
+name: Endless Rush visual checks
+on:
+  push:
+    paths:
+      - 'unity/Assets/Scripts/**/EndlessRush*.cs'
+      - 'unity/Assets/Scripts/**/MobilePrototype.EndlessRush*.cs'
+      - 'unity/Assets/Editor/EndlessRushVisualSmoke.cs'
+      - 'unity/Assets/Resources/Visuals/ER_*.png*'
+      - 'tests/endless-*/**'
+      - 'tests/endless-rush-visual.test.mjs'
+      - '.github/workflows/endless-visual-checks.yml'
+  pull_request:
+    paths:
+      - 'unity/Assets/Scripts/**/EndlessRush*.cs'
+      - 'unity/Assets/Scripts/**/MobilePrototype.EndlessRush*.cs'
+      - 'unity/Assets/Editor/EndlessRushVisualSmoke.cs'
+      - 'unity/Assets/Resources/Visuals/ER_*.png*'
+      - 'tests/endless-*/**'
+      - 'tests/endless-rush-visual.test.mjs'
+      - '.github/workflows/endless-visual-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/endless-rush-visual.test.mjs
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - working-directory: tests/endless-feel
+        run: dotnet run --project EndlessRush.FeelChecks.csproj --configuration Release -- "$GITHUB_WORKSPACE"

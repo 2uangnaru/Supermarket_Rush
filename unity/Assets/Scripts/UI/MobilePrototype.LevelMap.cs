@@ -96,6 +96,7 @@ namespace SupermarketRush.Mobile
 
         private void ShowLevelMap()
         {
+            ERCloseView();
             CancelTutorialSearch();
             tracker?.Quit("home");
             reactionToken++;
@@ -181,6 +182,7 @@ namespace SupermarketRush.Mobile
             mapNav = nav.rectTransform;
             mapNavBleed = Panel(mapNav, "MAIN_NAV_BLEED", nav.sprite != null ? new Color32(128, 54, 209, 255) : MapPurple);
             mapNavBleed.gameObject.SetActive(false);
+            BuildEndlessMapTabs();
 
             string action = progress.Complete ? "Replay" : "Play";
             string playArt = action == "Play" && VisualSlot.Find(MainPlay) != null ? MainPlay : "UI_BUTTON_PRIMARY";
@@ -205,8 +207,7 @@ namespace SupermarketRush.Mobile
             SpriteSlot(mapFrame, MapPreviewArt[5], .813f, .787f, .988f, .886f);
             SpriteSlot(mapFrame, MapPreviewArt[6], .813f, .669f, .988f, .772f);
             SpriteSlot(mapFrame, MapPreviewArt[7], .813f, .536f, .988f, .635f);
-            SpriteSlot(mapChrome, MapPreviewArt[8], .09f, .018f, .24f, .114f);
-            SpriteSlot(mapChrome, MapPreviewArt[9], .726f, .018f, .947f, .117f);
+            // Shop/Challenge icons now belong to the persistent map navigation.
         }
 #endif
 

@@ -33,6 +33,11 @@ namespace SupermarketRush.EditorTools
             foreach(var id in new[]{SupermarketRush.Presentation.TutorialPlan.Hand,SupermarketRush.Presentation.TutorialPlan.Bubble,SupermarketRush.Presentation.TutorialPlan.Ring})
                 if(Resources.Load<Sprite>("Visuals/"+id)==null)throw new System.InvalidOperationException("Tutorial asset missing: "+id);
             if(Resources.Load<Shader>("Visuals/"+SupermarketRush.Presentation.TutorialPlan.Dim)==null)throw new System.InvalidOperationException("Tutorial shader missing");
+            // Endless Rush engine, and the factory the UI starts a run through.
+            EndlessRushChecks.Run(new[]{journey,LevelLoader.Load()},message=>Debug.Log(message));
+            SupermarketRush.Core.EndlessRush.EndlessRushBinding.Register();
+            var rush=SupermarketRush.Core.EndlessRush.EndlessRushProvider.IsReady?SupermarketRush.Core.EndlessRush.EndlessRushProvider.Create(7,1200):null;
+            if(rush==null||rush.Current.BestAtStart!=1200||rush.Current.IsOver)throw new System.InvalidOperationException("Endless Rush factory not registered");
             // Generator V5.0 progression (the previous default run, still playable) and its metadata.
             var production=Resources.Load<TextAsset>(ProductionCatalog.PreviousResource);
             var productionCatalog=production==null?null:JsonUtility.FromJson<LevelCatalog>(production.text);

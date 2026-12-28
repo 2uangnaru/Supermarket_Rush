@@ -1,0 +1,602 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+using SupermarketRush.Core.EndlessRush;
+using SupermarketRush.Presentation;
+
+namespace SupermarketRush.Mobile
+{
+    public sealed partial class MobilePrototype
+    {
+        // Endlessness is a presentation of engine frames, never a second rule engine.
+        private RectTransform erRegisterRoot,erSaleRoot,erChargeTrack;
+        private Image[] erSegmentFills;
+        private int erHudThreshold;
+        private bool erHudReady,erFastForward,erSaleAnimating,erVibrated,erLayoutKnown,erAudioPaused;
+        private int erScoreFrom,erScoreTarget,erScoreShown,erBestAtStart,erLastCharge,erLastMatchCell=-1;
+        private float erScoreElapsed,erScoreDuration,erGainElapsed,erBannerElapsed,erRecordElapsed,erChargePulse;
+        private float erBannerPop=1f,erStampClock,erStampImpact=-1f,erInvalidElapsed;
+        private Color erBannerTint;
+        private Vector2 erLastGridSize,erLastContentSize,erLastGridPosition,erChargeStart;
+        private readonly float[] erStampAges=new float[EndlessSnapshot.Count];
+        private int erInvalidA=-1,erInvalidB=-1;
+        private Image erChargeFlight;
+        private float erChargeElapsed;
+        private AudioSource erCueVoice,erAccentVoice;
+        private readonly Stack<Image> erFreeFx=new Stack<Image>();
+        private readonly HashSet<Image> erActiveFx=new HashSet<Image>();
+        private readonly List<Image> erRecordSparks=new List<Image>();
+
+        private bool ERAnimateNow=>!feel.reducedMotion&&!erFastForward;
+        private static float EROut(float p)=>EndlessRushFeel.EaseOut(p);
+        private static float ERPulse(float p)=>EndlessRushFeel.Beat(p);
+
+        private void ERResetFeel()
+        {
+            erRegisterRoot=erSaleRoot=erChargeTrack=null;erSegmentFills=null;erHudThreshold=0;
+            erHudReady=erFastForward=erSaleAnimating=erVibrated=erLayoutKnown=erAudioPaused=false;
+            erScoreFrom=erScoreTarget=erScoreShown=erBestAtStart=erLastCharge=0;erLastMatchCell=-1;
+            erScoreElapsed=erScoreDuration=0;erGainElapsed=EndlessRushFeel.ScoreGainSeconds;
+            erBannerElapsed=EndlessRushFeel.BannerSeconds;erRecordElapsed=EndlessRushFeel.RecordPulseSeconds;erChargePulse=1;
+            erStampClock=0;erStampImpact=-1;erInvalidA=erInvalidB=-1;erChargeFlight=null;erChargeElapsed=0;
+            for(int i=0;i<erStampAges.Length;i++)erStampAges[i]=-1f;
+            erRecordSparks.Clear();erFreeFx.Clear();erActiveFx.Clear();
+            if(erCueVoice!=null)erCueVoice.Stop();if(erAccentVoice!=null)erAccentVoice.Stop();
+            erCueVoice=erAccentVoice=null;
+        }
+        private void ERCreateAudio()
+        {
+            erCueVoice=erRoot.gameObject.AddComponent<AudioSource>();
+            erAccentVoice=erRoot.gameObject.AddComponent<AudioSource>();
+            foreach(var voice in new[]{erCueVoice,erAccentVoice})
+            {voice.playOnAwake=false;voice.spatialBlend=0;voice.loop=false;voice.dopplerLevel=0;}
+        }
+        private void ERSound(string id,float gain=1,float pitch=1,bool accent=false)
+        {
+            if(!enableSound||appPaused||!appFocused||erFastForward||string.IsNullOrEmpty(id))return;
+            var voice=accent?erAccentVoice:erCueVoice;if(voice==null)return;
+            if(!soundCache.TryGetValue(id,out var clip)){clip=Resources.Load<AudioClip>("Audio/"+id);soundCache[id]=clip;}
+            if(clip==null)return;
+            // Two independent short voices; no changing pitch on the campaign AudioSource.
+            voice.Stop();voice.pitch=Mathf.Clamp(pitch,.85f,1.45f);
+            voice.PlayOneShot(clip,sfxVolume*Mathf.Clamp01(gain));
+        }
+        private void ERHaptic()
+        {
+            // Platform's standard vibration, deliberately one meaningful event per move.
+            if(!enableHaptics||erVibrated||appPaused||!appFocused||erFastForward||!Application.isMobilePlatform)return;
+            erVibrated=true;Handheld.Vibrate();
+        }
+
+        private void ERMakeChargeSegments(int threshold)
+        {
+            if(erChargeTrack==null)return;
+            if(erSegments!=null)foreach(var old in erSegments)if(old!=null){old.gameObject.SetActive(false);Destroy(old.gameObject);}
+            erHudThreshold=threshold;int count=EndlessRushFeel.SegmentCount(threshold);
+            erSegments=new Image[count];erSegmentFills=new Image[count];
+            float inset=.075f/count;
+            for(int i=0;i<count;i++)
+            {
+                var segment=ERRound(erChargeTrack,"ER_SALE_SEG_"+i,new Color32(181,110,23,255),
+                    (float)i/count+inset,.12f,(float)(i+1)/count-inset,.88f);
+                erSegments[i]=segment;
+                // An exact fractional fill even if a future engine config raises the threshold above eight.
+                erSegmentFills[i]=ERRound(segment.rectTransform,"ER_SALE_SEG_FILL_"+i,ERGold,0,0,0,1);
+            }
+        }
+        private void ERSetCharge(int charge,int threshold)
+        {
+            if(erHudThreshold!=threshold||erSegmentFills==null)ERMakeChargeSegments(threshold);
+            erCharge.text=$"{charge}/{threshold}";
+            for(int i=0;i<erSegmentFills.Length;i++)
+            {
+                float fill=EndlessRushFeel.SegmentFill(charge,threshold,i);
+                erSegmentFills[i].enabled=fill>0;
+                erSegmentFills[i].rectTransform.anchorMax=new Vector2(fill,1);
+            }
+        }
+        private void ERUpdateScoreReadout()
+        {
+            erScore.text=erScoreShown.ToString("N0");
+            erBest.text="BEST "+Math.Max(erBestAtStart,erScoreShown).ToString("N0");
+            erFill.rectTransform.anchorMax=new Vector2(.015f+.97f*EndlessRushFeel.RecordRatio(erScoreShown,erBestAtStart),.87f);
+            // Nothing to break on the very first run, so the badge would only sit there from the first match on.
+            if(!erRecordShown&&erBestAtStart>0&&erScoreShown>erBestAtStart)
+            {
+                erRecordShown=true;erRecord.gameObject.SetActive(true);erRecordElapsed=0;
+                if(ERAnimateNow)
+                {
+                    ERSound(FeedbackPlanner.WinSound,.78f,1.1f,true);ERHaptic();
+                    for(int i=0;i<5;i++)
+                    {
+                        var img=ERAcquireFx("ER_RECORD_SPARK","VFX_SALE_SPARKLE",ERHudPosition(erRecord.rectTransform),ERUnit()*.47f);
+                        erRecordSparks.Add(img);
+                    }
+                }
+            }
+        }
+        private void ERHud(EndlessSnapshot s)
+        {
+            if(!erHudReady)
+            {
+                erHudReady=true;erBestAtStart=s.BestAtStart;
+                erScoreFrom=erScoreTarget=erScoreShown=s.Score;erLastCharge=s.SaleCharge;
+                erRecordShown=s.BestAtStart>0&&s.Score>s.BestAtStart;
+                erRecord.gameObject.SetActive(erRecordShown);ERUpdateScoreReadout();ERSetCharge(s.SaleCharge,s.SaleThreshold);
+                return;
+            }
+            if(s.Score!=erScoreTarget)
+            {
+                long delta=(long)s.Score-erScoreTarget;erScoreFrom=erScoreShown;erScoreTarget=s.Score;
+                erScoreElapsed=0;erScoreDuration=EndlessRushFeel.ScoreDuration(delta);
+                if(delta>0)
+                {
+                    erBonus.text="+"+delta.ToString("N0");erBonus.gameObject.SetActive(true);
+                    erGainElapsed=0;
+                }
+                if(!ERAnimateNow||delta<0)
+                {erScoreShown=erScoreTarget;ERUpdateScoreReadout();}
+            }
+            // Charge is observed from the snapshot, never inferred from Match/Raid counts.
+            if(s.SaleCharge>erLastCharge&&ERAnimateNow)
+                ERBeginChargeFlight();
+            erLastCharge=s.SaleCharge;
+            ERSetCharge(s.SaleCharge,s.SaleThreshold);
+        }
+        private void ERFinalizeScore()
+        {
+            erScoreShown=erScoreTarget;erScoreElapsed=erScoreDuration;
+            ERUpdateScoreReadout();
+        }
+        private void ERShowBanner(string text,int intensity)
+        {
+            erFeedback.text=text;erFeedback.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            erBannerElapsed=0f;erBannerPop=1.02f+Mathf.Clamp(intensity,1,5)*.042f;
+            erBannerTint=intensity>=3?TypographyPalette.TextGold:TypographyPalette.TextCream;
+            erFeedback.color=erBannerTint;erFeedback.rectTransform.localScale=Vector3.one;
+        }
+
+        private float ERUnit()=>erGrid==null?48f:Mathf.Max(1,erGrid.rect.width/7f);
+        private Vector2 ERHudPosition(RectTransform target)=>erFx.InverseTransformPoint(target.position);
+        private Vector2 ERCellPosition(int index)=>ERHudPosition(erCells[index].Root);
+        private Image ERAcquireFx(string id,string asset,Vector2 center,float side)
+        {
+            var img=erFreeFx.Count>0?erFreeFx.Pop():Panel(erFx,id,Color.clear).GetComponent<Image>();
+            var rect=img.rectTransform;rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
+            rect.sizeDelta=new Vector2(side,side);rect.anchoredPosition=center;
+            rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;
+            VisualSlot.Skin(img,asset,Color.clear,true);img.enabled=img.sprite!=null;img.raycastTarget=false;
+            VisualSlot.Mark(img,id);img.gameObject.SetActive(true);rect.SetAsLastSibling();
+            erActiveFx.Add(img);return img;
+        }
+        private Image ERFloating(string id,string asset,int index,float fraction)
+            =>ERAcquireFx(id,asset,ERCellPosition(index),ERUnit()*fraction);
+        private void ERReleaseFx(Image img)
+        {
+            if(img==null||!erActiveFx.Remove(img))return;
+            img.gameObject.SetActive(false);img.sprite=null;
+            if(erFreeFx.Count<EndlessRushFeel.MaxPooledVfx)erFreeFx.Push(img);
+            else Destroy(img.gameObject);
+        }
+        private void ERStopChargeFlight()
+        {
+            if(erChargeFlight!=null)ERReleaseFx(erChargeFlight);
+            erChargeFlight=null;erChargeElapsed=0;
+        }
+        private void ERBeginChargeFlight()
+        {
+            ERStopChargeFlight();
+            erChargePulse=0;
+            if(erLastMatchCell<0||erLastMatchCell>=erCells.Length||erSaleRoot==null)return;
+            erChargeStart=ERCellPosition(erLastMatchCell);
+            erChargeFlight=ERAcquireFx("ER_CHARGE_COMET","VFX_SALE_ENERGY_TRAIL",erChargeStart,ERUnit()*.92f);
+            erChargeElapsed=0;
+        }
+        private void ERFinishInvalid()
+        {
+            if(erInvalidA>=0&&erCells[erInvalidA]!=null)erCells[erInvalidA].Product.rectTransform.anchoredPosition=Vector2.zero;
+            if(erInvalidB>=0&&erCells[erInvalidB]!=null)erCells[erInvalidB].Product.rectTransform.anchoredPosition=Vector2.zero;
+            erInvalidA=erInvalidB=-1;
+        }
+        private void ERInvalid(int a,int b)
+        {
+            ERSound(FeedbackPlanner.InvalidSound,.78f);
+            if(!ERAnimateNow)return;
+            ERFinishInvalid();erInvalidA=a;erInvalidB=b;erInvalidElapsed=0;
+        }
+        private void ERFinishStamps()
+        {
+            erStampImpact=-1f;
+            for(int i=0;i<erStampAges.Length;i++)
+            {
+                erStampAges[i]=-1;
+                if(erCells[i]==null)continue;
+                erCells[i].Stamp.color=Color.white;erCells[i].Stamp.rectTransform.localScale=Vector3.one;
+            }
+        }
+        private void ERStartStamps(IReadOnlyList<int> marks)
+        {
+            if(marks.Count==0)return;
+            ERFinishStamps();
+            if(!ERAnimateNow){if(!feel.reducedMotion)ERSound(FeedbackPlanner.SoldOutSound,.85f);return;}
+            int first=marks.Min()/7;erStampClock=0;erStampImpact=.08f;
+            foreach(int i in marks)
+            {
+                erStampAges[i]=EndlessRushFeel.StampDelay(i/7,first);
+                erCells[i].Stamp.color=new Color(1,1,1,0);
+                erCells[i].Stamp.rectTransform.localScale=Vector3.one*1.42f;
+            }
+        }
+
+        private void ERTick()
+        {
+            if(erNav!=null)ERPinNav();
+            if(erRoot==null||erBoard==null||erDisplayed==null)return;
+            bool paused=appPaused||!appFocused;
+            if(paused!=erAudioPaused)
+            {
+                erAudioPaused=paused;
+                if(paused){erCueVoice?.Pause();erAccentVoice?.Pause();}
+                else if(enableSound){erCueVoice?.UnPause();erAccentVoice?.UnPause();}
+            }
+            if(paused||Input.touchCount>1)erPointer?.Cancel();
+            var gridSize=erGrid.rect.size;var contentSize=erContent.rect.size;
+            Vector2 gridPosition=erGrid.position;
+            if(erLayoutKnown&&(gridSize!=erLastGridSize||contentSize!=erLastContentSize||
+                (gridPosition-erLastGridPosition).sqrMagnitude>.01f))
+            {
+                erPointer?.Cancel();erSelected=-1;ERFinishInvalid();ERFinishStamps();ERStopChargeFlight();
+                if(erBusy)erFastForward=true; // finish visual frames at their exact snapshots, not stale coordinates
+            }
+            erLayoutKnown=gridSize.x>0&&gridSize.y>0;erLastGridSize=gridSize;erLastContentSize=contentSize;erLastGridPosition=gridPosition;
+            if(paused)return;
+            float dt=Mathf.Min(Time.unscaledDeltaTime,.05f),seconds=Time.unscaledTime;
+            for(int i=0;i<erCells.Length;i++)
+            {
+                var cell=erCells[i];
+                bool alive=!feel.reducedMotion&&erOverlay==null&&cell.Warning>0;
+                ERWarn(cell,i,alive?.5f+.5f*Mathf.Sin(seconds*(cell.Warning==1?8f:4.5f)):0);
+                cell.Selection.enabled=i==erSelected;
+            }
+            if(erInvalidA>=0)
+            {
+                erInvalidElapsed+=dt;float p=Mathf.Clamp01(erInvalidElapsed/EndlessRushFeel.InvalidSeconds);
+                float x=Mathf.Sin(p*Mathf.PI*4)*ERUnit()*.075f*(1-p);
+                if(!erBusy)
+                {
+                    erCells[erInvalidA].Product.rectTransform.anchoredPosition=new Vector2(x,0);
+                    erCells[erInvalidB].Product.rectTransform.anchoredPosition=new Vector2(-x,0);
+                }
+                if(p>=1||erBusy)ERFinishInvalid();
+            }
+            if(erScoreShown!=erScoreTarget)
+            {
+                erScoreElapsed+=dt;
+                erScoreShown=feel.reducedMotion?erScoreTarget:EndlessRushFeel.ScoreAt(erScoreFrom,erScoreTarget,
+                    erScoreDuration<=0?1:erScoreElapsed/erScoreDuration);
+                ERUpdateScoreReadout();
+            }
+            erGainElapsed+=dt;
+            if(erBonus.gameObject.activeSelf)
+            {
+                float p=EndlessRushFeel.Clamp01(erGainElapsed/EndlessRushFeel.ScoreGainSeconds);
+                var c=TypographyPalette.TextGold;c.a=feel.reducedMotion?1:1-Mathf.SmoothStep(0,1,Mathf.Max(0,(p-.62f)/.38f));
+                erBonus.color=c;erBonus.rectTransform.localScale=Vector3.one*(feel.reducedMotion?1:1+.12f*ERPulse(Mathf.Min(1,p*3)));
+                if(p>=1)erBonus.gameObject.SetActive(false);
+            }
+            erBannerElapsed+=dt;
+            if(erFeedback.gameObject.activeSelf)
+            {
+                float p=EndlessRushFeel.Clamp01(erBannerElapsed/EndlessRushFeel.BannerSeconds);
+                var c=erBannerTint;c.a=feel.reducedMotion?1:1-Mathf.SmoothStep(0,1,Mathf.Max(0,(p-.70f)/.30f));
+                erFeedback.color=c;
+                erFeedback.rectTransform.localScale=Vector3.one*(feel.reducedMotion?1:Mathf.Lerp(1,erBannerPop,ERPulse(Mathf.Min(1,p*3))));
+                if(p>=1){erFeedback.text="";erFeedback.gameObject.SetActive(false);}
+            }
+            erRecordElapsed+=dt;
+            if(erRecordShown)
+            {
+                float p=EndlessRushFeel.Clamp01(erRecordElapsed/EndlessRushFeel.RecordPulseSeconds);
+                erRecord.rectTransform.localScale=Vector3.one*(feel.reducedMotion?1:1+.13f*ERPulse(p));
+                var origin=ERHudPosition(erRecord.rectTransform);
+                for(int i=erRecordSparks.Count-1;i>=0;i--)
+                {
+                    var spark=erRecordSparks[i];float x=(i-2)*ERUnit()*.42f;
+                    spark.rectTransform.anchoredPosition=origin+new Vector2(x*EROut(p),ERUnit()*(.12f+.32f*EROut(p)));
+                    spark.color=new Color(1,.95f,.67f,1-p);
+                    if(p>=1||feel.reducedMotion){ERReleaseFx(spark);erRecordSparks.RemoveAt(i);}
+                }
+            }
+            if(erChargeFlight!=null)
+            {
+                erChargeElapsed+=dt;float p=EndlessRushFeel.Clamp01(erChargeElapsed/EndlessRushFeel.SaleChargeFlight);
+                var end=ERHudPosition(erSaleRoot);var pos=Vector2.Lerp(erChargeStart,end,EROut(p));
+                pos.x+=ERUnit()*.8f*ERPulse(p);erChargeFlight.rectTransform.anchoredPosition=pos;
+                erChargeFlight.rectTransform.localScale=Vector3.one*Mathf.Lerp(.8f,.38f,p);
+                if(p>=1||feel.reducedMotion)
+                {ERStopChargeFlight();erChargePulse=0;if(!erSaleAnimating&&(erAccentVoice==null||!erAccentVoice.isPlaying))ERSound(FeedbackPlanner.SquareSound,.40f,1.12f,true);}
+            }
+            if(!erSaleAnimating)
+            {
+                erChargePulse+=dt;float p=EndlessRushFeel.Clamp01(erChargePulse/.22f);
+                erSaleRoot.localScale=Vector3.one*(feel.reducedMotion?1:1+.085f*ERPulse(p));
+            }
+            erStampClock+=dt;
+            if(erStampImpact>=0&&erStampClock>=erStampImpact)
+            {erStampImpact=-1;ERSound(FeedbackPlanner.SoldOutSound,.86f,1);}
+            for(int i=0;i<erStampAges.Length;i++)if(erStampAges[i]>=0)
+            {
+                var stamp=erCells[i].Stamp;
+                if(!stamp.enabled||feel.reducedMotion){erStampAges[i]=-1;stamp.color=Color.white;stamp.rectTransform.localScale=Vector3.one;continue;}
+                float p=EndlessRushFeel.Clamp01((erStampClock-erStampAges[i])/EndlessRushFeel.StampSeconds);
+                float scale=p<.40f?Mathf.Lerp(1.42f,.90f,EROut(p/.40f)):Mathf.Lerp(.90f,1,EROut((p-.40f)/.60f));
+                stamp.color=new Color(1,1,1,Mathf.Clamp01(p/.35f));
+                stamp.rectTransform.localScale=Vector3.one*scale;
+                if(p>=1){erStampAges[i]=-1;stamp.color=Color.white;stamp.rectTransform.localScale=Vector3.one;}
+            }
+        }
+
+        private IEnumerator ERBeat(float duration,Action<float> update)
+        {
+            if(!ERAnimateNow||duration<=0){update(1);yield break;}
+            float elapsed=0;
+            while(elapsed<duration&&ERAnimateNow)
+            {
+                if(!appPaused&&appFocused)elapsed+=Mathf.Min(Time.unscaledDeltaTime,.05f);
+                update(Mathf.Clamp01(elapsed/duration));yield return null;
+            }
+            update(1);
+        }
+        private IEnumerator ERAnimateSwap(EndlessFrame f)
+        {
+            if(f.Cells.Count!=2)yield break;
+            ERSound(FeedbackPlanner.SwapSound,.78f);
+            int a=f.Cells[0],b=f.Cells[1];
+            // On the effect layer: inside the grid the next slot is drawn over an item that slides across it.
+            var from=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[a]),a,.84f);var to=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[b]),b,.84f);
+            erCells[a].Product.enabled=erCells[b].Product.enabled=false;
+            Vector2 start=ERCellPosition(a),end=ERCellPosition(b);
+            yield return ERBeat(EndlessRushFeel.SwapSeconds,p=>
+            {from.rectTransform.anchoredPosition=Vector2.Lerp(start,end,EROut(p));to.rectTransform.anchoredPosition=Vector2.Lerp(end,start,EROut(p));});
+            ERReleaseFx(from);ERReleaseFx(to);
+        }
+        private IEnumerator ERAnimateMatch(EndlessFrame f)
+        {
+            var beat=EndlessRushFeel.Combo(f.Combo);
+            if(beat.Wave>1)ERShowBanner(beat.Caption,beat.Tier);
+            ERSound(beat.Wave>1?FeedbackPlanner.ComboSound:FeedbackPlanner.MatchSound,.85f,beat.Pitch);
+            if(beat.Tier>=3)ERHaptic();
+            var sparks=new List<Image>();
+            int stride=Math.Max(1,(int)Math.Ceiling((double)f.Cells.Count/beat.AccentCount));
+            for(int i=0;i<f.Cells.Count;i+=stride)
+                sparks.Add(ERFloating("ER_MATCH_SPARK",beat.Wave>1?"FX_COMBO":"VFX_SALE_SPARKLE",f.Cells[i],beat.SparkScale));
+            yield return ERBeat(beat.Duration,p=>
+            {
+                float pop=p<.32f?Mathf.Lerp(1,beat.PopScale,EROut(p/.32f)):Mathf.Lerp(beat.PopScale,.12f,EROut((p-.32f)/.68f));
+                foreach(int i in f.Cells)
+                {
+                    var cell=erCells[i];cell.Product.rectTransform.localScale=Vector3.one*pop;
+                    cell.Product.color=new Color(1,1,1,1-Mathf.InverseLerp(.36f,1,p));
+                    cell.Face.color=Color.Lerp(ERTile,ERGold,ERPulse(p)*(.34f+beat.Tier*.045f));
+                }
+                foreach(var spark in sparks){spark.color=new Color(1,1,.77f,ERPulse(p));spark.rectTransform.localScale=Vector3.one*(.62f+p*.58f);}
+            });
+            foreach(var spark in sparks)ERReleaseFx(spark);
+        }
+        private IEnumerator ERAnimateGravity(EndlessFrame f)
+        {
+            var falls=new List<(Image Visual,Vector2 From,Vector2 To)>();
+            int distance=0;
+            foreach(var motion in f.Motions)
+            {
+                char prod=erDisplayed.Board[motion.From];
+                if(prod==EndlessSnapshot.Empty||motion.From==motion.To)continue;
+                var floating=ERFloating("ER_GRAVITY_ITEM",ERItem(prod),motion.From,.84f);
+                falls.Add((floating,ERCellPosition(motion.From),ERCellPosition(motion.To)));
+                erCells[motion.From].Product.enabled=false;distance=Math.Max(distance,Math.Abs(motion.From/7-motion.To/7));
+            }
+            if(falls.Count==0)yield break;
+            foreach(var motion in f.Motions)if(motion.From!=motion.To)erCells[motion.To].Product.enabled=false;
+            yield return ERBeat(Mathf.Min(.28f,.155f+.022f*distance),p=>
+            {
+                foreach(var fall in falls)
+                {
+                    fall.Visual.rectTransform.anchoredPosition=Vector2.Lerp(fall.From,fall.To,p*p);
+                    float squash=p>.82f?.095f*ERPulse((p-.82f)/.18f):0;
+                    fall.Visual.rectTransform.localScale=new Vector3(1+squash,1-squash,1);
+                }
+            });
+            foreach(var fall in falls)ERReleaseFx(fall.Visual);
+        }
+        private IEnumerator ERAnimateRaid(EndlessFrame f)
+        {
+            var cells=f.Cells.Where(i=>erDisplayed.Board[i]!=EndlessSnapshot.Empty).Take(4).ToArray();
+            if(cells.Length==0)
+            {
+                // The engine explicitly emits an empty Raid when every announced slot was saved.
+                // Celebrate the actual miss without pretending any goods, points, or charge were taken.
+                ERShowBanner("NICE SAVE!",2);ERSound(FeedbackPlanner.MissSound,.70f,1.05f);
+                var saved=new List<Image>();
+                foreach(int i in erDisplayed.RaidCells)
+                    saved.Add(ERFloating("ER_RAID_SAVE_SPARK","VFX_SALE_SPARKLE",i,1.08f));
+                yield return ERBeat(.16f,p=>{foreach(var sp in saved){sp.color=new Color(.66f,1,.92f,ERPulse(p));sp.rectTransform.localScale=Vector3.one*(.6f+p*.55f);} });
+                foreach(var sp in saved)ERReleaseFx(sp);yield break;
+            }
+            float duration=EndlessRushFeel.RaidSeconds(cells.Length),unit=ERUnit();
+            Vector2 exit=new Vector2(erFx.rect.width*.70f,ERCellPosition(cells[0]).y+unit);
+            var hand=ERAcquireFx("ER_RAID_HAND","HAND_02",exit,unit*2.4f);
+            var cargo=new Image[cells.Length];var sparks=new Image[cells.Length];var grabbed=new bool[cells.Length];
+            var centers=cells.Select(ERCellPosition).ToArray();
+            var points=centers.Select(c=>c+new Vector2(unit*.49f,unit*.28f)).ToArray();
+            for(int j=0;j<cells.Length;j++)
+            {
+                cargo[j]=ERAcquireFx("ER_RAID_CARGO",ERItem(erDisplayed.Board[cells[j]]),centers[j],unit*.82f);
+                cargo[j].gameObject.SetActive(false);
+                sparks[j]=ERAcquireFx("ER_RAID_IMPACT","VFX_SALE_SPARKLE",centers[j],unit*1.1f);
+                sparks[j].gameObject.SetActive(false);
+            }
+            hand.rectTransform.SetAsLastSibling();ERHaptic();
+            yield return ERBeat(duration,p=>
+            {
+                float t=p*duration;Vector2 handPos=exit;
+                for(int j=0;j<cells.Length;j++)
+                {
+                    float grabAt=EndlessRushFeel.RaidGrabAt(j,cells.Length);
+                    if(t<=grabAt)
+                    {
+                        Vector2 from=j==0?exit:points[j-1];
+                        float start=j==0?0:EndlessRushFeel.RaidGrabAt(j-1,cells.Length);
+                        handPos=Vector2.Lerp(from,points[j],EROut(Mathf.InverseLerp(start,grabAt,t)));break;
+                    }
+                    handPos=points[j];
+                }
+                float last=EndlessRushFeel.RaidGrabAt(cells.Length-1,cells.Length);
+                if(t>last)handPos=Vector2.Lerp(points[cells.Length-1],exit,EROut(Mathf.InverseLerp(last,duration,t)));
+                hand.rectTransform.anchoredPosition=handPos;
+                for(int j=0;j<cells.Length;j++)
+                {
+                    float hit=EndlessRushFeel.RaidGrabAt(j,cells.Length);
+                    if(t<hit)continue;
+                    if(!grabbed[j])
+                    {
+                        grabbed[j]=true;erCells[cells[j]].Product.enabled=false;
+                        cargo[j].gameObject.SetActive(true);sparks[j].gameObject.SetActive(true);
+                        if(j==0)ERSound(FeedbackPlanner.GrabSound,.85f,1.09f);
+                    }
+                    float q=Mathf.Clamp01((t-hit)/.205f);
+                    var off=exit+new Vector2(unit*.35f,j*unit*.19f);
+                    cargo[j].rectTransform.anchoredPosition=Vector2.Lerp(centers[j],off,EROut(q))+Vector2.up*(unit*.28f*ERPulse(q));
+                    cargo[j].rectTransform.localScale=Vector3.one*Mathf.Lerp(1,.55f,q);
+                    cargo[j].color=new Color(1,1,1,1-q);
+                    sparks[j].color=new Color(1,.48f,.74f,ERPulse(q));
+                    erCells[cells[j]].Face.color=Color.Lerp(ERTile,ERWarning1,ERPulse(q)*.48f);
+                }
+            });
+            ERReleaseFx(hand);foreach(var item in cargo)ERReleaseFx(item);foreach(var spark in sparks)ERReleaseFx(spark);
+        }
+        private IEnumerator ERAnimateSale(EndlessFrame f)
+        {
+            erSaleAnimating=true;
+            // A real Sale frame is the only permission to portray a full tag before its reset.
+            // Finish a real outstanding charge flight at the tag even if the next frame is already Sale.
+            if(erChargeFlight!=null)
+            {
+                var comet=erChargeFlight;var start=comet.rectTransform.anchoredPosition;var end=ERHudPosition(erSaleRoot);
+                erChargeFlight=null; // the frame owns the flight for this short arrival
+                yield return ERBeat(.085f,p=>comet.rectTransform.anchoredPosition=Vector2.Lerp(start,end,EROut(p)));
+                ERReleaseFx(comet);
+            }
+            else if(erLastCharge<f.After.SaleThreshold&&erLastMatchCell>=0)
+            {
+                var start=ERCellPosition(erLastMatchCell);var end=ERHudPosition(erSaleRoot);
+                var comet=ERAcquireFx("ER_CHARGE_COMET","VFX_SALE_ENERGY_TRAIL",start,ERUnit()*.86f);
+                yield return ERBeat(.13f,p=>comet.rectTransform.anchoredPosition=Vector2.Lerp(start,end,EROut(p))+Vector2.right*(ERUnit()*.65f*ERPulse(p)));
+                ERReleaseFx(comet);
+            }
+            ERSetCharge(f.After.SaleThreshold,f.After.SaleThreshold);ERShowBanner("FLASH SALE!",5);
+            ERSound(FeedbackPlanner.ComboSound,.95f,1.18f,true);ERHaptic();
+            float unit=ERUnit();
+            var burst=ERAcquireFx("ER_SALE_BURST","VFX_SALE_ACTIVATION_BURST",ERHudPosition(erSaleRoot),unit*3.0f);
+            yield return ERBeat(EndlessRushFeel.SaleBurstSeconds,p=>
+            {
+                erSaleRoot.localScale=Vector3.one*(1+.14f*ERPulse(p));
+                burst.rectTransform.localScale=Vector3.one*(.5f+p*.70f);burst.color=new Color(1,.95f,.64f,ERPulse(p));
+            });
+            ERReleaseFx(burst);
+            var drops=new List<(int Cell,Image Visual,Image Streak,Image Spark,Vector2 Start,Vector2 End,float Delay)>();
+            var saleCells=f.Cells.Where(i=>f.After.Board[i]!=EndlessSnapshot.Empty).OrderBy(i=>i%7).ThenByDescending(i=>i/7);
+            int[] rank=new int[7];
+            foreach(int i in saleCells)
+            {
+                Vector2 end=ERCellPosition(i),start=new Vector2(end.x,ERCellPosition(i%7).y+unit*.67f);
+                var drop=ERAcquireFx("ER_SALE_DROP",ERItem(f.After.Board[i]),start,unit*.85f);
+                var streak=ERAcquireFx("ER_SALE_REFILL_STREAK","VFX_SALE_REFILL_STREAK",start,unit*1.26f);
+                var spark=ERAcquireFx("ER_SALE_SPARK","VFX_SALE_SPARKLE",end,unit*1.16f);
+                drop.color=streak.color=spark.color=Color.clear;
+                drops.Add((i,drop,streak,spark,start,end,EndlessRushFeel.SaleLandingDelay(rank[i%7]++)));
+            }
+            float total=EndlessRushFeel.SaleDropSeconds+(drops.Count>0?drops.Max(d=>d.Delay):0);
+            var sweep=ERAcquireFx("ER_SALE_SWEEP","VFX_SALE_ENERGY_TRAIL",ERHudPosition(erBoard),erBoard.rect.width*.90f);
+            sweep.rectTransform.sizeDelta=new Vector2(erBoard.rect.width*.84f,unit*.62f);sweep.rectTransform.localRotation=Quaternion.identity;
+            yield return ERBeat(total,p=>
+            {
+                sweep.rectTransform.anchoredPosition=Vector2.Lerp(ERCellPosition(3),ERCellPosition(45),p);
+                sweep.color=new Color(1,.88f,.47f,.54f*ERPulse(p));
+                foreach(var d in drops)
+                {
+                    float q=Mathf.Clamp01((p*total-d.Delay)/EndlessRushFeel.SaleDropSeconds);
+                    float fall=Mathf.Clamp01(q/.76f);Vector2 pos=Vector2.Lerp(d.Start,d.End,fall*fall);
+                    d.Visual.rectTransform.anchoredPosition=pos;d.Streak.rectTransform.anchoredPosition=pos+Vector2.up*unit*.38f;
+                    d.Visual.color=new Color(1,1,1,Mathf.Clamp01(q/.11f));
+                    d.Streak.color=new Color(1,.86f,.45f,ERPulse(fall)*.76f);
+                    float land=Mathf.InverseLerp(.76f,1,q);
+                    float squash=.11f*ERPulse(land);d.Visual.rectTransform.localScale=new Vector3(1+squash,1-squash,1);
+                    d.Spark.color=new Color(1,.96f,.63f,ERPulse(land));
+                    if(q>=.76f){erCells[d.Cell].Stamp.enabled=false;erCells[d.Cell].Stamped=false;}
+                }
+                erSaleRoot.localScale=Vector3.one*(1+.05f*ERPulse(p));
+            });
+            foreach(var d in drops){ERReleaseFx(d.Visual);ERReleaseFx(d.Streak);ERReleaseFx(d.Spark);}
+            ERReleaseFx(sweep);erSaleRoot.localScale=Vector3.one;erSaleAnimating=false;erChargePulse=1;
+        }
+
+        private IEnumerator ERPlayMove(EndlessMove move)
+        {
+            // One accepted move owns all board visuals. Non-blocking score/badge/stamp tails live in ERTick.
+            erFastForward=false;erVibrated=false;erLastMatchCell=-1;
+            ERFinishInvalid();ERFinishStamps();ERStopChargeFlight();
+            yield return null; // StartCoroutine assignment completes even with Reduced Motion enabled.
+            int maxCombo=0;bool hadRaid=false,hadSavedAll=false,hadSale=false,hadRecord=erRecordShown,hadMatch=false;
+            foreach(var frame in move.Frames)
+            {
+                if(frame.Kind==EndlessFrameKind.Match)
+                {
+                    hadMatch=true;maxCombo=Math.Max(maxCombo,frame.Combo);
+                    if(erLastMatchCell<0&&frame.Combo>0&&frame.Cells.Count>0)erLastMatchCell=frame.Cells[0];
+                }
+                if(frame.Kind==EndlessFrameKind.Raid)
+                {if(frame.Cells.Count>0)hadRaid=true;else hadSavedAll=true;}
+                if(frame.Kind==EndlessFrameKind.Sale)hadSale=true;
+                if(ERAnimateNow)
+                {
+                    switch(frame.Kind)
+                    {
+                        case EndlessFrameKind.Swap:yield return ERAnimateSwap(frame);break;
+                        case EndlessFrameKind.Match:yield return ERAnimateMatch(frame);break;
+                        case EndlessFrameKind.Gravity:yield return ERAnimateGravity(frame);break;
+                        case EndlessFrameKind.Raid:yield return ERAnimateRaid(frame);break;
+                        case EndlessFrameKind.Sale:yield return ERAnimateSale(frame);break;
+                    }
+                }
+                ERRender(frame.After,false);
+            }
+            var marks=new List<int>();
+            for(int i=0;i<erCells.Length;i++)if(move.Final.Board[i]==EndlessSnapshot.Empty&&!erCells[i].Stamped)marks.Add(i);
+            ERRender(move.Final,true);
+            bool staticMode=!ERAnimateNow;
+            if(staticMode)
+            {
+                ERFinalizeScore();
+                if(hadSale)ERShowBanner("FLASH SALE!",5);
+                else if(maxCombo>1)ERShowBanner(EndlessRushFeel.Combo(maxCombo).Caption,Math.Min(maxCombo,5));
+                else if(hadSavedAll)ERShowBanner("NICE SAVE!",2);
+                if(!erFastForward)
+                {
+                    // A single cue for a zero-duration resolution, not every transient in one audio frame.
+                    ERSound(!hadRecord&&erRecordShown?FeedbackPlanner.WinSound:hadSale?FeedbackPlanner.ComboSound:
+                        maxCombo>1?FeedbackPlanner.ComboSound:hadRaid?FeedbackPlanner.GrabSound:hadSavedAll?FeedbackPlanner.MissSound:
+                        hadMatch?FeedbackPlanner.MatchSound:FeedbackPlanner.SwapSound,.85f,1,true);
+                    if(hadSale||hadRaid||maxCombo>=3||(!hadRecord&&erRecordShown))ERHaptic();
+                }
+            }
+            ERStartStamps(marks);
+            erBusy=false;erAnimation=null;erFastForward=false;
+            if(move.Final.IsOver){ERFinalizeScore();ERShowResult(move.Final);}
+            else if(!erPreview&&move.Final.Turn>0&&move.Final.SaleCharge>0&&PlayerPrefs.GetInt(ERSaleTutKey,0)==0)
+                ERShowSaleTutorial(move.Final.SaleThreshold);
+        }
+    }
+}

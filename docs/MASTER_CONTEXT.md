@@ -615,6 +615,14 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - CHƯA CHỐT: dấu ✦ của Google Flow và quyền thương mại của video trước khi phát hành.
 - Xem [Intro video](INTRO_VIDEO.md).
 
+## Decision Log — Endless Rush: logic (nhánh feature/endless-rush-logic)
+
+- 28/12/2026 — ĐỀ XUẤT: engine Endless Rush theo contract `f88194b`. Dùng lại match, gravity và nước hợp lệ của `RuleEngine`; không đổi Campaign, catalog, generator, UI hay asset.
+- Theo yêu cầu chủ dự án: 7x7, T/M/B/O, không tự refill, 4 năng lượng mỗi SALE, tối đa 20 món, raid tối đa 4 ô lẻ báo trước đúng 2 nước, raid trước SALE, hỗ trợ từ kỷ lục OFF.
+- ĐỀ XUẤT từ mô phỏng: SALE 20 → 14 món, hàng nạp không tự tạo match, raid đầu ở nước 10 với nhịp 6 → 5 → 4, điểm nhân theo số wave.
+- CHƯA KIỂM CHỨNG: playtest người thật. Tích hợp và trạng thái trên main: xem mục "Endless Rush: tích hợp" bên dưới.
+- Xem [báo cáo](ENDLESS_RUSH_LOGIC_REPORT.md).
+
 ## Decision Log — TUT Level 1 và FLASH SALE (nhánh feature/tutorial)
 
 - 24/12/2026 — ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử, chờ xác nhận sau khi thử: TUT lần đầu ở Level 1 (cách chơi) và Level 4 (FLASH SALE, level đầu tiên có SALE). Chủ dự án chọn dạy SALE ở nơi SALE xuất hiện, không đổi thứ tự level. Đã xem demo và cho ghép vào game.
@@ -622,3 +630,24 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - Làm tối màn hình chỉ dùng cho hai bài lần đầu; không khóa thao tác, không đổi luật, board, solver hay save. Shopping List hai món: mỗi món nằm giữa nửa ô của mình.
 - CHƯA KIỂM CHỨNG: máy thật và người chơi mới.
 - Xem [Tutorial](TUTORIAL_SYSTEM.md).
+
+## Decision Log — Endless Rush (28/12/2026, nhánh feature/endless-rush-visual)
+- ĐÃ DUYỆT visual concept: mode Challenge solo high-score, palette teal–orange riêng, register điểm, Flash Sale, board 7×7, warning AI tím 2 / đỏ 1 ngay trên 4 ô riêng lẻ; không nhân vật AI đứng thường trực. Shop–Play–Challenge ở lobby/main; gameplay fullscreen.
+- ĐỀ XUẤT unlock khi clear Level 10 (config), best score local lifetime, không giới hạn entry hoặc SALE wave, không timer. Bonus từ kỷ lục trước chưa chốt, không rig RNG.
+- Tách UI/VFX và engine thuần C# song song qua contract `Core/EndlessRush/EndlessRushContract.cs` (commit f88194b); giữ nguyên rules/campaign generator. Runtime preview chỉ Editor/Development, không ghi record.
+- ĐÃ KIỂM CHỨNG reference 8 safe areas, 392 cell center cases, asset/meta checks; CHƯA KIỂM CHỨNG Unity/engine. Chờ branch logic của Claude và Unity integration QA trước merge. Xem [Endless Rush handoff](ENDLESS_RUSH_VISUAL.md).
+
+
+### Decision Log — Endless Rush game feel pass 2 (28/12/2026)
+- ĐỀ XUẤT: nâng cảm giác combo theo wave thật x2–x7+ (cường độ cap 5), count-up/real score delta/best progress/New Record một lần, charge comet/tag burst/restock theo cột, raid một tay ~0.315–0.630s, stamp hạ có trọng lượng ngoài input-lock. Reuse SFX approved với 2 voice riêng và haptic standard một lần/move nếu bật. Không thêm điểm/charge/timer/AI target/logic từ animation.
+- Tách pure feel tuning và frame visual playback; fixture Editor 7 cascade từ một legal swap, không gọi engine/no PlayerPrefs. Visual-only workflow và Unity smoke menu riêng; không sửa Campaign, catalog, generator, shared contract hoặc test core.
+- ĐÃ KIỂM CHỨNG Node reference geometry/fixture; C# math/syntax cần workflow mới (xem run đúng head). Unity import và Play Mode đã đạt khi tích hợp (mục dưới); device QA còn pending.
+
+## Decision Log — Endless Rush: tích hợp (28/12/2026, nhánh feature/endless-rush-integration)
+
+- HOÀN THÀNH tích hợp logic (`53102d0`) và visual (`348d4f5`) trên main `013414f`. Chủ dự án yêu cầu đưa lên main khi mọi gate đạt. Contract `f88194b`, luật Campaign, catalog, generator, asset và economy không đổi. Tuning giữ nguyên, `HeadStartPercent` = 0, không ép thời gian.
+- ĐÃ KIỂM CHỨNG trong Unity Play Mode bằng `EndlessRushPlaySmoke`: engine thật, chạm qua EventSystem, nhiều ván đến Game Over, 7 cascade thật, raid và SALE cùng lượt, SALE cứu board hết nước, cứu trọn 4 ô, kỷ lục, Retry, thoát game vào lại, pause, đổi kích thước giữa nước, 7 cỡ màn hình, rồi một nước Campaign khớp engine Campaign.
+- Sửa khi tích hợp: món đang đổi chỗ bị ô bên cạnh che; bài hướng dẫn đóng bằng Back bị lặp lại (bài SALE lặp sau mỗi nước); ván đầu tiên treo NEW RECORD từ điểm đầu; chế độ đang khóa vẫn mở PREVIEW trong Editor; icon Play của lobby thiếu glyph; thanh Shop–Play–Challenge lơ lửng trên màn hình dài; NEW RECORD che điểm cộng; chữ khóa đè bảng BEST; tiếng nạp năng lượng cắt tiếng phá kỷ lục; ô cảnh báo đã trống được làm dịu lại.
+- Trong Editor/Development, `endlessDeveloperUnlock` bật sẵn để chơi thử ngay. Bản release vẫn mở sau khi qua Level 10 (ĐỀ XUẤT).
+- CHƯA KIỂM CHỨNG: máy thật (fps, rung, nghe SFX) và cảm giác của người chơi thật. Tuning vẫn là ĐỀ XUẤT cho tới khi playtest.
+- Xem [visual và tích hợp](ENDLESS_RUSH_VISUAL.md), [logic và cân bằng](ENDLESS_RUSH_LOGIC_REPORT.md).
