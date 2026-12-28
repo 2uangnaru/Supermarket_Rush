@@ -630,3 +630,15 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - Làm tối màn hình chỉ dùng cho hai bài lần đầu; không khóa thao tác, không đổi luật, board, solver hay save. Shopping List hai món: mỗi món nằm giữa nửa ô của mình.
 - CHƯA KIỂM CHỨNG: máy thật và người chơi mới.
 - Xem [Tutorial](TUTORIAL_SYSTEM.md).
+
+## Decision Log — Endless Rush (28/12/2026, nhánh feature/endless-rush-visual)
+- ĐÃ DUYỆT visual concept: mode Challenge solo high-score, palette teal–orange riêng, register điểm, Flash Sale, board 7×7, warning AI tím 2 / đỏ 1 ngay trên 4 ô riêng lẻ; không nhân vật AI đứng thường trực. Shop–Play–Challenge ở lobby/main; gameplay fullscreen.
+- ĐỀ XUẤT unlock khi clear Level 10 (config), best score local lifetime, không giới hạn entry hoặc SALE wave, không timer. Bonus từ kỷ lục trước chưa chốt, không rig RNG.
+- Tách UI/VFX và engine thuần C# song song qua contract `Core/EndlessRush/EndlessRushContract.cs` (commit f88194b); giữ nguyên rules/campaign generator. Runtime preview chỉ Editor/Development, không ghi record.
+- ĐÃ KIỂM CHỨNG reference 8 safe areas, 392 cell center cases, asset/meta checks; CHƯA KIỂM CHỨNG Unity/engine. Chờ branch logic của Claude và Unity integration QA trước merge. Xem [Endless Rush handoff](ENDLESS_RUSH_VISUAL.md).
+
+
+### Decision Log — Endless Rush game feel pass 2 (28/12/2026)
+- ĐỀ XUẤT: nâng cảm giác combo theo wave thật x2–x7+ (cường độ cap 5), count-up/real score delta/best progress/New Record một lần, charge comet/tag burst/restock theo cột, raid một tay ~0.315–0.630s, stamp hạ có trọng lượng ngoài input-lock. Reuse SFX approved với 2 voice riêng và haptic standard một lần/move nếu bật. Không thêm điểm/charge/timer/AI target/logic từ animation.
+- Tách pure feel tuning và frame visual playback; fixture Editor 7 cascade từ một legal swap, không gọi engine/no PlayerPrefs. Visual-only workflow và Unity smoke menu riêng; không sửa Campaign, catalog, generator, shared contract hoặc test core.
+- ĐÃ KIỂM CHỨNG Node reference geometry/fixture; C# math/syntax cần workflow mới (xem run đúng head). Unity import/Play Mode/device QA còn pending. Chưa merge main.
