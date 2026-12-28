@@ -77,10 +77,10 @@ namespace SupermarketRush.Mobile
             if(erSegments!=null)foreach(var old in erSegments)if(old!=null){old.gameObject.SetActive(false);Destroy(old.gameObject);}
             erHudThreshold=threshold;int count=EndlessRushFeel.SegmentCount(threshold);
             erSegments=new Image[count];erSegmentFills=new Image[count];
-            float inset=.075f/count;
+            float inset=.115f/count;
             for(int i=0;i<count;i++)
             {
-                var segment=ERSkinImage(erChargeTrack,"ER_SALE_SEG_"+i,ERSkin.BrownWell,
+                var segment=ERSkinImage(erChargeTrack,"ER_SALE_SEG_"+i,ERSkin.AmberSegment,
                     (float)i/count+inset,.12f,(float)(i+1)/count-inset,.88f);
                 erSegments[i]=segment;
                 // An exact fractional fill even if a future engine config raises the threshold above eight.
@@ -233,7 +233,7 @@ namespace SupermarketRush.Mobile
 
         private void ERTick()
         {
-            if(erNav!=null)ERPinNav();
+            if(erNav!=null){ERRefreshLobbyLayout();ERPinNav();}
             if(erRoot==null||erBoard==null||erDisplayed==null)return;
             ERRefreshReferenceLayout();
             bool paused=appPaused||!appFocused;

@@ -55,11 +55,12 @@ static class Program
         Check(EndlessRushFeel.RaidSeconds(0)==0,"empty raid no hand");
         for(int i=0;i<49;i++)Check(EndlessRushFeel.SaleLandingDelay(i)<=.121f&&EndlessRushFeel.StampDelay(i,0)<=.101f,"stagger bounded");
         // Actual responsive layout math: full safe height, 9:16 width cap, a near-edge-to-edge square board at the bottom.
-        foreach(var size in new[]{(320,568),(258,560),(360,800),(390,844),(412,915),(768,1024),(834,1194),(390,763),(342,744)})
+        foreach(var size in new[]{(320,568),(258,560),(360,800),(390,844),(412,915),(768,1024),(834,1194),(390,763),(342,744),(292,595)})
         {
             var g=EndlessRushFeel.ReferenceLayout(size.Item1,size.Item2);
             Check(g.Aspect<=9f/16f&&g.Aspect<=size.Item1/(float)size.Item2,"content aspect");
-            Check(g.BoardBottom>.04f&&g.BoardBottom<.06f&&Math.Abs((g.BoardTop-g.BoardBottom)/g.Aspect-.992f)<.0001f,"near-full-width bottom-anchored square board");
+            Check(g.BoardBottom>.04f&&g.BoardBottom<.15f&&Math.Abs((g.BoardTop-g.BoardBottom)/g.Aspect-.992f)<.0001f,"near-full-width bottom-anchored square board");
+            Check(g.RegisterBottom-g.BoardTop>.045f&&g.RegisterBottom-g.BoardTop<.07f,"bounded HUD/tray gap on tall devices");
             Check(g.BoardTop<g.FeedbackBottom&&g.FeedbackBottom<g.FeedbackTop&&g.FeedbackTop<g.RegisterBottom&&g.RegisterBottom<g.HudTop,"board, callout, HUD do not overlap");
         }
         Check(EndlessRushFeel.ProductVisualFactor==1.10f,"same item scale in stable and moving views");

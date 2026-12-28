@@ -86,7 +86,7 @@ namespace SupermarketRush.EditorTools
             var saved=keys.Select(k=>PlayerPrefs.HasKey(k)?(int?)PlayerPrefs.GetInt(k):null).ToArray();
             try
             {
-                foreach(string id in new[]{"ER_BG_01","ER_BOARD_FRAME_01","ER_HUD_SCORE_01","ITEM_01","ITEM_02","ITEM_11","ITEM_12","HAND_02",
+                foreach(string id in new[]{"ER_BG_01","ER_LOBBY_BG_01","ER_BOARD_FRAME_01","ER_HUD_SCORE_01","ITEM_01","ITEM_02","ITEM_11","ITEM_12","HAND_02",
                     "BOARD_SOLD_OUT_01","FLASH_SALE_BODY_GOLD","VFX_SALE_ACTIVATION_BURST","VFX_SALE_REFILL_STREAK","VFX_SALE_ENERGY_TRAIL","VFX_SALE_SPARKLE","FX_COMBO"})
                     Require(VisualSlot.Find(id)!=null,"missing imported sprite "+id);
                 foreach(bool reduced in new[]{false,true})
