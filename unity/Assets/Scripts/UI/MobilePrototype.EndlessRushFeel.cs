@@ -99,14 +99,14 @@ namespace SupermarketRush.Mobile
             if(erSegments!=null)foreach(var old in erSegments)if(old!=null){old.gameObject.SetActive(false);Destroy(old.gameObject);}
             erHudThreshold=threshold;int count=EndlessRushFeel.SegmentCount(threshold);
             erSegments=new Image[count];erSegmentFills=new Image[count];
-            float padX=.038f, gap=.024f;
+            float padX=.036f, gap=.028f;
             float usable=1f-padX*2f-gap*(count-1);
             float segW=usable/count;
             for(int i=0;i<count;i++)
             {
                 float x0=padX+i*(segW+gap);
                 var segment=ERSkinImage(erChargeTrack,"ER_SALE_SEG_"+i,ERSkin.AmberSegment,
-                    x0,.14f,x0+segW,.86f);
+                    x0,.16f,x0+segW,.84f,new Color32(195,122,52,255));
                 erSegments[i]=segment;
                 // An exact fractional fill even if a future engine config raises the threshold above eight.
                 erSegmentFills[i]=ERSkinImage(segment.rectTransform,"ER_SALE_SEG_FILL_"+i,ERSkin.GoldFill,0,0,0,1);
