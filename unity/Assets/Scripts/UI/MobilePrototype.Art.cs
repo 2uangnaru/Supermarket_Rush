@@ -15,7 +15,7 @@ namespace SupermarketRush.Mobile
         private bool showingReaction;
         private Coroutine resultPopupCoroutine;
         private static Sprite cachedWinGlowSprite, cachedLoseGlowSprite;
-        private static Sprite cachedModalInnerCard, cachedModalAmberBtn, cachedModalBlueBtn, cachedModalPill;
+        private static Sprite cachedModalInnerCard, cachedModalAmberBtn, cachedModalBlueBtn, cachedModalPill, cachedReducedMotionIcon;
 
         private struct ResultAnimRefs
         {
@@ -205,6 +205,43 @@ namespace SupermarketRush.Mobile
             return cachedModalPill;
         }
 
+        // Crisp 3D pink-coral circular calm-sparkle icon matching SET_SOUND_ICON & SET_VIBRATION_ICON style.
+        private static Sprite GetReducedMotionIconSprite()
+        {
+            if (cachedReducedMotionIcon != null) return cachedReducedMotionIcon;
+            const int sz = 128;
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { name = "SET_MOTION_ICON", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[sz * sz];
+            for (int iy = 0; iy < sz; iy++)
+            {
+                float y = 2f * (iy + 0.5f) / sz - 1f;
+                float ny = (y + 1f) * 0.5f;
+                for (int ix = 0; ix < sz; ix++)
+                {
+                    float x = 2f * (ix + 0.5f) / sz - 1f;
+                    float r = Mathf.Sqrt(x * x + y * y);
+                    float sh = Mathf.Sqrt(x * x + (y + 0.08f) * (y + 0.08f));
+                    float a = Mathf.Max(ERCover(r - 0.86f, 0.025f), ERCover(sh - 0.85f, 0.025f));
+                    Color c = new Color32(168, 22, 74, 255);
+                    c = ERLayer(c, Color.Lerp(new Color32(228, 36, 102, 255), new Color32(255, 114, 166, 255), ny), ERCover(r - 0.86f, 0.025f));
+                    float gloss = ERCover(ERRoundDistance(x, y - 0.44f, 0.42f, 0.14f, 0.12f), 0.06f) * ERCover(r - 0.80f, 0.03f);
+                    c = ERLayer(c, Color.white, gloss * 0.34f);
+                    // Clean centered 4-point sparkle + small secondary star (motion/effects icon)
+                    float ax = Mathf.Abs(x), ay = Mathf.Abs(y);
+                    float star = Mathf.Pow(ax, 0.62f) + Mathf.Pow(ay, 0.62f) - 0.62f;
+                    float smallStar = Mathf.Pow(Mathf.Abs(x - 0.36f), 0.65f) + Mathf.Pow(Mathf.Abs(y - 0.34f), 0.65f) - 0.24f;
+                    float glyph = Mathf.Max(ERCover(star, 0.03f), ERCover(smallStar, 0.03f));
+                    c = ERLayer(c, Color.white, glyph);
+                    c.a = a;
+                    px[iy * sz + ix] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedReducedMotionIcon = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f);
+            return cachedReducedMotionIcon;
+        }
+
         private RectTransform AddModalInnerCard(RectTransform parent, string name, float left, float bottom, float right, float top)
         {
             var card = Panel(parent, name, Color.white);
@@ -228,8 +265,11 @@ namespace SupermarketRush.Mobile
             button.targetGraphic=background;
             button.onClick.AddListener(()=>{if(!busy)click();});
 
-            var label=Label(row,"Label",TypographyPresetId.BodyText,caption,
-                alignment:TextAlignmentOptions.MidlineLeft,maxSize:36f);
+            var label=Label(row,"Label",TypographyPresetId.ShoppingListTitle,caption,
+                alignment:TextAlignmentOptions.MidlineLeft,maxSize:38f);
+            typography.Apply(label,TypographyPresetId.ShoppingListTitle,colorOverride:TypographyPalette.TextDarkBrown,
+                alignmentOverride:TextAlignmentOptions.MidlineLeft,maxSizeOverride:38f,useOutlineOverride:false,useShadowOverride:false,contentHint:caption);
+            label.fontStyle=FontStyles.Bold;
             Stretch(label.rectTransform,.19f,.10f,.68f,.92f);
             if(icon!=null)
             {
@@ -237,16 +277,13 @@ namespace SupermarketRush.Mobile
             }
             else
             {
-                // Clean pink circular glyph badge so Reduced Motion aligns straight with Sound & Vibration.
-                var badge=Panel(row,id+"_ICON",new Color32(255,87,142,255));
-                Stretch(badge,.035f,.22f,.145f,.78f);
+                // Crisp 3D pink sparkle badge matching Sound & Vibration icon weight and exact vertical alignment.
+                var badge=Panel(row,id+"_ICON",Color.white);
+                Stretch(badge,.025f,.16f,.155f,.84f);
                 var badgeImg=badge.GetComponent<Image>();
-                badgeImg.sprite=GetModalPillSprite();badgeImg.type=Image.Type.Sliced;
-                var fit=badge.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode=AspectRatioFitter.AspectMode.HeightControlsWidth;fit.aspectRatio=1f;
-                var glyph=Label(badge,"Glyph",TypographyPresetId.BadgeLabel,"*",maxSize:30f,color:Color.white);
-                typography.Apply(glyph,TypographyPresetId.BadgeLabel,colorOverride:Color.white,useOutlineOverride:false,useShadowOverride:false,maxSizeOverride:30f,contentHint:"*");
-                Stretch(glyph.rectTransform,.05f,.05f,.95f,.95f);
+                badgeImg.sprite=GetReducedMotionIconSprite();
+                badgeImg.preserveAspect=true;
+                badgeImg.raycastTarget=false;
             }
             var toggle=SpriteSlot(row,on?"SET_TOGGLE_ON":"SET_TOGGLE_OFF",.70f,.10f,.975f,.90f);
             if(!toggle.enabled)
@@ -384,26 +421,8 @@ namespace SupermarketRush.Mobile
                     var icon = SpriteSlot(cell, VisualIds.Grocery(ch), 0.06f, 0.06f, 0.90f, 0.94f);
                     icon.preserveAspect = true;
 
-                    if (done || won)
-                    {
-                        var badge = SpriteSlot(cell, done ? "RESULT_BADGE_OK" : "RESULT_BADGE_MISS", 0.54f, 0.02f, 0.98f, 0.52f);
-                        badge.preserveAspect = true;
-                    }
-                    else
-                    {
-                        // Show exact remaining count ("x1", "x2") on unfinished goals of LOSE_01 so players see how close they were.
-                        var missPill = Panel(cell, "GoalMissCount", new Color32(225, 42, 72, 255));
-                        Stretch(missPill, 0.44f, 0.00f, 1.00f, 0.46f);
-                        var missImg = missPill.GetComponent<Image>();
-                        missImg.sprite = GetModalPillSprite();
-                        missImg.type = Image.Type.Sliced;
-                        var missTxt = Label(missPill, "Count", TypographyPresetId.BadgeLabel, "x" + rem, maxSize: 30f, color: Color.white);
-                        typography.Apply(missTxt, TypographyPresetId.BadgeLabel, colorOverride: Color.white,
-                            outlineOverride: TypographyPalette.OutlineRed, maxSizeOverride: 30f, contentHint: "x" + rem);
-                        missTxt.textWrappingMode = TextWrappingModes.NoWrap;
-                        missTxt.fontSizeMin = 10f;
-                        Stretch(missTxt.rectTransform, 0.08f, 0.05f, 0.92f, 0.95f);
-                    }
+                    var badge = SpriteSlot(cell, done ? "RESULT_BADGE_OK" : "RESULT_BADGE_MISS", 0.54f, 0.02f, 0.98f, 0.52f);
+                    badge.preserveAspect = true;
                 }
             }
 

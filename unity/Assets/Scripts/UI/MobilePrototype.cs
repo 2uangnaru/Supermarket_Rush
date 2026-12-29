@@ -2002,27 +2002,37 @@ namespace SupermarketRush.Mobile
             if(origin=="map")StopMapMotion();
             settingsReturn=origin;screen="settings";
             bool inGame=origin=="game";
-            var p=OpenModal("SET_01",inGame?.84f:1.00f,inGame?.14f:.20f);
-            if(p.GetComponent<Image>().sprite!=null)
-                ModalText(p,"SET_01_TITLE","Settings",inGame?.825f:.815f,.980f,TypographyPresetId.ScreenTitle,54f,outline:TypographyPalette.OutlineRed);
-            else
-                ModalText(p,"SET_01_TITLE","Settings",inGame?.825f:.815f,.980f,TypographyPresetId.ScreenTitle,54f,
-                    color:TypographyPalette.TextDarkBrown,useOutline:false,useShadow:false);
+            var p=OpenModal("SET_01",inGame?.83f:1.00f,inGame?.13f:.20f);
+            bool hasPanel=p.GetComponent<Image>().sprite!=null;
+            var titleLbl=Label(p,"SET_01_TITLE",TypographyPresetId.ScreenTitle,"Settings",
+                outline:hasPanel?TypographyPalette.OutlineRed:(Color?)null,
+                color:hasPanel?TypographyPalette.TextCream:TypographyPalette.TextDarkBrown,maxSize:72f);
+            typography.Apply(titleLbl,TypographyPresetId.ScreenTitle,
+                colorOverride:hasPanel?TypographyPalette.TextCream:TypographyPalette.TextDarkBrown,
+                outlineOverride:hasPanel?TypographyPalette.OutlineRed:(Color?)null,
+                shadowOverride:hasPanel?TypographyPalette.ShadowRed:(Color?)null,
+                useOutlineOverride:hasPanel,useShadowOverride:hasPanel,maxSizeOverride:72f,contentHint:"Settings");
+            Stretch(titleLbl.rectTransform,.22f,.815f,.78f,.965f);
+            VisualSlot.Mark(titleLbl,"SET_01_TITLE");
             ModalButton(p,"SET_05","Close",.83f,1,BackFromSettings,.83f,.985f,"UI_BUTTON_CLOSE",true);
             // Keep clean cream gutter inside SET_01_PANEL's painted pink border (X: 0.08..0.92, Y: 0.085..0.77).
-            var inner=AddModalInnerCard(p,"SET_INNER",.105f,inGame?.395f:.295f,.895f,.748f);
+            var inner=AddModalInnerCard(p,"SET_INNER",.105f,inGame?.418f:.298f,.895f,.748f);
             SettingRow(inner,"SET_02","Sound","SET_SOUND_ICON",enableSound,.670f,.295f,()=>{enableSound=!enableSound;if(!enableSound){soundSource.Stop();if(stampSoundSource!=null)stampSoundSource.Stop();}SaveSettings();ShowSettings(origin);},true);
             SettingRow(inner,"SET_03","Vibration","SET_VIBRATION_ICON",enableHaptics,.352f,.295f,()=>{enableHaptics=!enableHaptics;SaveSettings();ShowSettings(origin);},true);
             SettingRow(inner,"SET_04","Reduced Motion",null,feel.reducedMotion,.035f,.295f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ShowSettings(origin);},false);
             if(inGame)
             {
-                ModalButton(p,VisualIds.SettingsResume,"Resume",.242f,.362f,BackFromSettings,.105f,.895f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"SET_06","Restart",.105f,.218f,()=>RestartLevelWithLoading(levelIndex),.105f,.485f,VisualIds.ButtonAmber,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"SET_07","Home",.105f,.218f,ReturnToMapWithLoading,.515f,.895f,VisualIds.ButtonBlue,preset:TypographyPresetId.PrimaryButton);
+                var resBtn=ModalButton(p,VisualIds.SettingsResume,"Resume",.252f,.384f,BackFromSettings,.15f,.85f,preset:TypographyPresetId.PrimaryButton);
+                var rstBtn=ModalButton(p,"SET_06","Restart",.102f,.226f,()=>RestartLevelWithLoading(levelIndex),.105f,.485f,VisualIds.ButtonAmber,preset:TypographyPresetId.PrimaryButton);
+                var homeBtn=ModalButton(p,"SET_07","Home",.102f,.226f,ReturnToMapWithLoading,.515f,.895f,VisualIds.ButtonBlue,preset:TypographyPresetId.PrimaryButton);
+                // Match button text ceilings so Resume, Restart and Home feel visually balanced.
+                if(resBtn.GetComponentInChildren<TMP_Text>() is TMP_Text rt)rt.fontSizeMax=46f;
+                if(rstBtn.GetComponentInChildren<TMP_Text>() is TMP_Text st)st.fontSizeMax=42f;
+                if(homeBtn.GetComponentInChildren<TMP_Text>() is TMP_Text ht)ht.fontSizeMax=42f;
             }
             else
             {
-                ModalButton(p,VisualIds.SettingsResume,"Done",.110f,.250f,BackFromSettings,.20f,.80f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,VisualIds.SettingsResume,"Done",.110f,.255f,BackFromSettings,.22f,.78f,preset:TypographyPresetId.PrimaryButton);
             }
         }
         private void BackFromSettings()

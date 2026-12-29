@@ -123,7 +123,7 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `MAP_COINS` | Số coin trên Map, bên trái `MAP_SETTINGS` |
 | `COIN_BALANCE` | Số dư ở góc trên phải của màn thắng, popup Revive và hộp mua booster |
 | `WIN_06` / `WIN_07` | Nút x2 bằng quảng cáo màu hổ phách (`UI_BUTTON_AMBER`, pill xanh dương `AD`, từ Level 5) và nhãn `+Coin` (`WIN_07`) đặt trực tiếp trong nút nhận coin chính (`WIN_03`/`WIN_05`) |
-| `REVIVE_01` / `REVIVE_02` | Popup 1 khi thua (`Continue?`, dùng khung `SET_01_PANEL` + `UI_MODAL_INNER_CARD`) chứa mục tiêu còn thiếu, nút `LOSE_06` (`Play On` 150 coin) và nút đóng `X` (`REVIVE_02`) dẫn sang `LOSE_01` (29/12/2026) |
+| `REVIVE_01` / `REVIVE_02` | Popup 1 khi thua (`Continue?`, dùng khung `SET_01_PANEL` + `UI_MODAL_INNER_CARD`) chứa icon món còn thiếu (không khung trắng, không badge `xN`), nút `LOSE_06` (`Play On` 150 coin) và nút đóng `X` (`REVIVE_02`) dẫn sang `LOSE_01` (29/12/2026) |
 | `LOSE_06` | Nút Revive `Play On` kèm giá coin trong `REVIVE_01`. Mờ khi thiếu coin; khi không có board đáng bán thì mở thẳng `LOSE_01` (không còn nút `LOSE_05` Undo ở màn thua) |
 | `SET_08` | Nút chính `Resume` (trong ván) / `Done` (trên Map) trong `SET_01`, đặt trên hàng 2 cột `SET_06` (`Restart`, màu hổ phách) và `SET_07` (`Home`, màu xanh dương) (29/12/2026) |
 | `UI_MODAL_INNER_CARD` / `UI_BUTTON_AMBER` / `UI_BUTTON_BLUE` | Sprite 9-slice dựng sẵn theo phong cách glossy cho thẻ kem bên trong popup (`REVIVE_01`, `BUY_01`, `SET_01`) và nút màu hổ phách (`WIN_06`, `SET_06`) / xanh dương (`SET_07`) (29/12/2026) |
