@@ -1930,6 +1930,16 @@ namespace SupermarketRush.Mobile
             var image=rect.GetComponent<Image>();image.raycastTarget=true;VisualSlot.Mark(image,id);
             var style=VisualSlot.Find(id)!=null?id:skin;
             if(iconOnly)VisualSlot.Skin(image,style,Purple,true);
+            else if(style==VisualIds.ButtonAmber&&VisualSlot.Find(style)==null)
+            {
+                image.sprite=GetModalGlossyButtonSprite(true);image.color=Color.white;image.type=Image.Type.Sliced;
+                rect.gameObject.AddComponent<SlicedSpriteLayout>();
+            }
+            else if(style==VisualIds.ButtonBlue&&VisualSlot.Find(style)==null)
+            {
+                image.sprite=GetModalGlossyButtonSprite(false);image.color=Color.white;image.type=Image.Type.Sliced;
+                rect.gameObject.AddComponent<SlicedSpriteLayout>();
+            }
             else SkinPanel(image,style,Purple);
             var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(()=>{if(!busy)click();});
             if(iconOnly&&image.sprite!=null)return rect;
@@ -1943,6 +1953,8 @@ namespace SupermarketRush.Mobile
         private static Color ResolveButtonOutline(string skin,bool hasSprite)
         {
             if(!hasSprite)return TypographyPalette.OutlinePurple;
+            if(skin==VisualIds.ButtonAmber)return TypographyPalette.OutlineBrown;
+            if(skin==VisualIds.ButtonBlue)return TypographyPalette.OutlineBlue;
             if(skin=="UI_BUTTON_PRIMARY"||skin==MainPlay)return TypographyPalette.OutlineGreen;
             if(skin==VisualIds.Turn||skin=="UI_BUTTON_CLOSE")return TypographyPalette.OutlineRed;
             if(skin=="UI_BUTTON_HOME"||skin==VisualIds.Settings||skin==MainSettings)return TypographyPalette.OutlineBlue;
@@ -1950,6 +1962,7 @@ namespace SupermarketRush.Mobile
         }
         private static Color ResolveButtonShadow(Color outline)
         {
+            if(outline==TypographyPalette.OutlineBrown)return TypographyPalette.ShadowWarm;
             if(outline==TypographyPalette.OutlineGreen)return TypographyPalette.ShadowGreen;
             if(outline==TypographyPalette.OutlineRed)return TypographyPalette.ShadowRed;
             if(outline==TypographyPalette.OutlineBlue)return TypographyPalette.ShadowBlue;
@@ -1989,20 +2002,27 @@ namespace SupermarketRush.Mobile
             if(origin=="map")StopMapMotion();
             settingsReturn=origin;screen="settings";
             bool inGame=origin=="game";
-            var p=OpenModal("SET_01",inGame?1.02f:1.13f,.22f);
+            var p=OpenModal("SET_01",inGame?.84f:1.00f,inGame?.14f:.20f);
             if(p.GetComponent<Image>().sprite!=null)
-                ModalText(p,"SET_01_TITLE","Settings",.80f,.98f,TypographyPresetId.ScreenTitle,54f,outline:TypographyPalette.OutlineRed);
+                ModalText(p,"SET_01_TITLE","Settings",inGame?.825f:.815f,.980f,TypographyPresetId.ScreenTitle,54f,outline:TypographyPalette.OutlineRed);
             else
-                ModalText(p,"SET_01_TITLE","Settings",.80f,.98f,TypographyPresetId.ScreenTitle,54f,
+                ModalText(p,"SET_01_TITLE","Settings",inGame?.825f:.815f,.980f,TypographyPresetId.ScreenTitle,54f,
                     color:TypographyPalette.TextDarkBrown,useOutline:false,useShadow:false);
-            SettingRow(p,"SET_02","Sound","SET_SOUND_ICON",enableSound,inGame?.62f:.56f,()=>{enableSound=!enableSound;if(!enableSound){soundSource.Stop();if(stampSoundSource!=null)stampSoundSource.Stop();}SaveSettings();ShowSettings(origin);});
-            SettingRow(p,"SET_03","Vibration","SET_VIBRATION_ICON",enableHaptics,inGame?.46f:.37f,()=>{enableHaptics=!enableHaptics;SaveSettings();ShowSettings(origin);});
-            SettingRow(p,"SET_04","Reduced Motion",null,feel.reducedMotion,inGame?.30f:.18f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ShowSettings(origin);});
             ModalButton(p,"SET_05","Close",.83f,1,BackFromSettings,.83f,.985f,"UI_BUTTON_CLOSE",true);
+            // Keep clean cream gutter inside SET_01_PANEL's painted pink border (X: 0.08..0.92, Y: 0.085..0.77).
+            var inner=AddModalInnerCard(p,"SET_INNER",.105f,inGame?.395f:.295f,.895f,.748f);
+            SettingRow(inner,"SET_02","Sound","SET_SOUND_ICON",enableSound,.670f,.295f,()=>{enableSound=!enableSound;if(!enableSound){soundSource.Stop();if(stampSoundSource!=null)stampSoundSource.Stop();}SaveSettings();ShowSettings(origin);},true);
+            SettingRow(inner,"SET_03","Vibration","SET_VIBRATION_ICON",enableHaptics,.352f,.295f,()=>{enableHaptics=!enableHaptics;SaveSettings();ShowSettings(origin);},true);
+            SettingRow(inner,"SET_04","Reduced Motion",null,feel.reducedMotion,.035f,.295f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ShowSettings(origin);},false);
             if(inGame)
             {
-                ModalButton(p,"SET_06","Restart",.10f,.255f,()=>RestartLevelWithLoading(levelIndex),.12f,.67f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"SET_07","Map",.10f,.255f,ReturnToMapWithLoading,.72f,.88f,"UI_BUTTON_HOME",true);
+                ModalButton(p,VisualIds.SettingsResume,"Resume",.242f,.362f,BackFromSettings,.105f,.895f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"SET_06","Restart",.105f,.218f,()=>RestartLevelWithLoading(levelIndex),.105f,.485f,VisualIds.ButtonAmber,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"SET_07","Home",.105f,.218f,ReturnToMapWithLoading,.515f,.895f,VisualIds.ButtonBlue,preset:TypographyPresetId.PrimaryButton);
+            }
+            else
+            {
+                ModalButton(p,VisualIds.SettingsResume,"Done",.110f,.250f,BackFromSettings,.20f,.80f,preset:TypographyPresetId.PrimaryButton);
             }
         }
         private void BackFromSettings()
@@ -2013,72 +2033,88 @@ namespace SupermarketRush.Mobile
         }
         private void ShowResult()
         {
-            screen="result";
             result.text="";
             bool won=state.Outcome==Outcome.Win;
-            var p=OpenModal(won?"WIN_01":"LOSE_01",.68f,.045f);
+            if(!won)
+            {
+                loseOffer=FindRevive();
+                if(CanOfferRevive){ShowReviveOffer();return;}
+                ShowLoseResult();
+                return;
+            }
+            screen="result";
+            var p=OpenModal("WIN_01",.68f,.045f);
             // Open-Stage 3D Pop-Out: hide the legacy full-height rectangular panel so the character & radial glow
             // float freely over the dimmed live gameplay board above the sculpted 3D checkout plaque.
             var outerImg=p.GetComponent<Image>();
             if(outerImg!=null)outerImg.enabled=false;
 
-            string stampAsset=won
-                ?"RESULT_SEAL_PAID"
-                :(state.Reason=="stock"?"RESULT_STAMP_SOLD_OUT":"RESULT_STAMP_NO_MOVES");
-            var animRefs=BuildResultOpenStage(p,won,stampAsset);
+            var animRefs=BuildResultOpenStage(p,true,"RESULT_SEAL_PAID");
 
-            var buttonRects=new List<RectTransform>(2);
+            var buttonRects=new List<RectTransform>(3);
             const int ReturnHomeFromLevel=5;
-            bool finalWin=won&&levelIndex+1==progress.Total;
-            bool returnHomeOnWin=won&&!finalWin&&levelIndex+1>=ReturnHomeFromLevel;
-            // Coins of a first clear sit on the foot of the plaque, so the buttons make room below it.
-            doubleButton=null;winCoins=null;balanceText=null;
-            float low=won&&payout!=null?.052f:.088f,high=low+.114f;
-            if(won&&payout!=null)
+            bool finalWin=levelIndex+1==progress.Total;
+            bool returnHomeOnWin=!finalWin&&levelIndex+1>=ReturnHomeFromLevel;
+            doubleButton=null;winCoins=null;balanceText=null;winClaimButton=null;
+            // Coins sit directly on the green primary button (no floating pill under the plaque), giving clean breathing room.
+            float low=.088f,high=low+.114f;
+            if(payout!=null)
             {
-                ShowWinCoins(p,animRefs.Plaque);
+                ShowWinBalance(p);
                 if(CanOfferDouble)ShowDoubleButton(p,low,high);
             }
-            if(won&&!finalWin&&!returnHomeOnWin)
+            if(!finalWin&&!returnHomeOnWin)
             {
-                ModalButton(p,"WIN_03","Next Level",low,high,()=>Load(levelIndex+1),.06f,.72f,preset:TypographyPresetId.PrimaryButton);
+                if(payout!=null)winClaimButton=WinCoinButton(p,"WIN_03",payout.Total,low,high,.06f,.72f,()=>Load(levelIndex+1));
+                else ModalButton(p,"WIN_03","Next Level",low,high,()=>Load(levelIndex+1),.06f,.72f,preset:TypographyPresetId.PrimaryButton);
                 ModalButton(p,"WIN_05","Map",low,high,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
             }
             else if(returnHomeOnWin)
             {
                 // From Level 5 onward, winning returns to Home so the Checkout Conveyor progression
                 // animation (ANIM_15) plays cleanly right after the BG-A transition finishes.
-                ModalButton(p,"WIN_04","Continue",low,high,ShowHome,.16f,.84f,preset:TypographyPresetId.PrimaryButton);
-            }
-            else if(finalWin)
-            {
-                if(payout!=null)ModalButton(p,"WIN_04","Map",low,high,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
-                else ModalButton(p,"WIN_04","Map",low,high,ShowHome,.06f,.48f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"WIN_05","Replay",low,high,()=>RestartLevelWithLoading(levelIndex),.52f,.94f,"UI_BUTTON_PRIMARY",false,preset:TypographyPresetId.PrimaryButton);
+                if(payout!=null)winClaimButton=WinCoinButton(p,"WIN_04",payout.Total,low,high,.16f,.84f,ShowHome);
+                else ModalButton(p,"WIN_04","Continue",low,high,ShowHome,.16f,.84f,preset:TypographyPresetId.PrimaryButton);
             }
             else
             {
-                loseOffer=FindRevive();
-                bool undoReady=BoosterReady(Booster.Undo),revive=CanOfferRevive;
-                if(revive){low=.004f;high=.108f;ShowReviveButton(p,.122f,.226f);}
-                if(undoReady)
+                if(payout!=null)
                 {
-                    bool helps=UndoHelps;
-                    var back=ModalButton(p,"LOSE_05","Undo",low,high,()=>{if(helps)UndoLoss();else PlaySound(FeedbackPlanner.InvalidSound);},.06f,.385f,preset:TypographyPresetId.PrimaryButton);
-                    AddCountBadge(back,Booster.Undo,.84f,.62f,1.04f,1.16f);
-                    if(!helps)Dim(back); // One move back is still lost: do not take a use for it.
+                    ModalButton(p,"WIN_04","Map",low,high,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+                    winClaimButton=WinCoinButton(p,"WIN_05",payout.Total,low,high,.06f,.72f,()=>RestartLevelWithLoading(levelIndex));
                 }
-                ModalButton(p,"LOSE_03","Retry",low,high,()=>RestartLevelWithLoading(levelIndex),undoReady?.415f:.06f,.72f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"LOSE_04","Map",low,high,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+                else
+                {
+                    ModalButton(p,"WIN_04","Map",low,high,ShowHome,.06f,.48f,preset:TypographyPresetId.PrimaryButton);
+                    ModalButton(p,"WIN_05","Replay",low,high,()=>RestartLevelWithLoading(levelIndex),.52f,.94f,"UI_BUTTON_PRIMARY",false,preset:TypographyPresetId.PrimaryButton);
+                }
             }
-            if(won&&payout!=null&&levelIndex+1>=ReturnHomeFromLevel)PlaceWinButtons(p,finalWin,low,high);
+            if(payout!=null&&levelIndex+1>=ReturnHomeFromLevel)PlaceWinButtons(p,finalWin,low,high);
             for(int c=p.childCount-1;c>=0;c--)
             {
                 var child=p.GetChild(c) as RectTransform;
                 if(child!=null&&child.GetComponent<Button>()!=null)buttonRects.Add(child);
             }
             animRefs.Buttons=buttonRects.ToArray();
-            StartResultPopupAnimation(modal!=null?modal.GetComponent<Image>():null,won,animRefs);
+            StartResultPopupAnimation(modal!=null?modal.GetComponent<Image>():null,true,animRefs);
+        }
+        private void ShowLoseResult()
+        {
+            screen="result";
+            result.text="";
+            var p=OpenModal("LOSE_01",.68f,.045f);
+            var outerImg=p.GetComponent<Image>();
+            if(outerImg!=null)outerImg.enabled=false;
+
+            string stampAsset=state.Reason=="stock"?"RESULT_STAMP_SOLD_OUT":"RESULT_STAMP_NO_MOVES";
+            var animRefs=BuildResultOpenStage(p,false,stampAsset);
+
+            // Popup 2 of the 2-popup Lose flow (Revive moved to Popup 1, Undo removed from Lose): one clean CTA row.
+            float low=.088f,high=low+.114f;
+            var retryBtn=ModalButton(p,"LOSE_03","Try Again",low,high,()=>RestartLevelWithLoading(levelIndex),.06f,.72f,preset:TypographyPresetId.PrimaryButton);
+            var mapBtn=ModalButton(p,"LOSE_04","Map",low,high,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+            animRefs.Buttons=new[]{mapBtn,retryBtn};
+            StartResultPopupAnimation(modal!=null?modal.GetComponent<Image>():null,false,animRefs);
         }
         private void Update()
         {
@@ -2156,6 +2192,7 @@ namespace SupermarketRush.Mobile
             if(erRoot!=null){ERBack();return;}
             if(screen=="settings")BackFromSettings();
             else if(screen=="buy")CloseBoosterOffer();
+            else if(screen=="revive")DeclineRevive();
             else if(screen=="game"||screen=="result")ShowHome();
         }
         private void ReturnToOpenMap()

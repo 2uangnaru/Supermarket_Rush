@@ -87,7 +87,7 @@ namespace SupermarketRush.EditorTools
         static void CheckLayout(MobilePrototype app,string where)
         {
             Canvas.ForceUpdateCanvases();
-            foreach(var id in new[]{VisualIds.MapCoins,VisualIds.Balance,VisualIds.WinCoins,VisualIds.DoubleCoins,VisualIds.ReviveButton,VisualIds.BuyBooster+"_TEXT",VisualIds.BuyButton,"WIN_04","WIN_05","LOSE_03","LOSE_05"})
+            foreach(var id in new[]{VisualIds.MapCoins,VisualIds.Balance,VisualIds.WinCoins,VisualIds.DoubleCoins,VisualIds.ReviveButton,VisualIds.ReviveModal+"_TEXT",VisualIds.BuyBooster+"_TEXT",VisualIds.BuyBooster+"_SHORT",VisualIds.BuyButton,"WIN_04","WIN_05","LOSE_03"})
                 foreach(var slot in Get<Canvas>(app,"canvas").GetComponentsInChildren<VisualSlot>().Where(v=>v.Id==id))
                     foreach(var text in slot.GetComponentsInChildren<TMP_Text>())
                     {
@@ -150,7 +150,8 @@ namespace SupermarketRush.EditorTools
         }
         static bool Settling(MobilePrototype app,double waited)
         {
-            if(Get<string>(app,"screen")=="result")return waited<2.4;
+            string s=Get<string>(app,"screen");
+            if(s=="result"||s=="revive")return waited<2.4;
             at=Time.unscaledTimeAsDouble;return true;
         }
 
@@ -194,7 +195,7 @@ namespace SupermarketRush.EditorTools
                     case 3: // A Hard level in a streak: everything of it can be doubled. First the ad is skipped.
                         if(Busy(app)||Settling(app,waited))return;
                         Check(Coins(app)==before+35&&Saved==before+35,"a Hard level in a streak paid "+(Coins(app)-before));
-                        Check(Text(app,VisualIds.WinCoins)=="+30 STREAK +5"&&Find(app,VisualIds.DoubleCoins)!=null&&Find(app,"WIN_04")!=null,"reward "+Text(app,VisualIds.WinCoins)+" or its buttons");
+                        Check(Text(app,VisualIds.WinCoins)=="+35"&&Find(app,VisualIds.DoubleCoins)!=null&&Find(app,"WIN_04")!=null,"reward "+Text(app,VisualIds.WinCoins)+" or its buttons");
                         CheckLayout(app,"win with ad");Shoot("win-hard-streak");
                         Press(app,VisualIds.DoubleCoins);Next(4);return;
                     case 4:
@@ -220,19 +221,18 @@ namespace SupermarketRush.EditorTools
                         Check(Find(app,VisualIds.DoubleCoins)==null&&Find(app,"WIN_04")!=null&&Coins(app)==before+CoinRules.Reward(At(app,index)),"x2 offered without an ad");
                         Shoot("win-no-ad");MobilePrototype.Ads=null;
                         SetProgress(app,14,4);SetCoins(app,200);if(Lose(app,14,false))Next(9);return;
-                    case 9: // Lost, and one step back is lost too: Undo is dimmed, Revive works.
+                    case 9: // Lost: Popup 1 (Continue? Revive) opens first; no Undo on Lose.
                         if(Losing(app,waited))return;
                     {
                         Check(PlayerPrefs.GetInt(Key+".streak",-1)==0,"the loss was not saved");
-                        Put(app,"boosters",new BoosterInventory(b=>b==Booster.Undo?2:0)); // No Shuffle left to rescue an Undo.
-                        Call(app,"ShowResult");Next(10);
+                        Check(Get<string>(app,"screen")=="revive"&&Find(app,VisualIds.ReviveButton)!=null&&Find(app,"LOSE_05")==null,"expected Continue? revive popup first");
+                        Next(10);
                     }
                         return;
                     case 10:
-                        if(waited<2)return;
+                        if(waited<.6)return;
                     {
-                        CheckLayout(app,"lose");Shoot("lose-revive");var lost=Now(app);
-                        Press(app,"LOSE_05");Check(ReferenceEquals(lost,Now(app))&&Left(app,Booster.Undo)==2,"a useless Undo took a use");
+                        CheckLayout(app,"revive offer");Shoot("lose-revive");
                         Press(app,VisualIds.ReviveButton);
                         Check(Now(app).Board==path[offer.Index].Board&&Now(app).Turn==path[offer.Index].Turn&&Now(app).Outcome==Outcome.Playing,"the revive went to another board");
                         Check(Coins(app)==50&&Saved==50&&PlayerPrefs.GetInt(Key+".streak",-1)==4&&Get<string>(app,"screen")=="game","coins or streak wrong after the revive");
@@ -258,12 +258,14 @@ namespace SupermarketRush.EditorTools
                         if(Now(app).Outcome==Outcome.Lose)Check(Find(app,VisualIds.ReviveButton)==null&&Find(app,"LOSE_03")!=null,"a second revive in one attempt");
                         else Debug.Log("[Coin smoke] the revived attempt could not be lost again");
                         SetProgress(app,14,0);SetCoins(app,120);if(Lose(app,14,true))Next(14);return;
-                    case 14: // Not enough coins: shown, dimmed, does nothing. Undo helps here and stays lit.
+                    case 14: // Not enough coins: Revive dimmed, does nothing; closing X opens Popup 2 (YOU LOSE!).
                         if(Losing(app,waited))return;
                     {
-                        CheckLayout(app,"lose, too few coins");Shoot("lose-too-few-coins");var lost=Now(app);
+                        CheckLayout(app,"revive, too few coins");Shoot("lose-too-few-coins");var lost=Now(app);
                         Press(app,VisualIds.ReviveButton);
-                        Check(ReferenceEquals(lost,Now(app))&&Coins(app)==120&&Get<string>(app,"screen")=="result","a revive without the coins");
+                        Check(ReferenceEquals(lost,Now(app))&&Coins(app)==120&&Get<string>(app,"screen")=="revive","a revive without the coins");
+                        Press(app,VisualIds.ReviveClose);
+                        Check(Get<string>(app,"screen")=="result"&&Find(app,"LOSE_03")!=null&&Find(app,"LOSE_05")==null,"closing Continue? did not open YOU LOSE!");
                         Put(app,"boosters",new BoosterInventory(b=>0));SetCoins(app,130);SetProgress(app,20,0);Call(app,"Load",20,"normal");
                     }
                         Next(15);return;
@@ -282,7 +284,8 @@ namespace SupermarketRush.EditorTools
                         Shoot("bought");Slot(app,Booster.Hammer).GetComponent<Button>().onClick.Invoke();Next(18);return;
                     case 18:
                         if(waited<.5)return;
-                        Check(Text(app,VisualIds.BuyBooster+"_TEXT")=="You need 70 more coins.","missing coins: "+Text(app,VisualIds.BuyBooster+"_TEXT"));
+                        Check(Text(app,VisualIds.BuyBooster+"_TEXT")==TutorialPlan.BoosterText(Booster.Hammer)&&Text(app,VisualIds.BuyBooster+"_SHORT")=="Need 70 more coins",
+                            "offer texts: "+Text(app,VisualIds.BuyBooster+"_TEXT")+" / "+Text(app,VisualIds.BuyBooster+"_SHORT"));
                         CheckLayout(app,"offer, too few coins");Shoot("buy-too-few-coins");Press(app,VisualIds.BuyButton);
                         Check(Coins(app)==30&&Left(app,Booster.Hammer)==0&&Get<string>(app,"screen")=="buy","sold without the coins");
                         Call(app,"NavigateBack");Check(Get<string>(app,"screen")=="game"&&Get<RectTransform>(app,"modal")==null,"Back does not close the offer");

@@ -52,6 +52,9 @@ namespace SupermarketRush.Presentation
         // Coins (29/12/2026): the coin and its capsule, the balance, the win reward, the x2 ad button, the revive and the booster offer. ANIM_21 counts them.
         public const string Coin="UI_COIN_01", CoinPill="UI_COIN_PILL_01", Balance="COIN_BALANCE", MapCoins="MAP_COINS",
             DoubleCoins="WIN_06", WinCoins="WIN_07", ReviveButton="LOSE_06", BuyBooster="BUY_01", BuyButton="BUY_02", BuyClose="BUY_03", CoinCount="ANIM_21";
+        // Popup Redesign (29/12/2026): additive IDs for 2-popup Lose flow (Continue? -> YOU LOSE!) and Settings Resume.
+        public const string ReviveModal="REVIVE_01", ReviveClose="REVIVE_02", SettingsResume="SET_08",
+            ButtonAmber="UI_BUTTON_AMBER", ButtonBlue="UI_BUTTON_BLUE", ModalInnerCard="UI_MODAL_INNER_CARD";
         public static string Grocery(char item)
         {
             switch(item){case 'T':return "ITEM_01";case 'M':return "ITEM_02";case 'C':return "ITEM_03";

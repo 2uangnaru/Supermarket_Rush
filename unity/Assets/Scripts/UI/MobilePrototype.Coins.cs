@@ -27,7 +27,7 @@ namespace SupermarketRush.Mobile
         private bool revived;           // One revive per attempt.
         private bool adOpen;
         private bool pointingRevive;    // The hand shows the move the revive promised.
-        private RectTransform doubleButton;
+        private RectTransform doubleButton,winClaimButton;
         private TMP_Text winCoins,balanceText;
 
         // Only the default run pays and charges: debug and trial catalogs would hand out the same levels twice.
@@ -117,28 +117,61 @@ namespace SupermarketRush.Mobile
             }
         }
         private bool CanOfferDouble=>payout!=null&&payout.CanDouble&&(AdSource?.Ready??false);
-        private void ShowWinCoins(RectTransform card,RectTransform plaque)
+        private void ShowWinBalance(RectTransform card)
         {
-            string streak=payout.Streak>0&&!payout.Doubled?" <size=66%><color=#D2491F>STREAK +"+payout.Streak+"</color></size>":"";
-            winCoins=CoinPill(plaque,VisualIds.WinCoins,"+"+Coins(payout.Doubled?payout.Paid:payout.Base)+streak,54f);
-            Stretch((RectTransform)winCoins.transform.parent,streak!=""?.20f:.31f,-.235f,streak!=""?.80f:.69f,.055f);
             ShowBalance(card,wallet.Balance-payout.Paid);
             CountUp(balanceText,wallet.Balance-payout.Paid,wallet.Balance,"",.75f);
         }
+        // Green claim button showing [Coin +Amount] directly in place of "Continue" (no floating coin pill under plaque).
+        private RectTransform WinCoinButton(RectTransform parent,string id,int amount,float bottom,float top,float left,float right,Action click)
+        {
+            var button=ModalButton(parent,id,"",bottom,top,click,left,right,preset:TypographyPresetId.PrimaryButton);
+            var existing=button.GetComponentInChildren<TMP_Text>();
+            if(existing!=null)existing.gameObject.SetActive(false);
+            bool wide=(right-left)>.55f;
+            var coin=SpriteSlot(button,VisualIds.Coin,wide?.24f:.10f,.18f,wide?.44f:.38f,.84f);
+            coin.preserveAspect=true;
+            string text="+"+Coins(amount);
+            var label=Label(button,VisualIds.WinCoins,TypographyPresetId.PrimaryButton,text,outline:TypographyPalette.OutlineGreen);
+            typography.Apply(label,TypographyPresetId.PrimaryButton,outlineOverride:TypographyPalette.OutlineGreen,shadowOverride:TypographyPalette.ShadowGreen,contentHint:text);
+            label.textWrappingMode=TextWrappingModes.NoWrap;
+            label.alignment=TextAlignmentOptions.MidlineLeft;
+            Stretch(label.rectTransform,wide?.46f:.40f,.16f,wide?.88f:.93f,.89f);
+            VisualSlot.Mark(label,VisualIds.WinCoins);
+            winCoins=label;
+            return button;
+        }
         private void ShowDoubleButton(RectTransform card,float bottom,float top)
         {
-            doubleButton=CoinButton(card,VisualIds.DoubleCoins,"x2","+"+Coins(payout.Total),bottom,top,.05f,levelIndex+1==progress.Total?.43f:.49f,.36f,WatchForDouble);
-            var tag=ERRound(doubleButton,VisualIds.DoubleCoins+"_AD",Purple,-.03f,.72f,.23f,1.12f).rectTransform;
-            var ad=Label(tag,"Ad",TypographyPresetId.BadgeLabel,"AD",outline:TypographyPalette.OutlinePurple);
-            Stretch(ad.rectTransform,.10f,.08f,.90f,.94f);
+            bool final=levelIndex+1==progress.Total;
+            float right=final?.41f:.485f;
+            doubleButton=ModalButton(card,VisualIds.DoubleCoins,"",bottom,top,WatchForDouble,final?.04f:.05f,right,VisualIds.ButtonAmber,preset:TypographyPresetId.PrimaryButton);
+            var existing=doubleButton.GetComponentInChildren<TMP_Text>();
+            if(existing!=null)existing.gameObject.SetActive(false);
+            var tag=Panel(doubleButton,VisualIds.DoubleCoins+"_AD",new Color32(30,107,255,255));
+            Stretch(tag,.06f,.24f,.28f,.76f);
+            var tagImg=tag.GetComponent<Image>();
+            tagImg.sprite=GetModalPillSprite();tagImg.type=Image.Type.Sliced;
+            var ad=Label(tag,"Ad",TypographyPresetId.BadgeLabel,"AD",outline:TypographyPalette.OutlineBlue);
+            typography.Apply(ad,TypographyPresetId.BadgeLabel,colorOverride:Color.white,outlineOverride:TypographyPalette.OutlineBlue,maxSizeOverride:28f,contentHint:"AD");
+            ad.textWrappingMode=TextWrappingModes.NoWrap;
+            Stretch(ad.rectTransform,.08f,.08f,.92f,.94f);
+            var coin=SpriteSlot(doubleButton,VisualIds.Coin,.30f,.20f,.49f,.82f);
+            coin.preserveAspect=true;
+            string doubled="+"+Coins(payout.Total*2);
+            var price=Label(doubleButton,"Amount",TypographyPresetId.PrimaryButton,doubled,outline:TypographyPalette.OutlineBrown);
+            typography.Apply(price,TypographyPresetId.PrimaryButton,outlineOverride:TypographyPalette.OutlineBrown,shadowOverride:TypographyPalette.ShadowWarm,contentHint:doubled);
+            price.textWrappingMode=TextWrappingModes.NoWrap;
+            price.alignment=TextAlignmentOptions.MidlineLeft;
+            Stretch(price.rectTransform,.50f,.16f,.95f,.89f);
         }
         // The ways out of the win screen share the row with the x2 button, all the same height and there from the start.
         private void PlaceWinButtons(RectTransform card,bool final,float bottom,float top)
         {
             bool ad=doubleButton!=null&&doubleButton.gameObject.activeSelf;
             void Place(string id,float left,float right){if(card.Find(id) is RectTransform r)Stretch(r,left,bottom,right,top);}
-            if(final){Place("WIN_05",ad?.45f:.06f,ad?.74f:.72f);Place("WIN_04",ad?.77f:.76f,ad?.95f:.94f);}
-            else Place("WIN_04",ad?.51f:.16f,ad?.95f:.84f);
+            if(final){Place("WIN_05",ad?.43f:.06f,ad?.75f:.72f);Place("WIN_04",ad?.77f:.76f,ad?.96f:.94f);}
+            else Place("WIN_04",ad?.515f:.16f,ad?.95f:.84f);
         }
         private void WatchForDouble()
         {
@@ -160,19 +193,70 @@ namespace SupermarketRush.Mobile
             });
         }
 
-        // ---- Lose ----
+        // ---- Lose (2-Popup Flow: Popup 1 "Continue?" Revive -> X -> Popup 2 "YOU LOSE!" Open-Stage) ----
         private ReviveOffer FindRevive()=>Revive.Find(level,undo.Select(u=>new Revive.Point{State=u.State,IdleGrab=u.IdleGrab}).ToArray());
-        // Undo gives back one move only. It is offered when that board can still be won, or when a Shuffle is there to save it.
-        private bool UndoHelps=>loseOffer.UndoSaves||(BoosterRules.Unlocked(Booster.Shuffle,boosterProgress)&&boosters.Left(Booster.Shuffle)>0);
         private bool CanOfferRevive=>CoinsOn&&!revived&&loseOffer.Available;
-        private void ShowReviveButton(RectTransform card,float bottom,float top)
+        private void ShowReviveOffer()
         {
-            CoinButton(card,VisualIds.ReviveButton,"Revive",Coins(CoinRules.RevivePrice),bottom,top,.06f,.94f,.56f,UseRevive,wallet.CanPay(CoinRules.RevivePrice));
+            screen="revive";
+            bool canPay=wallet.CanPay(CoinRules.RevivePrice);
+            var card=OpenModal(VisualIds.ReviveModal,.92f,.17f);
+            SkinPanel(card.GetComponent<Image>(),"SET_01_PANEL",Cream);
+            ModalText(card,VisualIds.ReviveModal+"_TITLE","Continue?",.82f,.980f,TypographyPresetId.ScreenTitle,54f,outline:TypographyPalette.OutlineRed);
+            ModalButton(card,VisualIds.ReviveClose,"Close",.83f,1,DeclineRevive,.83f,.985f,"UI_BUTTON_CLOSE",true);
+
+            // Clean cream gutter inside SET_01_PANEL's painted pink border (X: 0.08..0.92, Y: 0.085..0.77).
+            var inner=AddModalInnerCard(card,"REVIVE_INNER",.105f,.295f,.895f,.748f);
+            string reasonText=state.Reason=="stock"?"OUT OF STOCK - SO CLOSE!":"NO MOVES - SO CLOSE!";
+            ModalText(inner,VisualIds.ReviveModal+"_REASON",reasonText,.78f,.93f,TypographyPresetId.SmallLabel,28f,color:TypographyPalette.TextWarning,useOutline:false,useShadow:false);
+
+            // Missing Shopping List items with exact remaining counts (x1, x2...)
+            var missing=new System.Collections.Generic.List<(char Item,int Rem)>();
+            if(level!=null&&level.goals!=null&&state?.Remaining!=null)
+                foreach(var g in level.goals)
+                {
+                    char ch=g.item[0];
+                    if(state.Remaining.TryGetValue(ch,out int rem)&&rem>0)missing.Add((ch,rem));
+                }
+            int count=Mathf.Min(missing.Count,4);
+            if(count>0)
+            {
+                float gap=.045f;
+                float slotW=count==1?.34f:Mathf.Min(.27f,(.88f-gap*(count-1))/count);
+                float span=count*slotW+(count-1)*gap;
+                float startX=(1f-span)*.5f;
+                for(int i=0;i<count;i++)
+                {
+                    float x0=startX+i*(slotW+gap);
+                    var tile=Panel(inner,"ReviveMiss_"+i,Color.white);
+                    Stretch(tile,x0,.30f,x0+slotW,.74f);
+                    var tileImg=tile.GetComponent<Image>();
+                    tileImg.sprite=GetModalPillSprite();tileImg.type=Image.Type.Sliced;tileImg.color=new Color32(255,255,255,245);
+                    var icon=SpriteSlot(tile,VisualIds.Grocery(missing[i].Item),.10f,.14f,.90f,.92f);
+                    icon.preserveAspect=true;
+                    var badge=Panel(tile,"CountBg",new Color32(225,42,72,255));
+                    Stretch(badge,.48f,.02f,.98f,.44f);
+                    var bImg=badge.GetComponent<Image>();bImg.sprite=GetModalPillSprite();bImg.type=Image.Type.Sliced;
+                    var cnt=Label(badge,"Count",TypographyPresetId.BadgeLabel,"x"+missing[i].Rem,maxSize:30f,color:Color.white);
+                    typography.Apply(cnt,TypographyPresetId.BadgeLabel,colorOverride:Color.white,outlineOverride:TypographyPalette.OutlineRed,maxSizeOverride:30f,contentHint:"x"+missing[i].Rem);
+                    cnt.textWrappingMode=TextWrappingModes.NoWrap;
+                    cnt.fontSizeMin=12f;
+                    Stretch(cnt.rectTransform,.08f,.05f,.92f,.95f);
+                }
+            }
+
+            ModalText(inner,VisualIds.ReviveModal+"_TEXT","Rewind to a winning move & continue!",.06f,.26f,TypographyPresetId.BodyText,32f,color:TypographyPalette.TextDarkBrown,useOutline:false,useShadow:false);
+            CoinButton(card,VisualIds.ReviveButton,"Play On",Coins(CoinRules.RevivePrice),.110f,.258f,.13f,.87f,.54f,UseRevive,canPay);
             ShowBalance(card,wallet.Balance);
+        }
+        private void DeclineRevive()
+        {
+            if(screen!="revive")return;
+            ShowLoseResult();
         }
         private void UseRevive()
         {
-            if(screen!="result"||!CanOfferRevive||!wallet.Pay(CoinRules.RevivePrice)){PlaySound(FeedbackPlanner.InvalidSound);return;}
+            if(screen!="revive"||!CanOfferRevive||!wallet.Pay(CoinRules.RevivePrice)){PlaySound(FeedbackPlanner.InvalidSound);return;}
             var offer=loseOffer;string before=state.Board;revived=true;
             CloseModal();screen="game";
             UndoStep step=default;
@@ -193,22 +277,44 @@ namespace SupermarketRush.Mobile
             PresentLesson(TutorialPlan.ReviveText,null,null,false,offer.Move);
         }
 
-        // ---- Buying a booster at its slot ----
+        // ---- Buying a booster at its slot (Magnet layout: Inner Card + bottom-right x1 + clean coin CTA) ----
         private void ShowBoosterOffer(Booster b)
         {
             int price=CoinRules.Price(b);bool canPay=wallet.CanPay(price);
             screen="buy";
-            var card=OpenModal(VisualIds.BuyBooster,1.02f,.22f);
+            var card=OpenModal(VisualIds.BuyBooster,.92f,.17f);
             SkinPanel(card.GetComponent<Image>(),"SET_01_PANEL",Cream);
-            ModalText(card,VisualIds.BuyBooster+"_TITLE",b.ToString(),.80f,.98f,TypographyPresetId.ScreenTitle,54f,outline:TypographyPalette.OutlineRed);
-            var art=SpriteSlot(card,boosterSlots.Find(s=>s.Kind==b).Art,.31f,.415f,.69f,.755f);
-            var badge=SpriteSlot(art.rectTransform,VisualIds.BoosterCount,.66f,.62f,1.06f,1.06f);
-            if(!badge.enabled){badge.enabled=true;badge.color=Purple;}
-            Stretch(Label(badge.rectTransform,"Count",TypographyPresetId.LevelTitle,"+1",maxSize:44f).rectTransform,.10f,.14f,.90f,.90f);
-            string words=canPay?TutorialPlan.BoosterText(b):"You need "+Coins(price-wallet.Balance)+" more coins.";
-            ModalText(card,VisualIds.BuyBooster+"_TEXT",words,.285f,.405f,TypographyPresetId.BodyText,40f,color:TypographyPalette.TextDarkBrown,useOutline:false,useShadow:false);
-            CoinButton(card,VisualIds.BuyButton,"Buy",Coins(price),.105f,.275f,.20f,.80f,.48f,()=>BuyBooster(b),canPay);
+            ModalText(card,VisualIds.BuyBooster+"_TITLE",b.ToString(),.82f,.980f,TypographyPresetId.ScreenTitle,54f,outline:TypographyPalette.OutlineRed);
             ModalButton(card,VisualIds.BuyClose,"Close",.83f,1,CloseBoosterOffer,.83f,.985f,"UI_BUTTON_CLOSE",true);
+
+            // Clean cream gutter inside SET_01_PANEL's painted pink border (X: 0.08..0.92, Y: 0.085..0.77).
+            var inner=AddModalInnerCard(card,"BUY_INNER",.105f,.295f,.895f,.748f);
+            var art=SpriteSlot(inner,boosterSlots.Find(s=>s.Kind==b).Art,.26f,canPay?.37f:.40f,.74f,.91f);
+            art.preserveAspect=true;
+            // Quantity badge cleanly at bottom-right of icon (matching Magnet reference).
+            var countTxt=Label(art.rectTransform,"Count",TypographyPresetId.LevelTitle,"x1",outline:TypographyPalette.OutlineBrown,maxSize:50f);
+            typography.Apply(countTxt,TypographyPresetId.LevelTitle,colorOverride:Color.white,outlineOverride:TypographyPalette.OutlineBrown,shadowOverride:TypographyPalette.ShadowWarm,maxSizeOverride:50f,contentHint:"x1");
+            countTxt.textWrappingMode=TextWrappingModes.NoWrap;
+            Stretch(countTxt.rectTransform,.60f,0f,1.04f,.38f);
+
+            // Always keep booster description visible; show compact shortfall warning separately when low on coins.
+            ModalText(inner,VisualIds.BuyBooster+"_TEXT",TutorialPlan.BoosterText(b),canPay?.09f:.19f,canPay?.32f:.37f,TypographyPresetId.BodyText,34f,color:TypographyPalette.TextDarkBrown,useOutline:false,useShadow:false);
+            if(!canPay)
+                ModalText(inner,VisualIds.BuyBooster+"_SHORT","Need "+Coins(price-wallet.Balance)+" more coins",.05f,.17f,TypographyPresetId.SmallLabel,28f,color:TypographyPalette.TextWarning,useOutline:false,useShadow:false);
+
+            // Clean coin-only green CTA [ Coin <price> ] (no redundant "Buy" word, ready for future 50/50 AD Free).
+            var buyBtn=ModalButton(card,VisualIds.BuyButton,"",.110f,.258f,()=>BuyBooster(b),.20f,.80f,preset:TypographyPresetId.PrimaryButton);
+            var buyLbl=buyBtn.GetComponentInChildren<TMP_Text>();
+            if(buyLbl!=null)buyLbl.gameObject.SetActive(false);
+            var buyCoin=SpriteSlot(buyBtn,VisualIds.Coin,.20f,.18f,.47f,.84f);
+            buyCoin.preserveAspect=true;
+            var priceTxt=Label(buyBtn,"Amount",TypographyPresetId.PrimaryButton,Coins(price),outline:TypographyPalette.OutlineGreen);
+            typography.Apply(priceTxt,TypographyPresetId.PrimaryButton,outlineOverride:TypographyPalette.OutlineGreen,shadowOverride:TypographyPalette.ShadowGreen,contentHint:Coins(price));
+            priceTxt.textWrappingMode=TextWrappingModes.NoWrap;
+            priceTxt.alignment=TextAlignmentOptions.MidlineLeft;
+            Stretch(priceTxt.rectTransform,.49f,.16f,.92f,.89f);
+            if(!canPay)Dim(buyBtn);
+
             ShowBalance(card,wallet.Balance);
         }
         private void CloseBoosterOffer(){CloseModal();screen="game";}

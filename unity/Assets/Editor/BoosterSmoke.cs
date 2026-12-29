@@ -205,34 +205,15 @@ namespace SupermarketRush.EditorTools
                     case 4:
                         if(waited<.6)return;
                         Shoot("level6-undone");losing=LosingLine(Get<Level>(app,"level"));Check(losing.Count>0,"no losing line on Level 6");Next(5);return;
-                    case 5: // Play to a loss, then take it back from the lose screen.
+                    case 5: // Play to a loss: Undo is in-game only and never shown on the lose popup (29/12/2026).
                         if(Busy(app))return;
                         if(Now(app).Outcome==Outcome.Playing){before=Now(app);Call(app,"TryMove",losing.Dequeue());return;}
                         Check(Now(app).Outcome==Outcome.Lose&&PlayerPrefs.GetInt(Key+".streak",-1)==0,"the loss was not recorded");
-                        if(Get<string>(app,"screen")!="result"){at=Time.unscaledTimeAsDouble;return;}
-                        if(waited<2.5)return;
+                        string scr=Get<string>(app,"screen");
+                        if(scr!="result"&&scr!="revive"){at=Time.unscaledTimeAsDouble;return;}
+                        if(waited<1.2)return;
                         Shoot("level6-lose-screen");
-                    {
-                        var undo=Get<RectTransform>(app,"modal").GetComponentsInChildren<Button>().FirstOrDefault(b=>b.name=="LOSE_05");
-                        if(undo==null){Check(false,"no Undo on the lose screen");return;}
-                        undo.onClick.Invoke();
-                    }
-                        Check(ReferenceEquals(before,Now(app))&&Get<string>(app,"screen")=="game"&&Get<RectTransform>(app,"modal")==null,"Undo did not leave the lose screen");
-                        Check(PlayerPrefs.GetInt(Key+".streak",-1)==3&&Left(app,Booster.Undo)==0&&Saved(Booster.Undo)==0,"streak or uses wrong after undoing a loss");
-                        Next(6);return;
-                    case 6:
-                        if(waited<1.6)return;
-                        Check(Get<string>(app,"screen")=="game"&&Now(app).Outcome==Outcome.Playing,"the lose screen came back");
-                        Shoot("level6-saved");
-                    {
-                        // Losing again without uses offers no Undo.
-                        Call(app,"TryMove",RuleEngine.ValidMoves(Get<Level>(app,"level"),before.Board).First(m=>RuleEngine.Play(Get<Level>(app,"level"),before,m).State.Outcome==Outcome.Lose));
-                    }
-                        Next(7);return;
-                    case 7:
-                        if(Get<string>(app,"screen")!="result"){at=Time.unscaledTimeAsDouble;return;}
-                        if(waited<1)return;
-                        Check(Get<RectTransform>(app,"modal").GetComponentsInChildren<Button>().All(b=>b.name!="LOSE_05"),"Undo offered without a use");
+                        Check(Get<RectTransform>(app,"modal").GetComponentsInChildren<Button>().All(b=>b.name!="LOSE_05"),"Undo must not appear on the lose popup");
                         typeof(MobilePrototype).GetField("boosters",Any).SetValue(app,new BoosterInventory());
                         Open(app,11);Next(8);return;
                     case 8: // Level 12: Shuffle.

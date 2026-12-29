@@ -15,6 +15,7 @@ namespace SupermarketRush.Mobile
         private bool showingReaction;
         private Coroutine resultPopupCoroutine;
         private static Sprite cachedWinGlowSprite, cachedLoseGlowSprite;
+        private static Sprite cachedModalInnerCard, cachedModalAmberBtn, cachedModalBlueBtn, cachedModalPill;
 
         private struct ResultAnimRefs
         {
@@ -113,10 +114,113 @@ namespace SupermarketRush.Mobile
             else rect.position=tileImages[middle].rectTransform.position;
         }
 
-        private void SettingRow(RectTransform panel,string id,string caption,string icon,bool on,float bottom,Action click)
+        private static Sprite GetModalInnerCardSprite()
+        {
+            if (cachedModalInnerCard != null) return cachedModalInnerCard;
+            const int sz = 160;
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { name = "UI_MODAL_INNER_CARD", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[sz * sz];
+            for (int iy = 0; iy < sz; iy++)
+            {
+                float y = 2f * (iy + 0.5f) / sz - 1f;
+                float ny = (y + 1f) * 0.5f;
+                for (int ix = 0; ix < sz; ix++)
+                {
+                    float x = 2f * (ix + 0.5f) / sz - 1f;
+                    float d = ERRoundDistance(x, y, 0.96f, 0.96f, 0.28f);
+                    float a = ERCover(d, 0.016f);
+                    Color rim = new Color32(240, 182, 192, 255);
+                    Color fill = Color.Lerp(new Color32(255, 245, 228, 255), new Color32(255, 253, 248, 255), ny);
+                    float inner = ERCover(d + 0.055f, 0.016f);
+                    Color c = ERLayer(rim, fill, inner);
+                    // Soft top recessed shade inside card
+                    float topShade = Mathf.SmoothStep(0.76f, 1f, ny) * inner;
+                    c = ERLayer(c, new Color32(214, 152, 162, 255), topShade * 0.14f);
+                    c.a = a;
+                    px[iy * sz + ix] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedModalInnerCard = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(44, 44, 44, 44));
+            return cachedModalInnerCard;
+        }
+
+        private static Sprite GetModalGlossyButtonSprite(bool amber)
+        {
+            ref Sprite slot = ref (amber ? ref cachedModalAmberBtn : ref cachedModalBlueBtn);
+            if (slot != null) return slot;
+            const int w = 256, h = 128;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = amber ? "UI_BUTTON_AMBER" : "UI_BUTTON_BLUE", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            Color botBevel = amber ? new Color32(158, 71, 4, 255) : new Color32(11, 70, 142, 255);
+            Color rimCol = amber ? new Color32(254, 240, 138, 255) : new Color32(186, 230, 253, 255);
+            Color gradLo = amber ? new Color32(222, 113, 8, 255) : new Color32(14, 103, 200, 255);
+            Color gradHi = amber ? new Color32(255, 216, 77, 255) : new Color32(76, 195, 255, 255);
+            for (int iy = 0; iy < h; iy++)
+            {
+                float y = 2f * (iy + 0.5f) / h - 1f;
+                float ny = (y + 1f) * 0.5f;
+                for (int ix = 0; ix < w; ix++)
+                {
+                    float x = (2f * (ix + 0.5f) / w - 1f) * 2f; // Aspect 2:1 in isotropic coords
+                    float d = ERRoundDistance(x, y, 1.92f, 0.84f, 0.72f);
+                    float sh = ERRoundDistance(x, y + 0.11f, 1.92f, 0.82f, 0.72f);
+                    float a = Mathf.Max(ERCover(d, 0.022f), ERCover(sh, 0.022f));
+                    Color c = botBevel;
+                    c = ERLayer(c, rimCol, ERCover(d, 0.022f));
+                    float inner = ERCover(d + 0.11f, 0.022f);
+                    c = ERLayer(c, Color.Lerp(gradLo, gradHi, ny), inner);
+                    float gloss = ERCover(ERRoundDistance(x, y - 0.36f, 1.56f, 0.20f, 0.18f), 0.06f) * inner;
+                    c = ERLayer(c, Color.white, gloss * 0.32f);
+                    c.a = a;
+                    px[iy * w + ix] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            slot = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(68, 36, 68, 36));
+            return slot;
+        }
+
+        private static Sprite GetModalPillSprite()
+        {
+            if (cachedModalPill != null) return cachedModalPill;
+            const int sz = 96;
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { name = "UI_MODAL_PILL", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[sz * sz];
+            for (int iy = 0; iy < sz; iy++)
+            {
+                float y = 2f * (iy + 0.5f) / sz - 1f;
+                for (int ix = 0; ix < sz; ix++)
+                {
+                    float x = 2f * (ix + 0.5f) / sz - 1f;
+                    float d = ERRoundDistance(x, y, 0.94f, 0.94f, 0.55f);
+                    px[iy * sz + ix] = new Color(1f, 1f, 1f, ERCover(d, 0.025f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            cachedModalPill = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(34, 34, 34, 34));
+            return cachedModalPill;
+        }
+
+        private RectTransform AddModalInnerCard(RectTransform parent, string name, float left, float bottom, float right, float top)
+        {
+            var card = Panel(parent, name, Color.white);
+            Stretch(card, left, bottom, right, top);
+            var img = card.GetComponent<Image>();
+            img.sprite = GetModalInnerCardSprite();
+            img.type = Image.Type.Sliced;
+            img.color = Color.white;
+            card.gameObject.AddComponent<SlicedSpriteLayout>();
+            return card;
+        }
+
+        private void SettingRow(RectTransform panel,string id,string caption,string icon,bool on,float bottom,float height,Action click,bool showDivider=true)
         {
             var row=Panel(panel,id,Color.clear);
-            Stretch(row,.10f,bottom,.90f,bottom+.145f);
+            Stretch(row,.04f,bottom,.96f,bottom+height);
             var background=row.GetComponent<Image>();
             background.raycastTarget=true;
             VisualSlot.Mark(background,id);
@@ -125,17 +229,33 @@ namespace SupermarketRush.Mobile
             button.onClick.AddListener(()=>{if(!busy)click();});
 
             var label=Label(row,"Label",TypographyPresetId.BodyText,caption,
-                alignment:TextAlignmentOptions.MidlineLeft,maxSize:42f);
-            Stretch(label.rectTransform,.21f,.10f,.68f,.92f);
-            if(icon!=null)SpriteSlot(row,icon,.03f,.15f,.17f,.85f);
-            var toggle=SpriteSlot(row,on?"SET_TOGGLE_ON":"SET_TOGGLE_OFF",.70f,.07f,.97f,.93f);
+                alignment:TextAlignmentOptions.MidlineLeft,maxSize:36f);
+            Stretch(label.rectTransform,.19f,.10f,.68f,.92f);
+            if(icon!=null)
+            {
+                SpriteSlot(row,icon,.025f,.16f,.155f,.84f);
+            }
+            else
+            {
+                // Clean pink circular glyph badge so Reduced Motion aligns straight with Sound & Vibration.
+                var badge=Panel(row,id+"_ICON",new Color32(255,87,142,255));
+                Stretch(badge,.035f,.22f,.145f,.78f);
+                var badgeImg=badge.GetComponent<Image>();
+                badgeImg.sprite=GetModalPillSprite();badgeImg.type=Image.Type.Sliced;
+                var fit=badge.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectMode=AspectRatioFitter.AspectMode.HeightControlsWidth;fit.aspectRatio=1f;
+                var glyph=Label(badge,"Glyph",TypographyPresetId.BadgeLabel,"*",maxSize:30f,color:Color.white);
+                typography.Apply(glyph,TypographyPresetId.BadgeLabel,colorOverride:Color.white,useOutlineOverride:false,useShadowOverride:false,maxSizeOverride:30f,contentHint:"*");
+                Stretch(glyph.rectTransform,.05f,.05f,.95f,.95f);
+            }
+            var toggle=SpriteSlot(row,on?"SET_TOGGLE_ON":"SET_TOGGLE_OFF",.70f,.10f,.975f,.90f);
             if(!toggle.enabled)
             {
                 var status=Label(row,"ToggleValue",TypographyPresetId.SmallLabel,on?"ON":"OFF",maxSize:34f);
-                Stretch(status.rectTransform,.70f,0,.97f,1);
+                Stretch(status.rectTransform,.70f,0,.975f,1);
             }
-            if(id!="SET_04")
-                Stretch(Panel(row,"Divider",new Color32(181,115,94,55)),.05f,0,.97f,.018f);
+            if(showDivider)
+                Stretch(Panel(row,"Divider",new Color32(181,115,94,55)),.04f,0,.96f,.022f);
         }
 
         private static Sprite GetResultGlowSprite(bool won)
@@ -264,8 +384,26 @@ namespace SupermarketRush.Mobile
                     var icon = SpriteSlot(cell, VisualIds.Grocery(ch), 0.06f, 0.06f, 0.90f, 0.94f);
                     icon.preserveAspect = true;
 
-                    var badge = SpriteSlot(cell, done ? "RESULT_BADGE_OK" : "RESULT_BADGE_MISS", 0.54f, 0.02f, 0.98f, 0.52f);
-                    badge.preserveAspect = true;
+                    if (done || won)
+                    {
+                        var badge = SpriteSlot(cell, done ? "RESULT_BADGE_OK" : "RESULT_BADGE_MISS", 0.54f, 0.02f, 0.98f, 0.52f);
+                        badge.preserveAspect = true;
+                    }
+                    else
+                    {
+                        // Show exact remaining count ("x1", "x2") on unfinished goals of LOSE_01 so players see how close they were.
+                        var missPill = Panel(cell, "GoalMissCount", new Color32(225, 42, 72, 255));
+                        Stretch(missPill, 0.44f, 0.00f, 1.00f, 0.46f);
+                        var missImg = missPill.GetComponent<Image>();
+                        missImg.sprite = GetModalPillSprite();
+                        missImg.type = Image.Type.Sliced;
+                        var missTxt = Label(missPill, "Count", TypographyPresetId.BadgeLabel, "x" + rem, maxSize: 30f, color: Color.white);
+                        typography.Apply(missTxt, TypographyPresetId.BadgeLabel, colorOverride: Color.white,
+                            outlineOverride: TypographyPalette.OutlineRed, maxSizeOverride: 30f, contentHint: "x" + rem);
+                        missTxt.textWrappingMode = TextWrappingModes.NoWrap;
+                        missTxt.fontSizeMin = 10f;
+                        Stretch(missTxt.rectTransform, 0.08f, 0.05f, 0.92f, 0.95f);
+                    }
                 }
             }
 

@@ -58,8 +58,9 @@ namespace SupermarketRush.Mobile
         private bool BoosterUsable(Booster b)
         {
             if(debugPlayMode||state==null||!BoosterRules.Unlocked(b,boosterProgress))return false;
-            if(b==Booster.Undo)return undo.Count>0&&state.Outcome!=Outcome.Win;
-            return state.Outcome==Outcome.Playing&&(b!=Booster.Shuffle||!ReferenceEquals(shuffleBlocked,state));
+            if(state.Outcome!=Outcome.Playing)return false;
+            if(b==Booster.Undo)return undo.Count>0;
+            return b!=Booster.Shuffle||!ReferenceEquals(shuffleBlocked,state);
         }
         private void RefreshBoosters()
         {
@@ -102,7 +103,6 @@ namespace SupermarketRush.Mobile
             PlaySound(FeedbackPlanner.SwapSound);
             StartCoroutine(PopReturnedItems(before));
         }
-        private void UndoLoss(){CloseModal();screen="game";UseUndo();}
         // Input stays open: a new move starts its own animation and ends this one.
         private IEnumerator PopReturnedItems(string before)
         {

@@ -121,10 +121,13 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `TUT_BUBBLE_01` / `TUT_RING_01` / `TUT_DIM_01` | Speech card over the avatar row with CHAR_01_P03 (Level 2: CHAR_02_R04, CHAR_01_P05, CHAR_01_P04), gold ring around a goal, the SALE tag, the Rival countdown or a booster button with its count badge, and the dim shader with rounded cut-outs |
 | `UI_COIN_01` / `UI_COIN_PILL_01` | Đồng xu vàng có sao và khung kem chứa số coin (29/12/2026, [COIN_ECONOMY.md](COIN_ECONOMY.md)). Dùng chung cho mọi vị trí coin dưới đây |
 | `MAP_COINS` | Số coin trên Map, bên trái `MAP_SETTINGS` |
-| `COIN_BALANCE` | Số dư ở góc trên phải của màn thắng, màn thua và hộp mua booster |
-| `WIN_06` / `WIN_07` | Nút x2 bằng quảng cáo (nhãn tím `AD`, từ Level 5) và số coin vừa được, nằm ở mép dưới bảng kết quả |
-| `LOSE_06` | Nút Revive kèm giá, nằm trên hàng Undo, Retry, Map. Mờ khi thiếu coin, ẩn khi không có board đáng bán |
-| `BUY_01` / `BUY_02` / `BUY_03` | Hộp mua một lượt booster (dùng khung `SET_01_PANEL`), nút Buy kèm giá, nút đóng |
+| `COIN_BALANCE` | Số dư ở góc trên phải của màn thắng, popup Revive và hộp mua booster |
+| `WIN_06` / `WIN_07` | Nút x2 bằng quảng cáo màu hổ phách (`UI_BUTTON_AMBER`, pill xanh dương `AD`, từ Level 5) và nhãn `+Coin` (`WIN_07`) đặt trực tiếp trong nút nhận coin chính (`WIN_03`/`WIN_05`) |
+| `REVIVE_01` / `REVIVE_02` | Popup 1 khi thua (`Continue?`, dùng khung `SET_01_PANEL` + `UI_MODAL_INNER_CARD`) chứa mục tiêu còn thiếu, nút `LOSE_06` (`Play On` 150 coin) và nút đóng `X` (`REVIVE_02`) dẫn sang `LOSE_01` (29/12/2026) |
+| `LOSE_06` | Nút Revive `Play On` kèm giá coin trong `REVIVE_01`. Mờ khi thiếu coin; khi không có board đáng bán thì mở thẳng `LOSE_01` (không còn nút `LOSE_05` Undo ở màn thua) |
+| `SET_08` | Nút chính `Resume` (trong ván) / `Done` (trên Map) trong `SET_01`, đặt trên hàng 2 cột `SET_06` (`Restart`, màu hổ phách) và `SET_07` (`Home`, màu xanh dương) (29/12/2026) |
+| `UI_MODAL_INNER_CARD` / `UI_BUTTON_AMBER` / `UI_BUTTON_BLUE` | Sprite 9-slice dựng sẵn theo phong cách glossy cho thẻ kem bên trong popup (`REVIVE_01`, `BUY_01`, `SET_01`) và nút màu hổ phách (`WIN_06`, `SET_06`) / xanh dương (`SET_07`) (29/12/2026) |
+| `BUY_01` / `BUY_02` / `BUY_03` | Hộp mua một lượt booster (dùng khung `SET_01_PANEL` + `UI_MODAL_INNER_CARD`), icon + nhãn `x1`, mô tả `BUY_01_TEXT`, cảnh báo thiếu coin `BUY_01_SHORT`, nút xanh ghi giá coin (`BUY_02`), nút đóng (`BUY_03`) |
 | `AD_TEST_01` | Quảng cáo giả để chơi thử, chỉ có trong Editor và development build |
 
 ## FLASH SALE (ĐỀ XUẤT 12/12/2026)

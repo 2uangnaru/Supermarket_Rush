@@ -21,7 +21,7 @@ Chung cho cả ba:
 - Chỉ dùng được khi board đứng yên. Level nào cũng vẫn thắng được không cần booster.
 - Lượt đã dùng được lưu ngay. Chơi lại level không trả lại lượt.
 
-**Quay lại 1 nước.** Trả board, Shopping List, hàng Rival đã lấy, FLASH SALE và đồng hồ về đúng trước nước vừa đi. Dùng được cả ở màn thua: ván chơi tiếp, Win Streak được giữ. Nếu bước vừa rồi là Đảo hàng hoặc Búa thì lượt của booster đó được trả lại. Ô mờ đi khi chưa có gì để quay lại.
+**Quay lại 1 nước.** Trả board, Shopping List, hàng Rival đã lấy, FLASH SALE và đồng hồ về đúng trước nước vừa đi. Chỉ dùng trong lúc đang chơi (`Outcome.Playing`, đã bỏ nút Undo khỏi màn thua ngày 29/12/2026 theo quyết định chủ dự án để màn thua tập trung vào luồng Revive → Try Again). Nếu bước vừa rồi là Đảo hàng hoặc Búa thì lượt của booster đó được trả lại. Ô mờ đi khi chưa có gì để quay lại.
 
 **Đảo hàng.** Xếp lại các món đang có vào đúng các ô đang có hàng, nên số món và ô trống không đổi. Cách xếp mới không có match sẵn, còn nước đi, và luôn được solver chứng minh còn đường thắng. Cùng một board luôn ra cùng một cách xếp. Nếu không tìm được cách xếp thắng, ô mờ đi và không trừ lượt.
 
@@ -31,7 +31,7 @@ Chung cho cả ba:
 
 - Hết lượt thì ô hiện dấu `+`. Chạm vào để mua một lượt: Undo 60, Đảo hàng 100, Búa 100. Xem [COIN_ECONOMY.md](COIN_ECONOMY.md).
 - Chỉ bán khi booster dùng được ngay lúc đó.
-- Undo ở màn thua mờ đi khi lùi một nước vẫn thua (43% ván thua của bot Casual), trừ khi còn lượt Đảo hàng để cứu tiếp. Không bán Undo ở màn thua, ở đó có Revive.
+- Không hiển thị hay bán Undo ở màn thua (đã chuyển sang luồng 2 popup `Continue?` Revive → `YOU LOSE!`).
 - Debug, catalog thử và Challenge không dùng coin, nên hết lượt vẫn hiện 0 như trước.
 
 ## Code

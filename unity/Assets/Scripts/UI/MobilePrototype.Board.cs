@@ -141,7 +141,7 @@ namespace SupermarketRush.Mobile
         private void TickThreatTileBreathing()
         {
             if (level == null || state == null || board == null || !board.gameObject.activeInHierarchy) return;
-            bool advance = screen == "result" || (screen == "game" && modal == null && loadingView == null);
+            bool advance = screen == "result" || screen == "revive" || (screen == "game" && modal == null && loadingView == null);
             warningMotion.Advance(advance ? Time.unscaledDeltaTime : 0f, feel.reducedMotion);
             PresentThreatZone();
             RefreshThreatTileColors();

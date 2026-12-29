@@ -148,12 +148,12 @@ Ranh giới cần nhớ: Apple có mục khai tuổi *Simulated Gambling* tính 
 
 ## 7. Đã làm và còn lại
 
-**Đã code (29/12/2026):**
+**Đã code (29/12/2026) & cập nhật bố cục popup theo chuẩn puzzle (29/12/2026):**
 
 - **Map:** số coin cạnh nút Settings.
-- **Màn thắng:** số coin vừa được, thưởng chuỗi, số dư. Từ Level 5 có nút x2 cạnh nút Continue, ghi đúng số coin nhận thêm. Đóng quảng cáo sớm thì không mất gì và vẫn bấm lại được.
-- **Màn thua:** nút Revive 150 khi có chỗ đáng bán. Thiếu coin thì nút mờ.
-- **Ô booster hết lượt:** hiện dấu `+`, chạm vào để mua một lượt. Mua xong thì chạm ô lần nữa để dùng. Đồng hồ của Rival dừng khi hộp mua đang mở. Ô không có gì để làm (ví dụ Undo khi chưa đi nước nào) thì mờ và không bán.
+- **Màn thắng (`WIN_01`):** giữ nguyên nhân vật, hào quang, bảng kết quả. Bỏ khung coin treo rời và nhãn streak; đưa thẳng `+Coin` vào nút xanh chính (`WIN_03`/`WIN_05`). Từ Level 5 có nút x2 màu hổ phách (`WIN_06`, gắn pill `AD` xanh dương + `+2x Coin`) nằm cạnh nút nhận coin, có sẵn số dư góc trên phải. Đóng quảng cáo sớm thì không mất gì và vẫn bấm lại được.
+- **Màn thua — luồng 2 popup (`REVIVE_01` → `LOSE_01`):** khi có board đáng bán revive, hiện popup 1 (`Continue?`, `REVIVE_01`) gồm mục tiêu còn thiếu, lời mời quay về nước còn thắng và nút xanh `Play On` 150 coin (`LOSE_06`, mờ khi thiếu coin). Bấm `X` (`REVIVE_02`) hoặc nút Back để chuyển sang popup 2 (`YOU LOSE!`, `LOSE_01`) giữ nguyên nhân vật + bảng kết quả, bỏ nút Undo ở màn thua, chỉ giữ hàng nút `Try Again` + `Map`.
+- **Hộp mua booster (`BUY_01`):** dùng khung `SET_01_PANEL` kèm thẻ kem bên trong (`UI_MODAL_INNER_CARD`), icon booster + nhãn `x1` góc dưới phải, mô tả luôn hiển thị (`BUY_01_TEXT`), dòng thiếu coin tách riêng (`BUY_01_SHORT`) và nút xanh ghi giá coin (`BUY_02`). Đồng hồ của Rival dừng khi hộp mua đang mở. Ô không có gì để làm (ví dụ Undo khi chưa đi nước nào) thì mờ và không bán.
 - **Menu cho người thử:** trong Unity, `Supermarket Rush > Coins` để thêm 500, về 150 hoặc về 0.
 
 Code ở `Core/Coins.cs` (giá, ví, revive), `UI/MobilePrototype.Coins.cs` (màn hình) và `Editor/CoinSmoke.cs` (test Play Mode). Mọi con số nằm trong `CoinRules`, simulator đọc thẳng từ đó. Coin lưu ở `rush.coin.v1`; coin và thứ vừa mua được lưu cùng một lần.
