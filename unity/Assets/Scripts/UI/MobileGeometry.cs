@@ -61,6 +61,12 @@ namespace SupermarketRush.Mobile
             double footerGrow = Math.Max(0, Math.Min(h * 0.048, remaining * 0.72));
             double footerY = 0;
             double footer = baseFooter + footerGrow;
+
+            // Give the compact HUD 5% more height from the counter fascia after fitting the grid.
+            // Header + footer stays constant, preserving square cells, both board gaps and reaction space.
+            double extraHudHeight = header * 0.05;
+            header += extraHudHeight;
+            footer -= extraHudHeight;
             double playBottom = footerY + footer + verticalGap;
             double playTop = h - header - verticalGap;
             double playSlack = Math.Max(0, (playTop - playBottom) - bh);

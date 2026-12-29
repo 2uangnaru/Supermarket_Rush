@@ -58,9 +58,10 @@ namespace SupermarketRush.EditorTools
 
                 // HUD rendered-sprite regression checks (parity with UnitChecks.CheckHudLayout)
                 var setR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SettingsBox),GameplayHudLayout.SettingsAspect);
-                var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListBox),GameplayHudLayout.ShoppingListAspect);
+                GameplayHudLayout.ComputeSaleRowPair(g.Header.W,g.Header.H,out var shopBox,out var saleBox);
+                var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,shopBox),GameplayHudLayout.ShoppingListAspect);
                 var shopCenteredR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListCenteredBox),GameplayHudLayout.ShoppingListAspect);
-                var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SaleTagBox),GameplayHudLayout.SaleTagAspect);
+                var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,saleBox),GameplayHudLayout.SaleTagAspect);
                 var vsRow=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.VersusRowBox);
                 var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,GameplayHudLayout.VsBadgeBox),GameplayHudLayout.VsBadgeAspect);
                 var cdR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.RivalCountdownBox),GameplayHudLayout.CountdownAspect);
@@ -71,6 +72,8 @@ namespace SupermarketRush.EditorTools
                 var cdInk=GameplayHudLayout.InkBounds(cdR,0.908,0.800);
                 double centerAxis=g.Header.X+g.Header.W*0.5;
 
+                Require(saleR.X+saleR.W<=g.Header.X+g.Header.W+1e-4,"FLASH SALE stays inside the header");
+                Require(boostR.Y>=g.Footer.Y-1e-4,"Booster Cluster stays above the bottom safe edge");
                 Require(shopR.X>=g.Header.X-1e-4&&shopR.X+shopR.W<=g.Header.X+g.Header.W+1e-4,"Wide Shopping List within header");
                 Require(Math.Abs((shopCenteredR.X+shopCenteredR.W*0.5)-centerAxis)<1e-4,"Centered Shopping List (L1-3) centered");
                 Require(Math.Abs((boostR.X+boostR.W*0.5)-centerAxis)<1e-4,"Booster Cluster centered");

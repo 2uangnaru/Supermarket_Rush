@@ -565,8 +565,8 @@ namespace SupermarketRush.Checks
                     g.Reaction.Y+g.Reaction.H<=g.Board.Y+1e-6,"Board fits below the HUD and above the reaction area");
                 // Board must never shrink below its baseline max-fit size on any screen or aspect ratio.
                 double wBase=Math.Min(safeWidth,safeHeight*0.72);
-                double basePlayH=safeHeight*(1-0.24-0.155-2*MobileGeometry.MinVerticalGapRatio);
-                double baseCell=Math.Min((wBase*0.94-(c-1)*wBase*0.008)/c,(basePlayH-(r-1)*wBase*0.008)/r);
+                double basePlayH=safeHeight*(1-0.226-0.155-2*MobileGeometry.MinVerticalGapRatio);
+                double baseCell=Math.Min((wBase*0.968-(c-1)*wBase*0.008)/c,(basePlayH-(r-1)*wBase*0.008)/r);
                 Check(g.Cell>=baseCell-1e-6,"Board keeps maximum fit without shrinking for HUD");
                 Check(Math.Abs((g.Board.W-(c-1)*g.Gap)/c-(g.Board.H-(r-1)*g.Gap)/r)<1e-6,"Square cell");
                 CheckBoardProjection(g.Board,r,c,Check);
@@ -627,9 +627,10 @@ namespace SupermarketRush.Checks
         {
             double centerAxis=g.Header.X+g.Header.W*0.5;
             var setR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SettingsBox),GameplayHudLayout.SettingsAspect);
-            var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListBox),GameplayHudLayout.ShoppingListAspect);
+            GameplayHudLayout.ComputeSaleRowPair(g.Header.W,g.Header.H,out var shopBox,out var saleBox);
+            var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,shopBox),GameplayHudLayout.ShoppingListAspect);
             var shopCenteredR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListCenteredBox),GameplayHudLayout.ShoppingListAspect);
-            var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SaleTagBox),GameplayHudLayout.SaleTagAspect);
+            var saleR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,saleBox),GameplayHudLayout.SaleTagAspect);
             var vsRow=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.VersusRowBox);
             var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,GameplayHudLayout.VsBadgeBox),GameplayHudLayout.VsBadgeAspect);
             var cdR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.RivalCountdownBox),GameplayHudLayout.CountdownAspect);
@@ -640,6 +641,8 @@ namespace SupermarketRush.Checks
             var saleInk=GameplayHudLayout.InkBounds(saleR,0.870,0.915);
             var cdInk=GameplayHudLayout.InkBounds(cdR,0.908,0.800);
 
+            check(saleR.X+saleR.W<=g.Header.X+g.Header.W+1e-4,"FLASH SALE stays inside the header");
+            check(boostR.Y>=g.Footer.Y-1e-4,"Booster Cluster stays above the bottom safe edge");
             check(shopR.X>=g.Header.X-1e-4&&shopR.X+shopR.W<=g.Header.X+g.Header.W+1e-4,
                 "Wide Shopping List stays cleanly within Safe Area header");
             check(Math.Abs((shopCenteredR.X+shopCenteredR.W*0.5)-centerAxis)<1e-4&&Math.Abs((boostR.X+boostR.W*0.5)-centerAxis)<1e-4,

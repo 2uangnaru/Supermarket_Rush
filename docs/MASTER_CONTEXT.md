@@ -44,6 +44,8 @@ Refill hữu hạn theo cột hay không refill; dead-board (lose/shuffle); move
 - Tracking: level start/end/quit, valid/invalid move, cascade depth, threat warning/rescue/steal, stock deficit, next move time, input during lock, quit after steal, retry, D1, reach L5/L10. A/B reaction intensity giữ nguyên level và AI. Mục tiêu tham khảo D1 40–45%+, L1 completion 90%+, reach L5 65%+, L10 40%+, CPI so benchmark studio; chưa có data.
 
 ## Decision log
+- 29/12/2026 — ĐÃ TRIỂN KHAI, CHỜ DUYỆT HÌNH ẢNH. Cân lại gameplay Option 1 theo yêu cầu tăng nhẹ đồng đều. Tăng chiều cao HUD 5% bằng cách thu gọn mặt trước quầy sau khi tính kích thước board. Level, Settings, Shopping List, FLASH SALE, VS và Booster cùng tăng theo không gian khả dụng. Giữ kích thước ô và khoảng cách hai phía board.
+  - Đối chiếu hình học 350 tổ hợp màn hình và board, biên dịch hai assembly bằng Unity Roslyn thành công. Chưa kiểm tra Play Mode. Windows chặn thực thi bộ test C#.
 - 29/12/2026 — ĐÃ DUYỆT VÀ TRIỂN KHAI bố cục Gameplay Option 1 (bỏ thanh Warning ngang `HUD_04` ở gameplay thường + viền board dày ngang Challenge):
   - Ẩn `rivalCountdownRoot` (`HUD_04`) trong gameplay thường (giữ trong Debug mode và giữ nguyên `BOARD_03_COUNT` đếm ngược trực tiếp trên từng ô vùng đỏ). Level 2 Tutorial chiếu sáng trực tiếp vùng đỏ & số ô thay vì vẽ vòng tròn quanh pill đã ẩn.
   - Thu gọn chiều cao Header (`baseHeader` `0.24 → 0.226`, `desiredHeader` `0.332 → 0.296`) để dải `VS` nằm gọn ngay trên board; mở rộng chiều rộng tối đa của board (`0.94 → 0.968`).
