@@ -48,6 +48,24 @@ namespace SupermarketRush.Mobile
         private readonly Stack<TMP_Text> erFreeFloats=new Stack<TMP_Text>();
         private readonly List<ERFloatPopup> erActiveFloats=new List<ERFloatPopup>();
         private float erScorePopElapsed=1f, erShakeElapsed=1f, erShakeDuration=.22f, erShakeMag;
+        private const int ERReceiptMaxRows=4;
+        private const float ERReceiptMaskY0=.788f, ERReceiptMaskY1=1.320f, ERReceiptSheetH=.340f;
+        private sealed class ERFlyingReceipt
+        {
+            public RectTransform Root;
+            public CanvasGroup Group;
+            public TMP_Text[] Rows;
+            public float Elapsed, Duration;
+            public Vector2 Origin;
+            public float DriftDir;
+            public bool Active;
+        }
+        private RectTransform erReceiptSheet;
+        private TMP_Text[] erReceiptRows;
+        private ERFlyingReceipt[] erFlyingReceipts;
+        private readonly List<string> erReceiptLines=new List<string>(ERReceiptMaxRows);
+        private float erReceiptProgress, erReceiptTarget, erReceiptBump;
+        private int erReceiptFlyCursor;
 
         private bool ERAnimateNow=>!feel.reducedMotion&&!erFastForward;
         private static float EROut(float p)=>EndlessRushFeel.EaseOut(p);
@@ -64,6 +82,8 @@ namespace SupermarketRush.Mobile
             for(int i=0;i<erStampAges.Length;i++)erStampAges[i]=-1f;
             erRecordSparks.Clear();erScoreOrbs.Clear();erActiveFloats.Clear();erFreeFloats.Clear();erFreeFx.Clear();erActiveFx.Clear();
             erScorePopElapsed=1f;erShakeElapsed=1f;erShakeDuration=.22f;erShakeMag=0f;
+            erReceiptSheet=null;erReceiptRows=null;erFlyingReceipts=null;erReceiptLines.Clear();
+            erReceiptProgress=erReceiptTarget=erReceiptBump=0f;erReceiptFlyCursor=0;
             if(erBoard!=null)erBoard.anchoredPosition=Vector2.zero;
             if(erScore!=null)erScore.rectTransform.localScale=Vector3.one;
             if(erCueVoice!=null)erCueVoice.Stop();if(erAccentVoice!=null)erAccentVoice.Stop();
@@ -288,6 +308,191 @@ namespace SupermarketRush.Mobile
             for(int i=erActiveFloats.Count-1;i>=0;i--)ERReleaseFloat(erActiveFloats[i].Label);
             erActiveFloats.Clear();
         }
+        private static string ERReceiptItemCode(char id)
+        {
+            switch(id){case 'T':return "TOM";case 'M':return "MLK";case 'B':return "BAN";case 'O':return "BRC";default:return "ITM";}
+        }
+        private TMP_Text[] ERBuildReceiptRows(RectTransform sheet,string prefix)
+        {
+            var rows=new TMP_Text[ERReceiptMaxRows];
+            Color ink=new Color32(68,58,50,235);
+            for(int i=0;i<ERReceiptMaxRows;i++)
+            {
+                float y1=.89f-i*.17f;
+                float y0=y1-.16f;
+                var row=ERCleanText(sheet,prefix+"_ROW_"+i,"",TypographyPresetId.SmallLabel,.11f,y0,.89f,y1,24f,ink);
+                row.enableAutoSizing=true;row.fontSizeMin=2f;row.fontSizeMax=24f;
+                row.margin=Vector4.zero;row.alignment=TextAlignmentOptions.Center;
+                row.fontStyle=FontStyles.Bold;row.overflowMode=TextOverflowModes.Overflow;
+                row.raycastTarget=false;
+                row.gameObject.SetActive(false);
+                rows[i]=row;
+            }
+            return rows;
+        }
+        // Option C: Realistic white thermal receipt feeding straight out of the register slot, then tearing & fluttering away in an S-curve.
+        private void ERBuildReceipt(RectTransform register)
+        {
+            var mask=Panel(register,"ER_RECEIPT_MASK",Color.clear,false);
+            Stretch(mask,.260f,ERReceiptMaskY0,.740f,ERReceiptMaskY1);
+            mask.gameObject.AddComponent<RectMask2D>();
+
+            var sheetImg=ERSkinImage(mask,"ER_RECEIPT_SHEET",ERSkin.ReceiptPaper,.052f,0f,.948f,.639f);
+            sheetImg.pixelsPerUnitMultiplier=3.2f;
+            erReceiptSheet=sheetImg.rectTransform;
+            erReceiptRows=ERBuildReceiptRows(erReceiptSheet,"ER_RECEIPT");
+            erReceiptSheet.gameObject.SetActive(false);
+
+            // Two pre-allocated reusable flying torn receipt slips (zero runtime Instantiate/Destroy -> stable Objects count).
+            erFlyingReceipts=new ERFlyingReceipt[2];
+            for(int k=0;k<erFlyingReceipts.Length;k++)
+            {
+                var flyImg=ERSkinImage(register,"ER_RECEIPT_FLY_"+k,ERSkin.ReceiptPaper,.285f,ERReceiptMaskY0,.715f,ERReceiptMaskY0+ERReceiptSheetH);
+                flyImg.pixelsPerUnitMultiplier=3.2f;
+                var cg=flyImg.gameObject.AddComponent<CanvasGroup>();
+                cg.blocksRaycasts=false;cg.interactable=false;
+                var rows=ERBuildReceiptRows(flyImg.rectTransform,"ER_RECEIPT_FLY_"+k);
+                flyImg.gameObject.SetActive(false);
+                erFlyingReceipts[k]=new ERFlyingReceipt{Root=flyImg.rectTransform,Group=cg,Rows=rows,Duration=.76f};
+            }
+            erReceiptLines.Clear();
+            erReceiptProgress=erReceiptTarget=erReceiptBump=0f;
+            erReceiptFlyCursor=0;
+        }
+        private void ERStopFlyingReceipts()
+        {
+            if(erFlyingReceipts==null)return;
+            for(int i=0;i<erFlyingReceipts.Length;i++)
+            {
+                var f=erFlyingReceipts[i];
+                if(f==null)continue;
+                f.Active=false;
+                if(f.Root!=null)f.Root.gameObject.SetActive(false);
+            }
+        }
+        private void ERApplyReceiptSheetPosition(float rowsValue)
+        {
+            if(erReceiptSheet==null)return;
+            if(rowsValue<=.001f){erReceiptSheet.gameObject.SetActive(false);return;}
+            if(!erReceiptSheet.gameObject.activeSelf)erReceiptSheet.gameObject.SetActive(true);
+            float maskSpan=ERReceiptMaskY1-ERReceiptMaskY0;
+            float sheetMaskH=ERReceiptSheetH/maskSpan;
+            // Line 1 rises seamlessly past the static roll (.208 above slot); each extra line feeds upward +.044 (4 lines -> .340, neatly under ENDLESS RUSH).
+            float exposedReg=rowsValue<1f?Mathf.Lerp(.125f,.208f,rowsValue):(.208f+(rowsValue-1f)*.044f);
+            float bump=erReceiptBump>0f?Mathf.Sin(erReceiptBump*Mathf.PI)*.010f:0f;
+            float topFrac=Mathf.Clamp((exposedReg+bump)/maskSpan,0f,.98f);
+            erReceiptSheet.anchorMin=new Vector2(.052f,topFrac-sheetMaskH);
+            erReceiptSheet.anchorMax=new Vector2(.948f,topFrac);
+            erReceiptSheet.offsetMin=erReceiptSheet.offsetMax=Vector2.zero;
+        }
+        private void ERLaunchTornReceipt()
+        {
+            if(erFlyingReceipts==null||erRegisterRoot==null||!ERAnimateNow)return;
+            var slip=erFlyingReceipts[erReceiptFlyCursor%erFlyingReceipts.Length];
+            erReceiptFlyCursor++;
+            slip.Active=true;slip.Elapsed=0f;slip.Duration=.76f;
+            slip.DriftDir=(erReceiptFlyCursor%2==1)?-1f:-.72f; // always flutter gracefully toward open left sky
+            float curRows=Mathf.Clamp(erReceiptProgress,1f,ERReceiptMaxRows);
+            float exposedReg=.208f+(curRows-1f)*.044f;
+            slip.Root.anchorMin=new Vector2(.285f,ERReceiptMaskY0+exposedReg-ERReceiptSheetH);
+            slip.Root.anchorMax=new Vector2(.715f,ERReceiptMaskY0+exposedReg);
+            slip.Root.offsetMin=slip.Root.offsetMax=Vector2.zero;
+            slip.Origin=slip.Root.anchoredPosition;
+            slip.Root.localRotation=Quaternion.identity;
+            slip.Root.localScale=Vector3.one;
+            slip.Group.alpha=1f;
+            for(int i=0;i<ERReceiptMaxRows;i++)
+            {
+                bool has=i<erReceiptLines.Count;
+                slip.Rows[i].gameObject.SetActive(has);
+                if(has)slip.Rows[i].text=erReceiptLines[i];
+            }
+            slip.Root.gameObject.SetActive(true);
+        }
+        private void ERPrintReceiptLine(IReadOnlyList<int> cells,int gained,int combo)
+        {
+            if(erReceiptSheet==null||erReceiptRows==null||cells==null||cells.Count==0||gained<=0)return;
+            // Pick dominant item code from matched cells before snapshot swaps.
+            char dominant='T';
+            if(erDisplayed!=null)
+            {
+                int bestCount=0;
+                for(int i=0;i<cells.Count;i++)
+                {
+                    char c=erDisplayed.Board[cells[i]];
+                    if(c==EndlessSnapshot.Empty)continue;
+                    int cnt=0;
+                    for(int j=0;j<cells.Count;j++)if(erDisplayed.Board[cells[j]]==c)cnt++;
+                    if(cnt>bestCount){bestCount=cnt;dominant=c;}
+                }
+            }
+            string suffix=combo>=2?"!":"";
+            string line=$"{ERReceiptItemCode(dominant)} x{cells.Count} +{gained}{suffix}";
+            if(erReceiptLines.Count>=ERReceiptMaxRows)
+            {
+                ERLaunchTornReceipt();
+                erReceiptLines.Clear();
+                erReceiptProgress=feel.reducedMotion?1f:.15f;
+            }
+            erReceiptLines.Add(line);
+            for(int i=0;i<ERReceiptMaxRows;i++)
+            {
+                bool has=i<erReceiptLines.Count;
+                erReceiptRows[i].gameObject.SetActive(has);
+                if(has)erReceiptRows[i].text=erReceiptLines[i];
+            }
+            erReceiptTarget=erReceiptLines.Count;
+            erReceiptBump=ERAnimateNow?1f:0f;
+            if(!ERAnimateNow)
+            {
+                erReceiptProgress=erReceiptTarget;
+                ERApplyReceiptSheetPosition(erReceiptProgress);
+            }
+        }
+        private void ERTickReceipt(float dt)
+        {
+            if(erReceiptSheet!=null&&erReceiptTarget>0f)
+            {
+                if(feel.reducedMotion)
+                {
+                    erReceiptProgress=erReceiptTarget;erReceiptBump=0f;
+                    ERApplyReceiptSheetPosition(erReceiptProgress);
+                }
+                else
+                {
+                    float speed=1f-Mathf.Exp(-14f*dt);
+                    erReceiptProgress=Mathf.Lerp(erReceiptProgress,erReceiptTarget,speed);
+                    if(Mathf.Abs(erReceiptTarget-erReceiptProgress)<.002f)erReceiptProgress=erReceiptTarget;
+                    if(erReceiptBump>0f)erReceiptBump=Mathf.Max(0f,erReceiptBump-dt/.16f);
+                    ERApplyReceiptSheetPosition(erReceiptProgress);
+                }
+            }
+            if(erFlyingReceipts==null||erRegisterRoot==null)return;
+            float regW=Mathf.Max(1f,erRegisterRoot.rect.width);
+            float regH=Mathf.Max(1f,erRegisterRoot.rect.height);
+            for(int i=0;i<erFlyingReceipts.Length;i++)
+            {
+                var f=erFlyingReceipts[i];
+                if(f==null||!f.Active)continue;
+                f.Elapsed+=dt;
+                float p=EndlessRushFeel.Clamp01(f.Elapsed/f.Duration);
+                if(feel.reducedMotion||p>=1f)
+                {
+                    f.Active=false;f.Root.gameObject.SetActive(false);
+                    continue;
+                }
+                // Crisp upward tear snap, then graceful lightweight paper S-curve flutter to upper-left!
+                float tearLift=p<.14f?EROut(p/.14f)*.08f:.08f;
+                float driftP=Mathf.Max(0f,(p-.08f)/.92f);
+                float dx=(f.DriftDir*.42f*driftP+Mathf.Sin(driftP*Mathf.PI*2.4f)*.055f)*regW;
+                float dy=(tearLift+.18f*driftP-.26f*driftP*driftP)*regH;
+                float rot=-f.DriftDir*(6f+20f*driftP)+Mathf.Sin(driftP*Mathf.PI*2.4f)*9f;
+                f.Root.anchoredPosition=f.Origin+new Vector2(dx,dy);
+                f.Root.localRotation=Quaternion.Euler(0f,0f,rot);
+                f.Root.localScale=Vector3.one*Mathf.Lerp(1f,.90f,driftP);
+                f.Group.alpha=p>.58f?Mathf.InverseLerp(1f,.58f,p):1f;
+            }
+        }
         private void ERSpawnBoardFloat(Vector2 pos,string text,Color color,float sizeScale=1f)
         {
             if(!ERAnimateNow||erFx==null||string.IsNullOrEmpty(text))return;
@@ -389,7 +594,7 @@ namespace SupermarketRush.Mobile
             if(erLayoutKnown&&(gridSize!=erLastGridSize||contentSize!=erLastContentSize||
                 (gridPosition-erLastGridPosition).sqrMagnitude>.01f))
             {
-                erPointer?.Cancel();erSelected=-1;ERFinishInvalid();ERFinishStamps();ERStopChargeFlight();ERStopScoreOrbs();ERStopFloats();
+                erPointer?.Cancel();erSelected=-1;ERFinishInvalid();ERFinishStamps();ERStopChargeFlight();ERStopScoreOrbs();ERStopFloats();ERStopFlyingReceipts();
                 if(erBoard!=null)erBoard.anchoredPosition=Vector2.zero;
                 erShakeElapsed=1f;erShakeMag=0f;
                 if(erBusy)erFastForward=true; // finish visual frames at their exact snapshots, not stale coordinates
@@ -510,6 +715,7 @@ namespace SupermarketRush.Mobile
                 erScorePopElapsed=Mathf.Min(1f,erScorePopElapsed+dt/.18f);
                 erScore.rectTransform.localScale=Vector3.one*(feel.reducedMotion?1f:1f+.12f*ERPulse(erScorePopElapsed));
             }
+            ERTickReceipt(dt);
             // Floating +points and SAVED! popups on board.
             for(int i=erActiveFloats.Count-1;i>=0;i--)
             {
@@ -590,6 +796,7 @@ namespace SupermarketRush.Mobile
                 int gained=erDisplayed!=null?Math.Max(0,f.After.Score-erDisplayed.Score):EndlessRushScore.Wave(f.Cells.Count,f.Combo);
                 if(gained>0)
                 {
+                    ERPrintReceiptLine(f.Cells,gained,f.Combo);
                     Vector2 sum=Vector2.zero;
                     for(int i=0;i<f.Cells.Count;i++)sum+=ERCellPosition(f.Cells[i]);
                     string label=f.Combo>=2?$"+{gained} x{f.Combo}":$"+{gained}";
