@@ -173,7 +173,7 @@ namespace SupermarketRush.Mobile
                     case ERSkin.BackArrow:
                     {
                         float d=Mathf.Min(ERLineDistance(p,new Vector2(.22f,.44f),new Vector2(-.25f,0)),ERLineDistance(p,new Vector2(-.25f,0),new Vector2(.22f,-.44f)));
-                        a=ERCover(d-.155f,.015f);c=Color.white;break;
+                        a=ERCover(d-.145f,.015f);c=ERButtonBrown;break;
                     }
                     case ERSkin.Gear:
                     {
@@ -344,13 +344,14 @@ namespace SupermarketRush.Mobile
                     }
                     case ERSkin.DemoSaleBox:
                     {
-                        float d=ERRoundDistance(x,y,.96f,.86f,.42f);
-                        float sh=ERRoundDistance(x,y+.09f,.96f,.84f,.42f);
+                        // Sculpted 3D recessed deep-teal capsule pill for bottom stock readout (Option A)
+                        float d=ERRoundDistance(x,y,.96f,.82f,.78f);
+                        float sh=ERRoundDistance(x,y+.08f,.96f,.80f,.78f);
                         float ny=(y+1f)*.5f;
                         a=Mathf.Max(ERCover(d,.014f),ERCover(sh,.014f));
-                        c=new Color32(5,46,54,255);
-                        c=ERLayer(c,new Color32(255,212,102,255),ERCover(d,.014f));
-                        c=ERLayer(c,Color.Lerp(new Color32(7,67,77,255),new Color32(11,93,105,255),ny),ERCover(d+.075f,.014f));
+                        c=new Color32(4,38,44,230);
+                        c=ERLayer(c,new Color32(138,244,234,210),ERCover(d,.014f));
+                        c=ERLayer(c,Color.Lerp(new Color32(8,72,80,235),new Color32(16,108,116,235),ny),ERCover(d+.075f,.014f));
                         break;
                     }
                     case ERSkin.DemoShowcaseBox:
@@ -444,52 +445,23 @@ namespace SupermarketRush.Mobile
         }
         private void ERReferenceTitle()
         {
-            erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.920f,1,.990f);
-            // Teal Back button (left) aligned vertically with title
-            var backSq=ERFit(erReferenceHeader,"ER_BACK_SQUARE",.028f,.04f,.156f,.96f,1f);
-            var backImg=ERSkinImage(backSq,"ER_BACK",ERSkin.DemoBtnTeal,0,0,1,1);
-            backImg.raycastTarget=true;
-            ERSkinImage(backImg.rectTransform,"ER_BACK_GLYPH",ERSkin.BackArrow,.24f,.24f,.76f,.76f);
-            var backBtn=backImg.gameObject.AddComponent<Button>();backBtn.targetGraphic=backImg;
-            backBtn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)ERBack();});
-
-            // Purple Settings button (right) aligned vertically with Back & title
-            var setSq=ERFit(erReferenceHeader,"ER_SETTINGS_SQUARE",.844f,.04f,.972f,.96f,1f);
-            var setImg=ERSkinImage(setSq,"ER_SETTINGS",ERSkin.DemoBtnPurple,0,0,1,1);
-            setImg.raycastTarget=true;
-            if(VisualSlot.Find("MAIN_SETTINGS_01")!=null)ERArt(setImg.rectTransform,"ER_SETTINGS_ICON","MAIN_SETTINGS_01",.18f,.18f,.82f,.82f,true);
-            else ERSkinImage(setImg.rectTransform,"ER_SETTINGS_GLYPH",ERSkin.Gear,.22f,.22f,.78f,.78f,Color.white);
-            var setBtn=setImg.gameObject.AddComponent<Button>();setBtn.targetGraphic=setImg;
-            setBtn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)ERShowSettings();});
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            // Amber DBG pill aligned cleanly beside Settings
-            var dbgImg=ERSkinImage(erReferenceHeader,"ER_GAME_DEBUG",ERSkin.DemoBtnAmber,.700f,.10f,.830f,.90f);
-            dbgImg.raycastTarget=true;
-            var dbgBtn=dbgImg.gameObject.AddComponent<Button>();dbgBtn.targetGraphic=dbgImg;
-            dbgBtn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)ERShowDebugModal();});
-            var dbgTxt=ERCleanText(dbgImg.rectTransform,"ER_GAME_DEBUG_TXT","DBG",TypographyPresetId.SmallLabel,.08f,.10f,.92f,.90f,32f,Color.white);
-            dbgTxt.fontStyle=FontStyles.Bold;
-#endif
-
-            float titleRight=0.688f;
-#if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
-            titleRight=0.834f;
-#endif
-            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.166f,.06f,titleRight,.94f,78f,new Color32(255,249,219,255),new Color32(123,45,18,255));
-            typography.Apply(t,TypographyPresetId.DisplayTitle,
-                outlineOverride:new Color32(123,45,18,255),
-                colorOverride:new Color32(255,249,219,255),
-                maxSizeOverride:78f,
-                useOutlineOverride:true,
-                useShadowOverride:true,
-                shadowOverride:new Color32(18,54,60,190),
-                outlineWidthOverride:0.18f,
-                faceDilateOverride:0.04f,
-                shadowOffsetOverride:new Vector2(0f,-0.28f),
-                contentHint:"ENDLESS RUSH");
-            _ = "ER_GAME_TITLE_01";
-            if(erReferenceHeader==null)t.OnPreRenderText+=ERArchTitle;
+            erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.896f,1,.996f);
+            ERIconButton(erReferenceHeader,"ER_BACK",ERSkin.BackArrow,.025f,.152f,ERBack);
+            ERIconButton(erReferenceHeader,"ER_SETTINGS",ERSkin.Gear,.848f,.975f,ERShowSettings);
+            // Approved Option A: glossy 3D curved ENDLESS RUSH title sprite (DBG lives cleanly inside Settings).
+            if(VisualSlot.Find("ER_GAME_TITLE_01")!=null)
+            {
+                ERArt(erReferenceHeader,"ER_TITLE","ER_GAME_TITLE_01",.148f,.02f,.852f,.96f,true);
+                return;
+            }
+            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.19f,.14f,.81f,.91f,116f,new Color32(255,237,185,255),new Color32(5,57,58,255));
+            t.OnPreRenderText+=ERArchTitle;
+            for(int side=0;side<2;side++)for(int i=0;i<2;i++)
+            {
+                float cx=side==0?.179f:.821f,cy=i==0?.27f:.43f;
+                var ray=ERSkinImage(erReferenceHeader,"ER_TITLE_RAY_"+side+"_"+i,ERSkin.Accent,cx-.023f,cy-.035f,cx+.023f,cy+.035f);
+                ray.rectTransform.localRotation=Quaternion.Euler(0,0,(side==0?1:-1)*(i==0?16:-31));
+            }
         }
         private void ERRefreshLobbyLayout()
         {
@@ -541,8 +513,8 @@ namespace SupermarketRush.Mobile
                 useShadowOverride:false,
                 contentHint:"Beat your best!");
         }
-        // Responsive Arcade Checkout layout (Web Demo parity):
-        // Tightly composed optical group centered vertically so tall phones (1080x2340) never show a giant empty gap above the board!
+        // Approved Option A responsive layout:
+        // Curved 3D Title Header -> 3D Register + 3D Flash Sale Tag side-by-side -> Combo Banner -> 3D Square Board -> 3D Footer Pill.
         private void ERRefreshReferenceLayout()
         {
             if(erRoot==null||erContent==null||erBoard==null||erRegisterRoot==null||erSaleRoot==null)return;
@@ -551,51 +523,21 @@ namespace SupermarketRush.Mobile
             if(Mathf.Abs(erReferenceAspect-layout.Aspect)<.00001f)return;
             erReferenceAspect=layout.Aspect;
             erContent.GetComponent<AspectRatioFitter>().aspectRatio=layout.Aspect;
-
-            float aspect=layout.Aspect;
-            float headerH=Mathf.Clamp(0.118f*aspect,0.056f,0.068f);
-            float headerTop=0.988f;
-            float headerBottom=headerTop-headerH;
-
-            // Compose [Register + gap + Sale + Combo + Board + Footer] as ONE tight visual block,
-            // giving Flash Sale generous height so label & progress bar breathe cleanly!
-            float regH=Mathf.Clamp(0.232f*aspect,0.112f,0.132f);
-            float saleH=Mathf.Clamp(0.168f*aspect,0.082f,0.094f);
-            float comboH=Mathf.Clamp(0.074f*aspect,0.036f,0.046f);
-            float footerH=Mathf.Clamp(0.064f*aspect,0.032f,0.038f);
-            float g1=0.012f, g2=0.006f, g3=0.006f, g4=0.014f;
-
-            float usableTop=headerBottom-0.012f;
-            float usableBot=0.022f;
-            float usableH=Mathf.Max(0.40f,usableTop-usableBot);
-            float nonBoardH=regH+g1+saleH+g2+comboH+g3+g4+footerH;
-            float maxBoardH=Mathf.Max(0.26f,usableH-nonBoardH);
-            float boardW=Mathf.Min(0.985f,maxBoardH/Mathf.Max(0.25f,aspect));
-            float boardH=boardW*aspect;
-
-            float totalStackH=nonBoardH+boardH;
-            float topOffset=Mathf.Max(0f,(usableH-totalStackH)*0.42f);
-
-            float regTop=usableTop-topOffset;
-            float regBottom=regTop-regH;
-            float saleTop=regBottom-g1;
-            float saleBottom=saleTop-saleH;
-            float comboTop=saleBottom-g2;
-            float comboBottom=comboTop-comboH;
-            float boardTop=comboBottom-g3;
-            float boardBottom=boardTop-boardH;
-            float footerTop=boardBottom-g4;
-            float footerBottom=Mathf.Max(0.010f,footerTop-footerH);
-
-            if(erReferenceHeader!=null)Stretch(erReferenceHeader,0f,headerBottom,1f,headerTop);
-            Stretch((RectTransform)erRegisterRoot.parent,0.026f,regBottom,0.974f,regTop);
-            Stretch((RectTransform)erSaleRoot.parent,0.026f,saleBottom,0.974f,saleTop);
-            float side=(1f-boardW)*0.5f;
-            Stretch((RectTransform)erBoard.parent,side,boardBottom,1f-side,boardTop);
-            Stretch(erFeedback.rectTransform,0.03f,comboBottom,0.97f,comboTop);
-            if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,0.01f,comboBottom-0.004f,0.99f,comboTop+0.004f);
-            if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,0.05f,comboBottom-0.004f,0.95f,comboTop+0.004f);
-            if(erFooter!=null)Stretch(erFooter.rectTransform,0.04f,footerBottom,0.96f,footerTop);
+            if(erReferenceHeader!=null)Stretch(erReferenceHeader,0,layout.HeaderBottom,1,layout.HeaderTop);
+            float side=(1-layout.BoardWidth)*.5f;
+            Stretch((RectTransform)erBoard.parent,side,layout.BoardBottom,1-side,layout.BoardTop);
+            // Optical alignment compensating transparent margins in ER_HUD_SCORE_01 and FLASH_SALE_BODY_GOLD:
+            Stretch((RectTransform)erRegisterRoot.parent,.008f,layout.RegisterBottom,.008f+layout.RegisterWidth,layout.HudTop);
+            Stretch((RectTransform)erSaleRoot.parent,.624f,layout.RegisterBottom-.002f,.980f,layout.HudTop-.004f);
+            Stretch(erFeedback.rectTransform,.03f,layout.FeedbackBottom,.97f,layout.FeedbackTop);
+            if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,.01f,layout.FeedbackBottom-.006f,.99f,layout.FeedbackTop+.006f);
+            if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.05f,layout.FeedbackBottom-.004f,.95f,layout.FeedbackTop+.003f);
+            if(erFooterPill!=null)
+            {
+                float pillTop=Mathf.Max(.044f,layout.BoardBottom-.010f);
+                float pillBot=Mathf.Max(.008f,pillTop-.042f);
+                Stretch(erFooterPill,.14f,pillBot,.86f,pillTop);
+            }
             Canvas.ForceUpdateCanvases();
         }
     }

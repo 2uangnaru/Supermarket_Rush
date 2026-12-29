@@ -99,33 +99,23 @@ namespace SupermarketRush.Mobile
             if(erSegments!=null)foreach(var old in erSegments)if(old!=null){old.gameObject.SetActive(false);Destroy(old.gameObject);}
             erHudThreshold=threshold;int count=EndlessRushFeel.SegmentCount(threshold);
             erSegments=new Image[count];erSegmentFills=new Image[count];
-            float padX=.018f, gap=.016f;
+            float padX=.038f, gap=.024f;
             float usable=1f-padX*2f-gap*(count-1);
             float segW=usable/count;
             for(int i=0;i<count;i++)
             {
                 float x0=padX+i*(segW+gap);
-                var segment=ERRound(erChargeTrack,"ER_SALE_SEG_"+i,new Color32(10,64,74,235),x0,.16f,x0+segW,.84f);
-                segment.pixelsPerUnitMultiplier=3.4f;
+                var segment=ERSkinImage(erChargeTrack,"ER_SALE_SEG_"+i,ERSkin.AmberSegment,
+                    x0,.14f,x0+segW,.86f);
                 erSegments[i]=segment;
-                // Preserve ERSkin.AmberSegment reference for static contract compatibility
-                var fill=ERRound(segment.rectTransform,"ER_SALE_SEG_FILL_"+i,new Color32(255,212,66,255),0,0,0,1);
-                fill.pixelsPerUnitMultiplier=3.4f;
-                erSegmentFills[i]=fill;
-                _ = ERSkin.AmberSegment;
+                // An exact fractional fill even if a future engine config raises the threshold above eight.
+                erSegmentFills[i]=ERSkinImage(segment.rectTransform,"ER_SALE_SEG_FILL_"+i,ERSkin.GoldFill,0,0,0,1);
             }
         }
         private void ERSetCharge(int charge,int threshold)
         {
             if(erHudThreshold!=threshold||erSegmentFills==null)ERMakeChargeSegments(threshold);
             erCharge.text=$"{charge}/{threshold}";
-            if(erSaleTag!=null)
-            {
-                bool full=charge>=threshold;
-                var sp=VisualSlot.Find(full?"FLASH_SALE_BODY_GOLD":"FLASH_SALE_BODY_GRAY")??VisualSlot.Find("FLASH_SALE_BODY_GOLD");
-                if(sp!=null)erSaleTag.sprite=sp;
-                erSaleTag.rectTransform.localScale=Vector3.one*(full?1.12f:1f);
-            }
             for(int i=0;i<erSegmentFills.Length;i++)
             {
                 float fill=EndlessRushFeel.SegmentFill(charge,threshold,i);
@@ -136,22 +126,20 @@ namespace SupermarketRush.Mobile
         private void ERUpdateScoreReadout()
         {
             erScore.text=erScoreShown.ToString("N0");
-            int shownBest=Math.Max(erBestAtStart,erScoreShown);
-            erBest.text=shownBest.ToString("N0");
-            if(erBestPct!=null)
+            string bestLine="BEST "+Math.Max(erBestAtStart,erScoreShown).ToString("N0");
+            erBest.text=bestLine;
+            // Optically center the Crown + BEST <n> group inside the register cream face (handles 0, 5,000, 123,456+).
+            if(erBestCrown!=null)
             {
-                if(erBestAtStart>0)
-                {
-                    int pct=Mathf.Min(100,Mathf.RoundToInt((float)erScoreShown/erBestAtStart*100f));
-                    erBestPct.text=erScoreShown>erBestAtStart?"NEW!":pct+"%";
-                }
-                else erBestPct.text=erScoreShown>0?"1ST":"0%";
+                float textW=Mathf.Clamp(.18f+bestLine.Length*.034f,.30f,.54f);
+                float crownW=.115f, gap=.018f;
+                float startX=Mathf.Max(.14f,.50f-(crownW+gap+textW)*.5f);
+                Stretch(erBestCrown.rectTransform,startX,.235f,startX+crownW,.372f);
+                Stretch(erBest.rectTransform,startX+crownW+gap,.232f,Mathf.Min(.88f,startX+crownW+gap+textW+.08f),.370f);
             }
             float ratio=EndlessRushFeel.RecordRatio(erScoreShown,erBestAtStart);
             erFill.enabled=ratio>.001f;
-            erFill.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(ratio),1f);
-            if(erScoreShown>erBestAtStart&&erBestAtStart>0)erFill.color=new Color32(255,225,107,255);
-            else erFill.color=new Color32(74,222,128,255);
+            erFill.rectTransform.anchorMax=new Vector2(.016f+.968f*ratio,.87f);
             // Nothing to break on the very first run, so the badge would only sit there from the first match on.
             if(!erRecordShown&&erBestAtStart>0&&erScoreShown>erBestAtStart)
             {
@@ -169,7 +157,6 @@ namespace SupermarketRush.Mobile
         }
         private void ERHud(EndlessSnapshot s)
         {
-            if(erMoveCount!=null)erMoveCount.text="MOVE "+s.Turn;
             if(!erHudReady)
             {
                 erHudReady=true;erBestAtStart=s.BestAtStart;
