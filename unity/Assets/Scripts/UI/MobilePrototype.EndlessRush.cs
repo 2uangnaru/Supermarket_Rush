@@ -25,7 +25,7 @@ namespace SupermarketRush.Mobile
             ERWarning2=new Color32(204,64,255,255), ERWarning1=new Color32(255,62,48,255),
             ERChocolate=new Color32(96,36,8,255);
         private RectTransform erRoot,erBackdrop,erContent,erBoard,erGrid,erFx,erOverlay,erModalSafe,erModalCard,erNav,erNavBleed;
-        private TMP_Text erScore,erBest,erCharge,erFeedback,erBonus;
+        private TMP_Text erScore,erBest,erCharge,erFeedback,erBonus,erFooter;
         private Image erRecord,erSaleTag,erFill,erBestCrown,erBannerGlow,erSaleBannerArt;
         private Image[] erSegments;
         private readonly ERCell[] erCells=new ERCell[EndlessSnapshot.Count];
@@ -34,7 +34,7 @@ namespace SupermarketRush.Mobile
         private EndlessSnapshot erDisplayed;
         private Coroutine erAnimation;
         private bool erBusy,erPreview,erRecordShown;
-        private int erSelected=-1,erPreviewStep;
+        private int erSelected=-1,erPreviewStep,erSalesCount;
         private float erModalOpenElapsed=1f;
         private string erModalKind="";
         private static Sprite erRounded;
@@ -190,11 +190,11 @@ namespace SupermarketRush.Mobile
             if(erRoot!=null){erRoot.gameObject.SetActive(false);Destroy(erRoot.gameObject);}
             if(erBackdrop!=null){erBackdrop.gameObject.SetActive(false);Destroy(erBackdrop.gameObject);}
             erRoot=erBackdrop=erContent=erBoard=erGrid=erFx=erOverlay=erModalSafe=erModalCard=erNav=erNavBleed=null;
-            erScore=erBest=erCharge=erFeedback=erBonus=null;
+            erScore=erBest=erCharge=erFeedback=erBonus=erFooter=null;
             erRecord=erSaleTag=erFill=erBestCrown=erBannerGlow=erSaleBannerArt=null;
             erSegments=null;
             erReferenceAspect=-1f;erReferenceHeader=null;
-            erDisplayed=null;erSession=null;erPointer=null;erBusy=false;erPreview=false;erRecordShown=false;erSelected=-1;erModalKind="";
+            erDisplayed=null;erSession=null;erPointer=null;erBusy=false;erPreview=false;erRecordShown=false;erSelected=-1;erSalesCount=0;erModalKind="";
             Array.Clear(erCells,0,erCells.Length);
         }
         private void ShowEndlessLobby()
@@ -258,6 +258,9 @@ namespace SupermarketRush.Mobile
 #endif
             var play=ERButton(erContent,"ER_LOBBY_PLAY",playLabel,.075f,.114f,.925f,.198f,playAction);
             play.interactable=playable;play.GetComponentInChildren<TMP_Text>().fontSizeMax=playable?114f:66f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            ERBuildLobbyDebugButton();
+#endif
 
             // Shared Basic 1 • P5 Adaptive Theme footer (Deep Endless Teal + Gold rim; identical geometry to Home).
             erNav=Panel(erRoot,"ER_NAV",Color.clear,false);
@@ -295,7 +298,9 @@ namespace SupermarketRush.Mobile
             IEndlessRushSession next;
             try
             {
-                next=EndlessRushProvider.Create(Guid.NewGuid().GetHashCode(),Math.Max(0,PlayerPrefs.GetInt(ERBestKey,0)));
+                int seed=Guid.NewGuid().GetHashCode();
+                int bestAtStart=Math.Max(0,PlayerPrefs.GetInt(ERBestKey,0));
+                next=ERCreateConfiguredSession(seed,bestAtStart);
                 if(next==null||next.Current==null||next.Current.IsOver||
                     next.Current.Board.Any(c=>c==EndlessSnapshot.Empty))throw new InvalidOperationException("Invalid initial Endless Rush snapshot");
             }
@@ -308,9 +313,16 @@ namespace SupermarketRush.Mobile
             bool saw=PlayerPrefs.GetInt(ERTutorialKey,0)==1;
             if(!saw)ERShowTutorial();
         }
+        private IEndlessRushSession ERCreateConfiguredSession(int seed,int bestAtStart)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if(erDebugConfig!=null)return new EndlessRushSession(seed,bestAtStart,erDebugConfig);
+#endif
+            return EndlessRushProvider.Create(seed,bestAtStart);
+        }
         private void ERBuildGame(EndlessSnapshot initial,bool preview,IEndlessRushSession session)
         {
-            ERCreateRoot("endless-game");erSession=session;erPreview=preview;ERCreateAudio();
+            ERCreateRoot("endless-game");erSession=session;erPreview=preview;erSalesCount=0;ERCreateAudio();
             ERReferenceTitle();
 
             var register=ERFit(erContent,"ER_REGISTER",.008f,.67f,.650f,.897f,1.5f);erRegisterRoot=register;
@@ -391,6 +403,12 @@ namespace SupermarketRush.Mobile
 
             erBonus=ERText(register,"ER_POINTS","",TypographyPresetId.GameplayCounter,.65f,.75f,1.03f,.97f,60f,TypographyPalette.TextGold,ERDarkGold);
             erBonus.gameObject.SetActive(false);
+            if(!preview)
+            {
+                erFooter=ERCleanText(erContent,"ER_FOOTER_STATUS","ITEMS 49/49   SALES 0   MOVES 0",TypographyPresetId.SmallLabel,
+                    .04f,.007f,.96f,.045f,30f,new Color32(204,247,243,235));
+                erFooter.fontStyle=FontStyles.Bold;
+            }
             ERRefreshReferenceLayout();
             ERRender(initial,true);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -452,6 +470,15 @@ namespace SupermarketRush.Mobile
             // Put threatened badges/halos above neighbouring squares, but leave the hit surface on top.
             foreach(var cell in erCells)if(cell.Warning>0)cell.Root.SetAsLastSibling();
             if(erPointer!=null)erPointer.transform.SetAsLastSibling();
+            if(stable)ERUpdateFooter(s);
+        }
+        private void ERUpdateFooter(EndlessSnapshot s)
+        {
+            if(erFooter==null||s==null)return;
+            int stocked=0;
+            for(int i=0;i<s.Board.Count;i++)if(s.Board[i]!=EndlessSnapshot.Empty)stocked++;
+            int legal=s.IsOver?0:EndlessRushRules.ValidMoves(s.Board.ToArray()).Length;
+            erFooter.text=$"ITEMS {stocked}/{EndlessSnapshot.Count}   SALES {erSalesCount}   MOVES {legal}";
         }
         // A threatened slot that is already empty has nothing left to lose: its warning stays readable but steps back.
         private void ERWarn(ERCell tile,int i,float pulse)
@@ -703,12 +730,22 @@ namespace SupermarketRush.Mobile
         }
         private void ERShowSettings()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var card=ERModal("ER_SETTINGS_MODAL",.84f,.15f,.15f);
+            ERModalRibbonHeader(card,"ER_SETTINGS_TITLE","SETTINGS",.86f,1.11f,64f);
+            ERSettingToggleRow(card,"ER_SOUND","SOUND","SET_SOUND_ICON",enableSound,.68f,.81f,()=>{enableSound=!enableSound;if(!enableSound){erCueVoice?.Stop();erAccentVoice?.Stop();}SaveSettings();ERShowSettings();});
+            ERSettingToggleRow(card,"ER_HAPTIC","VIBRATION","SET_VIBRATION_ICON",enableHaptics,.53f,.66f,()=>{enableHaptics=!enableHaptics;SaveSettings();ERShowSettings();});
+            ERSettingToggleRow(card,"ER_MOTION","REDUCED MOTION",null,feel.reducedMotion,.38f,.51f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();});
+            ERButton(card,"ER_SETTINGS_DEBUG","DEBUG / TUNING",.14f,.235f,.86f,.345f,ERShowDebugModal,false);
+            ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.14f,.075f,.86f,.210f,ERCloseOverlay);
+#else
             var card=ERModal("ER_SETTINGS_MODAL",.90f,.17f,.17f);
             ERModalRibbonHeader(card,"ER_SETTINGS_TITLE","SETTINGS",.84f,1.12f,64f);
             ERSettingToggleRow(card,"ER_SOUND","SOUND","SET_SOUND_ICON",enableSound,.65f,.80f,()=>{enableSound=!enableSound;if(!enableSound){erCueVoice?.Stop();erAccentVoice?.Stop();}SaveSettings();ERShowSettings();});
             ERSettingToggleRow(card,"ER_HAPTIC","VIBRATION","SET_VIBRATION_ICON",enableHaptics,.47f,.62f,()=>{enableHaptics=!enableHaptics;SaveSettings();ERShowSettings();});
             ERSettingToggleRow(card,"ER_MOTION","REDUCED MOTION",null,feel.reducedMotion,.29f,.44f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();});
             ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.14f,.085f,.86f,.240f,ERCloseOverlay);
+#endif
         }
         private void ERSettingToggleRow(RectTransform card,string id,string label,string iconAsset,bool isOn,float y0,float y1,Action click)
         {
