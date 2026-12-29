@@ -448,13 +448,13 @@ namespace SupermarketRush.Mobile
         {
             // Settings sits neatly in the dedicated top-right safe corner (above the title row),
             // so ENDLESS RUSH centers symmetrically at exact 50% width with full breathing room!
-            erSettingsCorner=Panel(erContent,"ER_SETTINGS_CORNER",Color.clear,false);Stretch(erSettingsCorner,0f,.932f,1f,.994f);
-            ERIconButton(erSettingsCorner,"ER_SETTINGS",ERSkin.Gear,.854f,.976f,ERShowSettings);
+            erSettingsCorner=Panel(erContent,"ER_SETTINGS_CORNER",Color.clear,false);Stretch(erSettingsCorner,0f,.928f,1f,.994f);
+            ERIconButton(erSettingsCorner,"ER_SETTINGS",ERSkin.Gear,.848f,.975f,ERShowSettings);
 
-            erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.860f,1,.946f);
+            erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.858f,1,.946f);
             if(VisualSlot.Find("ER_GAME_TITLE_01")!=null)
             {
-                ERArt(erReferenceHeader,"ER_TITLE","ER_GAME_TITLE_01",.085f,.02f,.915f,.98f,true);
+                ERArt(erReferenceHeader,"ER_TITLE","ER_GAME_TITLE_01",.060f,.02f,.940f,.98f,true);
                 return;
             }
             var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.10f,.14f,.90f,.91f,116f,new Color32(255,237,185,255),new Color32(5,57,58,255));
@@ -516,8 +516,9 @@ namespace SupermarketRush.Mobile
                 useShadowOverride:false,
                 contentHint:"Beat your best!");
         }
-        // Approved Option A responsive layout:
-        // Curved 3D Title Header -> 3D Register + 3D Flash Sale Tag side-by-side -> Combo Banner -> 3D Square Board -> 3D Footer Pill.
+        // Approved Option 2 layout:
+        // Full-size Settings in top-right safe sky -> Full-size centered ENDLESS RUSH -> Register + Flash Sale -> Bridge Pill -> 3D Square Board.
+        // Uses tall-screen bottom headroom smoothly instead of shrinking the title or Settings button!
         private void ERRefreshReferenceLayout()
         {
             if(erRoot==null||erContent==null||erBoard==null||erRegisterRoot==null||erSaleRoot==null)return;
@@ -526,30 +527,44 @@ namespace SupermarketRush.Mobile
             if(Mathf.Abs(erReferenceAspect-layout.Aspect)<.00001f)return;
             erReferenceAspect=layout.Aspect;
             erContent.GetComponent<AspectRatioFitter>().aspectRatio=layout.Aspect;
+
+            float aspect=layout.Aspect;
+            float extra=Mathf.Max(0f,9f/16f-aspect);
+            // Shift main stack down slightly on tall phones (using bottom headroom) so Settings & ENDLESS RUSH keep FULL size!
+            float stackDrop=Mathf.Min(.042f,extra*.56f);
+            float boardBottom=layout.BoardBottom-stackDrop;
+            float boardTop=layout.BoardTop-stackDrop;
+            float regBottom=layout.RegisterBottom-stackDrop;
+            float hudTop=layout.HudTop-stackDrop;
+            float fbBottom=layout.FeedbackBottom-stackDrop;
+            float fbTop=layout.FeedbackTop-stackDrop;
+
+            // Full-size Settings button in the top-right safe corner (same bold tactile size as before)
             if(erSettingsCorner!=null)
             {
-                float cornerH=Mathf.Clamp(.106f*layout.Aspect,.052f,.060f);
-                Stretch(erSettingsCorner,0f,.996f-cornerH,1f,.996f);
+                float cornerH=Mathf.Clamp(.134f*aspect,.062f,.078f);
+                Stretch(erSettingsCorner,0f,.994f-cornerH,1f,.994f);
             }
+            // Full-size centered ENDLESS RUSH title (never shrunk!)
             if(erReferenceHeader!=null)
             {
-                float titleTop=Mathf.Min(.946f,layout.HeaderTop);
-                float titleBot=Mathf.Max(layout.HudTop-.006f,titleTop-.074f);
-                Stretch(erReferenceHeader,0,titleBot,1,titleTop);
+                float titleH=Mathf.Clamp(.178f*aspect,.084f,.102f);
+                float titleBot=hudTop+.002f;
+                float titleTop=Mathf.Min(.956f,titleBot+titleH);
+                Stretch(erReferenceHeader,0f,titleBot,1f,titleTop);
             }
+
             float side=(1-layout.BoardWidth)*.5f;
-            Stretch((RectTransform)erBoard.parent,side,layout.BoardBottom,1-side,layout.BoardTop);
-            // Optical alignment compensating transparent margins in ER_HUD_SCORE_01 and FLASH_SALE_BODY_GOLD:
-            Stretch((RectTransform)erRegisterRoot.parent,.008f,layout.RegisterBottom,.008f+layout.RegisterWidth,layout.HudTop);
-            Stretch((RectTransform)erSaleRoot.parent,.624f,layout.RegisterBottom-.002f,.980f,layout.HudTop-.004f);
-            Stretch(erFeedback.rectTransform,.03f,layout.FeedbackBottom,.97f,layout.FeedbackTop);
-            if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,.01f,layout.FeedbackBottom-.006f,.99f,layout.FeedbackTop+.006f);
-            if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.05f,layout.FeedbackBottom-.004f,.95f,layout.FeedbackTop+.003f);
+            Stretch((RectTransform)erBoard.parent,side,boardBottom,1-side,boardTop);
+            Stretch((RectTransform)erRegisterRoot.parent,.008f,regBottom,.008f+layout.RegisterWidth,hudTop);
+            Stretch((RectTransform)erSaleRoot.parent,.624f,regBottom-.002f,.980f,hudTop-.004f);
+            Stretch(erFeedback.rectTransform,.03f,fbBottom,.97f,fbTop);
+            if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,.01f,fbBottom-.006f,.99f,fbTop+.006f);
+            if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.05f,fbBottom-.004f,.95f,fbTop+.003f);
             if(erFooterPill!=null)
             {
-                // Option 2 (Approved): Bridge Pill centered cleanly in the gap between Register/Flash Sale HUD and the Board!
-                float gapMid=(layout.BoardTop+layout.RegisterBottom)*.5f;
-                float halfH=Mathf.Min(.0185f,(layout.RegisterBottom-layout.BoardTop)*.36f);
+                float gapMid=(boardTop+regBottom)*.5f;
+                float halfH=Mathf.Min(.0185f,(regBottom-boardTop)*.36f);
                 Stretch(erFooterPill,.14f,gapMid-halfH,.86f,gapMid+halfH);
             }
             Canvas.ForceUpdateCanvases();
