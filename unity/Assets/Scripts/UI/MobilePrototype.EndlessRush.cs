@@ -739,21 +739,31 @@ namespace SupermarketRush.Mobile
         }
         private void ERShowSettings()
         {
+            bool inRun=screen=="endless-game";
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var card=ERModal("ER_SETTINGS_MODAL",.82f,.14f,.14f);
+            ERModalRibbonHeader(card,"ER_SETTINGS_TITLE","SETTINGS",.865f,1.105f,64f);
+            ERSettingToggleRow(card,"ER_SOUND","SOUND","SET_SOUND_ICON",enableSound,.695f,.815f,()=>{enableSound=!enableSound;if(!enableSound){erCueVoice?.Stop();erAccentVoice?.Stop();}SaveSettings();ERShowSettings();});
+            ERSettingToggleRow(card,"ER_HAPTIC","VIBRATION","SET_VIBRATION_ICON",enableHaptics,.555f,.675f,()=>{enableHaptics=!enableHaptics;SaveSettings();ERShowSettings();});
+            ERSettingToggleRow(card,"ER_MOTION","REDUCED MOTION",null,feel.reducedMotion,.415f,.535f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();});
+            ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.12f,.235f,.88f,.375f,ERCloseOverlay);
+            if(inRun)
+            {
+                ERButton(card,"ER_SETTINGS_QUIT","QUIT RUN",.10f,.085f,.485f,.195f,()=>{ERCloseOverlay();ERBack();},false);
+                ERButton(card,"ER_SETTINGS_DEBUG","TUNING",.515f,.085f,.90f,.195f,ERShowDebugModal,false);
+            }
+            else
+            {
+                ERButton(card,"ER_SETTINGS_DEBUG","DEBUG / TUNING",.16f,.085f,.84f,.195f,ERShowDebugModal,false);
+            }
+#else
             var card=ERModal("ER_SETTINGS_MODAL",.84f,.15f,.15f);
             ERModalRibbonHeader(card,"ER_SETTINGS_TITLE","SETTINGS",.86f,1.11f,64f);
-            ERSettingToggleRow(card,"ER_SOUND","SOUND","SET_SOUND_ICON",enableSound,.68f,.81f,()=>{enableSound=!enableSound;if(!enableSound){erCueVoice?.Stop();erAccentVoice?.Stop();}SaveSettings();ERShowSettings();});
-            ERSettingToggleRow(card,"ER_HAPTIC","VIBRATION","SET_VIBRATION_ICON",enableHaptics,.53f,.66f,()=>{enableHaptics=!enableHaptics;SaveSettings();ERShowSettings();});
-            ERSettingToggleRow(card,"ER_MOTION","REDUCED MOTION",null,feel.reducedMotion,.38f,.51f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();});
-            ERButton(card,"ER_SETTINGS_DEBUG","DEBUG / TUNING",.14f,.235f,.86f,.345f,ERShowDebugModal,false);
-            ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.14f,.075f,.86f,.210f,ERCloseOverlay);
-#else
-            var card=ERModal("ER_SETTINGS_MODAL",.90f,.17f,.17f);
-            ERModalRibbonHeader(card,"ER_SETTINGS_TITLE","SETTINGS",.84f,1.12f,64f);
-            ERSettingToggleRow(card,"ER_SOUND","SOUND","SET_SOUND_ICON",enableSound,.65f,.80f,()=>{enableSound=!enableSound;if(!enableSound){erCueVoice?.Stop();erAccentVoice?.Stop();}SaveSettings();ERShowSettings();});
-            ERSettingToggleRow(card,"ER_HAPTIC","VIBRATION","SET_VIBRATION_ICON",enableHaptics,.47f,.62f,()=>{enableHaptics=!enableHaptics;SaveSettings();ERShowSettings();});
-            ERSettingToggleRow(card,"ER_MOTION","REDUCED MOTION",null,feel.reducedMotion,.29f,.44f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();});
-            ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.14f,.085f,.86f,.240f,ERCloseOverlay);
+            ERSettingToggleRow(card,"ER_SOUND","SOUND","SET_SOUND_ICON",enableSound,.69f,.81f,()=>{enableSound=!enableSound;if(!enableSound){erCueVoice?.Stop();erAccentVoice?.Stop();}SaveSettings();ERShowSettings();});
+            ERSettingToggleRow(card,"ER_HAPTIC","VIBRATION","SET_VIBRATION_ICON",enableHaptics,.55f,.67f,()=>{enableHaptics=!enableHaptics;SaveSettings();ERShowSettings();});
+            ERSettingToggleRow(card,"ER_MOTION","REDUCED MOTION",null,feel.reducedMotion,.41f,.53f,()=>{feel.reducedMotion=!feel.reducedMotion;SaveSettings();ERShowSettings();});
+            ERButton(card,"ER_SETTINGS_CLOSE","RESUME",.12f,.23f,.88f,.37f,ERCloseOverlay);
+            if(inRun)ERButton(card,"ER_SETTINGS_QUIT","QUIT TO LOBBY",.18f,.085f,.82f,.195f,()=>{ERCloseOverlay();ERBack();},false);
 #endif
         }
         private void ERSettingToggleRow(RectTransform card,string id,string label,string iconAsset,bool isOn,float y0,float y1,Action click)

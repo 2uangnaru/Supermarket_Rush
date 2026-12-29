@@ -192,6 +192,8 @@ namespace SupermarketRush.Mobile
         {
             bool active=!string.IsNullOrEmpty(text);
             erFeedback.text=text;erFeedback.gameObject.SetActive(active);
+            // Temporarily yield the HUD-Board bridge slot while Combo / Flash Sale / Nice Save banner pops!
+            if(erFooterPill!=null)erFooterPill.gameObject.SetActive(!active);
             erBannerElapsed=0f;erBannerPop=1.04f+Mathf.Clamp(intensity,1,5)*.048f;
             erBannerIsSaleArt=active&&text=="FLASH SALE!"&&erSaleBannerArt!=null&&erSaleBannerArt.sprite!=null;
             erBannerTint=erBannerIsSaleArt?new Color(1,1,1,0):intensity>=3?Color.white:TypographyPalette.TextCream;
@@ -450,6 +452,7 @@ namespace SupermarketRush.Mobile
                 if(p>=1)
                 {
                     erFeedback.text="";erFeedback.gameObject.SetActive(false);
+                    if(erFooterPill!=null)erFooterPill.gameObject.SetActive(true);
                     if(erBannerGlow!=null)erBannerGlow.gameObject.SetActive(false);
                     if(erSaleBannerArt!=null)erSaleBannerArt.gameObject.SetActive(false);
                 }

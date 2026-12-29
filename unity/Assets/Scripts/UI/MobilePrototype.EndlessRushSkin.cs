@@ -446,19 +446,18 @@ namespace SupermarketRush.Mobile
         private void ERReferenceTitle()
         {
             erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.896f,1,.996f);
-            ERIconButton(erReferenceHeader,"ER_BACK",ERSkin.BackArrow,.025f,.152f,ERBack);
-            ERIconButton(erReferenceHeader,"ER_SETTINGS",ERSkin.Gear,.848f,.975f,ERShowSettings);
-            // Approved Option A: glossy 3D curved ENDLESS RUSH title sprite (DBG lives cleanly inside Settings).
+            // Option 2 (Approved): remove top-left Back button so ENDLESS RUSH breathes freely; Quit/Home lives inside Settings.
+            ERIconButton(erReferenceHeader,"ER_SETTINGS",ERSkin.Gear,.852f,.976f,ERShowSettings);
             if(VisualSlot.Find("ER_GAME_TITLE_01")!=null)
             {
-                ERArt(erReferenceHeader,"ER_TITLE","ER_GAME_TITLE_01",.148f,.02f,.852f,.96f,true);
+                ERArt(erReferenceHeader,"ER_TITLE","ER_GAME_TITLE_01",.115f,.02f,.845f,.96f,true);
                 return;
             }
-            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.19f,.14f,.81f,.91f,116f,new Color32(255,237,185,255),new Color32(5,57,58,255));
+            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.14f,.14f,.82f,.91f,116f,new Color32(255,237,185,255),new Color32(5,57,58,255));
             t.OnPreRenderText+=ERArchTitle;
             for(int side=0;side<2;side++)for(int i=0;i<2;i++)
             {
-                float cx=side==0?.179f:.821f,cy=i==0?.27f:.43f;
+                float cx=side==0?.135f:.825f,cy=i==0?.27f:.43f;
                 var ray=ERSkinImage(erReferenceHeader,"ER_TITLE_RAY_"+side+"_"+i,ERSkin.Accent,cx-.023f,cy-.035f,cx+.023f,cy+.035f);
                 ray.rectTransform.localRotation=Quaternion.Euler(0,0,(side==0?1:-1)*(i==0?16:-31));
             }
@@ -534,9 +533,10 @@ namespace SupermarketRush.Mobile
             if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.05f,layout.FeedbackBottom-.004f,.95f,layout.FeedbackTop+.003f);
             if(erFooterPill!=null)
             {
-                float pillTop=Mathf.Max(.044f,layout.BoardBottom-.014f);
-                float pillBot=Mathf.Max(.008f,pillTop-.036f);
-                Stretch(erFooterPill,.15f,pillBot,.85f,pillTop);
+                // Option 2 (Approved): Bridge Pill centered cleanly in the gap between Register/Flash Sale HUD and the Board!
+                float gapMid=(layout.BoardTop+layout.RegisterBottom)*.5f;
+                float halfH=Mathf.Min(.0185f,(layout.RegisterBottom-layout.BoardTop)*.36f);
+                Stretch(erFooterPill,.14f,gapMid-halfH,.86f,gapMid+halfH);
             }
             Canvas.ForceUpdateCanvases();
         }
