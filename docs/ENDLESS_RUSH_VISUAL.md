@@ -144,3 +144,8 @@ Xử lý triệt để các sai khác visual so với 3 bộ ảnh demo duyệt 
 - **ĐÃ KIỂM CHỨNG trên Unity 6000.0.80f1:** biên dịch sạch 0 lỗi; `EndlessRushPlaySmoke` PASS 241 nước thật (2 session, 8 cỡ màn hình, 392 hitbox, 7-wave cascade, Raid+Sale, Revived, All Saved, Reduced Motion, pause/resume, resize giữa nước, Campaign Level 13, `EndlessRushVisualSmoke`); chụp đầy đủ bộ ảnh trước–sau trên Punch Hole Left 1080×2340 (`safeTop=132`), 1080×1920, 320×568, 390×844, 412×915, 768×1024, 834×1194 và Campaign Map + Level 4.
 - **CHƯA KIỂM CHỨNG:** máy Android/iOS vật lý và playtest cảm nhận người chơi; Node/dotnet CI sẽ xác nhận thêm khi push PR (máy local không cài Node 20/dotnet SDK ngoài Unity runtime).
 
+
+
+## Pass 8 — Challenge Lobby character Option A (29/12/2026)
+Chủ dự án gửi screenshot Main: xe đẩy của `MAIN_CHAR_IDLE` đè quầy thanh toán, nhân vật giống Home; duyệt demo A và yêu cầu thay luôn. Thêm sprite độc lập `ER_LOBBY_HERO_SPORT_01` 648×1024 RGBA (nhân vật thể thao teal/cam, băng đô, giơ tay, không trolley), thay binding đúng slot `ER_LOBBY_HERO`. Đặt vùng hero x=.035–.455, y=.382–.742, giữ aspect và bottom pivot; contact shadow dùng sprite cache. Giới hạn hero ở lối đi trái, chừa khoảng cho quầy, subtitle và Best Score. Giữ nguyên background, header, score, CTA, ba tab shared nav, modal, gameplay, balance, save và Home/Campaign.
+- CI kiểm sprite nhập và bound theo 12 case safe-area. Khoảng cách quầy kiểm theo vị trí quầy trong background cover, không phải ảnh Unity thật. Cần capture Lobby trên Punch Hole Left 1080×2340, 9:16 và tablet để owner xác nhận phối cảnh, bóng và độ lớn.

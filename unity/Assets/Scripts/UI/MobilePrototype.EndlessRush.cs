@@ -206,8 +206,15 @@ namespace SupermarketRush.Mobile
             ERCreateRoot("endless-lobby");
             Canvas.ForceUpdateCanvases();ERRefreshLobbyLayout();
             ERBuildLobbyReferenceTitle();
-            // Grounded housewife + shopping cart hero balanced cleanly above the BEST SCORE top arch.
-            ERArt(erContent,"ER_LOBBY_HERO","MAIN_CHAR_IDLE",-.05f,.362f,.73f,.765f);
+            // Owner-approved Option A: sporty Endless Rush hero, without the Home shopping cart.
+            // Reserve the left aisle: the cashier is baked into ER_LOBBY_BG_01 on the right.
+            // Bottom pivot keeps both sneakers grounded above the score card as the safe aspect changes.
+            const float heroLeft=.035f,heroBottom=.382f,heroRight=.455f,heroTop=.742f;
+            if(VisualSlot.Find("ER_LOBBY_HERO_SPORT_01")!=null)
+                ERSkinImage(erContent,"ER_LOBBY_HERO_SHADOW",ERSkin.ItemShadow,.08f,.366f,.42f,.422f,new Color32(255,245,211,185));
+            var hero=ERArt(erContent,"ER_LOBBY_HERO","ER_LOBBY_HERO_SPORT_01",heroLeft,heroBottom,heroRight,heroTop,true);
+            hero.rectTransform.pivot=new Vector2(.5f,0f);
+            Stretch(hero.rectTransform,heroLeft,heroBottom,heroRight,heroTop);
 
             // Sculpted 3D BEST SCORE card with aspect-locked bounds so BEST SCORE stays strictly inside the dark-brown top dome on all devices.
             bool hasBestCard=VisualSlot.Find("ER_LOBBY_BEST_CARD_01")!=null;

@@ -722,3 +722,8 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - Bổ sung 3 sprite icon 512×512 RGBA trong suốt mới (không bake chữ, giữ toàn bộ ID cũ và smoke test IDs): `NAV_ICON_SHOP_01` (Túi mua sắm + Xu vàng), `NAV_ICON_HOME_01` (Xe đẩy siêu thị tím-vàng đầy rau củ), `NAV_ICON_CHALLENGE_01` (Cúp vàng 3D gắn sao đỏ).
 - CHƯA KIỂM CHỨNG: Unity Play Mode smoke (`EndlessRushPlaySmoke`) và kiểm tra mắt thực tế trong Unity Editor / thiết bị thật.
 
+
+
+## Decision Log — Endless Rush Lobby nhân vật A (29/12/2026)
+- ĐÃ DUYỆT: chủ dự án chọn option A (nữ chính phiên bản thể thao teal–cam, bỏ xe đẩy, giơ tay sẵn sàng phá kỷ lục), nhằm tránh cart đè quầy và tạo nét riêng với Home. Chỉ thay foreground Lobby Endless Rush bằng `ER_LOBBY_HERO_SPORT_01`; giữ nguyên mọi phần UI khác, nav shared hiện hành, core và Campaign. Xem [visual handoff](ENDLESS_RUSH_VISUAL.md).
+- CHƯA KIỂM CHỨNG mắt trong Unity: cần capture đúng HEAD ở Punch Hole Left và tỉ lệ phụ để kiểm chân/scale/chừa quầy.
