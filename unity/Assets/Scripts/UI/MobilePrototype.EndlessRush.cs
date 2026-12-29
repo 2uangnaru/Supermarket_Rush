@@ -359,14 +359,14 @@ namespace SupermarketRush.Mobile
 
             var sale=ERFit(erContent,"ER_SALE",.632f,.67f,.976f,.895f,.74f);erSaleRoot=sale;
             erSaleTag=ERArt(sale,"ER_SALE_TAG","FLASH_SALE_BODY_GOLD",0,0,1,1.22f,false,ERGold);
-            // Recessed rounded energy track neatly inset inside the tag body (zero overlap with SALE text or tag rim)
-            var saleTrack=ERRound(sale,"ER_SALE_TRACK",new Color32(92,36,6,245),.155f,.258f,.845f,.376f);
-            saleTrack.pixelsPerUnitMultiplier=1.6f;
+            // Recessed rounded energy track neatly inset inside the tag body with soft rounded corners
+            var saleTrack=ERRound(sale,"ER_SALE_TRACK",new Color32(92,36,6,245),.165f,.285f,.835f,.398f);
+            saleTrack.pixelsPerUnitMultiplier=0.95f;
             erChargeTrack=saleTrack.rectTransform;ERMakeChargeSegments(initial.SaleThreshold);
-            // Compact cream counter plaque nestled completely inside the tag's lower rounded corners
-            var salePlaque=ERPanelArt(sale,"ER_SALE_COUNT_PLAQUE","ER_BTN_CREAM_01",ERSkin.CreamPlaque,.205f,.082f,.795f,.234f);
+            // Compact cream counter plaque lifted cleanly off the tag's bottom orange rim
+            var salePlaque=ERPanelArt(sale,"ER_SALE_COUNT_PLAQUE","ER_BTN_CREAM_01",ERSkin.CreamPlaque,.220f,.118f,.780f,.256f);
             salePlaque.color=new Color32(255,246,208,255);
-            erCharge=ERCleanText(salePlaque.rectTransform,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.08f,.10f,.92f,.90f,62f,ERChocolate);
+            erCharge=ERCleanText(salePlaque.rectTransform,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.08f,.10f,.92f,.90f,58f,ERChocolate);
             erCharge.fontStyle=FontStyles.Bold;
 
             // Play-Mode-grade sleek 512px 6-layer sculpted 3D Golden Tray (slim rim + larger 88.4% grid)
