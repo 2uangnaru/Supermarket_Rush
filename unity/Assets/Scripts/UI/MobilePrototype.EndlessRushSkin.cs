@@ -566,14 +566,21 @@ namespace SupermarketRush.Mobile
             regW*=hudScale;
             hudH*=hudScale;
             // Lift the entire play stack together, using the actual scaled HUD height.
-            // Leave a safe gap below Settings even on compact phones and tablets.
+            // Preserve the existing compact layout. On tall phones the curved title has clear upper corners.
             float topSlack=cornerBot-(boardBottom+boardH+bridgeGap+hudH+titleGap+titleH);
             boardBottom+=Mathf.Clamp(topSlack-.008f,0f,.032f);
+            // Approved Play Mode translation: +59 canvas units at 1080x2340, safe top 132,
+            // CanvasScaler match 0.5 => 59 * sqrt(2340/1920) / 2208 of safe height.
+            // The header's transparent upper corner may share the bottom of the Settings row.
+            const float inspectorLift=.0294992f;
+            float headerTop=boardBottom+boardH+bridgeGap+hudH+titleGap+titleH;
+            float lift=Mathf.Min(inspectorLift*(1f-compact),Mathf.Max(0f,cornerBot+.0141f-headerTop));
+            boardBottom+=lift;
             float boardTop=boardBottom+boardH;
             float regBottom=boardTop+bridgeGap;
             float hudTop=regBottom+hudH;
             float titleBot=hudTop+titleGap;
-            float titleTop=Mathf.Min(availH,titleBot+titleH);
+            float titleTop=titleBot+titleH;
             float fbBottom=boardTop+.005f;
             float fbTop=regBottom-.005f;
 

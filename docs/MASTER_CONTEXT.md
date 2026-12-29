@@ -741,3 +741,6 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 
 ## Decision Log — Endless Rush, 29/12/2026
 - Nâng đồng bộ title, HUD, thanh thông tin, FX và board tối đa 3,2% chiều cao an toàn theo chỗ trống dưới Settings sau khi thu HUD. Giữ kích thước, khoảng cách nội bộ và logic. Cần xác nhận trên Unity.
+
+## Decision Log — Endless Rush Inspector (29/12/2026)
+- Theo 5 ảnh chủ dự án chỉnh Play Mode, nâng header, register, sale, board, footer pill thêm 59 đơn vị Canvas tại 1080×2340, tương đương 2,94992% chiều cao an toàn. FX bám theo board. Settings đứng yên. Giảm phần nâng thêm về 0 trên màn 9:16. Chờ kiểm tra Unity.
