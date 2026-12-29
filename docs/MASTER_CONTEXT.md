@@ -738,3 +738,6 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 
 ## Decision Log — Endless Rush HUD (29/12/2026)
 - Thử thu cụm điểm và Flash Sale còn 85% trên điện thoại dài, chuyển dần tới 89% cho 9:16 để giữ chữ dễ đọc. Giữ nguyên board, thanh thông tin, kích thước title và logic. Chờ đánh giá ảnh Unity.
+
+## Decision Log — Endless Rush, 29/12/2026
+- Nâng đồng bộ title, HUD, thanh thông tin, FX và board tối đa 3,2% chiều cao an toàn theo chỗ trống dưới Settings sau khi thu HUD. Giữ kích thước, khoảng cách nội bộ và logic. Cần xác nhận trên Unity.

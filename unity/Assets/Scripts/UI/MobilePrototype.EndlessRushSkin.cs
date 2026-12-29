@@ -560,13 +560,16 @@ namespace SupermarketRush.Mobile
             float spare=Mathf.Max(0f,availH-stackH);
             float boardBottom=Mathf.Clamp(.022f+spare*(.85f-.30f*(1f-compact)),.022f,.145f);
             if(boardBottom+stackH>availH)boardBottom=Mathf.Max(.016f,availH-stackH);
-            float boardTop=boardBottom+boardH;
-            // Preserve the board and feedback anchors from the original stack.
             // Scale both HUD panels about the horizontal center, keeping their lower baseline.
             float hudScale=Mathf.Lerp(.85f,.89f,compact);
             regLeft=.5f+hudScale*(regLeft-.5f);
             regW*=hudScale;
             hudH*=hudScale;
+            // Lift the entire play stack together, using the actual scaled HUD height.
+            // Leave a safe gap below Settings even on compact phones and tablets.
+            float topSlack=cornerBot-(boardBottom+boardH+bridgeGap+hudH+titleGap+titleH);
+            boardBottom+=Mathf.Clamp(topSlack-.008f,0f,.032f);
+            float boardTop=boardBottom+boardH;
             float regBottom=boardTop+bridgeGap;
             float hudTop=regBottom+hudH;
             float titleBot=hudTop+titleGap;
