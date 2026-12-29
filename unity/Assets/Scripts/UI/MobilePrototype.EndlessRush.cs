@@ -401,10 +401,14 @@ namespace SupermarketRush.Mobile
             erBonus.gameObject.SetActive(false);
             if(!preview)
             {
-                var pill=ERSkinImage(erContent,"ER_FOOTER_PILL",ERSkin.DemoSaleBox,.14f,.010f,.86f,.048f);
-                erFooterPill=pill.rectTransform;
-                erFooter=ERCleanText(erFooterPill,"ER_FOOTER_STATUS","49/49   |   0 SALES   |   0 MOVES",TypographyPresetId.SmallLabel,
-                    .06f,.14f,.94f,.86f,28f,new Color32(232,255,252,255));
+                // True semicircular rounded 3D capsule pill (zero diamond/pointy corners at thin heights)
+                var pillRim=ERRound(erContent,"ER_FOOTER_PILL",new Color32(136,244,234,205),.15f,.012f,.85f,.048f);
+                pillRim.pixelsPerUnitMultiplier=0.68f;
+                erFooterPill=pillRim.rectTransform;
+                var pillBody=ERRound(erFooterPill,"ER_FOOTER_PILL_BODY",new Color32(7,70,78,238),.010f,.09f,.990f,.91f);
+                pillBody.pixelsPerUnitMultiplier=0.72f;
+                erFooter=ERCleanText(pillBody.rectTransform,"ER_FOOTER_STATUS","49/49   |   0 SALES   |   0 MOVES",TypographyPresetId.SmallLabel,
+                    .06f,.12f,.94f,.88f,30f,new Color32(236,255,252,255));
                 erFooter.fontStyle=FontStyles.Bold;
             }
             ERRefreshReferenceLayout();

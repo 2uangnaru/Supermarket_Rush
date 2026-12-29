@@ -534,9 +534,9 @@ namespace SupermarketRush.Mobile
             if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.05f,layout.FeedbackBottom-.004f,.95f,layout.FeedbackTop+.003f);
             if(erFooterPill!=null)
             {
-                float pillTop=Mathf.Max(.044f,layout.BoardBottom-.010f);
-                float pillBot=Mathf.Max(.008f,pillTop-.042f);
-                Stretch(erFooterPill,.14f,pillBot,.86f,pillTop);
+                float pillTop=Mathf.Max(.044f,layout.BoardBottom-.014f);
+                float pillBot=Mathf.Max(.008f,pillTop-.036f);
+                Stretch(erFooterPill,.15f,pillBot,.85f,pillTop);
             }
             Canvas.ForceUpdateCanvases();
         }
