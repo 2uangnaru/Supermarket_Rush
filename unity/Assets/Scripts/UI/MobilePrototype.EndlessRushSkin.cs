@@ -238,20 +238,23 @@ namespace SupermarketRush.Mobile
             var b=button.gameObject.AddComponent<Button>();b.targetGraphic=button;
             b.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)clicked();});
         }
-        // Rotate each glyph along a gentle arch (used for fallback title & juicy 3D COMBO / ribbon titles).
-        private static void ERArchTitle(TMP_TextInfo info)
+        // Rotate each glyph along a gentle arch (used for fallback title & juicy 3D COMBO banners).
+        private static void ERArchTitle(TMP_TextInfo info)=>ERArchText(info,.14f,9.0f);
+        // Shallower arch for curved ribbons (NEW RECORD!, WATCH OUT!, SOLD OUT!) so outer letters never spill past ribbon rims.
+        private static void ERArchRibbon(TMP_TextInfo info)=>ERArchText(info,.065f,4.2f);
+        private static void ERArchText(TMP_TextInfo info,float riseRatio,float maxDeg)
         {
             float left=float.PositiveInfinity,right=float.NegativeInfinity;
             for(int i=0;i<info.characterCount;i++)if(info.characterInfo[i].isVisible)
             {left=Mathf.Min(left,info.characterInfo[i].bottomLeft.x);right=Mathf.Max(right,info.characterInfo[i].topRight.x);}
             if(!(right>left))return;
-            float half=(right-left)*.5f,mid=(left+right)*.5f,rise=half*.15f;
+            float half=(right-left)*.5f,mid=(left+right)*.5f,rise=half*riseRatio;
             for(int i=0;i<info.characterCount;i++)
             {
                 var ch=info.characterInfo[i];if(!ch.isVisible)continue;
                 var vertices=info.meshInfo[ch.materialReferenceIndex].vertices;int v=ch.vertexIndex;
                 Vector3 center=(vertices[v]+vertices[v+2])*.5f;float u=Mathf.Clamp((center.x-mid)/half,-1,1);
-                var rotation=Quaternion.Euler(0,0,-u*9.5f);var shift=Vector3.up*(rise*(1-u*u)-rise*.45f);
+                var rotation=Quaternion.Euler(0,0,-u*maxDeg);var shift=Vector3.up*(rise*(1-u*u)-rise*.45f);
                 for(int j=0;j<4;j++)vertices[v+j]=rotation*(vertices[v+j]-center)+center+shift;
             }
         }
@@ -288,17 +291,17 @@ namespace SupermarketRush.Mobile
         {
             bool hasPlaque=VisualSlot.Find("ER_LOBBY_TITLE_PLAQUE_01")!=null;
             var badge=hasPlaque
-                ? ERArt(erContent,"ER_LOBBY_TITLE_PLATE","ER_LOBBY_TITLE_PLAQUE_01",.025f,.790f,.975f,.986f,true)
+                ? ERFittedArt(erContent,"ER_LOBBY_TITLE_PLATE","ER_LOBBY_TITLE_PLAQUE_01",.025f,.790f,.975f,.986f)
                 : ERSkinImage(erContent,"ER_LOBBY_TITLE_PLATE",ERSkin.TealBadge,.07f,.785f,.93f,.987f);
-            // Chunky 2-line cream 3D title cleanly framed inside the dark-teal center of ER_LOBBY_TITLE_PLAQUE_01.
+            // Strictly inside measured deep-teal center (y=26..74% => x=0.25..0.75) of aspect-locked plaque: zero aqua-rim spill on any size.
             var title=ERText(badge.rectTransform,"ER_LOBBY_TITLE","ENDLESS\nRUSH",TypographyPresetId.DisplayTitle,
-                hasPlaque?.22f:.14f,hasPlaque?.19f:.12f,hasPlaque?.78f:.86f,hasPlaque?.85f:.92f,140f,
+                hasPlaque?.25f:.14f,hasPlaque?.24f:.12f,hasPlaque?.75f:.86f,hasPlaque?.77f:.92f,118f,
                 new Color32(255,244,205,255),new Color32(4,62,62,255));
             title.textWrappingMode=TextWrappingModes.Normal;
             typography.Apply(title,TypographyPresetId.DisplayTitle,
                 outlineOverride:new Color32(4,62,62,255),
                 colorOverride:new Color32(255,246,208,255),
-                maxSizeOverride:140f,
+                maxSizeOverride:118f,
                 useOutlineOverride:true,
                 useShadowOverride:true,
                 shadowOverride:new Color32(2,42,44,210),
@@ -306,7 +309,7 @@ namespace SupermarketRush.Mobile
                 faceDilateOverride:0.065f,
                 shadowOffsetOverride:new Vector2(0f,-0.46f),
                 contentHint:"ENDLESS\nRUSH");
-            title.lineSpacing=-14f;
+            title.lineSpacing=-12f;
             if(!hasPlaque)
             {
                 for(int side=0;side<2;side++)for(int i=0;i<2;i++)
@@ -316,11 +319,11 @@ namespace SupermarketRush.Mobile
                     ray.rectTransform.localRotation=Quaternion.Euler(0,0,(side==0?1:-1)*(i==0?18:-30));
                 }
             }
-            var plaque=ERPanelArt(erContent,"ER_LOBBY_SUB_PLATE","ER_BTN_CREAM_01",ERSkin.CreamPlaque,.20f,.744f,.80f,.806f);
-            var sub=ERText(plaque.rectTransform,"ER_LOBBY_SUB","Beat your best!",TypographyPresetId.GameplayLabel,.08f,.12f,.92f,.89f,64f,new Color32(106,38,8,255),Color.clear);
+            var plaque=ERPanelArt(erContent,"ER_LOBBY_SUB_PLATE","ER_BTN_CREAM_01",ERSkin.CreamPlaque,.20f,.742f,.80f,.800f);
+            var sub=ERText(plaque.rectTransform,"ER_LOBBY_SUB","Beat your best!",TypographyPresetId.GameplayLabel,.08f,.12f,.92f,.89f,60f,new Color32(106,38,8,255),Color.clear);
             typography.Apply(sub,TypographyPresetId.GameplayLabel,
                 colorOverride:new Color32(106,38,8,255),
-                maxSizeOverride:64f,
+                maxSizeOverride:60f,
                 useOutlineOverride:false,
                 useShadowOverride:false,
                 contentHint:"Beat your best!");
@@ -343,8 +346,8 @@ namespace SupermarketRush.Mobile
             Stretch((RectTransform)erRegisterRoot.parent,.008f,layout.RegisterBottom,.008f+layout.RegisterWidth,layout.HudTop);
             Stretch((RectTransform)erSaleRoot.parent,.624f,layout.RegisterBottom-.002f,.980f,layout.HudTop-.004f);
             Stretch(erFeedback.rectTransform,.03f,layout.FeedbackBottom,.97f,layout.FeedbackTop);
-            if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,.01f,layout.FeedbackBottom-.010f,.99f,layout.FeedbackTop+.012f);
-            if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.01f,layout.FeedbackBottom-.018f,.99f,layout.FeedbackTop+.020f);
+            if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,.01f,layout.FeedbackBottom-.006f,.99f,layout.FeedbackTop+.006f);
+            if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.05f,layout.FeedbackBottom-.004f,.95f,layout.FeedbackTop+.003f);
             Canvas.ForceUpdateCanvases();
         }
     }
