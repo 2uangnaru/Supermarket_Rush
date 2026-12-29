@@ -207,7 +207,7 @@ namespace SupermarketRush.Mobile
             Canvas.ForceUpdateCanvases();ERRefreshLobbyLayout();
             ERBuildLobbyReferenceTitle();
             // Keep the shadow and shoes in the same fitted coordinate system on every aspect.
-            const float heroLeft=.006f,heroBottom=.348f,heroRight=.489f,heroTop=.741f;
+            const float heroLeft=.006f,heroBottom=.362f,heroRight=.489f,heroTop=.741f;
             var sport=VisualSlot.Find("ER_LOBBY_HERO_SPORT_01");
             if(sport!=null)
             {
@@ -218,7 +218,9 @@ namespace SupermarketRush.Mobile
                 ERSkinImage(stage,"ER_LOBBY_SHOE_LEFT",ERSkin.HeroShadow,.105f,-.005f,.415f,.029f);
                 // Front sole spans x=108..228 with its low point at y=1010 in the 648x1024 sprite.
                 ERSkinImage(stage,"ER_LOBBY_LEFT_SOLE",ERSkin.HeroShadow,.135f,.006f,.385f,.022f,new Color32(255,255,255,180));
-                ERSkinImage(stage,"ER_LOBBY_SHOE_RIGHT",ERSkin.HeroShadow,.57f,.021f,.93f,.063f);
+                // Inspector offsets L -17.696, B -2.614349, R -5.7222, T -32.75755
+                // normalized against the original 472.513 x 746.687 stage on Punch Hole Left.
+                ERSkinImage(stage,"ER_LOBBY_SHOE_RIGHT",ERSkin.HeroShadow,.532549f,.017499f,.942110f,.106871f);
                 ERArt(stage,"ER_LOBBY_HERO","ER_LOBBY_HERO_SPORT_01",0,0,1,1,true);
             }
 

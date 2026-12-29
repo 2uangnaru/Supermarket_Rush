@@ -17,7 +17,7 @@ const lobbyBgAspect=lobbyBg.readUInt32BE(16)/lobbyBg.readUInt32BE(20);
 assert(heroPng[25]===6,'RGBA hero sprite required');
 const heroBounds=ui.match(/const float heroLeft=([.\d]+)f,heroBottom=([.\d]+)f,heroRight=([.\d]+)f,heroTop=([.\d]+)f;/).slice(1).map(Number);
 const [heroLeft,heroBottom,heroRight,heroTop]=heroBounds;
-assert(heroBottom>=.347&&heroBottom<=.352&&heroTop<=.742,'feet beside score arch, head below tagline');
+assert(heroBottom>=.362&&heroBottom<=.364&&heroTop<=.742,'feet beside score arch, head below tagline');
 assert(ui.includes('ERArt(stage,"ER_LOBBY_HERO","ER_LOBBY_HERO_SPORT_01"'),'only the dedicated sporty hero is used by the lobby');
 assert(!ui.includes('ERArt(stage,"ER_LOBBY_HERO","MAIN_CHAR_IDLE"'),'no shopping-cart fallback');
 assert(ui.includes('stage.pivot=new Vector2(.5f,0f)'),'hero remains grounded as aspect changes');
@@ -36,7 +36,13 @@ for(const [w,h,l,t,r,b] of cases){
  const heroDrawRight=contentLeft+(heroLeft+heroRight)*.5*contentW+heroDrawWidth*.5;
  // The raised fist is above the counter. Below 45% from the top, opaque pixels end at x=595/648.
  const lowerRight=heroDrawRight-heroDrawWidth*(1-596/648);
- assert(heroDrawWidth>=.44*contentW,'foreground hero size');
+ assert(heroDrawWidth>=Math.min(.48*contentW,.379*contentH*heroAspect)-.001,'foreground hero size');
+ // Right shoe starts 3.8% above the sprite bottom. The card apex is at most .378.
+ const shoeFloor=heroBottom+.038*heroDrawWidth/(heroAspect*contentH);
+ const cardWidth=Math.min(.88*contentW,.178*contentH*840/385);
+ const archAtToe=.289+.5*cardWidth*385/840/contentH;
+ // At the toe the card slopes down by at least 3% of its height.
+ assert(shoeFloor>archAtToe-.03*cardWidth*385/840/contentH,'shoe clears score arch');
  assert(lowerRight<counterLeft,'hero must leave gap from background cashier at '+w+'x'+h);
  assert(heroBottom+heroDrawWidth/(heroAspect*contentH)<=heroTop+1e-6,'hero below tagline');
  heroChecks++;

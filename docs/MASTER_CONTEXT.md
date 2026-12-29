@@ -732,3 +732,6 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 
 ## Decision Log — Endless Rush Lobby (29/12/2026)
 - Chủ dự án yêu cầu đưa nhân vật A lại gần và đặt chân trên sàn. Tăng khung ngang từ 42% lên 48,3%, hạ chân 3,4% chiều cao an toàn, gắn bóng sàn và bóng từng giày vào cùng khung giữ tỉ lệ. Giữ nguyên quầy, điểm, Home và gameplay. Chờ xem ảnh Unity thực tế.
+
+## Decision Log — Lobby Endless Rush, 29/12/2026
+- Quy đổi bóng giày phải từ Inspector Play Mode (Punch Hole Left 1080×2340) sang anchor theo sprite. Nâng cụm nhân vật và bóng 1,4% chiều cao content để mũi giày tránh vòm Best Score. Chờ đối chiếu ảnh Unity.
