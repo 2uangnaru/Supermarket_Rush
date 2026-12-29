@@ -17,7 +17,7 @@ namespace SupermarketRush.Mobile
             Urgency, Accent, TopShade, AmberSegment, TealBadge, BestPlate, PurpleTab, RaidTrail, BannerGlow,
             DemoBg, DemoCardCream, DemoRibbonRed, DemoBtnTeal, DemoBtnPurple, DemoBtnAmber,
             DemoRegisterGold, DemoLcdScreen, DemoBestBox, DemoSaleBox, DemoPillWhite, DemoShowcaseBox, DemoGreenCta,
-            BoardTray3D, BoardBacking3D, ReceiptPaper
+            BoardTray3D, BoardBacking3D
         }
         private static readonly Dictionary<ERSkin,Sprite> erSkinCache=new Dictionary<ERSkin,Sprite>();
         private float erReferenceAspect=-1f;
@@ -371,47 +371,6 @@ namespace SupermarketRush.Mobile
                         c=ERLayer(c,new Color32(255,252,244,255),ERCover(d+.08f,.015f));
                         break;
                     }
-                    case ERSkin.ReceiptPaper:
-                    {
-                        // Authentic white thermal receipt strip: crisp serrated zig-zag top edge, soft paper shading, warm slot base shadow.
-                        float u=(x+1f)*.5f; // 0..1 left to right
-                        float v=(y+1f)*.5f; // 0..1 bottom to top
-                        const float sidePad=.045f;
-                        float dxL=u-sidePad, dxR=(1f-sidePad)-u;
-                        float dx=Mathf.Min(dxL,dxR);
-                        // 8 crisp zig-zag tear teeth across the top edge (v in 0.92..0.99)
-                        float toothU=Mathf.Clamp01((u-sidePad)/(1f-sidePad*2f))*8f;
-                        float toothFrac=toothU-Mathf.Floor(toothU);
-                        float toothTri=1f-Mathf.Abs(toothFrac*2f-1f);
-                        float topEdge=.935f+.055f*toothTri;
-                        float dyTop=topEdge-v;
-                        float insideX=ERCover(-dx,.006f);
-                        float insideY=ERCover(-dyTop,.006f)*ERCover(.004f-v,.006f);
-                        float paperA=insideX*insideY;
-
-                        // Subtle drop shadow around paper perimeter so white receipt reads crisply on bright teal sky
-                        float shX=Mathf.Clamp01((dx+.032f)/.032f);
-                        float shTop=Mathf.Clamp01((dyTop+.012f)/.018f);
-                        float shadowA=shX*shTop*ERCover(.004f-v,.006f)*.22f;
-                        a=Mathf.Max(paperA,shadowA);
-
-                        // Warm off-white thermal paper vertical shading + subtle side roll bevel + base slot crease shadow
-                        Color paperTop=new Color32(255,255,253,255);
-                        Color paperMid=new Color32(252,249,242,255);
-                        Color paperBot=new Color32(226,216,200,255);
-                        Color body=v<.18f?Color.Lerp(paperBot,paperMid,v/.18f):Color.Lerp(paperMid,paperTop,(v-.18f)/.82f);
-                        // Slight natural paper curve highlight across center
-                        float centerGloss=Mathf.Clamp01(1f-Mathf.Abs(x)*.95f);
-                        body=Color.Lerp(body,Color.white,centerGloss*.16f);
-                        // Crisp warm-grey paper border along left/right & serrated teeth
-                        float edgeDist=Mathf.Min(dx,dyTop);
-                        float borderBand=ERCover(Mathf.Abs(edgeDist-.006f)-.005f,.005f)*paperA;
-                        body=ERLayer(body,new Color32(204,194,178,255),borderBand*.82f);
-
-                        Color shCol=new Color32(12,56,64,255);
-                        c=Color.Lerp(shCol,body,paperA);
-                        break;
-                    }
                 }
                 c.a=Mathf.Clamp01(a);pixels[iy*n+ix]=c;
             }
@@ -420,7 +379,7 @@ namespace SupermarketRush.Mobile
                 kind==ERSkin.DemoBtnPurple||kind==ERSkin.DemoBtnAmber||kind==ERSkin.DemoRegisterGold||
                 kind==ERSkin.DemoLcdScreen||kind==ERSkin.DemoBestBox||kind==ERSkin.DemoSaleBox||
                 kind==ERSkin.DemoPillWhite||kind==ERSkin.DemoShowcaseBox||kind==ERSkin.DemoGreenCta;
-            Vector4 border=kind==ERSkin.ReceiptPaper?new Vector4(0,22,0,34):sliced?new Vector4(68,68,68,68):Vector4.zero;
+            Vector4 border=sliced?new Vector4(68,68,68,68):Vector4.zero;
             var sprite=Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,border);
             sprite.name="ER_REF_"+kind;
             erSkinCache[kind]=sprite;return sprite;

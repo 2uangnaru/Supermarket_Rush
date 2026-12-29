@@ -327,8 +327,6 @@ namespace SupermarketRush.Mobile
             // Approved Option A: 3D Classic Register + 3D Hanging Flash Sale Tag (100% real 3D Supermarket Rush assets)
             var register=ERFit(erContent,"ER_REGISTER",.008f,.67f,.650f,.897f,1.5f);erRegisterRoot=register;
             ERArt(register,"ER_HUD_SCORE_01","ER_HUD_SCORE_01",0,0,1,1,false,ERDarkGold);
-            ERBuildReceipt(register);
-            if(erReferenceHeader!=null)erReferenceHeader.SetSiblingIndex(register.parent.GetSiblingIndex()+1);
             erScore=ERText(register,"ER_SCORE","0",TypographyPresetId.RewardNumber,.14f,.435f,.86f,.712f,184f);
             typography.Apply(erScore,TypographyPresetId.RewardNumber,
                 outlineOverride:new Color32(62,18,0,255),
