@@ -187,9 +187,13 @@ namespace SupermarketRush.EditorTools
                         int inside=zone.First(i=>now.Board[i]!='.'&&Enumerable.Range(0,now.Board.Length).Any(j=>now.Board[j]==now.Board[i]&&!zone.Contains(j)));
                         int outside=Enumerable.Range(0,now.Board.Length).First(j=>now.Board[j]==now.Board[inside]&&!zone.Contains(j));
                         if(Light(app,inside,true)<Light(app,outside,true)*1.4f)Fail("the dimmed screen does not single out the red zone: "+Light(app,inside,true)+" against "+Light(app,outside,true));
-                        var card=Get<RectTransform>(app,"lessonCard");var pill=Get<UnityEngine.UI.Image>(app,"warningBackdrop").rectTransform;var a=new Vector3[4];var b=new Vector3[4];card.GetWorldCorners(a);pill.GetWorldCorners(b);
-                        // The card picture has a 28 px shadow margin.
-                        if(a[0].y+27*card.lossyScale.y<b[1].y)Fail("the card covers the countdown");
+                        var countdownRoot=Get<RectTransform>(app,"rivalCountdownRoot");
+                        if(countdownRoot!=null&&countdownRoot.gameObject.activeSelf)
+                        {
+                            var card=Get<RectTransform>(app,"lessonCard");var pill=Get<UnityEngine.UI.Image>(app,"warningBackdrop").rectTransform;var a=new Vector3[4];var b=new Vector3[4];card.GetWorldCorners(a);pill.GetWorldCorners(b);
+                            // The card picture has a 28 px shadow margin.
+                            if(a[0].y+27*card.lossyScale.y<b[1].y)Fail("the card covers the countdown");
+                        }
                         stage=32;return;
                     }
                     case 32: // "1 move left! Grab what you need first!"

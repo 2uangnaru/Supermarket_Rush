@@ -48,8 +48,8 @@ namespace SupermarketRush.Mobile
             // Default (Direction B PastelPinkTray — A2 crisp glossy strawberry-pink frame synced 1:1 with Shopping List A
             // and Option 1 Booster Counter, removing pale top-half washout while preserving interior tile tones).
             BoardWoodPalette.PastelPinkTray => new BoardWoodColors(
-                0xDFBAC7, 0xF9E6EC, 0xFFFBFD, 0xA62357, 0xD2427A, 0xC2306A, 0xE25C91,
-                0xF498BC, 0xFFD2E4, 0xE4578E, 0xF584B0, 0xBF567E, 0xAB456D, 0xD69FB2, 0xC48B9F,
+                0xDFBAC7, 0xF9E6EC, 0xFFFBFD, 0x941A4B, 0xBE346B, 0xB5245E, 0xDB4E86,
+                0xFAACC9, 0xFFE6F0, 0xE85C94, 0xFA8CB8, 0xB84673, 0x9E3660, 0xD69FB2, 0xC48B9F,
                 checkerTint: 0xF3E7EC, emptyTint: 0xE0CCD4, itemShadow: 0x6E2A48),
             // Pair 1 Peach-Cream: unified warm rose-peach frame & soft apricot-cream 2-tone checker tiles.
             BoardWoodPalette.PeachCream => new BoardWoodColors(

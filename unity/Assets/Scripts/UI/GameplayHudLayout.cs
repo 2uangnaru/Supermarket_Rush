@@ -32,19 +32,19 @@ namespace SupermarketRush.Mobile
         public const float BoosterShelfAspect = 1024f / 400f;
         public const float BoosterIconAspect = 297f / 268f;
 
-        // Header-relative anchors (Round 2 polish: strictly inside Safe Area top Y1 <= 0.996; centered on x = 0.50)
-        public static readonly AnchorBox SettingsBox = new AnchorBox(0.880f, 0.828f, 0.988f, 0.986f);
+        // Header-relative anchors (Option 1 compact header without horizontal Warning pill; strictly inside Safe Area top Y1 <= 0.996)
+        public static readonly AnchorBox SettingsBox = new AnchorBox(0.880f, 0.830f, 0.988f, 0.988f);
         // Demo wide Shopping List span alongside FLASH SALE (Display Level 4+): aligns flush with Board left edge to beside FLASH SALE.
-        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.048f, 0.315f, 0.785f, 0.775f);
+        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.048f, 0.320f, 0.785f, 0.785f);
         // Centered Shopping List span when FLASH SALE tag is hidden (Display Level 1-3).
-        public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.132f, 0.315f, 0.868f, 0.775f);
-        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.798f, 0.365f, 0.988f, 0.840f);
-        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.012f, 0.042f, 0.988f, 0.332f);
+        public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.132f, 0.320f, 0.868f, 0.785f);
+        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.798f, 0.365f, 0.988f, 0.835f);
+        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.012f, 0.008f, 0.988f, 0.308f);
         public static readonly AnchorBox VsBadgeBox = new AnchorBox(0.414f, 0.131f, 0.586f, 0.951f);
-        // Wide airy S2 Pastel-Pink + Pearl-White capsule under VS on center axis x = 0.50 (40% width = generous padding for 2 MOVES).
-        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.300f, -0.054f, 0.700f, 0.086f);
-        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, -0.058f, 0.285f, 0.040f);
-        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, -0.058f, 0.955f, 0.040f);
+        // Reserved HUD_04 bounds inside header (hidden in normal gameplay per Option 1; kept for debug/layout contract).
+        public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.300f, 0.000f, 0.700f, 0.110f);
+        public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, 0.000f, 0.285f, 0.095f);
+        public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, 0.000f, 0.955f, 0.095f);
 
         // Footer-relative counter shelf and unified booster cluster anchors (height-locked to cream countertop of Option 1 elevated counter)
         public static readonly AnchorBox BoosterShelfBox = new AnchorBox(0.015f, -0.060f, 0.985f, 0.840f);

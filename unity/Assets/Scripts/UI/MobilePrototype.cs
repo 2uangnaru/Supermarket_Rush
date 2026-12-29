@@ -798,8 +798,10 @@ namespace SupermarketRush.Mobile
             bool isTimed=active&&warnings!=null&&Array.Exists(warnings,e=>RuleEngine.IsTimed(e));
             if(rivalCountdownRoot!=null)
             {
-                rivalCountdownRoot.gameObject.SetActive(active);
-                if(!active)rivalCountdownRoot.localScale=Vector3.one;
+                // Approved Option 1 (29/12/2026): hide horizontal Warning pill in normal gameplay so VS sits cleanly above the board.
+                bool showPill=debugPlayMode&&active;
+                rivalCountdownRoot.gameObject.SetActive(showPill);
+                if(!showPill)rivalCountdownRoot.localScale=Vector3.one;
             }
             if(active&&warningBackdrop!=null&&(!rivalUrgentVisual.HasValue||rivalUrgentVisual.Value!=rivalUrgent))
             {

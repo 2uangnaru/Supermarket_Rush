@@ -12,7 +12,7 @@ namespace SupermarketRush.Mobile
         public BoardWoodPalette woodPalette = BoardWoodPalette.PastelPinkTray;
         [Range(0, 1)] public float perspectiveStrength = 1;
         [Range(.85f, 1)] public float topWidthRatio = .93f;
-        [Range(.012f, .060f)] public float frameThickness = .044f;
+        [Range(.012f, .065f)] public float frameThickness = .052f;
         [Range(.002f, .015f)] public float padding = .004f;
         [Range(.01f, .065f)] public float cellGap = .025f;
         [Range(.75f, .90f)] public float itemScale = .87f;
@@ -47,20 +47,20 @@ namespace SupermarketRush.Mobile
             float pad = (float)projection.Padding;
             if (frame)
             {
-                Round(mesh, rim + pad, rim * 1.8f, -(float)projection.Depth,
+                Round(mesh, rim + pad, rim * 1.65f, -(float)projection.Depth,
                     wood.Depth.Bottom, wood.Depth.Top);
-                Round(mesh, rim + pad, rim * 1.8f, 0,
+                Round(mesh, rim + pad, rim * 1.65f, 0,
                     wood.OuterRim.Bottom, wood.OuterRim.Top);
-                Round(mesh, rim * .88f + pad, rim * 1.62f, 0,
+                Round(mesh, rim * .87f + pad, rim * 1.48f, 0,
                     wood.Bevel.Bottom, wood.Bevel.Top);
-                Round(mesh, rim * .73f + pad, rim * 1.48f, 0,
+                Round(mesh, rim * .72f + pad, rim * 1.34f, 0,
                     wood.Frame.Bottom, wood.Frame.Top);
-                Round(mesh, rim * .23f + pad, rim * 1.04f, 0,
+                Round(mesh, rim * .16f + pad, rim * .92f, 0,
                     wood.InnerWall.Bottom, wood.InnerWall.Top);
             }
             else
             {
-                Round(mesh, pad, rim * .81f, 0,
+                Round(mesh, pad, rim * .74f, 0,
                     wood.Backing.Bottom, wood.Backing.Top);
             }
         }

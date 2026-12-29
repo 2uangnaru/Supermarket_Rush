@@ -11,7 +11,7 @@
 | HUD_03 | Top-center Shopping List | Container for goal counters and optional grocery sprites; flights use the existing GOAL_ITEM_ IDs |
 | CHAR_01 | Left player avatar | Pink composite and P01–P07 expressions |
 | CHAR_02 | Right rival avatar | Purple composite and R01–R07 expressions |
-| HUD_04 | Rival Countdown | Hiện liên tục từ lượt 0: số nước tới lần lấy hàng, timer khi active, WAIT khi chưa xác định lịch, SAFE khi hết event. Vùng đỏ và pulse chỉ theo warning thực. Text trên sprite HUD_04_BG tùy chọn. |
+| HUD_04 | Rival Countdown | ĐÃ DUYỆT 29/12/2026 (Option 1): ẩn pill ngang dưới dải VS trong gameplay thường để gọn Header và phóng to board; người chơi theo dõi đếm ngược trực tiếp qua số `BOARD_03_COUNT` trên từng ô bị nhắm. Giữ nguyên ID `HUD_04` / `HUD_04_BG` (chỉ bật trong Debug mode). |
 | HUD_05 | Tutorial hint | Text node |
 | BOARD_01 | Lòng khay | Mesh bo góc và bóng trong theo BoardProjection |
 | BOARD_02 | Mặt gỗ của mọi ô | Sprite tách từ một ô của board 6×6 đã duyệt, chỉnh sắc độ và chiếu theo từng hàng |

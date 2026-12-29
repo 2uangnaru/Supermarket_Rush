@@ -88,8 +88,10 @@ namespace SupermarketRush.EditorTools
             var root=Get<RectTransform>(app,"rivalCountdownRoot");
             var text=Get<TMPro.TMP_Text>(app,"warning").text;
             var plain=System.Text.RegularExpressions.Regex.Replace(text,"<[^>]+>","");
-            if(!root.gameObject.activeSelf||plain!=expected)
-                Fail("Rival countdown expected "+expected+", displayed "+plain);
+            if(root.gameObject.activeSelf)
+                Fail("Option 1 hides the horizontal Rival warning pill in normal gameplay");
+            if(plain!=expected)
+                Fail("Rival countdown state expected "+expected+", computed "+plain);
             if(expected==RivalCountdownDisplay.Safe&&Get<bool>(app,"rivalUrgent"))
                 Fail("SAFE must not pulse");
             CheckThreatCells(app);

@@ -278,7 +278,7 @@ namespace SupermarketRush.Mobile
                     PresentLesson(TutorialPlan.FinishText,null,null,false,null);
                     break;
                 case LessonStep.Danger:
-                    PresentLesson(TutorialPlan.DangerText,ThreatCells(),rivalCountdownRoot,false,null,VisualIds.Rival+"_R04");
+                    PresentLesson(TutorialPlan.DangerText,ThreatCells(),null,false,null,VisualIds.Rival+"_R04");
                     break;
                 case LessonStep.Taken:
                     PresentLesson(TutorialPlan.TakenText(state.Stolen-lessonStolen),null,null,false,null,VisualIds.Player+(state.Stolen>lessonStolen?"_P04":"_P03"));
@@ -325,7 +325,7 @@ namespace SupermarketRush.Mobile
                 // The advice holds even when no winning move is proven; then only the hand stays away.
                 var cells=ThreatCells();
                 if(move!=null)cells=cells.Union(TutorialPlan.Focus(level,state,move)).ToArray();
-                PresentLesson(TutorialPlan.RescueText(ThreatMoves()),cells,rivalCountdownRoot,true,move,VisualIds.Player+"_P05");
+                PresentLesson(TutorialPlan.RescueText(ThreatMoves()),cells,null,true,move,VisualIds.Player+"_P05");
                 yield break;
             }
             if(move==null)

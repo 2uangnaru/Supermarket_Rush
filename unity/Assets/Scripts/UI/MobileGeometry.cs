@@ -34,13 +34,13 @@ namespace SupermarketRush.Mobile
             double h = safeHeight;
             double x = (safeWidth - w) / 2;
 
-            // Baseline allocation preserves maximum board size on compact (320x568) and tablet (768x1024) screens.
-            double baseHeader = h * 0.24;
+            // Compact Option 1 header (no horizontal Warning pill below VS): frees vertical space for a larger, airier board.
+            double baseHeader = h * 0.226;
             double baseFooter = Math.Max(h * 0.135, Math.Min(h * 0.155, w * 0.30));
             double verticalGap = h * MinVerticalGapRatio;
             double basePlayHeight = h - baseHeader - baseFooter - 2 * verticalGap;
             double gridGap = w * 0.008;
-            double cell = Math.Min((w * 0.94 - (columns - 1) * gridGap) / columns,
+            double cell = Math.Min((w * 0.968 - (columns - 1) * gridGap) / columns,
                 (basePlayHeight - (rows - 1) * gridGap) / rows);
             if (cell <= 0) throw new ArgumentOutOfRangeException("Board cannot fit.");
 
@@ -48,10 +48,10 @@ namespace SupermarketRush.Mobile
             double bh = rows * cell + (rows - 1) * gridGap;
 
             // On tall portrait screens where the board is width-limited, invest surplus height into
-            // HUD readability (header) and balanced vertical spacing without ever shrinking the board.
+            // HUD readability (header) while keeping VS snug above the board (Option 1).
             double surplus = Math.Max(0, basePlayHeight - bh);
-            double desiredHeader = Math.Min(w * 0.72, h * 0.332);
-            double headerGrow = Math.Max(0, Math.Min(desiredHeader - baseHeader, surplus * 0.66));
+            double desiredHeader = Math.Min(w * 0.655, h * 0.296);
+            double headerGrow = Math.Max(0, Math.Min(desiredHeader - baseHeader, surplus * 0.56));
             double header = baseHeader + headerGrow;
             double remaining = Math.Max(0, surplus - headerGrow);
 
