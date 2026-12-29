@@ -735,3 +735,6 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 
 ## Decision Log — Lobby Endless Rush, 29/12/2026
 - Quy đổi bóng giày phải từ Inspector Play Mode (Punch Hole Left 1080×2340) sang anchor theo sprite. Nâng cụm nhân vật và bóng 1,4% chiều cao content để mũi giày tránh vòm Best Score. Chờ đối chiếu ảnh Unity.
+
+## Decision Log — Endless Rush HUD (29/12/2026)
+- Thử thu cụm điểm và Flash Sale còn 85% trên điện thoại dài, chuyển dần tới 89% cho 9:16 để giữ chữ dễ đọc. Giữ nguyên board, thanh thông tin, kích thước title và logic. Chờ đánh giá ảnh Unity.

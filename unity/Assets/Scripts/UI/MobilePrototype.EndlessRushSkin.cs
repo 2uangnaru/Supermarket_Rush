@@ -561,6 +561,12 @@ namespace SupermarketRush.Mobile
             float boardBottom=Mathf.Clamp(.022f+spare*(.85f-.30f*(1f-compact)),.022f,.145f);
             if(boardBottom+stackH>availH)boardBottom=Mathf.Max(.016f,availH-stackH);
             float boardTop=boardBottom+boardH;
+            // Preserve the board and feedback anchors from the original stack.
+            // Scale both HUD panels about the horizontal center, keeping their lower baseline.
+            float hudScale=Mathf.Lerp(.85f,.89f,compact);
+            regLeft=.5f+hudScale*(regLeft-.5f);
+            regW*=hudScale;
+            hudH*=hudScale;
             float regBottom=boardTop+bridgeGap;
             float hudTop=regBottom+hudH;
             float titleBot=hudTop+titleGap;
@@ -578,7 +584,7 @@ namespace SupermarketRush.Mobile
             // Align Register & Flash Sale symmetrically with guaranteed gap across 9:16..22.5:9 & tablets
             float regRight=regLeft+regW;
             Stretch((RectTransform)erRegisterRoot.parent,regLeft,regBottom,regRight,hudTop);
-            Stretch((RectTransform)erSaleRoot.parent,regRight+.012f,regBottom-.002f,1f-regLeft,hudTop-.006f);
+            Stretch((RectTransform)erSaleRoot.parent,regRight+.012f*hudScale,regBottom-.002f*hudScale,1f-regLeft,hudTop-.006f*hudScale);
             Stretch(erFeedback.rectTransform,.03f,fbBottom,.97f,fbTop);
             if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,.01f,fbBottom-.006f,.99f,fbTop+.006f);
             if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.05f,fbBottom-.004f,.95f,fbTop+.003f);
