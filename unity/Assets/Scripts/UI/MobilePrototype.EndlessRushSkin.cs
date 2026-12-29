@@ -516,9 +516,9 @@ namespace SupermarketRush.Mobile
                 useShadowOverride:false,
                 contentHint:"Beat your best!");
         }
-        // Approved Option 2 layout:
-        // Full-size Settings in top-right safe sky -> Full-size centered ENDLESS RUSH -> Register + Flash Sale -> Bridge Pill -> 3D Square Board.
-        // Uses tall-screen bottom headroom smoothly instead of shrinking the title or Settings button!
+        // Responsive Option 2 layout across all portrait phone & tablet aspect ratios:
+        // 9:16 (SE/FHD) & 3:4/4:5 iPads, 19.5:9 (iPhone), 20:9 (1080x2340), 21:9 & 22.5:9 ultra-tall phones.
+        // Preserves full-size Settings in top-right sky, full-size centered ENDLESS RUSH, Register + Flash Sale, Bridge Pill, and 3D Square Board without clipping or overlap.
         private void ERRefreshReferenceLayout()
         {
             if(erRoot==null||erContent==null||erBoard==null||erRegisterRoot==null||erSaleRoot==null)return;
@@ -529,40 +529,49 @@ namespace SupermarketRush.Mobile
             erContent.GetComponent<AspectRatioFitter>().aspectRatio=layout.Aspect;
 
             float aspect=layout.Aspect;
+            // compact = 1 at 9:16 & tablets (aspect = 0.5625), 0 at tall phones (aspect <= 0.505)
+            float compact=Mathf.Clamp01((aspect-.505f)/(9f/16f-.505f));
             float extra=Mathf.Max(0f,9f/16f-aspect);
-            // Sweet-spot board width (0.992 * 0.970 outer rim = 96.2% screen width -> crisp ~1.9% breathing gap per side!)
-            float boardW=0.992f;
+
+            // Board width: 0.992 on tall phones (approved 96.2% visual width), gently trims to 0.964 on compact 9:16/iPad so ENDLESS RUSH & Settings never crush.
+            float boardW=.992f-.028f*compact;
             float boardH=boardW*aspect;
-            float boardBottom=0.044f+Mathf.Min(0.032f,0.42f*extra);
+            // Bridge gap: 0.048 on 9:16 up to 0.068 on tall phones (always cleanly balanced and inside smoke bounds 0.04..0.085).
+            float bridgeGap=.056f-.008f*compact+Mathf.Min(.012f,.14f*extra);
+            // Symmetric outer margins & guaranteed breathing gap between Register and Flash Sale on all aspect ratios.
+            float regLeft=.016f+.012f*compact;
+            float regW=.614f-.028f*compact;
+            float hudH=regW*aspect/1.5f;
+            float titleGap=.005f;
+            float titleH=Mathf.Clamp(.178f*aspect,.084f,.098f);
+            float cornerH=Mathf.Clamp(.118f*aspect,.056f,.066f);
+            float cornerBot=.994f-cornerH;
+
+            // Vertically balance the cohesive [Title + HUD + Bridge + Board] stack cleanly below Settings on every aspect ratio.
+            float availH=cornerBot+.004f;
+            float stackH=boardH+bridgeGap+hudH+titleGap+titleH;
+            float spare=Mathf.Max(0f,availH-stackH);
+            float boardBottom=Mathf.Clamp(.022f+spare*(.85f-.30f*(1f-compact)),.022f,.145f);
+            if(boardBottom+stackH>availH)boardBottom=Mathf.Max(.016f,availH-stackH);
             float boardTop=boardBottom+boardH;
-            float bridgeGap=0.056f+Mathf.Min(0.012f,0.14f*extra);
             float regBottom=boardTop+bridgeGap;
-            float hudH=layout.RegisterWidth*aspect/1.5f;
             float hudTop=regBottom+hudH;
-            float fbBottom=boardTop+0.005f;
-            float fbTop=regBottom-0.005f;
+            float titleBot=hudTop+titleGap;
+            float titleTop=Mathf.Min(availH,titleBot+titleH);
+            float fbBottom=boardTop+.005f;
+            float fbTop=regBottom-.005f;
 
             // Full-size Settings button cleanly in the upper-right sky ABOVE ENDLESS RUSH
-            if(erSettingsCorner!=null)
-            {
-                float cornerH=Mathf.Clamp(.130f*aspect,.060f,.072f);
-                Stretch(erSettingsCorner,0f,.994f-cornerH,1f,.994f);
-            }
+            if(erSettingsCorner!=null)Stretch(erSettingsCorner,0f,cornerBot,1f,.994f);
             // Full-size centered ENDLESS RUSH title cleanly below the Settings corner row
-            if(erReferenceHeader!=null)
-            {
-                float titleH=Mathf.Clamp(.184f*aspect,.086f,.102f);
-                float titleBot=hudTop+.006f;
-                float maxTop=erSettingsCorner!=null?(.994f-Mathf.Clamp(.130f*aspect,.060f,.072f)+.004f):.988f;
-                float titleTop=Mathf.Min(maxTop,titleBot+titleH);
-                Stretch(erReferenceHeader,0f,titleBot,1f,titleTop);
-            }
+            if(erReferenceHeader!=null)Stretch(erReferenceHeader,0f,titleBot,1f,titleTop);
 
             float side=(1f-boardW)*.5f;
             Stretch((RectTransform)erBoard.parent,side,boardBottom,1f-side,boardTop);
-            // Align Register & Flash Sale symmetrically with the board's outer margins
-            Stretch((RectTransform)erRegisterRoot.parent,.016f,regBottom,.016f+layout.RegisterWidth,hudTop);
-            Stretch((RectTransform)erSaleRoot.parent,.632f,regBottom-.002f,.976f,hudTop-.006f);
+            // Align Register & Flash Sale symmetrically with guaranteed gap across 9:16..22.5:9 & tablets
+            float regRight=regLeft+regW;
+            Stretch((RectTransform)erRegisterRoot.parent,regLeft,regBottom,regRight,hudTop);
+            Stretch((RectTransform)erSaleRoot.parent,regRight+.012f,regBottom-.002f,1f-regLeft,hudTop-.006f);
             Stretch(erFeedback.rectTransform,.03f,fbBottom,.97f,fbTop);
             if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,.01f,fbBottom-.006f,.99f,fbTop+.006f);
             if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.05f,fbBottom-.004f,.95f,fbTop+.003f);

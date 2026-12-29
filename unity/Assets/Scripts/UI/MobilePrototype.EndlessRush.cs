@@ -679,7 +679,8 @@ namespace SupermarketRush.Mobile
             // above a curved 3D red ribbon, sculpted cream/gold card, recessed chocolate score well, crown+best, progress pill, TRY AGAIN & HOME.
             screen="endless-result";
             bool isRecord=final.Score>final.BestAtStart;
-            var card=ERModal("ER_RESULT",.72f,.20f,.10f);
+            // Top margin 0.25 keeps the peeking character (y=0.93..1.35) strictly inside Safe Area on 9:16 phones and 3:4 iPads.
+            var card=ERModal("ER_RESULT",.72f,.25f,.07f);
 
             // Character peeks dynamically above the top of the card behind the red ribbon!
             string charAsset=isRecord
