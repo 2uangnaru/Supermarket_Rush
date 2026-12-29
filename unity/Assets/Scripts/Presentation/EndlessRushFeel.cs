@@ -17,17 +17,25 @@ namespace SupermarketRush.Presentation
     public readonly struct EndlessReferenceLayout
     {
         public readonly float Aspect,BoardWidth,RegisterWidth,BoardBottom,BoardTop,HudTop,RegisterBottom,FeedbackBottom,FeedbackTop;
+        public readonly float HeaderBottom,HeaderTop;
         public EndlessReferenceLayout(float aspect)
         {
             Aspect=aspect;
-            // Tall-phone tuning from the 1080x2340 simulator: keep the gold tray prominent,
-            // reduce the title-to-HUD gap, and retain square cells. Only the transparent tray padding may overscan.
+            // Optical hierarchy matched to approved demo across 9:16, 1080x2340 Punch Hole Left, tall 9:21 phones, and tablets.
+            // Keeps Title + HUD + Square Board tightly composed as one visual family; distributes extra tall height cleanly.
             float extra=Math.Max(0,9f/16f-aspect);
-            BoardWidth=.999f+Math.Min(.041f,extra*.58f);
-            RegisterWidth=.602f+Math.Min(.038f,extra*.52f);
-            BoardBottom=.055f+.49f*extra; BoardTop=BoardBottom+BoardWidth*aspect;
-            HudTop=.897f-.48f*extra; RegisterBottom=HudTop-RegisterWidth*aspect/1.5f;
-            FeedbackBottom=BoardTop+.007f;FeedbackTop=Math.Min(RegisterBottom-.006f,FeedbackBottom+.145f*aspect);
+            BoardWidth=1.004f+Math.Min(.036f,extra*.50f);
+            RegisterWidth=.612f+Math.Min(.030f,extra*.42f);
+            BoardBottom=.055f+Math.Min(.082f,.84f*extra);
+            BoardTop=BoardBottom+BoardWidth*aspect;
+            float hudGap=.0485f+Math.Min(.0215f,.18f*extra);
+            RegisterBottom=BoardTop+hudGap;
+            HudTop=RegisterBottom+RegisterWidth*aspect/1.5f;
+            float headerHeight=Math.Min(.108f,Math.Max(.084f,.178f*aspect));
+            HeaderBottom=Math.Min(1f-headerHeight-.004f,HudTop+.004f);
+            HeaderTop=Math.Min(.996f,HeaderBottom+headerHeight);
+            FeedbackBottom=BoardTop+.005f;
+            FeedbackTop=Math.Min(RegisterBottom-.004f,FeedbackBottom+.155f*aspect);
         }
     }
     public static class EndlessRushFeel

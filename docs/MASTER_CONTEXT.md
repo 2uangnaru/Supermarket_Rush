@@ -684,3 +684,11 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - ĐÃ KIỂM CHỨNG: core checks và Play Mode smoke ba bài học trong Unity 6000.0.80f1. CHƯA KIỂM CHỨNG: máy thật và người chơi mới.
 - Không đổi luật, board, level, catalog hay thứ tự level. Xem [Tutorial](TUTORIAL_SYSTEM.md).
 - 28/12/2026: ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử: icon, logic, trạng thái khóa và TUT ba booster. Luật chi tiết và chữ TUT vẫn là ĐỀ XUẤT cho tới khi chủ dự án xác nhận.
+
+## Decision Log — Endless Rush visual parity (29/12/2026, nhánh `fix/endless-rush-visual-parity`, chờ review PR)
+- ĐÃ TRIỂN KHAI: fix toàn diện visual Endless Rush theo 3 bộ ảnh demo duyệt trên simulator Punch Hole Left 1080×2340 mà không sửa core logic, contract, save, unlock hay bất kỳ màn hình/asset nào của Campaign.
+- Bổ sung 15 sprite 3D riêng mang tiền tố `ER_` (plaque lobby, card BEST SCORE có vòm trên, card modal 9-slice, ribbon modal đỏ-cam, ribbon NEW RECORD có vương miện/nguyệt quế, nút kem 9-slice, nút vuông icon, lòng score/track 9-slice, fill vàng 9-slice, crown, mũi tên tutorial, tab/icon nav sạch) và nâng cấp skin 256×256 + bóng tiếp xúc item + vệt tím Raid + banner 3D `VFX_SALE_SWEEP_TEXT`.
+- Sửa các lỗi P0: triệt tiêu góc teal thừa ở mép trên board frame (`ER_BOARD_OPAQUE_WELL` thu vào `0.076..0.924`), gom chặt cụm Header–HUD–Board và cân đối xứng Register–Flash Sale theo opaque bounds, đưa dim modal ra toàn Canvas phủ kín notch/home bar, thay chữ rỗng `LEAVE RUN?`/`SETTINGS` bằng ribbon 3D đồng nhất toàn hệ modal, chuẩn hóa Lobby BEST SCORE (không cắt border, vừa cả 6 chữ số) và tab Challenge không còn vết tím thừa.
+- ĐÃ KIỂM CHỨNG trên Unity 6000.0.80f1: `EndlessRushPlaySmoke` PASS (241 nước thật, 2 session, 8 cỡ màn hình, 392 hitbox, 7-wave cascade, Campaign Level 13, `EndlessRushVisualSmoke`); chụp đối chiếu trước–sau đủ trạng thái ở 1080×2340 Punch Hole Left + 6 cỡ màn phụ + Campaign Map/Level 4.
+- CHƯA KIỂM CHỨNG: thiết bị vật lý Android/iOS và GitHub Actions CI Node/dotnet (chạy khi mở PR). Chờ chủ dự án duyệt PR trước khi merge `main`. Xem [ENDLESS_RUSH_VISUAL.md](ENDLESS_RUSH_VISUAL.md).
+

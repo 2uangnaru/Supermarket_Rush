@@ -201,3 +201,12 @@ Slot mới: `ER_CHARGE_COMET`, `ER_SALE_SEG_FILL_N`, `ER_SALE_BURST`, `ER_SALE_R
 
 ### Endless Rush — tích hợp (28/12/2026)
 Slot mới: `ER_SWAP_ITEM` (hai món đang swap, lớp FX), `ER_NAV_BLEED` (nền thanh nav tràn xuống mép màn hình). `ER_NAV_PLAY_ICON` chuyển từ chữ sang sprite. Bỏ `ER_UNLOCK` vì lặp chữ trên `ER_LOBBY_PLAY`. Các ID khác giữ nguyên.
+
+### Endless Rush — visual parity pass (29/12/2026, nhánh `fix/endless-rush-visual-parity`)
+Bổ sung 15 sprite 3D riêng cho Challenge/Endless Rush trong `Assets/Resources/Visuals` (không sửa bất kỳ sprite, TMP preset dùng chung hay layout nào của Campaign):
+- `ER_LOBBY_TITLE_PLAQUE_01` (plaque teal 3D bo mây + 4 tia vàng, nền trống cho TMP `ENDLESS\nRUSH`), `ER_LOBBY_BEST_CARD_01` (card 3D viền kem/vàng có vòm đỉnh riêng cho `BEST SCORE` + lòng nâu cho crown & điểm động).
+- `ER_MODAL_CARD_01` (card modal 3D 9-slice viền vàng bo lớn), `ER_MODAL_RIBBON_01` (ribbon cong đỏ-cam 3D kèm 6 tia vàng cho tiêu đề mọi modal ER), `ER_NEW_RECORD_BADGE_01` (ribbon kem-vàng 3D kèm vương miện + nguyệt quế cho `NEW RECORD!` trên nóc register).
+- `ER_BTN_CREAM_01` (nút/pill kem bóng 3D 9-slice cho `HOME`, `LEAVE`, `Beat your best!`, hàng Settings), `ER_BTN_ICON_SQ_01` (nút vuông bo kem bóng 3D cho Back/Settings gameplay), `ER_SCORE_WELL_01` (lòng nâu 3D 9-slice cho score & track thanh tiến độ), `ER_BAR_FILL_GOLD_01` (fill vàng bóng 3D 9-slice đầu tròn).
+- `ER_CROWN_01`, `ER_ARROW_RIGHT_01`, `ER_NAV_TAB_PURPLE_01`, `ER_NAV_TAB_GOLD_01`, `ER_NAV_SHOP_ICON_01`, `ER_NAV_CHALLENGE_ICON_01`.
+- Slot runtime bổ sung: `ER_ITEM_SHADOW` (bóng tiếp xúc mềm dưới từng món trong ô), `ER_RAID_TRAIL` (vệt sáng tím theo tay `HAND_02`), `ER_BANNER_GLOW` & `ER_SALE_BANNER_ART` (dùng `VFX_SALE_SWEEP_TEXT` cho banner 3D `FLASH SALE!`), `ER_RESULT_CROWN`, `ER_RESULT_STEAM_L/R` (dùng `LOSE_PLAYER_ANGRY`/`LOSE_PLAYER_STEAM` và `WIN_PLAYER_CHEER` cho Result). Lớp làm tối modal `erOverlay` gắn thẳng vào root Canvas để phủ toàn màn hình (kể cả notch/home bar), còn card nằm trong `*_SAFE` bám `SafeArea`.
+
