@@ -12,7 +12,7 @@ namespace SupermarketRush.Mobile
         // Reference-matched gameplay skin. Only presentation; no engine, catalog or art changes outside Challenge.
         private enum ERSkin
         {
-            Tile, BoardWell, ItemShadow, CreamButton, BackArrow, Gear, Crown,
+            Tile, BoardWell, HeroShadow, ItemShadow, CreamButton, BackArrow, Gear, Crown,
             BrownWell, GoldFill, CreamPlaque, Circle, NeonHalo, NeonCore,
             Urgency, Accent, TopShade, AmberSegment, TealBadge, BestPlate, PurpleTab, RaidTrail, BannerGlow,
             DemoBg, DemoCardCream, DemoRibbonRed, DemoBtnTeal, DemoBtnPurple, DemoBtnAmber,
@@ -108,6 +108,13 @@ namespace SupermarketRush.Mobile
                         float d=ERRoundDistance(x,y,.98f,.98f,.12f);
                         a=ERCover(d,.010f);
                         c=new Color32(10,80,74,255);
+                        break;
+                    }
+                    case ERSkin.HeroShadow:
+                    {
+                        float falloff=Mathf.Clamp01(1f-x*x-y*y);
+                        a=.64f*falloff*falloff;
+                        c=new Color32(91,40,16,255);
                         break;
                     }
                     case ERSkin.ItemShadow:

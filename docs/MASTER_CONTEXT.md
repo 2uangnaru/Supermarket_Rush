@@ -727,3 +727,6 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 ## Decision Log — Endless Rush Lobby nhân vật A (29/12/2026)
 - ĐÃ DUYỆT: chủ dự án chọn option A (nữ chính phiên bản thể thao teal–cam, bỏ xe đẩy, giơ tay sẵn sàng phá kỷ lục), nhằm tránh cart đè quầy và tạo nét riêng với Home. Chỉ thay foreground Lobby Endless Rush bằng `ER_LOBBY_HERO_SPORT_01`; giữ nguyên mọi phần UI khác, nav shared hiện hành, core và Campaign. Xem [visual handoff](ENDLESS_RUSH_VISUAL.md).
 - CHƯA KIỂM CHỨNG mắt trong Unity: cần capture đúng HEAD ở Punch Hole Left và tỉ lệ phụ để kiểm chân/scale/chừa quầy.
+
+## Decision Log — Endless Rush Lobby (29/12/2026)
+- Chủ dự án yêu cầu đưa nhân vật A lại gần và đặt chân trên sàn. Tăng khung ngang từ 42% lên 48,3%, hạ chân 3,4% chiều cao an toàn, gắn bóng sàn và bóng từng giày vào cùng khung giữ tỉ lệ. Giữ nguyên quầy, điểm, Home và gameplay. Chờ xem ảnh Unity thực tế.

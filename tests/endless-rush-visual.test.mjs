@@ -17,10 +17,12 @@ const lobbyBgAspect=lobbyBg.readUInt32BE(16)/lobbyBg.readUInt32BE(20);
 assert(heroPng[25]===6,'RGBA hero sprite required');
 const heroBounds=ui.match(/const float heroLeft=([.\d]+)f,heroBottom=([.\d]+)f,heroRight=([.\d]+)f,heroTop=([.\d]+)f;/).slice(1).map(Number);
 const [heroLeft,heroBottom,heroRight,heroTop]=heroBounds;
-assert(heroBottom>=.378&&heroTop<=.742,'hero clear of score and tagline bounds');
-assert(ui.includes('ERArt(erContent,"ER_LOBBY_HERO","ER_LOBBY_HERO_SPORT_01"'),'only the dedicated sporty hero is used by the lobby');
-assert(!ui.includes('ERArt(erContent,"ER_LOBBY_HERO","MAIN_CHAR_IDLE"'),'no shopping-cart fallback');
-assert(ui.includes('hero.rectTransform.pivot=new Vector2(.5f,0f)'),'hero remains grounded as aspect changes');
+assert(heroBottom>=.347&&heroBottom<=.352&&heroTop<=.742,'feet beside score arch, head below tagline');
+assert(ui.includes('ERArt(stage,"ER_LOBBY_HERO","ER_LOBBY_HERO_SPORT_01"'),'only the dedicated sporty hero is used by the lobby');
+assert(!ui.includes('ERArt(stage,"ER_LOBBY_HERO","MAIN_CHAR_IDLE"'),'no shopping-cart fallback');
+assert(ui.includes('stage.pivot=new Vector2(.5f,0f)'),'hero remains grounded as aspect changes');
+for(const id of ['ER_LOBBY_HERO_SHADOW','ER_LOBBY_SHOE_LEFT','ER_LOBBY_SHOE_RIGHT'])
+ assert(ui.includes('ERSkinImage(stage,"'+id+'"'),'shadows follow fitted character');
 let hitChecks=0,heroChecks=0;
 for(const [w,h,l,t,r,b] of cases){
  const safeW=w-l-r,safeH=h-t-b;
@@ -32,7 +34,10 @@ for(const [w,h,l,t,r,b] of cases){
  const counterLeft=(w-coveredBgW)/2+coveredBgW*.48;
  const heroDrawWidth=Math.min((heroRight-heroLeft)*contentW,(heroTop-heroBottom)*contentH*heroAspect);
  const heroDrawRight=contentLeft+(heroLeft+heroRight)*.5*contentW+heroDrawWidth*.5;
- assert(heroDrawRight<counterLeft,'hero must leave gap from background cashier at '+w+'x'+h);
+ // The raised fist is above the counter. Below 45% from the top, opaque pixels end at x=595/648.
+ const lowerRight=heroDrawRight-heroDrawWidth*(1-596/648);
+ assert(heroDrawWidth>=.44*contentW,'foreground hero size');
+ assert(lowerRight<counterLeft,'hero must leave gap from background cashier at '+w+'x'+h);
  assert(heroBottom+heroDrawWidth/(heroAspect*contentH)<=heroTop+1e-6,'hero below tagline');
  heroChecks++;
  const extra=Math.max(0,9/16-aspect);

@@ -206,15 +206,19 @@ namespace SupermarketRush.Mobile
             ERCreateRoot("endless-lobby");
             Canvas.ForceUpdateCanvases();ERRefreshLobbyLayout();
             ERBuildLobbyReferenceTitle();
-            // Owner-approved Option A: sporty Endless Rush hero, without the Home shopping cart.
-            // Reserve the left aisle: the cashier is baked into ER_LOBBY_BG_01 on the right.
-            // Bottom pivot keeps both sneakers grounded above the score card as the safe aspect changes.
-            const float heroLeft=.035f,heroBottom=.382f,heroRight=.455f,heroTop=.742f;
-            if(VisualSlot.Find("ER_LOBBY_HERO_SPORT_01")!=null)
-                ERSkinImage(erContent,"ER_LOBBY_HERO_SHADOW",ERSkin.ItemShadow,.08f,.366f,.42f,.422f,new Color32(255,245,211,185));
-            var hero=ERArt(erContent,"ER_LOBBY_HERO","ER_LOBBY_HERO_SPORT_01",heroLeft,heroBottom,heroRight,heroTop,true);
-            hero.rectTransform.pivot=new Vector2(.5f,0f);
-            Stretch(hero.rectTransform,heroLeft,heroBottom,heroRight,heroTop);
+            // Keep the shadow and shoes in the same fitted coordinate system on every aspect.
+            const float heroLeft=.006f,heroBottom=.348f,heroRight=.489f,heroTop=.741f;
+            var sport=VisualSlot.Find("ER_LOBBY_HERO_SPORT_01");
+            if(sport!=null)
+            {
+                var stage=ERFit(erContent,"ER_LOBBY_HERO_STAGE",heroLeft,heroBottom,heroRight,heroTop,
+                    sport.rect.width/sport.rect.height);
+                stage.pivot=new Vector2(.5f,0f);
+                ERSkinImage(stage,"ER_LOBBY_HERO_SHADOW",ERSkin.HeroShadow,.045f,-.017f,.975f,.077f,new Color32(255,255,255,104));
+                ERSkinImage(stage,"ER_LOBBY_SHOE_LEFT",ERSkin.HeroShadow,.13f,-.004f,.42f,.036f);
+                ERSkinImage(stage,"ER_LOBBY_SHOE_RIGHT",ERSkin.HeroShadow,.57f,.021f,.93f,.063f);
+                ERArt(stage,"ER_LOBBY_HERO","ER_LOBBY_HERO_SPORT_01",0,0,1,1,true);
+            }
 
             // Sculpted 3D BEST SCORE card with aspect-locked bounds so BEST SCORE stays strictly inside the dark-brown top dome on all devices.
             bool hasBestCard=VisualSlot.Find("ER_LOBBY_BEST_CARD_01")!=null;
