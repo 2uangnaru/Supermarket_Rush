@@ -92,6 +92,7 @@ namespace SupermarketRush.Mobile
                 VisualSlot.Find(art.Label);
             }
             foreach (string key in MapCharacterArt) VisualSlot.Find(key);
+            PrepareSharedNavArt();
         }
 
         private void ShowLevelMap()
@@ -175,18 +176,25 @@ namespace SupermarketRush.Mobile
                 .865f, .978f, VisualSlot.Find(MainSettings) != null ? MainSettings : VisualIds.Settings, true);
             mapSettings = header.Find("MAP_SETTINGS") as RectTransform;
 
-            var nav = SpriteSlot(mapChrome, MainNav, 0, 0, 1, .102f);
-            nav.enabled = true;
-            nav.preserveAspect = false;
-            if (nav.sprite == null) nav.color = MapPurple;
-            mapNav = nav.rectTransform;
-            mapNavBleed = Panel(mapNav, "MAIN_NAV_BLEED", nav.sprite != null ? new Color32(128, 54, 209, 255) : MapPurple);
-            mapNavBleed.gameObject.SetActive(false);
-            BuildEndlessMapTabs();
+            mapNav = Panel(mapChrome, MainNav, Color.clear, false);
+            Stretch(mapNav, 0, 0, 1, .102f);
+            VisualSlot.Mark(mapNav, MainNav);
+            BuildSharedBottomNav(
+                mapNav,
+                SharedNavScreen.Home,
+                "MAIN_NAV_BG",
+                "MAIN_NAV_BLEED",
+                out mapNavBleed,
+                "ER_NAV_MAP_SHOP",
+                "MAIN_NAV_HOME",
+                "ER_NAV_MAP_CHALLENGE",
+                null,
+                null,
+                ShowEndlessLobby);
 
             string action = progress.Complete ? "Replay" : "Play";
             string playArt = action == "Play" && VisualSlot.Find(MainPlay) != null ? MainPlay : "UI_BUTTON_PRIMARY";
-            ModalButton(mapChrome, "MAP_PLAY", action, .017f, .126f, () => SelectMapLevel(current),
+            ModalButton(mapChrome, "MAP_PLAY", action, .118f, .210f, () => SelectMapLevel(current),
                 .284f, .716f, playArt, playArt == MainPlay, TypographyPresetId.PrimaryButton);
             mapPlay = mapChrome.Find("MAP_PLAY") as RectTransform;
 
@@ -388,20 +396,21 @@ namespace SupermarketRush.Mobile
 
             if (mapNav != null)
             {
-                // Keep bottom bar at its native 941x170 proportion across 16:9..21:9 phones and 3:4 tablets.
+                // Shared Basic 1 footer height matches Endless Lobby 1:1 (zero layout jump across tabs).
                 mapNav.anchorMin = new Vector2(0f, 0f);
                 mapNav.anchorMax = new Vector2(1f, 0f);
                 mapNav.pivot = new Vector2(.5f, 0f);
                 mapNav.anchoredPosition = Vector2.zero;
-                mapNav.sizeDelta = new Vector2(0f, mapWidth * (170f / LevelMapLayout.ReferenceWidth));
+                mapNav.sizeDelta = new Vector2(0f, mapWidth * SharedNavHeightRatio);
             }
             if (mapPlay != null)
             {
+                // Seated cleanly above the shared footer, clear of both the nav bar and the Current basket.
                 mapPlay.anchorMin = new Vector2(.284f, 0f);
                 mapPlay.anchorMax = new Vector2(.716f, 0f);
                 mapPlay.pivot = new Vector2(.5f, 0f);
-                mapPlay.anchoredPosition = new Vector2(0f, mapWidth * .0302f);
-                mapPlay.sizeDelta = new Vector2(0f, mapWidth * .1937f);
+                mapPlay.anchoredPosition = new Vector2(0f, mapWidth * (SharedNavHeightRatio + .026f));
+                mapPlay.sizeDelta = new Vector2(0f, mapWidth * .165f);
             }
             if (mapLogo != null)
             {

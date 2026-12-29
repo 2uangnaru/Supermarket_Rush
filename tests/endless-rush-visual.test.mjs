@@ -101,7 +101,8 @@ const ids=[
  'ER_LOBBY_TITLE_PLAQUE_01','ER_LOBBY_BEST_CARD_01','ER_MODAL_CARD_01','ER_MODAL_RIBBON_01',
  'ER_NEW_RECORD_BADGE_01','ER_BTN_CREAM_01','ER_BTN_ICON_SQ_01','ER_SCORE_WELL_01',
  'ER_BAR_FILL_GOLD_01','ER_CROWN_01','ER_ARROW_RIGHT_01','ER_NAV_TAB_PURPLE_01',
- 'ER_NAV_TAB_GOLD_01','ER_NAV_SHOP_ICON_01','ER_NAV_CHALLENGE_ICON_01'
+ 'ER_NAV_TAB_GOLD_01','ER_NAV_SHOP_ICON_01','ER_NAV_CHALLENGE_ICON_01',
+ 'NAV_ICON_SHOP_01','NAV_ICON_HOME_01','NAV_ICON_CHALLENGE_01'
 ];
 let guids=new Set();
 for(const id of ids){
@@ -113,7 +114,7 @@ for(const id of ids){
  assert(meta.includes('spriteMode: 1')&&meta.includes('textureType: 8'));
  const guid=meta.match(/^guid: ([a-f0-9]{32})$/m)[1];assert(!guids.has(guid));guids.add(guid);
 }
-for(const p of ['EndlessRushPointer.cs','MobilePrototype.EndlessRush.cs','MobilePrototype.EndlessRushFeel.cs','MobilePrototype.EndlessRushSkin.cs'])
+for(const p of ['EndlessRushPointer.cs','MobilePrototype.BottomNav.cs','MobilePrototype.EndlessRush.cs','MobilePrototype.EndlessRushFeel.cs','MobilePrototype.EndlessRushSkin.cs'])
  assert(existsSync(path.join(root,'unity/Assets/Scripts/UI',p+'.meta')));
 console.log('ENDLESS RUSH visual reference checks PASS: '+cases.length+' safe-area cases, '+hitChecks+' cell-center mappings, warning fixture, 7 exact cascade waves and sample record, +5 imported sprite manifests.');
 console.log('Reference geometry/static fixtures only — not Unity import, compilation, Play Mode or gameplay verification.');

@@ -72,6 +72,8 @@ static class Program
         Check(!new EndlessMove(false,Array.Empty<EndlessFrame>(),s).Accepted,"invalid move fixture");
         string root=args.Length>0?args[0]:Directory.GetCurrentDirectory();
         string[] sources={
+            "unity/Assets/Scripts/UI/MobilePrototype.BottomNav.cs",
+            "unity/Assets/Scripts/UI/MobilePrototype.LevelMap.cs",
             "unity/Assets/Scripts/UI/MobilePrototype.EndlessRush.cs",
             "unity/Assets/Scripts/UI/MobilePrototype.EndlessRushFeel.cs",
             "unity/Assets/Scripts/UI/MobilePrototype.EndlessRushSkin.cs",

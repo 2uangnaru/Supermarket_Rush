@@ -202,6 +202,11 @@ Slot mới: `ER_CHARGE_COMET`, `ER_SALE_SEG_FILL_N`, `ER_SALE_BURST`, `ER_SALE_R
 ### Endless Rush — tích hợp (28/12/2026)
 Slot mới: `ER_SWAP_ITEM` (hai món đang swap, lớp FX), `ER_NAV_BLEED` (nền thanh nav tràn xuống mép màn hình). `ER_NAV_PLAY_ICON` chuyển từ chữ sang sprite. Bỏ `ER_UNLOCK` vì lặp chữ trên `ER_LOBBY_PLAY`. Các ID khác giữ nguyên.
 
+### Shared Bottom Navigation — Basic 1 • P5 Adaptive Theme (ĐÃ DUYỆT 29/12/2026)
+Thống nhất một thanh footer 3 tab bằng nhau (`Shop` — `Home` — `Challenge`) dùng chung cho cả Home (`LevelMap`) và Challenge (`EndlessRush` Lobby) qua `MobilePrototype.BottomNav.cs` (`SharedNavHeightRatio = 0.182f`), tách nút `MAP_PLAY` lên trên thanh footer để không nhảy layout hay trùng chữ `PLAY`. Bảng màu thích ứng **P5**: Home tím mận hồng ấm (`#733282 → #411652`, viền đỉnh `#FFC8DE`), Challenge xanh teal đậm (`#0D8280 → #05474A`, viền đỉnh `#FFE28A`).
+- Sprite icon mới (512×512 RGBA transparent, không bake chữ): `NAV_ICON_SHOP_01` (túi mua sắm hồng san hô + đồng xu vàng), `NAV_ICON_HOME_01` (xe đẩy siêu thị tím-vàng đầy rau củ), `NAV_ICON_CHALLENGE_01` (cúp vô địch vàng 3D gắn sao đỏ ruby).
+- Slot runtime mới: `MAIN_NAV_BG`, `MAIN_NAV_HOME`, `NAV_TOP_RIM`, `NAV_DIVIDER_1`, `NAV_DIVIDER_2`. Toàn bộ ID cũ (`MAIN_NAV_01`, `MAIN_NAV_BLEED`, `ER_NAV`, `ER_NAV_BASE`, `ER_NAV_BLEED`, `ER_NAV_MAP_SHOP`, `ER_NAV_MAP_CHALLENGE`, `ER_NAV_SHOP`, `ER_NAV_PLAY`, `ER_NAV_CHALLENGE`, `MAIN_SHOP_01`, `MAIN_CHALLENGE_01`, `ER_NAV_*_ICON_01`, `ER_NAV_TAB_*`) được giữ nguyên để tương thích ngược và smoke test.
+
 ### Endless Rush — visual parity pass (29/12/2026, nhánh `fix/endless-rush-visual-parity`)
 Bổ sung 15 sprite 3D riêng cho Challenge/Endless Rush trong `Assets/Resources/Visuals` (không sửa bất kỳ sprite, TMP preset dùng chung hay layout nào của Campaign):
 - `ER_LOBBY_TITLE_PLAQUE_01` (plaque teal 3D bo mây + 4 tia vàng, nền trống cho TMP `ENDLESS\nRUSH`), `ER_LOBBY_BEST_CARD_01` (card 3D viền kem/vàng có vòm đỉnh riêng cho `BEST SCORE` + lòng nâu cho crown & điểm động).

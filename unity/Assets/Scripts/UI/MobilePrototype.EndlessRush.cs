@@ -39,7 +39,6 @@ namespace SupermarketRush.Mobile
         private string erModalKind="";
         private static Sprite erRounded;
         private static Texture2D erRoundedTexture;
-        private static Sprite erPlayIcon;
         private sealed class ERCell
         {
             public RectTransform Root;
@@ -79,27 +78,6 @@ namespace SupermarketRush.Mobile
             erRounded=Sprite.Create(erRoundedTexture,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,new Vector4(14,14,14,14));
             erRounded.name="ER_RUNTIME_ROUNDED";
             return erRounded;
-        }
-        // The UI fonts have no play glyph, so the tab icon is drawn once as a sprite.
-        private static Sprite ERPlayIcon()
-        {
-            if(erPlayIcon!=null)return erPlayIcon;
-            const int n=128;var texture=new Texture2D(n,n,TextureFormat.RGBA32,false){name="ER_RUNTIME_PLAY",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
-            var pixels=new Color32[n*n];
-            for(int y=0;y<n;y++)for(int x=0;x<n;x++)
-            {
-                float fx=(x+.5f)/n*2f-1f, fy=(y+.5f)/n*2f-1f;
-                // Softly rounded plump white 3D play triangle
-                float e1=fx+.56f;
-                float e2=(.70f-fx)*.54f-Mathf.Abs(fy)*.84f;
-                float d=Mathf.Min(e1,e2);
-                float a=Mathf.Clamp01(d*24f+.5f);
-                float shade=Mathf.Lerp(.88f,1f,Mathf.Clamp01((fy+1f)*.55f));
-                pixels[y*n+x]=new Color32((byte)(255*shade),(byte)(252*shade),(byte)(245*shade),(byte)Mathf.RoundToInt(a*255));
-            }
-            texture.SetPixels32(pixels);texture.Apply(false,true);
-            erPlayIcon=Sprite.Create(texture,new Rect(0,0,n,n),new Vector2(.5f,.5f),100);erPlayIcon.name="ER_RUNTIME_PLAY";
-            return erPlayIcon;
         }
         private Image ERRound(RectTransform parent,string id,Color tint,float x0,float y0,float x1,float y1)
         {
@@ -190,59 +168,6 @@ namespace SupermarketRush.Mobile
             image.raycastTarget=true;return image;
         }
 
-        // Existing map footer geometry and main Play art stay unchanged. Shop is existing art only;
-        // this mode does not implement the campaign's future shop.
-        private void BuildEndlessMapTabs()
-        {
-            if(mapNav==null)return;
-            ERNavTile(mapNav,"ER_NAV_MAP_SHOP","MAIN_SHOP_01",0,.27f,false,null);
-            ERNavTile(mapNav,"ER_NAV_MAP_CHALLENGE","MAIN_CHALLENGE_01",.73f,1,false,ShowEndlessLobby);
-        }
-        private void ERNavTile(RectTransform parent,string id,string asset,float left,float right,bool active,Action action)
-        {
-            var tile=ERRound(parent,id,active?ERGold:Color.clear,left,.045f,right,.96f);
-            tile.raycastTarget=action!=null;
-            if(asset!=null)ERArt(tile.rectTransform,id+"_ICON",asset,.11f,.03f,.89f,.98f);
-            if(action!=null)
-            {
-                var button=tile.gameObject.AddComponent<Button>();button.targetGraphic=tile;
-                button.transition=Selectable.Transition.None;
-                button.onClick.AddListener(()=>{if(!busy&&!erBusy&&loadingView==null&&!appPaused&&appFocused)action();});
-            }
-        }
-        private Image ERLobbyNavTab(RectTransform parent,string id,string iconAsset,Sprite runtimeIcon,string label,float left,float right,bool active,Action action)
-        {
-            string tabAsset=active?"ER_NAV_TAB_GOLD_01":"ER_NAV_TAB_PURPLE_01";
-            var tile=ERPanelArt(parent,id,tabAsset,active?ERSkin.GoldFill:ERSkin.PurpleTab,left,active?.01f:.02f,right,active?1.04f:.98f);
-            tile.raycastTarget=action!=null;
-            if(iconAsset!=null&&VisualSlot.Find(iconAsset)!=null)
-                ERArt(tile.rectTransform,id+"_ICON",iconAsset,.16f,.37f,.84f,.96f,true);
-            else if(runtimeIcon!=null)
-            {
-                var icon=ERArt(tile.rectTransform,id+"_ICON",id+"_ICON",.20f,.44f,.80f,.90f,true);
-                icon.sprite=runtimeIcon;icon.color=Color.white;icon.preserveAspect=true;icon.enabled=true;
-            }
-            var caption=ERText(tile.rectTransform,id+"_LABEL",label,TypographyPresetId.PrimaryButton,.06f,.04f,.94f,.40f,42f);
-            typography.Apply(caption,TypographyPresetId.PrimaryButton,
-                outlineOverride:active?new Color32(118,42,4,255):new Color32(58,14,94,255),
-                colorOverride:active?new Color32(255,253,238,255):Color.white,
-                maxSizeOverride:42f,
-                useOutlineOverride:true,
-                useShadowOverride:true,
-                shadowOverride:active?new Color32(88,26,2,200):new Color32(38,8,64,195),
-                outlineWidthOverride:0.18f,
-                faceDilateOverride:0.05f,
-                shadowOffsetOverride:new Vector2(0f,-0.30f),
-                contentHint:label);
-            caption.text=label; // preserve Title Case ("Shop", "Play", "Challenge")
-            if(action!=null)
-            {
-                var button=tile.gameObject.AddComponent<Button>();button.targetGraphic=tile;
-                button.transition=Selectable.Transition.None;
-                button.onClick.AddListener(()=>{if(!busy&&!erBusy&&loadingView==null&&!appPaused&&appFocused)action();});
-            }
-            return tile;
-        }
         private void ERCreateRoot(string nextScreen)
         {
             ERCloseView();
@@ -331,17 +256,25 @@ namespace SupermarketRush.Mobile
             // Only without an engine, or when asked for: a locked mode looks locked here too.
             if(!EndlessRushProvider.IsReady||endlessForceVisualPreview){playable=true;playLabel="PREVIEW UI";playAction=StartEndlessPreview;}
 #endif
-            var play=ERButton(erContent,"ER_LOBBY_PLAY",playLabel,.075f,.108f,.925f,.196f,playAction);
+            var play=ERButton(erContent,"ER_LOBBY_PLAY",playLabel,.075f,.114f,.925f,.198f,playAction);
             play.interactable=playable;play.GetComponentInChildren<TMP_Text>().fontSizeMax=playable?114f:66f;
 
-            // Bottom 3-tab nav (Shop - Play - Challenge) matching demo 02 left frame: flush purple base, no peeking magenta strip above tabs.
+            // Shared Basic 1 • P5 Adaptive Theme footer (Deep Endless Teal + Gold rim; identical geometry to Home).
             erNav=Panel(erRoot,"ER_NAV",Color.clear,false);
-            var navBase=Panel(erNav,"ER_NAV_BASE",new Color32(104,32,160,255),false);Stretch(navBase,0,0,1,.58f);
-            erNavBleed=Panel(erNav,"ER_NAV_BLEED",new Color32(104,32,160,255),false);
+            VisualSlot.Mark(erNav,"ER_NAV");
+            BuildSharedBottomNav(
+                erNav,
+                SharedNavScreen.Challenge,
+                "ER_NAV_BASE",
+                "ER_NAV_BLEED",
+                out erNavBleed,
+                "ER_NAV_SHOP",
+                "ER_NAV_PLAY",
+                "ER_NAV_CHALLENGE",
+                null,
+                ShowLevelMap,
+                null);
             Canvas.ForceUpdateCanvases();ERPinNav();
-            ERLobbyNavTab(erNav,"ER_NAV_SHOP","ER_NAV_SHOP_ICON_01",null,"Shop",.006f,.330f,false,null);
-            ERLobbyNavTab(erNav,"ER_NAV_PLAY",null,ERPlayIcon(),"Play",.335f,.665f,false,ShowLevelMap);
-            ERLobbyNavTab(erNav,"ER_NAV_CHALLENGE","ER_NAV_CHALLENGE_ICON_01",null,"Challenge",.670f,.994f,true,null);
         }
 
         // Same bar as the map: full width at the bottom of the safe area, filled down to the edge of the screen.
@@ -349,7 +282,7 @@ namespace SupermarketRush.Mobile
         {
             float width=erContent.rect.width;if(width<=0)return;
             erNav.anchorMin=erNav.anchorMax=erNav.pivot=new Vector2(.5f,0);erNav.anchoredPosition=Vector2.zero;
-            erNav.sizeDelta=new Vector2(width,width*.185f);
+            erNav.sizeDelta=new Vector2(width,width*SharedNavHeightRatio);
             float below=erBackdrop.InverseTransformPoint(erRoot.TransformPoint(erRoot.rect.min)).y-erBackdrop.rect.yMin;
             erNavBleed.gameObject.SetActive(below>.5f);if(below<=.5f)return;
             erNavBleed.anchorMin=Vector2.zero;erNavBleed.anchorMax=new Vector2(1,0);erNavBleed.pivot=new Vector2(.5f,1);
