@@ -530,12 +530,12 @@ namespace SupermarketRush.Mobile
 
             float aspect=layout.Aspect;
             float extra=Mathf.Max(0f,9f/16f-aspect);
-            // Keep clean side margins around the sleek 3D board rim (no edge kissing!) and separate Settings cleanly above ENDLESS RUSH.
-            float boardW=0.942f;
+            // Sweet-spot board width (0.992 * 0.970 outer rim = 96.2% screen width -> crisp ~1.9% breathing gap per side!)
+            float boardW=0.992f;
             float boardH=boardW*aspect;
-            float boardBottom=0.052f+Mathf.Min(0.036f,0.48f*extra);
+            float boardBottom=0.044f+Mathf.Min(0.032f,0.42f*extra);
             float boardTop=boardBottom+boardH;
-            float bridgeGap=0.062f+Mathf.Min(0.014f,0.16f*extra);
+            float bridgeGap=0.056f+Mathf.Min(0.012f,0.14f*extra);
             float regBottom=boardTop+bridgeGap;
             float hudH=layout.RegisterWidth*aspect/1.5f;
             float hudTop=regBottom+hudH;
