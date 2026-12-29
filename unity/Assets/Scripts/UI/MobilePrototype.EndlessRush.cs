@@ -215,7 +215,9 @@ namespace SupermarketRush.Mobile
                     sport.rect.width/sport.rect.height);
                 stage.pivot=new Vector2(.5f,0f);
                 ERSkinImage(stage,"ER_LOBBY_HERO_SHADOW",ERSkin.HeroShadow,.045f,-.017f,.975f,.077f,new Color32(255,255,255,104));
-                ERSkinImage(stage,"ER_LOBBY_SHOE_LEFT",ERSkin.HeroShadow,.13f,-.004f,.42f,.036f);
+                ERSkinImage(stage,"ER_LOBBY_SHOE_LEFT",ERSkin.HeroShadow,.105f,-.005f,.415f,.029f);
+                // Front sole spans x=108..228 with its low point at y=1010 in the 648x1024 sprite.
+                ERSkinImage(stage,"ER_LOBBY_LEFT_SOLE",ERSkin.HeroShadow,.135f,.006f,.385f,.022f,new Color32(255,255,255,180));
                 ERSkinImage(stage,"ER_LOBBY_SHOE_RIGHT",ERSkin.HeroShadow,.57f,.021f,.93f,.063f);
                 ERArt(stage,"ER_LOBBY_HERO","ER_LOBBY_HERO_SPORT_01",0,0,1,1,true);
             }
