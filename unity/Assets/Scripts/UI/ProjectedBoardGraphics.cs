@@ -12,7 +12,7 @@ namespace SupermarketRush.Mobile
         public BoardWoodPalette woodPalette = BoardWoodPalette.PastelPinkTray;
         [Range(0, 1)] public float perspectiveStrength = 1;
         [Range(.85f, 1)] public float topWidthRatio = .93f;
-        [Range(.012f, .048f)] public float frameThickness = .026f;
+        [Range(.012f, .060f)] public float frameThickness = .044f;
         [Range(.002f, .015f)] public float padding = .004f;
         [Range(.01f, .065f)] public float cellGap = .025f;
         [Range(.75f, .90f)] public float itemScale = .87f;
