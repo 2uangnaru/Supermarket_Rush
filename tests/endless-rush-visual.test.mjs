@@ -9,11 +9,32 @@ const cases=[
  [320,568,0,0,0,0],[360,640,0,24,0,24],[360,800,0,24,0,24],[390,844,0,47,0,34],
  [412,915,0,30,0,24],[292,632,0,37,0,0],[768,1024,0,24,0,20],[834,1194,0,24,0,20],[360,800,12,32,6,24],[1080,2340,0,132,0,0],[1080,2340,0,132,0,74],[540,1260,0,0,0,0],
 ];
-let hitChecks=0;
+// The actual imported sprite aspect and conservative leftmost counter edge in ER_LOBBY_BG_01.
+const heroPng=readFileSync(path.join(root,'unity/Assets/Resources/Visuals/ER_LOBBY_HERO_SPORT_01.png'));
+const lobbyBg=readFileSync(path.join(root,'unity/Assets/Resources/Visuals/ER_LOBBY_BG_01.png'));
+const heroAspect=heroPng.readUInt32BE(16)/heroPng.readUInt32BE(20);
+const lobbyBgAspect=lobbyBg.readUInt32BE(16)/lobbyBg.readUInt32BE(20);
+assert(heroPng[25]===6,'RGBA hero sprite required');
+const heroBounds=ui.match(/const float heroLeft=([.\d]+)f,heroBottom=([.\d]+)f,heroRight=([.\d]+)f,heroTop=([.\d]+)f;/).slice(1).map(Number);
+const [heroLeft,heroBottom,heroRight,heroTop]=heroBounds;
+assert(heroBottom>=.378&&heroTop<=.742,'hero clear of score and tagline bounds');
+assert(ui.includes('ERArt(erContent,"ER_LOBBY_HERO","ER_LOBBY_HERO_SPORT_01"'),'only the dedicated sporty hero is used by the lobby');
+assert(!ui.includes('ERArt(erContent,"ER_LOBBY_HERO","MAIN_CHAR_IDLE"'),'no shopping-cart fallback');
+assert(ui.includes('hero.rectTransform.pivot=new Vector2(.5f,0f)'),'hero remains grounded as aspect changes');
+let hitChecks=0,heroChecks=0;
 for(const [w,h,l,t,r,b] of cases){
  const safeW=w-l-r,safeH=h-t-b;
  // Gameplay fills safe height, caps width at 9:16 on tablets, and keeps the square tray prominent.
  const contentW=Math.min(safeW,safeH*9/16),contentH=safeH,aspect=contentW/contentH;
+ // Bottom-aligned preserved sprite fits the exclusive left aisle across the tested safe areas.
+ const contentLeft=l+(safeW-contentW)/2;
+ const coveredBgW=Math.max(w,h*lobbyBgAspect);
+ const counterLeft=(w-coveredBgW)/2+coveredBgW*.48;
+ const heroDrawWidth=Math.min((heroRight-heroLeft)*contentW,(heroTop-heroBottom)*contentH*heroAspect);
+ const heroDrawRight=contentLeft+(heroLeft+heroRight)*.5*contentW+heroDrawWidth*.5;
+ assert(heroDrawRight<counterLeft,'hero must leave gap from background cashier at '+w+'x'+h);
+ assert(heroBottom+heroDrawWidth/(heroAspect*contentH)<=heroTop+1e-6,'hero below tagline');
+ heroChecks++;
  const extra=Math.max(0,9/16-aspect);
  const trayWidth=1.004+Math.min(.036,extra*.50),registerWidth=.612+Math.min(.030,extra*.42);
  const tray=contentW*trayWidth,grid=tray*.83,cell=grid/7;
@@ -97,7 +118,7 @@ assert(fx.includes('ERRefreshReferenceLayout();')&&fx.includes('EndlessRushFeel.
 
 const artDir=path.join(root,'unity/Assets/Resources/Visuals');
 const ids=[
- 'ER_BG_01','ER_HUD_SCORE_01','ER_BOARD_FRAME_01','ER_LOBBY_BG_01','ER_GAME_TITLE_01',
+ 'ER_BG_01','ER_HUD_SCORE_01','ER_BOARD_FRAME_01','ER_LOBBY_BG_01','ER_GAME_TITLE_01','ER_LOBBY_HERO_SPORT_01',
  'ER_LOBBY_TITLE_PLAQUE_01','ER_LOBBY_BEST_CARD_01','ER_MODAL_CARD_01','ER_MODAL_RIBBON_01',
  'ER_NEW_RECORD_BADGE_01','ER_BTN_CREAM_01','ER_BTN_ICON_SQ_01','ER_SCORE_WELL_01',
  'ER_BAR_FILL_GOLD_01','ER_CROWN_01','ER_ARROW_RIGHT_01','ER_NAV_TAB_PURPLE_01',
@@ -116,5 +137,5 @@ for(const id of ids){
 }
 for(const p of ['EndlessRushPointer.cs','MobilePrototype.BottomNav.cs','MobilePrototype.EndlessRush.cs','MobilePrototype.EndlessRushFeel.cs','MobilePrototype.EndlessRushSkin.cs'])
  assert(existsSync(path.join(root,'unity/Assets/Scripts/UI',p+'.meta')));
-console.log('ENDLESS RUSH visual reference checks PASS: '+cases.length+' safe-area cases, '+hitChecks+' cell-center mappings, warning fixture, 7 exact cascade waves and sample record, +5 imported sprite manifests.');
+console.log('ENDLESS RUSH visual reference checks PASS: '+cases.length+' safe-area cases, '+hitChecks+' cell-center mappings, warning fixture, 7 exact cascade waves and sample record, '+heroChecks+' hero safe-area fits, '+ids.length+' imported sprite manifests.');
 console.log('Reference geometry/static fixtures only — not Unity import, compilation, Play Mode or gameplay verification.');

@@ -226,3 +226,8 @@ Bổ sung 15 sprite 3D riêng cho Challenge/Endless Rush trong `Assets/Resources
 - `ER_CROWN_01`, `ER_ARROW_RIGHT_01`, `ER_NAV_TAB_PURPLE_01`, `ER_NAV_TAB_GOLD_01`, `ER_NAV_SHOP_ICON_01`, `ER_NAV_CHALLENGE_ICON_01`.
 - Slot runtime bổ sung: `ER_ITEM_SHADOW` (bóng tiếp xúc mềm dưới từng món trong ô), `ER_RAID_TRAIL` (vệt sáng tím theo tay `HAND_02`), `ER_BANNER_GLOW` & `ER_SALE_BANNER_ART` (dùng `VFX_SALE_SWEEP_TEXT` cho banner 3D `FLASH SALE!`), `ER_RESULT_CROWN`, `ER_RESULT_STEAM_L/R` (dùng `LOSE_PLAYER_ANGRY`/`LOSE_PLAYER_STEAM` và `WIN_PLAYER_CHEER` cho Result). Lớp làm tối modal `erOverlay` gắn thẳng vào root Canvas để phủ toàn màn hình (kể cả notch/home bar), còn card nằm trong `*_SAFE` bám `SafeArea`.
 
+
+
+### Endless Rush — Lobby hero Option A (29/12/2026)
+- ĐÃ DUYỆT phương án A từ demo: nữ chính phiên bản thể thao (băng đô teal–vàng, tạp dề cam, tay giơ cổ vũ), không có xe đẩy. Sprite transparent mới `ER_LOBBY_HERO_SPORT_01` chỉ dùng ở slot `ER_LOBBY_HERO` của Challenge Lobby; giữ nguyên `MAIN_CHAR_IDLE` và các pose Campaign/Home.
+- `ER_LOBBY_HERO_SHADOW` là contact shadow cache hiện có, phục vụ riêng lobby. Giữ tỉ lệ sprite, chân neo đáy, silhouette giới hạn ở phần trái quầy, không đè Best Score. Không đổi các ID hoặc asset khác.
