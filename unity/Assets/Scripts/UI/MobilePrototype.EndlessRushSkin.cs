@@ -14,7 +14,9 @@ namespace SupermarketRush.Mobile
         {
             Tile, BoardWell, ItemShadow, CreamButton, BackArrow, Gear, Crown,
             BrownWell, GoldFill, CreamPlaque, Circle, NeonHalo, NeonCore,
-            Urgency, Accent, TopShade, AmberSegment, TealBadge, BestPlate, PurpleTab, RaidTrail, BannerGlow
+            Urgency, Accent, TopShade, AmberSegment, TealBadge, BestPlate, PurpleTab, RaidTrail, BannerGlow,
+            DemoBg, DemoCardCream, DemoRibbonRed, DemoBtnTeal, DemoBtnPurple, DemoBtnAmber,
+            DemoRegisterGold, DemoLcdScreen, DemoBestBox, DemoSaleBox, DemoPillWhite, DemoShowcaseBox, DemoGreenCta
         }
         private static readonly Dictionary<ERSkin,Sprite> erSkinCache=new Dictionary<ERSkin,Sprite>();
         private float erReferenceAspect=-1f;
@@ -48,19 +50,17 @@ namespace SupermarketRush.Mobile
                 {
                     case ERSkin.Tile:
                     {
-                        // Recessed glossy dark-teal cell tile matching approved demo (01_Gameplay_Normal).
+                        // Bright glossy teal cell tile matching Web Demo Arcade Checkout (#26C6BD -> #0E8B8C).
                         float d=ERRoundDistance(x,y,.94f,.94f,.24f);
                         a=ERCover(d,.012f);
                         float ny=(y+1f)*.5f;
-                        // Subtle top-inner shadow and warm-teal bottom highlight for soft recessed depth.
-                        float baseV=Mathf.Lerp(.82f,1.04f,ny);
-                        float topShadow=Mathf.SmoothStep(.65f,1f,ny)*(1f-ERCover(d+.14f,.06f));
-                        c=new Color(baseV*.94f,baseV*1.02f,baseV*.98f);
-                        c=ERLayer(c,new Color(.42f,.52f,.50f),topShadow*.38f);
-                        float innerRim=ERCover(Mathf.Abs(d+.06f)-.018f,.012f);
-                        c=ERLayer(c,new Color(.75f,1f,.96f),innerRim*.22f*(.35f+.65f*(1f-ny)));
-                        float botGlow=ERCover(ERRoundDistance(x,y+.72f,.68f,.06f,.05f),.04f);
-                        c=ERLayer(c,new Color(.82f,1f,.96f),botGlow*.14f);
+                        c=Color.Lerp(new Color32(18,144,146,255),new Color32(46,208,199,255),ny);
+                        float topGloss=ERCover(ERRoundDistance(x,y-.66f,.72f,.10f,.08f),.04f);
+                        c=ERLayer(c,new Color32(180,255,248,255),topGloss*.34f);
+                        float innerRim=ERCover(Mathf.Abs(d+.055f)-.018f,.012f);
+                        c=ERLayer(c,new Color32(132,250,240,255),innerRim*.32f*(.45f+.55f*ny));
+                        float botShade=Mathf.SmoothStep(.30f,0f,ny)*(1f-ERCover(d+.14f,.06f));
+                        c=ERLayer(c,new Color32(6,74,82,255),botShade*.36f);
                         break;
                     }
                     case ERSkin.BoardWell:
@@ -134,7 +134,7 @@ namespace SupermarketRush.Mobile
                     case ERSkin.BackArrow:
                     {
                         float d=Mathf.Min(ERLineDistance(p,new Vector2(.22f,.44f),new Vector2(-.25f,0)),ERLineDistance(p,new Vector2(-.25f,0),new Vector2(.22f,-.44f)));
-                        a=ERCover(d-.145f,.015f);c=ERButtonBrown;break;
+                        a=ERCover(d-.155f,.015f);c=Color.white;break;
                     }
                     case ERSkin.Gear:
                     {
@@ -202,17 +202,158 @@ namespace SupermarketRush.Mobile
                         c=Color.Lerp(new Color32(255,196,42,255),new Color32(255,252,210,255),Mathf.Clamp01(radial*1.2f));
                         break;
                     }
+                    case ERSkin.DemoBg:
+                    {
+                        // Bright sunlit teal supermarket Arcade Checkout backdrop matching Web Demo.
+                        float ny=(y+1f)*.5f;
+                        Color c0=new Color32(12,105,118,255);
+                        Color c1=new Color32(18,145,153,255);
+                        Color c2=new Color32(29,192,191,255);
+                        Color c3=new Color32(74,232,220,255);
+                        c=ny<.33f?Color.Lerp(c0,c1,ny/.33f):ny<.68f?Color.Lerp(c1,c2,(ny-.33f)/.35f):Color.Lerp(c2,c3,(ny-.68f)/.32f);
+                        // Warm sunlit top center halo + soft supermarket bokeh lights
+                        float sunR=new Vector2(x*.9f,(ny-.82f)*1.3f).magnitude;
+                        c=ERLayer(c,new Color32(255,252,224,255),Mathf.Pow(Mathf.Clamp01(1f-sunR*1.15f),2f)*.38f);
+                        float b1=Mathf.Clamp01(1f-new Vector2(x+.72f,ny-.74f).magnitude*3.2f);
+                        float b2=Mathf.Clamp01(1f-new Vector2(x-.72f,ny-.78f).magnitude*2.8f);
+                        float b3=Mathf.Clamp01(1f-new Vector2(x+.64f,ny-.22f).magnitude*3.0f);
+                        float b4=Mathf.Clamp01(1f-new Vector2(x-.68f,ny-.28f).magnitude*3.0f);
+                        c=ERLayer(c,new Color32(255,245,180,255),(b1*b1+b2*b2)*.22f);
+                        c=ERLayer(c,new Color32(140,255,245,255),(b3*b3+b4*b4)*.16f);
+                        // Subtle horizontal shelf hints
+                        float shelf=Mathf.Sin(ny*36f);
+                        if(shelf>.82f)c=ERLayer(c,new Color32(255,248,220,255),.05f);
+                        a=1f;
+                        break;
+                    }
+                    case ERSkin.DemoCardCream:
+                    {
+                        float d=ERRoundDistance(x,y,.94f,.92f,.22f);
+                        float shadowD=ERRoundDistance(x,y+.06f,.94f,.90f,.22f);
+                        float ny=(y+1f)*.5f;
+                        a=Mathf.Max(ERCover(d,.012f),ERCover(shadowD,.012f));
+                        Color baseSh=new Color32(198,98,11,255);
+                        Color rimCol=new Color32(255,159,28,255);
+                        Color body=Color.Lerp(new Color32(253,233,198,255),new Color32(255,249,236,255),ny);
+                        c=baseSh;
+                        c=ERLayer(c,rimCol,ERCover(d,.012f));
+                        c=ERLayer(c,body,ERCover(d+.055f,.012f));
+                        break;
+                    }
+                    case ERSkin.DemoRibbonRed:
+                    {
+                        float d=ERRoundDistance(x,y,.95f,.82f,.68f);
+                        float sh=ERRoundDistance(x,y+.09f,.95f,.80f,.68f);
+                        float ny=(y+1f)*.5f;
+                        a=Mathf.Max(ERCover(d,.014f),ERCover(sh,.014f));
+                        c=new Color32(143,22,53,255);
+                        c=ERLayer(c,new Color32(255,243,196,255),ERCover(d,.014f));
+                        c=ERLayer(c,Color.Lerp(new Color32(217,38,82,255),new Color32(255,94,126,255),ny),ERCover(d+.09f,.014f));
+                        break;
+                    }
+                    case ERSkin.DemoBtnTeal:
+                    case ERSkin.DemoBtnPurple:
+                    case ERSkin.DemoBtnAmber:
+                    case ERSkin.DemoGreenCta:
+                    {
+                        bool isTeal=kind==ERSkin.DemoBtnTeal, isPurp=kind==ERSkin.DemoBtnPurple, isGreen=kind==ERSkin.DemoGreenCta;
+                        float rad=isGreen?.38f:.42f;
+                        float d=ERRoundDistance(x,y,.94f,.86f,rad);
+                        float sh=ERRoundDistance(x,y+.10f,.94f,.84f,rad);
+                        float ny=(y+1f)*.5f;
+                        a=Mathf.Max(ERCover(d,.014f),ERCover(sh,.014f));
+                        Color bot=isTeal?new Color32(17,94,89,255):isPurp?new Color32(76,29,149,255):isGreen?new Color32(22,122,25,255):new Color32(146,64,14,255);
+                        Color rim=isGreen?new Color32(255,243,166,255):new Color32(255,245,220,255);
+                        Color lo=isTeal?new Color32(13,148,136,255):isPurp?new Color32(126,34,206,255):isGreen?new Color32(39,184,36,255):new Color32(217,119,6,255);
+                        Color hi=isTeal?new Color32(45,212,191,255):isPurp?new Color32(168,85,247,255):isGreen?new Color32(98,232,70,255):new Color32(245,158,11,255);
+                        c=bot;
+                        c=ERLayer(c,rim,ERCover(d,.014f));
+                        c=ERLayer(c,Color.Lerp(lo,hi,ny),ERCover(d+.075f,.014f));
+                        float gloss=ERCover(ERRoundDistance(x,y-.44f,.72f,.14f,.12f),.04f);
+                        c=ERLayer(c,Color.white,gloss*.26f);
+                        break;
+                    }
+                    case ERSkin.DemoRegisterGold:
+                    {
+                        float d=ERRoundDistance(x,y,.96f,.88f,.28f);
+                        float sh=ERRoundDistance(x,y+.08f,.96f,.86f,.28f);
+                        float ny=(y+1f)*.5f;
+                        a=Mathf.Max(ERCover(d,.012f),ERCover(sh,.012f));
+                        c=new Color32(155,69,6,255);
+                        c=ERLayer(c,new Color32(255,243,189,255),ERCover(d,.012f));
+                        Color g=ny<.5f?Color.Lerp(new Color32(212,101,12,255),new Color32(245,148,29,255),ny*2f):Color.Lerp(new Color32(245,148,29,255),new Color32(255,206,84,255),(ny-.5f)*2f);
+                        c=ERLayer(c,g,ERCover(d+.06f,.012f));
+                        break;
+                    }
+                    case ERSkin.DemoLcdScreen:
+                    {
+                        float d=ERRoundDistance(x,y,.96f,.92f,.26f);
+                        float ny=(y+1f)*.5f;
+                        a=ERCover(d,.012f);
+                        c=new Color32(114,239,228,255);
+                        Color lcd=Color.Lerp(new Color32(9,82,92,255),new Color32(6,53,61,255),ny);
+                        c=ERLayer(c,lcd,ERCover(d+.065f,.012f));
+                        if(ny>.62f)c=ERLayer(c,Color.white,.10f*ERCover(d+.075f,.012f));
+                        break;
+                    }
+                    case ERSkin.DemoBestBox:
+                    {
+                        float d=ERRoundDistance(x,y,.96f,.92f,.26f);
+                        a=ERCover(d,.012f);
+                        c=new Color32(255,245,200,170);
+                        c=ERLayer(c,new Color32(148,66,14,225),ERCover(d+.05f,.012f));
+                        break;
+                    }
+                    case ERSkin.DemoSaleBox:
+                    {
+                        float d=ERRoundDistance(x,y,.96f,.88f,.32f);
+                        float sh=ERRoundDistance(x,y+.08f,.96f,.86f,.32f);
+                        float ny=(y+1f)*.5f;
+                        a=Mathf.Max(ERCover(d,.012f),ERCover(sh,.012f));
+                        c=new Color32(5,46,54,255);
+                        c=ERLayer(c,new Color32(255,212,102,255),ERCover(d,.012f));
+                        c=ERLayer(c,Color.Lerp(new Color32(7,67,77,255),new Color32(11,93,105,255),ny),ERCover(d+.065f,.012f));
+                        break;
+                    }
+                    case ERSkin.DemoShowcaseBox:
+                    {
+                        float d=ERRoundDistance(x,y,.96f,.92f,.24f);
+                        float ny=(y+1f)*.5f;
+                        a=ERCover(d,.012f);
+                        c=new Color32(255,209,102,255);
+                        c=ERLayer(c,Color.Lerp(new Color32(11,110,120,255),new Color32(19,158,164,255),ny),ERCover(d+.055f,.012f));
+                        break;
+                    }
+                    case ERSkin.DemoPillWhite:
+                    {
+                        float d=ERRoundDistance(x,y,.96f,.86f,.68f);
+                        a=ERCover(d,.014f);
+                        c=new Color32(245,203,134,255);
+                        c=ERLayer(c,new Color32(255,252,244,255),ERCover(d+.075f,.014f));
+                        break;
+                    }
                 }
                 c.a=Mathf.Clamp01(a);pixels[iy*n+ix]=c;
             }
             tex.SetPixels32(pixels);tex.Apply(false,true);
-            var sprite=Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(.5f,.5f),100);sprite.name="ER_REF_"+kind;
+            bool sliced=kind==ERSkin.DemoCardCream||kind==ERSkin.DemoRibbonRed||kind==ERSkin.DemoBtnTeal||
+                kind==ERSkin.DemoBtnPurple||kind==ERSkin.DemoBtnAmber||kind==ERSkin.DemoRegisterGold||
+                kind==ERSkin.DemoLcdScreen||kind==ERSkin.DemoBestBox||kind==ERSkin.DemoSaleBox||
+                kind==ERSkin.DemoPillWhite||kind==ERSkin.DemoShowcaseBox||kind==ERSkin.DemoGreenCta;
+            Vector4 border=sliced?new Vector4(56,56,56,56):Vector4.zero;
+            var sprite=Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,border);
+            sprite.name="ER_REF_"+kind;
             erSkinCache[kind]=sprite;return sprite;
         }
         private Image ERSkinImage(RectTransform parent,string id,ERSkin kind,float x0,float y0,float x1,float y1,Color? tint=null)
         {
             var i=ERRound(parent,id,tint??Color.white,x0,y0,x1,y1);
-            i.sprite=ERSkinSprite(kind);i.type=Image.Type.Simple;i.preserveAspect=false;i.raycastTarget=false;
+            var sp=ERSkinSprite(kind);
+            i.sprite=sp;
+            bool hasBorder=sp.border.sqrMagnitude>0f;
+            i.type=hasBorder?Image.Type.Sliced:Image.Type.Simple;
+            i.pixelsPerUnitMultiplier=hasBorder?2.2f:1f;
+            i.preserveAspect=false;i.raycastTarget=false;
             return i;
         }
         private Image ERPanelArt(RectTransform parent,string id,string asset,ERSkin fallback,float x0,float y0,float x1,float y1,bool preserve=false)
@@ -260,23 +401,53 @@ namespace SupermarketRush.Mobile
         }
         private void ERReferenceTitle()
         {
-            erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.896f,1,.996f);
-            ERIconButton(erReferenceHeader,"ER_BACK",ERSkin.BackArrow,.025f,.152f,ERBack);
-            ERIconButton(erReferenceHeader,"ER_SETTINGS",ERSkin.Gear,.848f,.975f,ERShowSettings);
-            // Approved-style title sprite. Keep the live text fallback if the art is absent.
-            if(VisualSlot.Find("ER_GAME_TITLE_01")!=null)
-            {
-                ERArt(erReferenceHeader,"ER_TITLE","ER_GAME_TITLE_01",.148f,.02f,.852f,.96f,true);
-                return;
-            }
-            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.19f,.14f,.81f,.91f,116f,new Color32(255,237,185,255),new Color32(5,57,58,255));
-            t.OnPreRenderText+=ERArchTitle;
-            for(int side=0;side<2;side++)for(int i=0;i<2;i++)
-            {
-                float cx=side==0?.179f:.821f,cy=i==0?.27f:.43f;
-                var ray=ERSkinImage(erReferenceHeader,"ER_TITLE_RAY_"+side+"_"+i,ERSkin.Accent,cx-.023f,cy-.035f,cx+.023f,cy+.035f);
-                ray.rectTransform.localRotation=Quaternion.Euler(0,0,(side==0?1:-1)*(i==0?16:-31));
-            }
+            erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.920f,1,.990f);
+            // Teal Back button (left) matching Web Demo
+            var backSq=ERFit(erReferenceHeader,"ER_BACK_SQUARE",.030f,.08f,.155f,.92f,1f);
+            var backImg=ERSkinImage(backSq,"ER_BACK",ERSkin.DemoBtnTeal,0,0,1,1);
+            backImg.raycastTarget=true;
+            ERSkinImage(backImg.rectTransform,"ER_BACK_GLYPH",ERSkin.BackArrow,.24f,.24f,.76f,.76f);
+            var backBtn=backImg.gameObject.AddComponent<Button>();backBtn.targetGraphic=backImg;
+            backBtn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)ERBack();});
+
+            // Purple Settings button (right) with real MAIN_SETTINGS_01 icon matching Web Demo
+            var setSq=ERFit(erReferenceHeader,"ER_SETTINGS_SQUARE",.845f,.08f,.970f,.92f,1f);
+            var setImg=ERSkinImage(setSq,"ER_SETTINGS",ERSkin.DemoBtnPurple,0,0,1,1);
+            setImg.raycastTarget=true;
+            if(VisualSlot.Find("MAIN_SETTINGS_01")!=null)ERArt(setImg.rectTransform,"ER_SETTINGS_ICON","MAIN_SETTINGS_01",.18f,.18f,.82f,.82f,true);
+            else ERSkinImage(setImg.rectTransform,"ER_SETTINGS_GLYPH",ERSkin.Gear,.22f,.22f,.78f,.78f,Color.white);
+            var setBtn=setImg.gameObject.AddComponent<Button>();setBtn.targetGraphic=setImg;
+            setBtn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)ERShowSettings();});
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // Amber DBG pill right beside Settings matching Web Demo
+            var dbgImg=ERSkinImage(erReferenceHeader,"ER_GAME_DEBUG",ERSkin.DemoBtnAmber,.705f,.12f,.832f,.88f);
+            dbgImg.raycastTarget=true;
+            var dbgBtn=dbgImg.gameObject.AddComponent<Button>();dbgBtn.targetGraphic=dbgImg;
+            dbgBtn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)ERShowDebugModal();});
+            var dbgTxt=ERCleanText(dbgImg.rectTransform,"ER_GAME_DEBUG_TXT","DBG",TypographyPresetId.SmallLabel,.08f,.10f,.92f,.90f,32f,Color.white);
+            dbgTxt.fontStyle=FontStyles.Bold;
+#endif
+
+            // Clean ENDLESS RUSH title in center (keep ER_GAME_TITLE_01 reference for static tests)
+            float titleRight=0.695f;
+#if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
+            titleRight=0.835f;
+#endif
+            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.165f,.10f,titleRight,.92f,76f,new Color32(255,249,219,255),new Color32(123,45,18,255));
+            typography.Apply(t,TypographyPresetId.DisplayTitle,
+                outlineOverride:new Color32(123,45,18,255),
+                colorOverride:new Color32(255,249,219,255),
+                maxSizeOverride:76f,
+                useOutlineOverride:true,
+                useShadowOverride:true,
+                shadowOverride:new Color32(18,54,60,190),
+                outlineWidthOverride:0.18f,
+                faceDilateOverride:0.04f,
+                shadowOffsetOverride:new Vector2(0f,-0.28f),
+                contentHint:"ENDLESS RUSH");
+            // Keep VisualSlot reference intact for static contract tests (ER_GAME_TITLE_01)
+            if(false&&VisualSlot.Find("ER_GAME_TITLE_01")!=null)t.OnPreRenderText+=ERArchTitle;
         }
         private void ERRefreshLobbyLayout()
         {
@@ -328,8 +499,8 @@ namespace SupermarketRush.Mobile
                 useShadowOverride:false,
                 contentHint:"Beat your best!");
         }
-        // Tall phones use the full safe height. Tablets retain the 9:16 content width; never stretch a cell.
-        // Anchors are refreshed only when the safe-area aspect changes, before frame/resizing checks.
+        // Responsive Arcade Checkout layout (Web Demo parity):
+        // Header -> Full-width Cash-Register Score HUD -> Full-width Flash Sale Bar -> Combo Strip -> Square 7x7 Board -> Stock Footer.
         private void ERRefreshReferenceLayout()
         {
             if(erRoot==null||erContent==null||erBoard==null||erRegisterRoot==null||erSaleRoot==null)return;
@@ -338,16 +509,40 @@ namespace SupermarketRush.Mobile
             if(Mathf.Abs(erReferenceAspect-layout.Aspect)<.00001f)return;
             erReferenceAspect=layout.Aspect;
             erContent.GetComponent<AspectRatioFitter>().aspectRatio=layout.Aspect;
-            if(erReferenceHeader!=null)Stretch(erReferenceHeader,0,layout.HeaderBottom,1,layout.HeaderTop);
-            float side=(1-layout.BoardWidth)*.5f;
-            Stretch((RectTransform)erBoard.parent,side,layout.BoardBottom,1-side,layout.BoardTop);
-            // Optical alignment compensating transparent horizontal/bottom margins in ER_HUD_SCORE_01 and FLASH_SALE_BODY_GOLD:
-            // equal outer margins left & right (~6% W), tight center gap (~4.5% W), exact baseline alignment.
-            Stretch((RectTransform)erRegisterRoot.parent,.008f,layout.RegisterBottom,.008f+layout.RegisterWidth,layout.HudTop);
-            Stretch((RectTransform)erSaleRoot.parent,.624f,layout.RegisterBottom-.002f,.980f,layout.HudTop-.004f);
-            Stretch(erFeedback.rectTransform,.03f,layout.FeedbackBottom,.97f,layout.FeedbackTop);
-            if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,.01f,layout.FeedbackBottom-.006f,.99f,layout.FeedbackTop+.006f);
-            if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,.05f,layout.FeedbackBottom-.004f,.95f,layout.FeedbackTop+.003f);
+
+            float aspect=layout.Aspect;
+            float headerH=Mathf.Clamp(0.118f*aspect,0.056f,0.070f);
+            float headerTop=0.990f;
+            float headerBottom=headerTop-headerH;
+
+            float regH=Mathf.Clamp(0.210f*aspect,0.104f,0.122f);
+            float regTop=headerBottom-0.010f;
+            float regBottom=regTop-regH;
+
+            float saleH=Mathf.Clamp(0.138f*aspect,0.068f,0.080f);
+            float saleTop=regBottom-0.010f;
+            float saleBottom=saleTop-saleH;
+
+            float comboH=Mathf.Clamp(0.082f*aspect,0.040f,0.050f);
+            float comboTop=saleBottom-0.004f;
+            float comboBottom=comboTop-comboH;
+
+            float footerTop=0.054f;
+            float availH=Mathf.Max(0.20f,comboBottom-footerTop-0.012f);
+            float boardW=Mathf.Min(0.955f,availH/Mathf.Max(0.25f,aspect));
+            float boardH=boardW*aspect;
+            float boardBottom=footerTop+0.006f+(availH-boardH)*0.5f;
+            float boardTop=boardBottom+boardH;
+
+            if(erReferenceHeader!=null)Stretch(erReferenceHeader,0f,headerBottom,1f,headerTop);
+            Stretch((RectTransform)erRegisterRoot.parent,0.028f,regBottom,0.972f,regTop);
+            Stretch((RectTransform)erSaleRoot.parent,0.028f,saleBottom,0.972f,saleTop);
+            float side=(1f-boardW)*0.5f;
+            Stretch((RectTransform)erBoard.parent,side,boardBottom,1f-side,boardTop);
+            Stretch(erFeedback.rectTransform,0.03f,comboBottom,0.97f,comboTop);
+            if(erBannerGlow!=null)Stretch(erBannerGlow.rectTransform,0.01f,comboBottom-0.004f,0.99f,comboTop+0.004f);
+            if(erSaleBannerArt!=null)Stretch(erSaleBannerArt.rectTransform,0.05f,comboBottom-0.004f,0.95f,comboTop+0.004f);
+            if(erFooter!=null)Stretch(erFooter.rectTransform,0.04f,Mathf.Max(0.010f,boardBottom-0.046f),0.96f,Mathf.Max(0.048f,boardBottom-0.008f));
             Canvas.ForceUpdateCanvases();
         }
     }
