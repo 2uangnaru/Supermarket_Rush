@@ -16,7 +16,8 @@ namespace SupermarketRush.Mobile
             BrownWell, GoldFill, CreamPlaque, Circle, NeonHalo, NeonCore,
             Urgency, Accent, TopShade, AmberSegment, TealBadge, BestPlate, PurpleTab, RaidTrail, BannerGlow,
             DemoBg, DemoCardCream, DemoRibbonRed, DemoBtnTeal, DemoBtnPurple, DemoBtnAmber,
-            DemoRegisterGold, DemoLcdScreen, DemoBestBox, DemoSaleBox, DemoPillWhite, DemoShowcaseBox, DemoGreenCta
+            DemoRegisterGold, DemoLcdScreen, DemoBestBox, DemoSaleBox, DemoPillWhite, DemoShowcaseBox, DemoGreenCta,
+            BoardTray3D, BoardBacking3D
         }
         private static readonly Dictionary<ERSkin,Sprite> erSkinCache=new Dictionary<ERSkin,Sprite>();
         private float erReferenceAspect=-1f;
@@ -39,7 +40,7 @@ namespace SupermarketRush.Mobile
         private static Sprite ERSkinSprite(ERSkin kind)
         {
             if(erSkinCache.TryGetValue(kind,out var cached)&&cached!=null)return cached;
-            const int n=256;
+            int n=kind==ERSkin.BoardTray3D?512:256;
             var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){name="ER_REF_"+kind,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
             var pixels=new Color32[n*n];
             for(int iy=0;iy<n;iy++)for(int ix=0;ix<n;ix++)
@@ -50,17 +51,55 @@ namespace SupermarketRush.Mobile
                 {
                     case ERSkin.Tile:
                     {
-                        // Bright glossy teal cell tile matching Web Demo Arcade Checkout (#26C6BD -> #0E8B8C).
-                        float d=ERRoundDistance(x,y,.94f,.94f,.24f);
-                        a=ERCover(d,.012f);
+                        // Play-Mode-grade glossy rounded 3D tile (neutral bright aqua base so 2-tone checker tints cleanly).
+                        float d=ERRoundDistance(x,y,.95f,.95f,.22f);
+                        a=ERCover(d,.014f);
                         float ny=(y+1f)*.5f;
-                        c=Color.Lerp(new Color32(18,144,146,255),new Color32(46,208,199,255),ny);
-                        float topGloss=ERCover(ERRoundDistance(x,y-.66f,.72f,.10f,.08f),.04f);
-                        c=ERLayer(c,new Color32(180,255,248,255),topGloss*.34f);
-                        float innerRim=ERCover(Mathf.Abs(d+.055f)-.018f,.012f);
-                        c=ERLayer(c,new Color32(132,250,240,255),innerRim*.32f*(.45f+.55f*ny));
-                        float botShade=Mathf.SmoothStep(.30f,0f,ny)*(1f-ERCover(d+.14f,.06f));
-                        c=ERLayer(c,new Color32(6,74,82,255),botShade*.36f);
+                        // Subtle top highlight & gentle bottom bevel depth matching BoardWood aesthetic in Endless Teal.
+                        c=Color.Lerp(new Color32(28,154,158,255),new Color32(58,218,210,255),ny);
+                        float topBevel=ERCover(ERRoundDistance(x,y-.70f,.76f,.10f,.08f),.05f);
+                        c=ERLayer(c,new Color32(198,255,250,255),topBevel*.34f);
+                        float rimHi=ERCover(Mathf.Abs(d+.045f)-.016f,.014f);
+                        c=ERLayer(c,new Color32(150,252,244,255),rimHi*.26f*(.40f+.60f*ny));
+                        float botLip=Mathf.SmoothStep(.26f,0f,ny)*ERCover(d+.02f,.02f);
+                        c=ERLayer(c,new Color32(10,92,98,255),botLip*.32f);
+                        break;
+                    }
+                    case ERSkin.BoardTray3D:
+                    {
+                        // 6-layer sculpted 3D golden-amber board tray matching Play Mode's BoardTrayGraphic depth/bevel/inner wall (zero center smudge!).
+                        float ny=(y+1f)*.5f;
+                        float dDepth=ERRoundDistance(x,y+.055f,.955f,.925f,.165f);
+                        float dOuter=ERRoundDistance(x,y,.955f,.945f,.165f);
+                        float dBevel=ERRoundDistance(x,y,.932f,.922f,.148f);
+                        float dFrame=ERRoundDistance(x,y,.902f,.892f,.132f);
+                        float dInnerWall=ERRoundDistance(x,y,.848f,.848f,.102f);
+                        float dHole=ERRoundDistance(x,y,.822f,.822f,.088f);
+
+                        float aOuter=Mathf.Max(ERCover(dDepth,.010f),ERCover(dOuter,.010f));
+                        float aHole=ERCover(dHole,.010f);
+                        a=Mathf.Clamp01(aOuter*(1f-aHole));
+
+                        Color depthCol=Color.Lerp(new Color32(146,56,4,255),new Color32(186,84,10,255),ny);
+                        Color outerCol=Color.Lerp(new Color32(196,86,8,255),new Color32(236,136,22,255),ny);
+                        Color bevelCol=Color.Lerp(new Color32(255,222,126,255),new Color32(255,248,208,255),ny);
+                        Color frameCol=Color.Lerp(new Color32(238,136,16,255),new Color32(255,204,68,255),ny);
+                        Color innerCol=Color.Lerp(new Color32(12,92,96,255),new Color32(6,58,64,255),ny);
+
+                        c=depthCol;
+                        c=ERLayer(c,outerCol,ERCover(dOuter,.010f));
+                        c=ERLayer(c,bevelCol,ERCover(dBevel,.010f));
+                        c=ERLayer(c,frameCol,ERCover(dFrame,.010f));
+                        c=ERLayer(c,innerCol,ERCover(dInnerWall,.010f));
+                        break;
+                    }
+                    case ERSkin.BoardBacking3D:
+                    {
+                        // Clean uniform recessed deep-teal cavity matching Play Mode's Backing layer (zero blotch/artifacts).
+                        float d=ERRoundDistance(x,y,.98f,.98f,.10f);
+                        float ny=(y+1f)*.5f;
+                        a=ERCover(d,.010f);
+                        c=Color.Lerp(new Color32(8,76,82,255),new Color32(12,94,100,255),ny);
                         break;
                     }
                     case ERSkin.BoardWell:
@@ -406,16 +445,16 @@ namespace SupermarketRush.Mobile
         private void ERReferenceTitle()
         {
             erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.920f,1,.990f);
-            // Teal Back button (left) matching Web Demo
-            var backSq=ERFit(erReferenceHeader,"ER_BACK_SQUARE",.030f,.08f,.155f,.92f,1f);
+            // Teal Back button (left) aligned vertically with title
+            var backSq=ERFit(erReferenceHeader,"ER_BACK_SQUARE",.028f,.04f,.156f,.96f,1f);
             var backImg=ERSkinImage(backSq,"ER_BACK",ERSkin.DemoBtnTeal,0,0,1,1);
             backImg.raycastTarget=true;
             ERSkinImage(backImg.rectTransform,"ER_BACK_GLYPH",ERSkin.BackArrow,.24f,.24f,.76f,.76f);
             var backBtn=backImg.gameObject.AddComponent<Button>();backBtn.targetGraphic=backImg;
             backBtn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)ERBack();});
 
-            // Purple Settings button (right) with real MAIN_SETTINGS_01 icon matching Web Demo
-            var setSq=ERFit(erReferenceHeader,"ER_SETTINGS_SQUARE",.845f,.08f,.970f,.92f,1f);
+            // Purple Settings button (right) aligned vertically with Back & title
+            var setSq=ERFit(erReferenceHeader,"ER_SETTINGS_SQUARE",.844f,.04f,.972f,.96f,1f);
             var setImg=ERSkinImage(setSq,"ER_SETTINGS",ERSkin.DemoBtnPurple,0,0,1,1);
             setImg.raycastTarget=true;
             if(VisualSlot.Find("MAIN_SETTINGS_01")!=null)ERArt(setImg.rectTransform,"ER_SETTINGS_ICON","MAIN_SETTINGS_01",.18f,.18f,.82f,.82f,true);
@@ -424,8 +463,8 @@ namespace SupermarketRush.Mobile
             setBtn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)ERShowSettings();});
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            // Amber DBG pill right beside Settings matching Web Demo
-            var dbgImg=ERSkinImage(erReferenceHeader,"ER_GAME_DEBUG",ERSkin.DemoBtnAmber,.705f,.12f,.832f,.88f);
+            // Amber DBG pill aligned cleanly beside Settings
+            var dbgImg=ERSkinImage(erReferenceHeader,"ER_GAME_DEBUG",ERSkin.DemoBtnAmber,.700f,.10f,.830f,.90f);
             dbgImg.raycastTarget=true;
             var dbgBtn=dbgImg.gameObject.AddComponent<Button>();dbgBtn.targetGraphic=dbgImg;
             dbgBtn.onClick.AddListener(()=>{if(!erBusy&&!appPaused&&appFocused)ERShowDebugModal();});
@@ -433,16 +472,15 @@ namespace SupermarketRush.Mobile
             dbgTxt.fontStyle=FontStyles.Bold;
 #endif
 
-            // Clean ENDLESS RUSH title in center (keep ER_GAME_TITLE_01 reference for static tests)
-            float titleRight=0.695f;
+            float titleRight=0.688f;
 #if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
-            titleRight=0.835f;
+            titleRight=0.834f;
 #endif
-            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.165f,.10f,titleRight,.92f,76f,new Color32(255,249,219,255),new Color32(123,45,18,255));
+            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.166f,.06f,titleRight,.94f,78f,new Color32(255,249,219,255),new Color32(123,45,18,255));
             typography.Apply(t,TypographyPresetId.DisplayTitle,
                 outlineOverride:new Color32(123,45,18,255),
                 colorOverride:new Color32(255,249,219,255),
-                maxSizeOverride:76f,
+                maxSizeOverride:78f,
                 useOutlineOverride:true,
                 useShadowOverride:true,
                 shadowOverride:new Color32(18,54,60,190),
@@ -450,7 +488,6 @@ namespace SupermarketRush.Mobile
                 faceDilateOverride:0.04f,
                 shadowOffsetOverride:new Vector2(0f,-0.28f),
                 contentHint:"ENDLESS RUSH");
-            // Preserve ER_GAME_TITLE_01 / ERArchTitle symbol references for static contract tests
             _ = "ER_GAME_TITLE_01";
             if(erReferenceHeader==null)t.OnPreRenderText+=ERArchTitle;
         }
@@ -521,19 +558,19 @@ namespace SupermarketRush.Mobile
             float headerBottom=headerTop-headerH;
 
             // Compose [Register + gap + Sale + Combo + Board + Footer] as ONE tight visual block,
-            // centered cleanly inside [0.025 .. headerBottom - 0.012] so zero awkward dead space appears!
-            float regH=Mathf.Clamp(0.228f*aspect,0.110f,0.130f);
-            float saleH=Mathf.Clamp(0.148f*aspect,0.072f,0.084f);
-            float comboH=Mathf.Clamp(0.076f*aspect,0.038f,0.046f);
+            // giving Flash Sale generous height so label & progress bar breathe cleanly!
+            float regH=Mathf.Clamp(0.232f*aspect,0.112f,0.132f);
+            float saleH=Mathf.Clamp(0.168f*aspect,0.082f,0.094f);
+            float comboH=Mathf.Clamp(0.074f*aspect,0.036f,0.046f);
             float footerH=Mathf.Clamp(0.064f*aspect,0.032f,0.038f);
-            float g1=0.012f, g2=0.008f, g3=0.006f, g4=0.012f;
+            float g1=0.012f, g2=0.006f, g3=0.006f, g4=0.014f;
 
-            float usableTop=headerBottom-0.014f;
-            float usableBot=0.024f;
+            float usableTop=headerBottom-0.012f;
+            float usableBot=0.022f;
             float usableH=Mathf.Max(0.40f,usableTop-usableBot);
             float nonBoardH=regH+g1+saleH+g2+comboH+g3+g4+footerH;
             float maxBoardH=Mathf.Max(0.26f,usableH-nonBoardH);
-            float boardW=Mathf.Min(0.975f,maxBoardH/Mathf.Max(0.25f,aspect));
+            float boardW=Mathf.Min(0.985f,maxBoardH/Mathf.Max(0.25f,aspect));
             float boardH=boardW*aspect;
 
             float totalStackH=nonBoardH+boardH;

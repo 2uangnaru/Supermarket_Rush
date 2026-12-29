@@ -173,11 +173,12 @@ namespace SupermarketRush.Mobile
             ERCloseView();
             CloseModal();CloseLevelMap();SetGameplayVisible(false);
             screen=nextScreen;CancelGesture();
-            string backdropId=nextScreen=="endless-lobby"?"ER_LOBBY_BG_01":"ER_BG_01";
+            string backdropId=nextScreen=="endless-lobby"&&VisualSlot.Find("ER_LOBBY_BG_01")!=null?"ER_LOBBY_BG_01":"ER_BG_01";
             erBackdrop=Panel(canvas.GetComponent<RectTransform>(),backdropId,ERTeal);
             erBackdrop.SetAsFirstSibling();Stretch(erBackdrop,0,0,1,1);
             var bg=erBackdrop.GetComponent<Image>();
-            bg.sprite=ERSkinSprite(ERSkin.DemoBg);bg.type=Image.Type.Simple;bg.color=Color.white;bg.preserveAspect=false;
+            if(VisualSlot.Find(backdropId)!=null){VisualSlot.Skin(bg,backdropId,ERTeal);Cover(bg);}
+            else{bg.sprite=ERSkinSprite(ERSkin.DemoBg);bg.type=Image.Type.Simple;bg.color=Color.white;bg.preserveAspect=false;}
             VisualSlot.Mark(bg,backdropId);
             erRoot=Panel(safe,"ER_SAFE_VIEW",Color.clear,false);Stretch(erRoot,0,0,1,1);
             erContent=ERFit(erRoot,"ER_CONTENT",0,0,1,1,9f/16f);
@@ -438,12 +439,12 @@ namespace SupermarketRush.Mobile
                 outlineWidthOverride:0.14f,
                 faceDilateOverride:0.045f,
                 contentHint:"0");
-            var trackRim=ERRound(bestBox,"ER_RECORD_TRACK_RIM",new Color32(255,242,188,165),.08f,.11f,.92f,.29f);
-            trackRim.pixelsPerUnitMultiplier=1.6f;
-            var track=ERRound(trackRim.rectTransform,"ER_RECORD_TRACK",new Color32(48,16,4,195),.025f,.12f,.975f,.88f);
-            track.pixelsPerUnitMultiplier=1.8f;
+            var trackRim=ERRound(bestBox,"ER_RECORD_TRACK_RIM",new Color32(255,242,188,180),.08f,.12f,.92f,.29f);
+            trackRim.pixelsPerUnitMultiplier=3.0f;
+            var track=ERRound(trackRim.rectTransform,"ER_RECORD_TRACK",new Color32(48,16,4,210),.018f,.14f,.982f,.86f);
+            track.pixelsPerUnitMultiplier=3.4f;
             erFill=ERRound(track.rectTransform,"ER_RECORD_FILL",new Color32(74,222,128,255),0f,0f,0f,1f);
-            erFill.pixelsPerUnitMultiplier=1.8f;
+            erFill.pixelsPerUnitMultiplier=3.4f;
 
             // NEW RECORD! Pill perched at top-right of Cash Register
             erRecord=ERSkinImage(register,"ER_NEW_RECORD",ERSkin.DemoRibbonRed,.61f,.84f,.965f,1.12f);
@@ -451,24 +452,25 @@ namespace SupermarketRush.Mobile
             recLabel.fontStyle=FontStyles.Bold;
             erRecord.gameObject.SetActive(false);
 
-            // Full-width Horizontal Dedicated Flash Sale Bar (Web Demo parity)
+            // Full-width Horizontal Dedicated Flash Sale Bar (generous padding: text & track never touch borders!)
             var saleBounds=Panel(erContent,"ER_SALE_BOUNDS",Color.clear,false);Stretch(saleBounds,.026f,.698f,.974f,.776f);
             var sale=Panel(saleBounds,"ER_SALE",Color.clear,false);Stretch(sale,0,0,1,1);erSaleRoot=sale;
             ERSkinImage(sale,"ER_SALE_BG",ERSkin.DemoSaleBox,0,0,1,1);
-            erSaleTag=ERArt(sale,"ER_SALE_TAG","FLASH_SALE_BODY_GRAY",.028f,.14f,.135f,.88f,true,ERGold);
-            var saleTitle=ERCleanText(sale,"ER_SALE_TITLE","FLASH SALE",TypographyPresetId.SmallLabel,.155f,.54f,.66f,.86f,28f,new Color32(255,244,204,255));
+            erSaleTag=ERArt(sale,"ER_SALE_TAG","FLASH_SALE_BODY_GRAY",.030f,.16f,.136f,.86f,true,ERGold);
+            var saleTitle=ERCleanText(sale,"ER_SALE_TITLE","FLASH SALE",TypographyPresetId.SmallLabel,.158f,.52f,.66f,.82f,26f,new Color32(255,244,204,255));
             saleTitle.alignment=TextAlignmentOptions.Left;saleTitle.fontStyle=FontStyles.Bold;
-            erCharge=ERCleanText(sale,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.66f,.52f,.96f,.88f,38f,new Color32(255,225,107,255));
+            erCharge=ERCleanText(sale,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.66f,.50f,.956f,.84f,34f,new Color32(255,225,107,255));
             erCharge.alignment=TextAlignmentOptions.Right;erCharge.fontStyle=FontStyles.Bold;
-            var saleTrackRim=ERRound(sale,"ER_SALE_TRACK_RIM",new Color32(130,240,230,255),.155f,.16f,.962f,.48f);
-            saleTrackRim.pixelsPerUnitMultiplier=1.6f;
-            var saleTrack=ERRound(saleTrackRim.rectTransform,"ER_SALE_TRACK",new Color32(4,37,44,255),.012f,.12f,.988f,.88f);
-            saleTrack.pixelsPerUnitMultiplier=1.8f;
+            var saleTrackRim=ERRound(sale,"ER_SALE_TRACK_RIM",new Color32(130,240,230,240),.158f,.20f,.956f,.47f);
+            saleTrackRim.pixelsPerUnitMultiplier=3.0f;
+            var saleTrack=ERRound(saleTrackRim.rectTransform,"ER_SALE_TRACK",new Color32(4,37,44,255),.010f,.14f,.990f,.86f);
+            saleTrack.pixelsPerUnitMultiplier=3.4f;
             erChargeTrack=saleTrack.rectTransform;ERMakeChargeSegments(initial.SaleThreshold);
 
-            erBoard=ERFit(erContent,"ER_BOARD",.022f,.062f,.978f,.620f,1);
-            ERSkinImage(erBoard,"ER_BOARD_OPAQUE_WELL",ERSkin.BoardWell,.076f,.076f,.924f,.924f);
-            ERArt(erBoard,"ER_BOARD_FRAME_01","ER_BOARD_FRAME_01",0,0,1,1,false,ERTeal);
+            // Play-Mode-grade 6-layer sculpted 3D Golden Tray + Clean Deep-Teal Backing (replaces smudged center PNG)
+            erBoard=ERFit(erContent,"ER_BOARD",.015f,.062f,.985f,.620f,1);
+            ERSkinImage(erBoard,"ER_BOARD_OPAQUE_WELL",ERSkin.BoardBacking3D,.078f,.078f,.922f,.922f);
+            ERSkinImage(erBoard,"ER_BOARD_FRAME_01",ERSkin.BoardTray3D,0,0,1,1);
             erGrid=Panel(erBoard,"ER_GRID",Color.clear,false);Stretch(erGrid,.085f,.085f,.915f,.915f);
             for(int index=0;index<EndlessSnapshot.Count;index++)ERBuildCell(index);
             var hit=Panel(erGrid,"ER_BOARD_INPUT",new Color(1,1,1,0));Stretch(hit,0,0,1,1);
@@ -520,16 +522,16 @@ namespace SupermarketRush.Mobile
             float l=col/7f,b=(6-row)/7f,r=(col+1)/7f,t=(7-row)/7f;
             var root=Panel(erGrid,$"ER_CELL_R{row+1:00}_C{col+1:00}",Color.clear,false);
             Stretch(root,l,b,r,t);
-            var edge=ERSkinImage(root,"ER_CELL_EDGE",ERSkin.Tile,.042f,.042f,.958f,.958f,new Color32(6,72,78,255));
-            var face=ERSkinImage(root,"ER_CELL_FACE",ERSkin.Tile,.058f,.058f,.942f,.942f,Color.white);
-            var threat=ERSkinImage(root,"ER_CELL_THREAT",ERSkin.Tile,.065f,.065f,.935f,.935f,Color.clear);
-            var selection=ERRound(root,"ER_CELL_SELECTION",new Color(1,.88f,.32f,.32f),.065f,.065f,.935f,.935f);
+            var edge=ERSkinImage(root,"ER_CELL_EDGE",ERSkin.Tile,.026f,.026f,.974f,.974f,new Color32(6,68,74,255));
+            var face=ERSkinImage(root,"ER_CELL_FACE",ERSkin.Tile,.040f,.040f,.960f,.960f,ERTileFaceColor(i,false));
+            var threat=ERSkinImage(root,"ER_CELL_THREAT",ERSkin.Tile,.048f,.048f,.952f,.952f,Color.clear);
+            var selection=ERRound(root,"ER_CELL_SELECTION",new Color(1,.88f,.32f,.34f),.05f,.05f,.95f,.95f);
             selection.enabled=false;
-            var shadow=ERSkinImage(root,"ER_ITEM_SHADOW",ERSkin.ItemShadow,.12f,.08f,.88f,.84f);
-            // Crisp 80% item fit inside each square teal cell so tiles read clearly without overlapping neighbors!
-            const float inset=0.10f;
+            var shadow=ERSkinImage(root,"ER_ITEM_SHADOW",ERSkin.ItemShadow,.10f,.05f,.90f,.82f);
+            // Play-Mode-matched 86% item scale (boardLook.itemScale = 0.87f) with crisp cell separation.
+            const float inset=0.07f;
             var product=ERArt(root,"ER_PRODUCT","ITEM_01",inset,inset,1-inset,1-inset);
-            var stamp=ERArt(root,"ER_STAMP","BOARD_SOLD_OUT_01",.10f,.10f,.90f,.90f);
+            var stamp=ERArt(root,"ER_STAMP","BOARD_SOLD_OUT_01",.07f,.07f,.93f,.93f);
             var urgency=ERSkinImage(root,"ER_WARNING_RAYS",ERSkin.Urgency,-.25f,-.25f,1.25f,1.25f);
             var glow=ERSkinImage(root,"ER_WARNING_HALO",ERSkin.NeonHalo,-.14f,-.14f,1.14f,1.14f);
             var core=ERSkinImage(root,"ER_WARNING_NEON",ERSkin.NeonCore,-.14f,-.14f,1.14f,1.14f);
@@ -538,6 +540,12 @@ namespace SupermarketRush.Mobile
             var number=ERCleanText(badge.rectTransform,"ER_COUNT","2",TypographyPresetId.GameplayCounter,.02f,.02f,.98f,.98f,62f,Color.white);
             urgency.enabled=glow.enabled=core.enabled=rim.enabled=false;
             erCells[i]=new ERCell{Root=root,Edge=edge,Face=face,Shadow=shadow,Product=product,Stamp=stamp,Badge=badge,Countdown=number,Threat=threat,Selection=selection,Glow=glow,CoreGlow=core,Urgency=urgency,BadgeRim=rim};
+        }
+        private static Color ERTileFaceColor(int i,bool empty)
+        {
+            bool alt=((i/7)+(i%7))%2==1;
+            if(empty)return alt?new Color32(11,88,94,255):new Color32(15,100,106,255);
+            return alt?new Color32(226,246,246,255):Color.white;
         }
         private static string ERItem(char id)
         {
@@ -560,7 +568,7 @@ namespace SupermarketRush.Mobile
                 tile.Warning=s.RaidCells.Contains(i)?s.RaidMovesLeft:0;
                 tile.Badge.enabled=tile.Warning>0;tile.Countdown.gameObject.SetActive(tile.Warning>0);
                 tile.Countdown.text=tile.Warning.ToString();tile.Badge.color=tile.Warning==1?ERWarning1:ERWarning2;
-                tile.Face.color=empty?new Color32(15,108,114,255):Color.white;tile.Selection.enabled=i==erSelected;
+                tile.Face.color=ERTileFaceColor(i,empty);tile.Selection.enabled=i==erSelected;
                 ERWarn(tile,i,0);
             }
             // Put threatened badges/halos above neighbouring squares, but leave the hit surface on top.

@@ -106,11 +106,11 @@ namespace SupermarketRush.Mobile
             {
                 float x0=padX+i*(segW+gap);
                 var segment=ERRound(erChargeTrack,"ER_SALE_SEG_"+i,new Color32(10,64,74,235),x0,.16f,x0+segW,.84f);
-                segment.pixelsPerUnitMultiplier=2.0f;
+                segment.pixelsPerUnitMultiplier=3.4f;
                 erSegments[i]=segment;
                 // Preserve ERSkin.AmberSegment reference for static contract compatibility
                 var fill=ERRound(segment.rectTransform,"ER_SALE_SEG_FILL_"+i,new Color32(255,212,66,255),0,0,0,1);
-                fill.pixelsPerUnitMultiplier=2.0f;
+                fill.pixelsPerUnitMultiplier=3.4f;
                 erSegmentFills[i]=fill;
                 _ = ERSkin.AmberSegment;
             }
@@ -572,7 +572,7 @@ namespace SupermarketRush.Mobile
             }
             update(1);
         }
-        private static float ERItemVisualScale()=>Mathf.Min(0.80f,EndlessRushFeel.ProductVisualFactor);
+        private static float ERItemVisualScale()=>Mathf.Min(0.86f,EndlessRushFeel.ProductVisualFactor);
         private IEnumerator ERAnimateSwap(EndlessFrame f)
         {
             if(f.Cells.Count!=2)yield break;
@@ -619,7 +619,7 @@ namespace SupermarketRush.Mobile
                     var cell=erCells[i];cell.Product.rectTransform.localScale=Vector3.one*pop;
                     cell.Product.color=new Color(1,1,1,1-Mathf.InverseLerp(.36f,1,p));
                     if(cell.Shadow!=null)cell.Shadow.color=new Color(1,1,1,1-Mathf.InverseLerp(.36f,1,p));
-                    cell.Face.color=Color.Lerp(Color.white,ERGold,ERPulse(p)*(.38f+beat.Tier*.05f));
+                    cell.Face.color=Color.Lerp(ERTileFaceColor(i,false),ERGold,ERPulse(p)*(.38f+beat.Tier*.05f));
                 }
                 foreach(var spark in sparks){spark.color=new Color(1,1,.77f,ERPulse(p));spark.rectTransform.localScale=Vector3.one*(.62f+p*.58f);}
             });
@@ -737,7 +737,7 @@ namespace SupermarketRush.Mobile
                     cargo[j].rectTransform.localScale=Vector3.one*Mathf.Lerp(1,.55f,q);
                     cargo[j].color=new Color(1,1,1,1-q);
                     sparks[j].color=new Color(1,.48f,.78f,ERPulse(q));
-                    erCells[cells[j]].Face.color=Color.Lerp(Color.white,ERWarning1,ERPulse(q)*.48f);
+                    erCells[cells[j]].Face.color=Color.Lerp(ERTileFaceColor(cells[j],false),ERWarning1,ERPulse(q)*.48f);
                 }
             });
             ERReleaseFx(trail);ERReleaseFx(hand);foreach(var item in cargo)ERReleaseFx(item);foreach(var spark in sparks)ERReleaseFx(spark);
