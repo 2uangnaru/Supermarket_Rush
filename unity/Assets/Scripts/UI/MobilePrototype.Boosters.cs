@@ -50,10 +50,14 @@ namespace SupermarketRush.Mobile
         {
             ArmHammer(false);
             boosterProgress=Mathf.Max(progress.Cleared,levelIndex);shuffleBlocked=null;
+            ResetCoins();
         }
-        private bool BoosterReady(Booster b)
+        private bool BoosterReady(Booster b)=>boosters.Left(b)>0&&BoosterUsable(b);
+        private bool BoosterForSale(Booster b)=>CoinsOn&&boosters.Left(b)==0&&state!=null&&state.Outcome==Outcome.Playing&&BoosterUsable(b);
+        // There is something for it to do right now, whether or not a use is left.
+        private bool BoosterUsable(Booster b)
         {
-            if(debugPlayMode||state==null||boosters.Left(b)==0||!BoosterRules.Unlocked(b,boosterProgress))return false;
+            if(debugPlayMode||state==null||!BoosterRules.Unlocked(b,boosterProgress))return false;
             if(b==Booster.Undo)return undo.Count>0&&state.Outcome!=Outcome.Win;
             return state.Outcome==Outcome.Playing&&(b!=Booster.Shuffle||!ReferenceEquals(shuffleBlocked,state));
         }
@@ -63,10 +67,10 @@ namespace SupermarketRush.Mobile
             {
                 bool open=BoosterRules.Unlocked(slot.Kind,boosterProgress);
                 VisualSlot.Skin(slot.Icon,open?slot.Art:VisualIds.BoosterLocked,Purple,true);
-                if(open&&!BoosterReady(slot.Kind)&&!(lessonStep==LessonStep.Unlock&&LessonBooster==slot.Kind))slot.Icon.color=new Color(.74f,.69f,.82f,1);
+                if(open&&!BoosterReady(slot.Kind)&&!BoosterForSale(slot.Kind)&&!(lessonStep==LessonStep.Unlock&&LessonBooster==slot.Kind))slot.Icon.color=new Color(.74f,.69f,.82f,1);
                 slot.Lock.enabled=!open;
                 slot.Badge.gameObject.SetActive(open);
-                slot.Count.text=boosters.Left(slot.Kind).ToString();
+                slot.Count.text=CoinsOn&&boosters.Left(slot.Kind)==0?"+":boosters.Left(slot.Kind).ToString();
             }
         }
 
@@ -76,6 +80,7 @@ namespace SupermarketRush.Mobile
             bool putAway=hammerArmed&&b==Booster.Hammer;
             ArmHammer(false);
             if(putAway)return;
+            if(BoosterForSale(b)){CancelGesture();ShowBoosterOffer(b);return;}
             if(!BoosterReady(b)){PlaySound(FeedbackPlanner.InvalidSound);return;}
             CancelGesture();
             if(b==Booster.Undo)UseUndo();

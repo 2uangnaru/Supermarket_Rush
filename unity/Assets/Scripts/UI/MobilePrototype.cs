@@ -1813,6 +1813,7 @@ namespace SupermarketRush.Mobile
             state=next.State;
             if(booster.HasValue)tracker?.BoosterUsed(booster.Value,state,next.Frames);
             else if(rivalOnly)tracker?.CommitRival(next);else tracker?.Commit(next,inputAt,expiredAtInput);
+            if(state.Outcome==Outcome.Win&&payout!=null)tracker?.Coins(payout.Total,"win",wallet.Balance);
             rivalClock?.Sync(state);timerText="";busy=false;activeAnimationId="";
             var plan=FeelPlanner.Reaction(next,lastMajorTurn);
             if(plan.Intensity>=2)lastMajorTurn=state.Turn;
@@ -2030,29 +2031,47 @@ namespace SupermarketRush.Mobile
             const int ReturnHomeFromLevel=5;
             bool finalWin=won&&levelIndex+1==progress.Total;
             bool returnHomeOnWin=won&&!finalWin&&levelIndex+1>=ReturnHomeFromLevel;
+            // Coins of a first clear sit on the foot of the plaque, so the buttons make room below it.
+            doubleButton=null;winCoins=null;balanceText=null;
+            float low=won&&payout!=null?.052f:.088f,high=low+.114f;
+            if(won&&payout!=null)
+            {
+                ShowWinCoins(p,animRefs.Plaque);
+                if(CanOfferDouble)ShowDoubleButton(p,low,high);
+            }
             if(won&&!finalWin&&!returnHomeOnWin)
             {
-                ModalButton(p,"WIN_03","Next Level",.088f,.202f,()=>Load(levelIndex+1),.06f,.72f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"WIN_05","Map",.088f,.202f,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+                ModalButton(p,"WIN_03","Next Level",low,high,()=>Load(levelIndex+1),.06f,.72f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"WIN_05","Map",low,high,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
             }
             else if(returnHomeOnWin)
             {
                 // From Level 5 onward, winning returns to Home so the Checkout Conveyor progression
                 // animation (ANIM_15) plays cleanly right after the BG-A transition finishes.
-                ModalButton(p,"WIN_04","Continue",.088f,.202f,ShowHome,.16f,.84f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"WIN_04","Continue",low,high,ShowHome,.16f,.84f,preset:TypographyPresetId.PrimaryButton);
             }
             else if(finalWin)
             {
-                ModalButton(p,"WIN_04","Map",.088f,.202f,ShowHome,.06f,.48f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"WIN_05","Replay",.088f,.202f,()=>RestartLevelWithLoading(levelIndex),.52f,.94f,"UI_BUTTON_PRIMARY",false,preset:TypographyPresetId.PrimaryButton);
+                if(payout!=null)ModalButton(p,"WIN_04","Map",low,high,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+                else ModalButton(p,"WIN_04","Map",low,high,ShowHome,.06f,.48f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"WIN_05","Replay",low,high,()=>RestartLevelWithLoading(levelIndex),.52f,.94f,"UI_BUTTON_PRIMARY",false,preset:TypographyPresetId.PrimaryButton);
             }
             else
             {
-                bool undoReady=BoosterReady(Booster.Undo);
-                if(undoReady)AddCountBadge(ModalButton(p,"LOSE_05","Undo",.088f,.202f,UndoLoss,.06f,.385f,preset:TypographyPresetId.PrimaryButton),Booster.Undo,.84f,.62f,1.04f,1.16f);
-                ModalButton(p,"LOSE_03","Retry",.088f,.202f,()=>RestartLevelWithLoading(levelIndex),undoReady?.415f:.06f,.72f,preset:TypographyPresetId.PrimaryButton);
-                ModalButton(p,"LOSE_04","Map",.088f,.202f,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
+                loseOffer=FindRevive();
+                bool undoReady=BoosterReady(Booster.Undo),revive=CanOfferRevive;
+                if(revive){low=.004f;high=.108f;ShowReviveButton(p,.122f,.226f);}
+                if(undoReady)
+                {
+                    bool helps=UndoHelps;
+                    var back=ModalButton(p,"LOSE_05","Undo",low,high,()=>{if(helps)UndoLoss();else PlaySound(FeedbackPlanner.InvalidSound);},.06f,.385f,preset:TypographyPresetId.PrimaryButton);
+                    AddCountBadge(back,Booster.Undo,.84f,.62f,1.04f,1.16f);
+                    if(!helps)Dim(back); // One move back is still lost: do not take a use for it.
+                }
+                ModalButton(p,"LOSE_03","Retry",low,high,()=>RestartLevelWithLoading(levelIndex),undoReady?.415f:.06f,.72f,preset:TypographyPresetId.PrimaryButton);
+                ModalButton(p,"LOSE_04","Map",low,high,ShowHome,.76f,.94f,"UI_BUTTON_HOME",true,preset:TypographyPresetId.SecondaryButton);
             }
+            if(won&&payout!=null&&levelIndex+1>=ReturnHomeFromLevel)PlaceWinButtons(p,finalWin,low,high);
             for(int c=p.childCount-1;c>=0;c--)
             {
                 var child=p.GetChild(c) as RectTransform;
@@ -2133,8 +2152,10 @@ namespace SupermarketRush.Mobile
         }
         private void NavigateBack()
         {
+            if(adOpen)return; // An ad has its own way out.
             if(erRoot!=null){ERBack();return;}
             if(screen=="settings")BackFromSettings();
+            else if(screen=="buy")CloseBoosterOffer();
             else if(screen=="game"||screen=="result")ShowHome();
         }
         private void ReturnToOpenMap()
@@ -2151,15 +2172,19 @@ namespace SupermarketRush.Mobile
         // Back to the previous decision point. Returns the booster whose use is undone, if that was the last step.
         private Booster? StepBack()
         {
-            FinishSoldOutStamps();
             // The clock returns with the state. An idle timed grab is undone together with the move before it (the
             // previous decision point); restoring its at-zero snapshot would replay the grab at once.
             var step=undo.Pop();
             while(step.IdleGrab&&undo.Count>0)step=undo.Pop();
-            state=step.State;
-            rivalClock?.Restore(state,step.IdleGrab?null:step.Clock);timerText="";selected=-1;ResetCollectVfx(clearPulses:true);CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();ResetSaleVfxState(clearActiveEffects:true);playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
-            invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");Render(state.Board,state.Remaining);
+            ReturnTo(step,step.IdleGrab);
             return step.Booster;
+        }
+        private void ReturnTo(UndoStep step,bool freshClock)
+        {
+            FinishSoldOutStamps();
+            state=step.State;
+            rivalClock?.Restore(state,freshClock?null:step.Clock);timerText="";selected=-1;ResetCollectVfx(clearPulses:true);CancelGesture();reactionText.text="";reactionToken++;visualEpoch++;ResetVisualTransforms();ResetSaleVfxState(clearActiveEffects:true);playerPop.enabled=false;rivalPop.enabled=false;lastMajorTurn=-100;
+            invalidAttempts=0;RefreshTutorial();SetFaces("Ready","Watching");Render(state.Board,state.Remaining);
         }
         private void Hint()
         {

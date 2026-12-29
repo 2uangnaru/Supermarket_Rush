@@ -225,8 +225,10 @@ static class EndlessSim
                 {plannerStock=w;Line("20>14 /"+step+", stock "+w,Bot.Planner,Batch(n,new EndlessRushConfig(salesPerStep:step),Bot.Planner));}
                 break;
             case "score":Scoring(n);break;
+            // One row per run, read by tools/coin-economy.
+            case "scores":foreach(Bot b in Enum.GetValues(typeof(Bot)))foreach(var r in Batch(n,EndlessRushConfig.Default,b))Console.WriteLine(b+"\t"+r.Score+"\t"+r.Turns);break;
             case "digest":{int d=17;foreach(Bot b in Enum.GetValues(typeof(Bot)))foreach(var r in Batch(n,EndlessRushConfig.Default,b))unchecked{d=d*31+r.Digest;}Console.WriteLine("digest "+d);break;}
-            default:Console.WriteLine("report|sale|raid|ramp|strategy|records|score|digest [seeds] [threads]");return 1;
+            default:Console.WriteLine("report|sale|raid|ramp|strategy|records|score|scores|digest [seeds] [threads]");return 1;
         }
         return 0;
     }

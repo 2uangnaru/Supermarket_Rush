@@ -28,7 +28,8 @@ namespace SupermarketRush.Core
         }
         public int Left(Booster b)=>left[(int)b];
         public bool Spend(Booster b){if(left[(int)b]==0)return false;left[(int)b]--;return true;}
-        public void Refund(Booster b)=>left[(int)b]++;
+        public void Add(Booster b)=>left[(int)b]++;    // Bought, or handed back by a revive.
+        public void Refund(Booster b)=>Add(b);
     }
 
     // Boosters act on a settled board between two moves. They never take a turn, so no rival countdown moves,

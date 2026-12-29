@@ -49,6 +49,9 @@ namespace SupermarketRush.Presentation
             VfxSaleSweepText="VFX_SALE_SWEEP_TEXT";
         // Boosters (28/12/2026): the slot before its unlock level, the uses-left badge, and the two board changes without a frame.
         public const string BoosterLocked="BOOSTER_LOCKED_01", BoosterCount="BOOSTER_COUNT_01", UndoReturn="ANIM_19", Shuffle="ANIM_20";
+        // Coins (29/12/2026): the coin and its capsule, the balance, the win reward, the x2 ad button, the revive and the booster offer. ANIM_21 counts them.
+        public const string Coin="UI_COIN_01", CoinPill="UI_COIN_PILL_01", Balance="COIN_BALANCE", MapCoins="MAP_COINS",
+            DoubleCoins="WIN_06", WinCoins="WIN_07", ReviveButton="LOSE_06", BuyBooster="BUY_01", BuyButton="BUY_02", BuyClose="BUY_03", CoinCount="ANIM_21";
         public static string Grocery(char item)
         {
             switch(item){case 'T':return "ITEM_01";case 'M':return "ITEM_02";case 'C':return "ITEM_03";
@@ -74,7 +77,7 @@ namespace SupermarketRush.Presentation
     {
         public float swap=.18f, invalid=.38f, match=.24f, square=.28f, gravity=.28f,
             grab=.56f, miss=.34f, reaction=.75f, majorReaction=1.00f, collect=.40f,
-            saleSweep=.34f, saleDrop=.38f, undo=.22f, shuffle=.46f;
+            saleSweep=.34f, saleDrop=.38f, undo=.22f, shuffle=.46f, coinCount=.55f;
         public bool reducedMotion;
         public float Duration(string id)
         {
@@ -85,6 +88,7 @@ namespace SupermarketRush.Presentation
                 case VisualIds.Miss:t=miss;break;case VisualIds.Collect:t=collect;break;
                 case VisualIds.SaleSweep:t=saleSweep;break;case VisualIds.SaleDrop:t=saleDrop;break;
                 case VisualIds.UndoReturn:t=undo;break;case VisualIds.Shuffle:t=shuffle;break;
+                case VisualIds.CoinCount:t=coinCount;break;
                 default:t=reaction;break;}
             return reducedMotion?0f:Clamp(t);
         }

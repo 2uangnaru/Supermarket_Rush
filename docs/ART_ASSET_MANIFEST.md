@@ -221,6 +221,8 @@ Nhánh `codex/gameplay-ui-redesign` (xây trên `codex/typography-ui-polish`) im
 | `BOOSTER_CONTACT_SHADOW` | `BOOSTER_CONTACT_SHADOW.png` | 287×103 | `Three Soft Oval Contact Shadows.webp` (tách 1 oval giữa) | Bóng tiếp xúc tái sử dụng dưới cả 3 booster `HUD_14/15/16` | Đã bind |
 | `BOOSTER_LOCKED_01` | `BOOSTER_LOCKED_01.png` | 282×266 | Nền nút booster đổi sang tím nhạt + ổ khóa `MAP_LOCK_ICON` (28/12/2026) | Ô booster chưa mở; số level là text TMP | Đã bind |
 | `BOOSTER_COUNT_01` | `BOOSTER_COUNT_01.png` | 96×96 | Dựng riêng (28/12/2026) | Huy hiệu tròn tím ghi số lượt còn lại, ở góc ô booster và nút Undo màn thua (`LOSE_05`) | Đã bind |
+| `UI_COIN_01` | `UI_COIN_01.png` | 192×192 | Dựng riêng (29/12/2026) | Đồng xu vàng có sao, dùng ở Map, màn thắng, màn thua và hộp mua booster | Đã bind |
+| `UI_COIN_PILL_01` | `UI_COIN_PILL_01.png` | 192×96, 9-slice | Dựng riêng (29/12/2026) | Khung kem chứa số coin | Đã bind |
 | `HUD_12_CART_0..3` | `HUD_12_CART_0..3.png` | 256×256 | P2 Minimalist Round Cart Badge (21/12/2026) | Nút huy hiệu tròn bóng viền trắng ngọc mang 1 icon giỏ trắng tối giản chạy đầu thanh Player `HUD_12` (xanh dương cho `< 85%`, chuyển vàng rực ở `HUD_12_CART_3` khi `≥ 85%`; dừng gọn tách khỏi `VS` ở `100%`) | Đã bind |
 | `HUD_13_CART_0..3` | `HUD_13_CART_0..3.png` | 256×256 | P2 Minimalist Round Cart Badge (21/12/2026) | Nút huy hiệu tròn bóng viền trắng ngọc của Rival AI chạy đầu thanh `HUD_13` (tím orchid hướng trái cho `< 85%`, chuyển vàng rực ở `HUD_13_CART_3` khi `≥ 85%`; dừng gọn tách khỏi `VS` ở `100%`) | Đã bind |
 

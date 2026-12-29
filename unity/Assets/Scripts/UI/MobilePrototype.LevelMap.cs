@@ -53,7 +53,8 @@ namespace SupermarketRush.Mobile
         private string MainCharacterStateKey => ProgressKey + ".character-state";
 
         private readonly List<MapNode> mapNodes = new List<MapNode>();
-        private RectTransform mapBackdrop, mapView, mapFrame, mapViewport, mapChrome, mapNav, mapNavBleed, mapPlay, mapLogo, mapSettings;
+        private RectTransform mapBackdrop, mapView, mapFrame, mapViewport, mapChrome, mapNav, mapNavBleed, mapPlay, mapLogo, mapSettings, mapCoinPill;
+        private TMPro.TMP_Text mapCoins;
         private RawImage mapBackground;
         private CheckoutBeltGraphic mapBeltSurface;
         private Image mapCharacter;
@@ -175,6 +176,8 @@ namespace SupermarketRush.Mobile
             ModalButton(header, "MAP_SETTINGS", "Settings", .943f, .992f, () => ShowSettings("map"),
                 .865f, .978f, VisualSlot.Find(MainSettings) != null ? MainSettings : VisualIds.Settings, true);
             mapSettings = header.Find("MAP_SETTINGS") as RectTransform;
+            mapCoins = CoinsOn ? CoinPill(header, VisualIds.MapCoins, Coins(wallet.Balance)) : null;
+            mapCoinPill = mapCoins != null ? (RectTransform)mapCoins.transform.parent : null;
 
             mapNav = Panel(mapChrome, MainNav, Color.clear, false);
             Stretch(mapNav, 0, 0, 1, .102f);
@@ -237,6 +240,7 @@ namespace SupermarketRush.Mobile
                 PlayerPrefs.SetInt(ProgressKey, progress.Cleared);
                 pendingCheckoutCatalog = catalog;
                 pendingCheckoutIndex = levelIndex;
+                PayWin();
             }
             PlayerPrefs.SetInt(ProgressKey + ".streak", progress.ConsecutiveWins);
             var pose = outcome == Outcome.Lose ? MapPose.Lose :
@@ -427,6 +431,15 @@ namespace SupermarketRush.Mobile
                 mapSettings.pivot = new Vector2(.5f, 1f);
                 mapSettings.anchoredPosition = new Vector2(0f, -mapWidth * .0142f);
                 mapSettings.sizeDelta = new Vector2(0f, mapWidth * .1026f);
+            }
+            if (mapCoinPill != null)
+            {
+                // Where the MAIN_COIN_01 preview sat: left of Settings, on the same centre line.
+                mapCoinPill.anchorMin = new Vector2(.585f, 1f);
+                mapCoinPill.anchorMax = new Vector2(.843f, 1f);
+                mapCoinPill.pivot = new Vector2(.5f, 1f);
+                mapCoinPill.anchoredPosition = new Vector2(0f, -mapWidth * .0220f);
+                mapCoinPill.sizeDelta = new Vector2(0f, mapWidth * .0870f);
             }
             if (mapNavBleed != null)
             {
@@ -619,7 +632,8 @@ namespace SupermarketRush.Mobile
             mapView.gameObject.SetActive(false);
             Destroy(mapBackdrop.gameObject);
             Destroy(mapView.gameObject);
-            mapBackdrop = mapView = mapFrame = mapViewport = mapChrome = mapNav = mapNavBleed = mapPlay = mapLogo = mapSettings = null;
+            mapBackdrop = mapView = mapFrame = mapViewport = mapChrome = mapNav = mapNavBleed = mapPlay = mapLogo = mapSettings = mapCoinPill = null;
+            mapCoins = null;
             mapBackground = null;
             mapBeltSurface = null;
             mapCharacter = null;

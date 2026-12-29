@@ -83,7 +83,9 @@ namespace SupermarketRush.Presentation
         public static string RescueText(int moves)=>Red+(moves==1?"1 move left!":moves+" moves left!")+End+" Grab what you need first!";
         public static string TakenText(int count)=>(count==0?"She got "+Red+"nothing"+End+"!":"She took "+Red+count+(count==1?" item":" items")+End+"!")+" Now "+Gold+"finish your list"+End+".";
 
-        public static string UnlockText(Booster b)=>"New booster! "+Gold+b+End+(b==Booster.Undo?" takes back a move.":b==Booster.Shuffle?" mixes up the shelf.":" grabs any item.");
+        public static string UnlockText(Booster b)=>"New booster! "+Gold+b+End+" "+BoosterText(b).Substring(0,1).ToLowerInvariant()+BoosterText(b).Substring(1);
+        public static string BoosterText(Booster b)=>b==Booster.Undo?"Takes back a move.":b==Booster.Shuffle?"Mixes up the shelf.":"Grabs any item.";
+        public const string ReviveText="You're back! Try "+Red+"this move"+End+".";
         public const string TryText="First, make "+Red+"this move"+End+".";
         public static string TapText(Booster b)=>b==Booster.Undo?"Changed your mind? <nobr>Tap "+Gold+"Undo"+End+"!":b==Booster.Shuffle?"Need a new layout? <nobr>Tap "+Gold+"Shuffle"+End+"!":"Tap the "+Gold+"Hammer"+End+" to pick it up!";
         public static string PickText(bool pointed)=>pointed?"Now tap an item. Try "+Red+"this one"+End+"!":"Now tap an item "+Red+"you need"+End+"!";

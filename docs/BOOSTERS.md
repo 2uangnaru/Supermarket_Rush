@@ -27,6 +27,13 @@ Chung cho cả ba:
 
 **Búa.** Chạm Búa rồi chạm một món. Món đó vào Shopping List nếu còn cần, sau đó hàng rơi và cascade như thường. Dùng được trong vùng đỏ. Chạm Búa lần nữa để cất, không mất lượt; vuốt khi đang cầm Búa là đi một nước bình thường. Búa từ chối, không trừ lượt, nếu phá món đó làm board hết nước đi ngay.
 
+## Mua thêm lượt bằng coin (đã code 29/12/2026, chờ chơi thử)
+
+- Hết lượt thì ô hiện dấu `+`. Chạm vào để mua một lượt: Undo 60, Đảo hàng 100, Búa 100. Xem [COIN_ECONOMY.md](COIN_ECONOMY.md).
+- Chỉ bán khi booster dùng được ngay lúc đó.
+- Undo ở màn thua mờ đi khi lùi một nước vẫn thua (43% ván thua của bot Casual), trừ khi còn lượt Đảo hàng để cứu tiếp. Không bán Undo ở màn thua, ở đó có Revive.
+- Debug, catalog thử và Challenge không dùng coin, nên hết lượt vẫn hiện 0 như trước.
+
 ## Code
 
 - `Core/Boosters.cs`: level mở, số lượt, `RuleEngine.Hammer`, `RuleEngine.ShuffleSearch`. Undo không cần luật riêng, chỉ trả về `State` cũ.
@@ -45,7 +52,7 @@ Chung cho cả ba:
 ## Chưa làm, chưa chốt
 
 - Khi cầm Búa ngoài bài TUT, gợi ý chỉ là món hàng nhấp nháy. Dòng "TAP AN ITEM" và "TRY ANOTHER ITEM" nằm ở hàng phản ứng chung, vốn không hiện trên các cỡ máy đã thử.
-- Nguồn lượt sau khi dùng hết 2 lượt tặng (chưa có shop hay coin). Khi hết, ô hiện 0 và mờ đi.
-- Giới hạn số lần Undo mỗi ván: chưa cần khi chỉ có 2 lượt, xét lại khi có nguồn lượt mới.
+- Quảng cáo đổi lấy lượt booster: chưa có.
+- Giới hạn số lần Undo mỗi ván: chưa đặt. Nay mua được bằng coin (60 mỗi lượt), xét lại sau khi chơi thử.
 - Ở vài thế đã hỏng, không có cách xếp nào thắng được, nên Đảo hàng bị mờ đúng lúc người chơi muốn dùng.
 - Chưa thử trên máy thật. Chưa đo thời gian Đảo hàng trên điện thoại.

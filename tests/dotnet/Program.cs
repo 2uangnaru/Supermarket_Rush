@@ -26,6 +26,8 @@ IntroChecks.Run(Console.WriteLine);
 TutorialChecks.Run(journey,Console.WriteLine);
 // Boosters: unlock levels, free uses, and what Hammer, Shuffle and Undo promise on the 50 levels.
 BoosterChecks.Run(journey,Console.WriteLine);
+// Campaign coins: prices, the wallet, the x2 ad and what a revive may promise on the 50 levels.
+CoinChecks.Run(journey,Console.WriteLine);
 // Endless Rush engine: every frame re-derived by a second set of rules; campaign replays stay untouched.
 EndlessRushChecks.Run(new[]{journey,catalog},Console.WriteLine);
 var production=File.Exists(productionFile)?JsonSerializer.Deserialize<LevelCatalog>(File.ReadAllText(productionFile),options):null;

@@ -150,9 +150,10 @@ namespace SupermarketRush.EditorTools
         {
             for(int seed=0;seed<4000;seed++)
             {
-                var random=new System.Random(seed);var s=RuleEngine.Start(level);var line=new Queue<Move>();
-                while(s.Outcome==Outcome.Playing){var all=RuleEngine.ValidMoves(level,s.Board);var m=all[random.Next(all.Count)];line.Enqueue(m);s=RuleEngine.Play(level,s,m).State;}
-                if(s.Outcome==Outcome.Lose)return line;
+                var random=new System.Random(seed);var s=RuleEngine.Start(level);var last=s;var line=new Queue<Move>();
+                while(s.Outcome==Outcome.Playing){last=s;var all=RuleEngine.ValidMoves(level,s.Board);var m=all[random.Next(all.Count)];line.Enqueue(m);s=RuleEngine.Play(level,s,m).State;}
+                // The lose screen offers Undo only when that board can still be won (29/12/2026).
+                if(s.Outcome==Outcome.Lose&&line.Count>1&&Solver.Solve(level,last).Status=="solvable")return line;
             }
             return new Queue<Move>();
         }

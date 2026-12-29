@@ -15,6 +15,8 @@ Opt-in local tracking: enable **Enable Local Tracking** on MobilePrototype inspe
 | sale_wave | FLASH SALE wave landed (ĐỀ XUẤT): quantity = items restocked, source = `sale` (scheduled) or `sale-early` (dead board before the wave) |
 | swap_valid reason after_timer | the move was accepted after a timer had expired (simultaneity rule: accepted before zero counts as in time) |
 | booster_use | Người chơi dùng booster (ĐỀ XUẤT): item = `undo`, `shuffle` hoặc `hammer`, turn = lượt lúc bấm. Undo ở màn thua có reason `after_loss`: ván đó tiếp tục, nên một attempt có thể có hai `level_end`; tính theo `level_end` cuối. Món Búa lấy ghi ở `match` với source `booster` |
+| coin_earn / coin_spend | Coin vào và ra ví (29/12/2026): quantity = số coin, source = `win`, `win_ad`, `revive` hoặc `booster_undo` / `booster_shuffle` / `booster_hammer`, balance = số dư sau đó |
+| revive | Người chơi trả coin để chơi tiếp: quantity = số bước lùi. Ván đó tiếp tục nên một attempt có thể có hai `level_end`; tính theo `level_end` cuối |
 | app_pause / app_resume | active-time correction, not a quit |
 | debug_hint / debug_undo | exclude assisted attempts |
 

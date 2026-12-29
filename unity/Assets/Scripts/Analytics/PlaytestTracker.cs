@@ -11,6 +11,7 @@ namespace SupermarketRush.Analytics
         // Schema 3 (Generator V5): where the level sits and what it was designed to be. level = Internal ID.
         public int display;
         public string catalogVersion, difficultyClass, designIntent, rivalConfig, saleConfig, levelType;
+        public int balance; // coin_earn and coin_spend only: coins owned afterwards.
         public bool debug;
         public long activeMs, decisionMs, animationMs, timerMs;
     }
@@ -49,13 +50,13 @@ namespace SupermarketRush.Analytics
             EndIfTerminal();
         }
         private void Emit(string name,int turn,string reason=null,string item=null,int quantity=0,
-            int waves=0,string source=null,string outcome=null,long decision=0,long animation=0,string mode=null,long timerMs=0)
+            int waves=0,string source=null,string outcome=null,long decision=0,long animation=0,string mode=null,long timerMs=0,int balance=0)
         {
             if(!started)return;
             var ev=new PlaytestEvent{session=session,sequence=++sequence,level=level.id,attempt=attempt,
                 turn=turn,name=name,reason=reason,item=item,quantity=quantity,waves=waves,
                 source=source,outcome=outcome,debug=debug,activeMs=Now,decisionMs=decision,
-                animationMs=animation,remaining=state.Remaining.Values.Sum(),mode=mode,timerMs=timerMs,
+                animationMs=animation,remaining=state.Remaining.Values.Sum(),mode=mode,timerMs=timerMs,balance=balance,
                 display=display,catalogVersion=catalogVersion,difficultyClass=difficultyClass,designIntent=designIntent,
                 levelType=levelType,
                 rivalConfig=RivalConfig(level),saleConfig=SaleConfig(level)};
@@ -135,6 +136,16 @@ namespace SupermarketRush.Analytics
             }
             if(waveCount>=2)Emit("combo",state.Turn,waves:waveCount);
             Warn(state,previous);readyAt=Now;EndIfTerminal();
+        }
+        // Coins earned (amount above zero) or spent, with the balance after it. They may follow the end of the level.
+        public void Coins(int amount,string source,int balance)=>
+            Emit(amount>0?"coin_earn":"coin_spend",state?.Turn??0,quantity:Math.Abs(amount),source:source,balance:balance);
+        // A paid revive takes back a loss: the same attempt goes on from an earlier board. quantity: decision points taken back.
+        public void Revived(State next,int steps)
+        {
+            if(!started||!ended||state.Outcome!=Outcome.Lose)return;
+            Emit("revive",state.Turn,quantity:steps,reason:state.Reason);
+            ended=false;state=next;Warn(state,null);readyAt=Now;
         }
         // A player booster: the board changed without a turn, or (Undo) went back to an earlier one, even after a loss.
         public void BoosterUsed(Booster booster,State next,System.Collections.Generic.IReadOnlyList<Frame> frames=null)

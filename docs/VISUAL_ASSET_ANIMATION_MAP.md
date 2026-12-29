@@ -69,6 +69,7 @@ Fresh Market (ĐỀ XUẤT 22/12/2026, thêm ID mới, không đổi ID cũ): IT
 | ANIM_18 | FLASH SALE restock drop (ĐỀ XUẤT) | 300 ms (`saleDrop`) restocked items fall in from above the board with a small ease-out-back bounce, then the normal cascade. Driven by `FeelPlanner.SaleDrops` (frame kind Sale). Reduced motion: instant |
 | ANIM_19 | Undo return (ĐỀ XUẤT) | 220 ms (`undo`) pop of the items that came back or changed. Input stays open. Reduced motion: instant |
 | ANIM_20 | Shuffle (ĐỀ XUẤT) | 460 ms (`shuffle`) every moved item flies above the tiles, through the middle of the board, to its new cell. Driven by `FeelPlanner.ShuffleMotions`. Reduced motion: instant |
+| ANIM_21 | Coin count | 550 ms (`coinCount`) số coin chạy lên và khung coin nảy nhẹ, ở màn thắng và sau quảng cáo x2. Reduced motion: hiện ngay số cuối |
 
 FeelSettings on MobilePrototype inspector, durations in seconds, clamped 0–1.2. Reduced motion bypasses tweens. Combo counts player match waves per turn, not item count. Major nonterminal reaction cooldown 3 valid turns, terminal win/lose overrides. Resolve board first; reaction does not lock input. These are prototype timings, not final acceptance. Actual UI/animation clips, mobile frame pacing, touch QA need Unity.
 
@@ -118,6 +119,13 @@ See [Mobile flow](MOBILE_FLOW.md) for Loading, Map, Settings, Win and Lose. `HOM
 | `HAND_04` / `ANIM_TUT_SWIPE` | Pointing hand of the first-time lessons and its 1.7 s swipe loop. Pivot on the finger tip, 1.12 cells wide (Microsoft Fluent Emoji 3D, MIT) (proposal 24/12/2026). See [Tutorial](TUTORIAL_SYSTEM.md) |
 | `ANIM_TUT_TAP` | The same hand tapping a booster button or an item, 1.15 s loop (`TutorialPlan.TapAt`): lifts off and grows a little, then presses. Reduced Motion: still (proposal 28/12/2026) |
 | `TUT_BUBBLE_01` / `TUT_RING_01` / `TUT_DIM_01` | Speech card over the avatar row with CHAR_01_P03 (Level 2: CHAR_02_R04, CHAR_01_P05, CHAR_01_P04), gold ring around a goal, the SALE tag, the Rival countdown or a booster button with its count badge, and the dim shader with rounded cut-outs |
+| `UI_COIN_01` / `UI_COIN_PILL_01` | Đồng xu vàng có sao và khung kem chứa số coin (29/12/2026, [COIN_ECONOMY.md](COIN_ECONOMY.md)). Dùng chung cho mọi vị trí coin dưới đây |
+| `MAP_COINS` | Số coin trên Map, bên trái `MAP_SETTINGS` |
+| `COIN_BALANCE` | Số dư ở góc trên phải của màn thắng, màn thua và hộp mua booster |
+| `WIN_06` / `WIN_07` | Nút x2 bằng quảng cáo (nhãn tím `AD`, từ Level 5) và số coin vừa được, nằm ở mép dưới bảng kết quả |
+| `LOSE_06` | Nút Revive kèm giá, nằm trên hàng Undo, Retry, Map. Mờ khi thiếu coin, ẩn khi không có board đáng bán |
+| `BUY_01` / `BUY_02` / `BUY_03` | Hộp mua một lượt booster (dùng khung `SET_01_PANEL`), nút Buy kèm giá, nút đóng |
+| `AD_TEST_01` | Quảng cáo giả để chơi thử, chỉ có trong Editor và development build |
 
 ## FLASH SALE (ĐỀ XUẤT 12/12/2026)
 HUD_18, ANIM_17 và ANIM_18 là ID mới; không đổi hoặc tái dùng ID nào trước đó (ANIM_13 SOLD OUT, ANIM_14 timer, ANIM_15/16 map, HUD_17 timer, SFX_10 SOLD OUT). SFX_11 được giữ chỗ cho âm thanh FLASH SALE, chưa có file và chưa phát. Luật và smoke test: [FLASH_SALE.md](FLASH_SALE.md).

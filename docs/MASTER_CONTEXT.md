@@ -692,6 +692,19 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 - ĐÃ KIỂM CHỨNG trên Unity 6000.0.80f1: `EndlessRushPlaySmoke` PASS (241 nước thật, 2 session, 8 cỡ màn hình, 392 hitbox, 7-wave cascade, Campaign Level 13, `EndlessRushVisualSmoke`); chụp đối chiếu trước–sau đủ trạng thái ở 1080×2340 Punch Hole Left + 6 cỡ màn phụ + Campaign Map/Level 4.
 - CHƯA KIỂM CHỨNG: thiết bị vật lý Android/iOS và GitHub Actions CI Node/dotnet (chạy khi mở PR). Chờ chủ dự án duyệt PR trước khi merge `main`. Xem [ENDLESS_RUSH_VISUAL.md](ENDLESS_RUSH_VISUAL.md).
 
+
+## Decision Log — Coin và Challenge (29/12/2026)
+- ĐÃ DUYỆT (chủ dự án): làm phần Campaign trước, gồm ví, thưởng thắng, revive, mua booster và nút x2 bằng quảng cáo; chưa gắn SDK. Bộ số Campaign dưới đây dùng để chơi thử, chỉnh lại sau nếu cần.
+- ĐÃ TRIỂN KHAI, chờ chơi thử: một loại coin, bắt đầu 150; thắng lần đầu 10/15/30/50 theo độ khó, +5 khi chuỗi thắng từ 3; revive 150, Quay lại 60, Đảo hàng 100, Búa 100.
+- Chủ dự án yêu cầu tính quảng cáo x2 coin khi thắng (29/12/2026). ĐÃ TRIỂN KHAI: nút x2 từ Level 5, chạy quảng cáo giả trong Editor và development build, ẩn ở bản release tới khi có SDK. Chưa có revive bằng quảng cáo. Thưởng thắng đã giảm từ 10/20/40/70 để bù cho x2.
+- ĐÃ TRIỂN KHAI, chờ chơi thử: revive trả về board gần nhất còn thắng được và chỉ một nước đúng, một lần mỗi ván, giữ Win Streak, đồng hồ Rival bắt đầu lại. Không bán revive khi chỉ còn cách về đầu level, vì Retry free cho đúng board đó. Undo ở màn thua mờ đi khi lùi một nước vẫn thua, trừ khi còn lượt Đảo hàng.
+- Coin chỉ dùng ở run mặc định. Không đổi level, catalog, generator, solver hay luật nước đi; mọi level vẫn thắng được không cần coin hay booster.
+- ĐỀ XUẤT, chưa code: Challenge có 3 ván free mỗi ngày, sau đó 20 coin một ván. Điểm mọi ván trong ngày cộng dồn vào thanh thưởng tối đa 320 coin. Không đặt cược, không thưởng ngẫu nhiên, coin không đổi ra ngoài game.
+- ĐÃ KIỂM CHỨNG: Unity 6000.0.80f1, trên bản ghép với `535acd7`: Expanded Checks (gồm 1.255 kiểm tra coin), `CoinSmoke` ở 390×844, 768×1024 và 360×640 (Reduced Motion), smoke của ba catalog Campaign, booster, TUT và Endless Rush. Các bộ test JS và bộ .NET chính đạt trên máy; `tests/endless-feel` chờ CI. Bot trên engine thật (`tools/coin-economy`): đạt 8 trong 9 mục tiêu cân bằng. Mục trượt: người xem hết quảng cáo đủ tiền cho 96% số lần revive chỉ với Campaign, mục tiêu tối đa 95%.
+- CHƯA KIỂM CHỨNG: máy thật, quảng cáo thật, người chơi thật, và policy với bộ phận phát hành hoặc pháp chế.
+- CHƯA CHỐT: thanh thưởng và vé Challenge, chỗ tiêu coin sau Level 50, SDK quảng cáo, quảng cáo trong Challenge, bán coin. Xem [Coin](COIN_ECONOMY.md).
+- 29/12/2026: ĐƯA LÊN MAIN theo yêu cầu chủ dự án để chơi thử. Bộ số và các luật ở trên vẫn chờ nhận xét sau khi chơi.
+
 ## Decision Log — Shared Bottom Navigation Redesign (29/12/2026)
 - ĐÃ DUYỆT VÀ TRIỂN KHAI (chủ dự án chốt từ demo): thống nhất thanh Footer dùng chung **Basic 1 (Clean Divider Bar) • P5 Adaptive Theme** cho cả Home (`MobilePrototype.LevelMap.cs`) và Challenge (`MobilePrototype.EndlessRush.cs`) qua `MobilePrototype.BottomNav.cs` (`SharedNavHeightRatio = 0.182f`).
 - Ba tab bằng nhau **Shop — Home — Challenge** (đổi nhãn tab giữa từ `Play` thành `Home`, tách nút CTA `MAP_PLAY` lên trên thanh footer để hết nhảy layout và không trùng 2 chữ `PLAY` ở Endless Rush). Màu sắc thích ứng theo màn hình: Home tím mận hồng ấm (`#733282 → #411652`, viền `#FFC8DE`), Challenge xanh teal đậm (`#0D8280 → #05474A`, viền `#FFE28A`).

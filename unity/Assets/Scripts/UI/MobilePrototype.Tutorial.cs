@@ -86,7 +86,7 @@ namespace SupermarketRush.Mobile
 
         private void EndLesson()
         {
-            lesson=TutorialLesson.None;lessonState=null;
+            lesson=TutorialLesson.None;lessonState=null;pointingRevive=false;
             StopLessonSearch();
             if(lessonLayer!=null){lessonLayer.gameObject.SetActive(false);Destroy(lessonLayer.gameObject);}
             if(lessonDimMaterial!=null)Destroy(lessonDimMaterial);
@@ -149,6 +149,7 @@ namespace SupermarketRush.Mobile
         // A stable new board after a move: what the player did decides the next step.
         private void AdvanceLesson()
         {
+            if(pointingRevive){SetLessonStep(LessonStep.Quiet);return;} // The player has moved: the revive has kept its word.
             if(LessonBooster.HasValue){AdvanceBoosterLesson();return;}
             if(lesson==TutorialLesson.Basics)
             {
@@ -214,7 +215,7 @@ namespace SupermarketRush.Mobile
 
         private void TickLesson()
         {
-            if(lesson==TutorialLesson.None||lessonLayer==null)return;
+            if((lesson==TutorialLesson.None&&!pointingRevive)||lessonLayer==null)return;
             bool open=screen=="game"&&modal==null&&loadingView==null&&introView==null&&!appPaused;
             bool live=open&&!busy&&state!=null&&state.Outcome==Outcome.Playing;
             float delta=Mathf.Min(Time.unscaledDeltaTime,.1f);
