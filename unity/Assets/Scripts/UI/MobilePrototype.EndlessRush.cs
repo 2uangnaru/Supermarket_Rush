@@ -195,7 +195,7 @@ namespace SupermarketRush.Mobile
             erScore=erBest=erCharge=erFeedback=erBonus=erFooter=null;
             erRecord=erSaleTag=erFill=erBestCrown=erBannerGlow=erSaleBannerArt=null;
             erSegments=null;
-            erReferenceAspect=-1f;erReferenceHeader=null;
+            erReferenceAspect=-1f;erReferenceHeader=null;erSettingsCorner=null;
             erDisplayed=null;erSession=null;erPointer=null;erBusy=false;erPreview=false;erRecordShown=false;erSelected=-1;erSalesCount=0;erModalKind="";
             Array.Clear(erCells,0,erCells.Length);
         }
@@ -366,11 +366,11 @@ namespace SupermarketRush.Mobile
             erCharge=ERCleanText(salePlaque.rectTransform,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.08f,.10f,.92f,.90f,70f,ERChocolate);
             erCharge.fontStyle=FontStyles.Bold;
 
-            // Play-Mode-grade 512px 6-layer sculpted 3D Golden Tray + Clean Deep-Teal Backing (kept from approved board)
+            // Play-Mode-grade sleek 512px 6-layer sculpted 3D Golden Tray (slim rim + larger 88.4% grid)
             erBoard=ERFit(erContent,"ER_BOARD",.004f,.055f,.996f,.62f,1);
-            ERSkinImage(erBoard,"ER_BOARD_OPAQUE_WELL",ERSkin.BoardBacking3D,.078f,.078f,.922f,.922f);
+            ERSkinImage(erBoard,"ER_BOARD_OPAQUE_WELL",ERSkin.BoardBacking3D,.052f,.052f,.948f,.948f);
             ERSkinImage(erBoard,"ER_BOARD_FRAME_01",ERSkin.BoardTray3D,0,0,1,1);
-            erGrid=Panel(erBoard,"ER_GRID",Color.clear,false);Stretch(erGrid,.085f,.085f,.915f,.915f);
+            erGrid=Panel(erBoard,"ER_GRID",Color.clear,false);Stretch(erGrid,.058f,.058f,.942f,.942f);
             for(int index=0;index<EndlessSnapshot.Count;index++)ERBuildCell(index);
             var hit=Panel(erGrid,"ER_BOARD_INPUT",new Color(1,1,1,0));Stretch(hit,0,0,1,1);
             hit.GetComponent<Image>().raycastTarget=true;erPointer=hit.gameObject.AddComponent<EndlessRushPointer>();erPointer.Gesture=ERGesture;

@@ -67,30 +67,30 @@ namespace SupermarketRush.Mobile
                     }
                     case ERSkin.BoardTray3D:
                     {
-                        // 6-layer sculpted 3D golden-amber board tray matching Play Mode's BoardTrayGraphic depth/bevel/inner wall (zero center smudge!).
+                        // Sleek 6-layer sculpted 3D golden-amber rim matched to Play Mode thickness (slim, crisp bevel, zero bloat).
                         float ny=(y+1f)*.5f;
-                        float dDepth=ERRoundDistance(x,y+.055f,.955f,.925f,.165f);
-                        float dOuter=ERRoundDistance(x,y,.955f,.945f,.165f);
-                        float dBevel=ERRoundDistance(x,y,.932f,.922f,.148f);
-                        float dFrame=ERRoundDistance(x,y,.902f,.892f,.132f);
-                        float dInnerWall=ERRoundDistance(x,y,.848f,.848f,.102f);
-                        float dHole=ERRoundDistance(x,y,.822f,.822f,.088f);
+                        float dDepth=ERRoundDistance(x,y+.034f,.970f,.950f,.135f);
+                        float dOuter=ERRoundDistance(x,y,.970f,.964f,.135f);
+                        float dBevel=ERRoundDistance(x,y,.952f,.946f,.122f);
+                        float dFrame=ERRoundDistance(x,y,.932f,.926f,.110f);
+                        float dInnerWall=ERRoundDistance(x,y,.900f,.900f,.090f);
+                        float dHole=ERRoundDistance(x,y,.882f,.882f,.080f);
 
-                        float aOuter=Mathf.Max(ERCover(dDepth,.010f),ERCover(dOuter,.010f));
-                        float aHole=ERCover(dHole,.010f);
+                        float aOuter=Mathf.Max(ERCover(dDepth,.009f),ERCover(dOuter,.009f));
+                        float aHole=ERCover(dHole,.009f);
                         a=Mathf.Clamp01(aOuter*(1f-aHole));
 
                         Color depthCol=Color.Lerp(new Color32(146,56,4,255),new Color32(186,84,10,255),ny);
                         Color outerCol=Color.Lerp(new Color32(196,86,8,255),new Color32(236,136,22,255),ny);
-                        Color bevelCol=Color.Lerp(new Color32(255,222,126,255),new Color32(255,248,208,255),ny);
+                        Color bevelCol=Color.Lerp(new Color32(255,224,132,255),new Color32(255,249,214,255),ny);
                         Color frameCol=Color.Lerp(new Color32(238,136,16,255),new Color32(255,204,68,255),ny);
                         Color innerCol=Color.Lerp(new Color32(12,92,96,255),new Color32(6,58,64,255),ny);
 
                         c=depthCol;
-                        c=ERLayer(c,outerCol,ERCover(dOuter,.010f));
-                        c=ERLayer(c,bevelCol,ERCover(dBevel,.010f));
-                        c=ERLayer(c,frameCol,ERCover(dFrame,.010f));
-                        c=ERLayer(c,innerCol,ERCover(dInnerWall,.010f));
+                        c=ERLayer(c,outerCol,ERCover(dOuter,.009f));
+                        c=ERLayer(c,bevelCol,ERCover(dBevel,.009f));
+                        c=ERLayer(c,frameCol,ERCover(dFrame,.009f));
+                        c=ERLayer(c,innerCol,ERCover(dInnerWall,.009f));
                         break;
                     }
                     case ERSkin.BoardBacking3D:
@@ -443,21 +443,25 @@ namespace SupermarketRush.Mobile
                 for(int j=0;j<4;j++)vertices[v+j]=rotation*(vertices[v+j]-center)+center+shift;
             }
         }
+        private RectTransform erSettingsCorner;
         private void ERReferenceTitle()
         {
-            erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.896f,1,.996f);
-            // Option 2 (Approved): remove top-left Back button so ENDLESS RUSH breathes freely; Quit/Home lives inside Settings.
-            ERIconButton(erReferenceHeader,"ER_SETTINGS",ERSkin.Gear,.852f,.976f,ERShowSettings);
+            // Settings sits neatly in the dedicated top-right safe corner (above the title row),
+            // so ENDLESS RUSH centers symmetrically at exact 50% width with full breathing room!
+            erSettingsCorner=Panel(erContent,"ER_SETTINGS_CORNER",Color.clear,false);Stretch(erSettingsCorner,0f,.932f,1f,.994f);
+            ERIconButton(erSettingsCorner,"ER_SETTINGS",ERSkin.Gear,.854f,.976f,ERShowSettings);
+
+            erReferenceHeader=Panel(erContent,"ER_REFERENCE_HEADER",Color.clear,false);Stretch(erReferenceHeader,0,.860f,1,.946f);
             if(VisualSlot.Find("ER_GAME_TITLE_01")!=null)
             {
-                ERArt(erReferenceHeader,"ER_TITLE","ER_GAME_TITLE_01",.115f,.02f,.845f,.96f,true);
+                ERArt(erReferenceHeader,"ER_TITLE","ER_GAME_TITLE_01",.085f,.02f,.915f,.98f,true);
                 return;
             }
-            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.14f,.14f,.82f,.91f,116f,new Color32(255,237,185,255),new Color32(5,57,58,255));
+            var t=ERText(erReferenceHeader,"ER_TITLE","ENDLESS RUSH",TypographyPresetId.DisplayTitle,.10f,.14f,.90f,.91f,116f,new Color32(255,237,185,255),new Color32(5,57,58,255));
             t.OnPreRenderText+=ERArchTitle;
             for(int side=0;side<2;side++)for(int i=0;i<2;i++)
             {
-                float cx=side==0?.135f:.825f,cy=i==0?.27f:.43f;
+                float cx=side==0?.095f:.905f,cy=i==0?.27f:.43f;
                 var ray=ERSkinImage(erReferenceHeader,"ER_TITLE_RAY_"+side+"_"+i,ERSkin.Accent,cx-.023f,cy-.035f,cx+.023f,cy+.035f);
                 ray.rectTransform.localRotation=Quaternion.Euler(0,0,(side==0?1:-1)*(i==0?16:-31));
             }
@@ -522,7 +526,17 @@ namespace SupermarketRush.Mobile
             if(Mathf.Abs(erReferenceAspect-layout.Aspect)<.00001f)return;
             erReferenceAspect=layout.Aspect;
             erContent.GetComponent<AspectRatioFitter>().aspectRatio=layout.Aspect;
-            if(erReferenceHeader!=null)Stretch(erReferenceHeader,0,layout.HeaderBottom,1,layout.HeaderTop);
+            if(erSettingsCorner!=null)
+            {
+                float cornerH=Mathf.Clamp(.106f*layout.Aspect,.052f,.060f);
+                Stretch(erSettingsCorner,0f,.996f-cornerH,1f,.996f);
+            }
+            if(erReferenceHeader!=null)
+            {
+                float titleTop=Mathf.Min(.946f,layout.HeaderTop);
+                float titleBot=Mathf.Max(layout.HudTop-.006f,titleTop-.074f);
+                Stretch(erReferenceHeader,0,titleBot,1,titleTop);
+            }
             float side=(1-layout.BoardWidth)*.5f;
             Stretch((RectTransform)erBoard.parent,side,layout.BoardBottom,1-side,layout.BoardTop);
             // Optical alignment compensating transparent margins in ER_HUD_SCORE_01 and FLASH_SALE_BODY_GOLD:
