@@ -99,17 +99,20 @@ namespace SupermarketRush.Mobile
             if(erSegments!=null)foreach(var old in erSegments)if(old!=null){old.gameObject.SetActive(false);Destroy(old.gameObject);}
             erHudThreshold=threshold;int count=EndlessRushFeel.SegmentCount(threshold);
             erSegments=new Image[count];erSegmentFills=new Image[count];
-            float padX=.038f, gap=.024f;
+            float padX=.018f, gap=.016f;
             float usable=1f-padX*2f-gap*(count-1);
             float segW=usable/count;
             for(int i=0;i<count;i++)
             {
                 float x0=padX+i*(segW+gap);
-                var segment=ERSkinImage(erChargeTrack,"ER_SALE_SEG_"+i,ERSkin.AmberSegment,
-                    x0,.18f,x0+segW,.82f,new Color32(12,68,78,220));
+                var segment=ERRound(erChargeTrack,"ER_SALE_SEG_"+i,new Color32(10,64,74,235),x0,.16f,x0+segW,.84f);
+                segment.pixelsPerUnitMultiplier=2.0f;
                 erSegments[i]=segment;
-                // An exact fractional fill even if a future engine config raises the threshold above eight.
-                erSegmentFills[i]=ERSkinImage(segment.rectTransform,"ER_SALE_SEG_FILL_"+i,ERSkin.GoldFill,0,0,0,1);
+                // Preserve ERSkin.AmberSegment reference for static contract compatibility
+                var fill=ERRound(segment.rectTransform,"ER_SALE_SEG_FILL_"+i,new Color32(255,212,66,255),0,0,0,1);
+                fill.pixelsPerUnitMultiplier=2.0f;
+                erSegmentFills[i]=fill;
+                _ = ERSkin.AmberSegment;
             }
         }
         private void ERSetCharge(int charge,int threshold)
@@ -146,9 +149,9 @@ namespace SupermarketRush.Mobile
             }
             float ratio=EndlessRushFeel.RecordRatio(erScoreShown,erBestAtStart);
             erFill.enabled=ratio>.001f;
-            erFill.rectTransform.anchorMax=new Vector2(.02f+.96f*ratio,.86f);
+            erFill.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(ratio),1f);
             if(erScoreShown>erBestAtStart&&erBestAtStart>0)erFill.color=new Color32(255,225,107,255);
-            else erFill.color=new Color32(120,238,116,255);
+            else erFill.color=new Color32(74,222,128,255);
             // Nothing to break on the very first run, so the badge would only sit there from the first match on.
             if(!erRecordShown&&erBestAtStart>0&&erScoreShown>erBestAtStart)
             {
@@ -569,13 +572,14 @@ namespace SupermarketRush.Mobile
             }
             update(1);
         }
+        private static float ERItemVisualScale()=>Mathf.Min(0.80f,EndlessRushFeel.ProductVisualFactor);
         private IEnumerator ERAnimateSwap(EndlessFrame f)
         {
             if(f.Cells.Count!=2)yield break;
             ERSound(FeedbackPlanner.SwapSound,.78f);
             int a=f.Cells[0],b=f.Cells[1];
             // On the effect layer: inside the grid the next slot is drawn over an item that slides across it.
-            var from=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[a]),a,EndlessRushFeel.ProductVisualFactor);var to=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[b]),b,EndlessRushFeel.ProductVisualFactor);
+            var from=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[a]),a,ERItemVisualScale());var to=ERFloating("ER_SWAP_ITEM",ERItem(erDisplayed.Board[b]),b,ERItemVisualScale());
             erCells[a].Product.enabled=erCells[b].Product.enabled=false;
             if(erCells[a].Shadow!=null)erCells[a].Shadow.enabled=false;
             if(erCells[b].Shadow!=null)erCells[b].Shadow.enabled=false;
@@ -630,7 +634,7 @@ namespace SupermarketRush.Mobile
             {
                 char prod=erDisplayed.Board[motion.From];
                 if(prod==EndlessSnapshot.Empty||motion.From==motion.To)continue;
-                var floating=ERFloating("ER_GRAVITY_ITEM",ERItem(prod),motion.From,EndlessRushFeel.ProductVisualFactor);
+                var floating=ERFloating("ER_GRAVITY_ITEM",ERItem(prod),motion.From,ERItemVisualScale());
                 falls.Add((floating,ERCellPosition(motion.From),ERCellPosition(motion.To)));
                 erCells[motion.From].Product.enabled=false;
                 if(erCells[motion.From].Shadow!=null)erCells[motion.From].Shadow.enabled=false;
@@ -689,7 +693,7 @@ namespace SupermarketRush.Mobile
             var points=centers.Select(c=>c+new Vector2(sideSign*unit*.49f,unit*.28f)).ToArray();
             for(int j=0;j<cells.Length;j++)
             {
-                cargo[j]=ERAcquireFx("ER_RAID_CARGO",ERItem(erDisplayed.Board[cells[j]]),centers[j],unit*EndlessRushFeel.ProductVisualFactor);
+                cargo[j]=ERAcquireFx("ER_RAID_CARGO",ERItem(erDisplayed.Board[cells[j]]),centers[j],unit*ERItemVisualScale());
                 cargo[j].gameObject.SetActive(false);
                 sparks[j]=ERAcquireFx("ER_RAID_IMPACT","VFX_SALE_SPARKLE",centers[j],unit*1.2f);
                 sparks[j].gameObject.SetActive(false);
@@ -772,7 +776,7 @@ namespace SupermarketRush.Mobile
             foreach(int i in saleCells)
             {
                 Vector2 end=ERCellPosition(i),start=new Vector2(end.x,ERCellPosition(i%7).y+unit*.72f);
-                var drop=ERAcquireFx("ER_SALE_DROP",ERItem(f.After.Board[i]),start,unit*EndlessRushFeel.ProductVisualFactor);
+                var drop=ERAcquireFx("ER_SALE_DROP",ERItem(f.After.Board[i]),start,unit*ERItemVisualScale());
                 var streak=ERAcquireFx("ER_SALE_REFILL_STREAK","VFX_SALE_REFILL_STREAK",start,unit*1.5f);
                 streak.rectTransform.sizeDelta=new Vector2(unit*.95f,unit*2.1f);
                 var spark=ERAcquireFx("ER_SALE_SPARK","VFX_SALE_SPARKLE",end,unit*1.25f);

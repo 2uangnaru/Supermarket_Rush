@@ -401,45 +401,49 @@ namespace SupermarketRush.Mobile
             ERSkinImage(register,"ER_HUD_SCORE_01",ERSkin.DemoRegisterGold,0,0,1,1);
 
             // Left LCD Screen (SCORE + MOVE X + Large Yellow Score)
-            var lcd=ERSkinImage(register,"ER_LCD_SCREEN",ERSkin.DemoLcdScreen,.028f,.14f,.585f,.88f).rectTransform;
-            var lblScore=ERCleanText(lcd,"ER_LCD_LABEL","SCORE",TypographyPresetId.SmallLabel,.06f,.68f,.50f,.92f,24f,new Color32(110,231,223,255));
+            var lcd=ERSkinImage(register,"ER_LCD_SCREEN",ERSkin.DemoLcdScreen,.026f,.13f,.585f,.89f).rectTransform;
+            var lblScore=ERCleanText(lcd,"ER_LCD_LABEL","SCORE",TypographyPresetId.SmallLabel,.07f,.67f,.50f,.91f,26f,new Color32(110,231,223,255));
             lblScore.alignment=TextAlignmentOptions.Left;lblScore.fontStyle=FontStyles.Bold;
-            erMoveCount=ERCleanText(lcd,"ER_MOVE_COUNT","MOVE 0",TypographyPresetId.SmallLabel,.46f,.68f,.94f,.92f,24f,new Color32(110,231,223,255));
+            erMoveCount=ERCleanText(lcd,"ER_MOVE_COUNT","MOVE 0",TypographyPresetId.SmallLabel,.46f,.67f,.93f,.91f,26f,new Color32(110,231,223,255));
             erMoveCount.alignment=TextAlignmentOptions.Right;erMoveCount.fontStyle=FontStyles.Bold;
-            erScore=ERText(lcd,"ER_SCORE","0",TypographyPresetId.RewardNumber,.06f,.08f,.94f,.68f,94f);
+            erScore=ERText(lcd,"ER_SCORE","0",TypographyPresetId.RewardNumber,.07f,.09f,.93f,.67f,112f);
             typography.Apply(erScore,TypographyPresetId.RewardNumber,
                 outlineOverride:new Color32(102,40,6,255),
                 colorOverride:new Color32(255,232,107,255),
                 alignmentOverride:TextAlignmentOptions.Left,
-                maxSizeOverride:94f,
+                maxSizeOverride:112f,
                 useOutlineOverride:true,
                 useShadowOverride:true,
-                shadowOverride:new Color32(18,42,46,200),
-                outlineWidthOverride:0.14f,
-                faceDilateOverride:0.05f,
+                shadowOverride:new Color32(12,38,44,210),
+                outlineWidthOverride:0.15f,
+                faceDilateOverride:0.055f,
                 shadowOffsetOverride:new Vector2(0f,-0.28f),
                 contentHint:"0");
 
-            // Right BEST Column (BEST + % + Crown + Number + Record Progress Bar)
-            var bestBox=ERSkinImage(register,"ER_BEST_BOX",ERSkin.DemoBestBox,.605f,.14f,.972f,.88f).rectTransform;
-            var bestHead=ERCleanText(bestBox,"ER_BEST_HEAD","BEST",TypographyPresetId.SmallLabel,.08f,.70f,.52f,.92f,22f,new Color32(255,246,209,255));
+            // Right BEST Column (BEST + % + Crown + Number + Smooth Rounded Progress Bar)
+            var bestBox=ERSkinImage(register,"ER_BEST_BOX",ERSkin.DemoBestBox,.605f,.13f,.974f,.89f).rectTransform;
+            var bestHead=ERCleanText(bestBox,"ER_BEST_HEAD","BEST",TypographyPresetId.SmallLabel,.09f,.69f,.52f,.91f,24f,new Color32(255,246,209,255));
             bestHead.alignment=TextAlignmentOptions.Left;bestHead.fontStyle=FontStyles.Bold;
-            erBestPct=ERCleanText(bestBox,"ER_BEST_PCT","0%",TypographyPresetId.SmallLabel,.48f,.70f,.92f,.92f,22f,new Color32(255,246,209,255));
+            erBestPct=ERCleanText(bestBox,"ER_BEST_PCT","0%",TypographyPresetId.SmallLabel,.48f,.69f,.91f,.91f,24f,new Color32(255,246,209,255));
             erBestPct.alignment=TextAlignmentOptions.Right;erBestPct.fontStyle=FontStyles.Bold;
-            erBestCrown=ERCrownArt(bestBox,"ER_BEST_CROWN",.07f,.34f,.26f,.66f);
-            erBest=ERText(bestBox,"ER_BEST","0",TypographyPresetId.RewardNumber,.27f,.32f,.93f,.68f,56f,Color.white,new Color32(123,48,10,255));
+            erBestCrown=ERCrownArt(bestBox,"ER_BEST_CROWN",.08f,.35f,.27f,.67f);
+            erBest=ERText(bestBox,"ER_BEST","0",TypographyPresetId.RewardNumber,.28f,.33f,.92f,.69f,64f,Color.white,new Color32(123,48,10,255));
             typography.Apply(erBest,TypographyPresetId.RewardNumber,
                 outlineOverride:new Color32(123,48,10,255),
                 colorOverride:Color.white,
                 alignmentOverride:TextAlignmentOptions.Left,
-                maxSizeOverride:56f,
+                maxSizeOverride:64f,
                 useOutlineOverride:true,
                 useShadowOverride:false,
                 outlineWidthOverride:0.14f,
-                faceDilateOverride:0.04f,
+                faceDilateOverride:0.045f,
                 contentHint:"0");
-            var track=ERSkinImage(bestBox,"ER_RECORD_TRACK",ERSkin.BrownWell,.08f,.12f,.92f,.27f);
-            erFill=ERSkinImage(track.rectTransform,"ER_RECORD_FILL",ERSkin.GoldFill,.02f,.14f,.02f,.86f,new Color32(120,238,116,255));
+            var trackRim=ERRound(bestBox,"ER_RECORD_TRACK_RIM",new Color32(255,242,188,165),.08f,.11f,.92f,.29f);
+            trackRim.pixelsPerUnitMultiplier=1.6f;
+            var track=ERRound(trackRim.rectTransform,"ER_RECORD_TRACK",new Color32(48,16,4,195),.025f,.12f,.975f,.88f);
+            track.pixelsPerUnitMultiplier=1.8f;
+            erFill=ERRound(track.rectTransform,"ER_RECORD_FILL",new Color32(74,222,128,255),0f,0f,0f,1f);
+            erFill.pixelsPerUnitMultiplier=1.8f;
 
             // NEW RECORD! Pill perched at top-right of Cash Register
             erRecord=ERSkinImage(register,"ER_NEW_RECORD",ERSkin.DemoRibbonRed,.61f,.84f,.965f,1.12f);
@@ -448,15 +452,18 @@ namespace SupermarketRush.Mobile
             erRecord.gameObject.SetActive(false);
 
             // Full-width Horizontal Dedicated Flash Sale Bar (Web Demo parity)
-            var saleBounds=Panel(erContent,"ER_SALE_BOUNDS",Color.clear,false);Stretch(saleBounds,.028f,.698f,.972f,.776f);
+            var saleBounds=Panel(erContent,"ER_SALE_BOUNDS",Color.clear,false);Stretch(saleBounds,.026f,.698f,.974f,.776f);
             var sale=Panel(saleBounds,"ER_SALE",Color.clear,false);Stretch(sale,0,0,1,1);erSaleRoot=sale;
             ERSkinImage(sale,"ER_SALE_BG",ERSkin.DemoSaleBox,0,0,1,1);
             erSaleTag=ERArt(sale,"ER_SALE_TAG","FLASH_SALE_BODY_GRAY",.028f,.14f,.135f,.88f,true,ERGold);
             var saleTitle=ERCleanText(sale,"ER_SALE_TITLE","FLASH SALE",TypographyPresetId.SmallLabel,.155f,.54f,.66f,.86f,28f,new Color32(255,244,204,255));
             saleTitle.alignment=TextAlignmentOptions.Left;saleTitle.fontStyle=FontStyles.Bold;
-            erCharge=ERCleanText(sale,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.66f,.52f,.96f,.88f,36f,new Color32(255,225,107,255));
+            erCharge=ERCleanText(sale,"ER_SALE_COUNT","0/4",TypographyPresetId.GameplayCounter,.66f,.52f,.96f,.88f,38f,new Color32(255,225,107,255));
             erCharge.alignment=TextAlignmentOptions.Right;erCharge.fontStyle=FontStyles.Bold;
-            var saleTrack=ERSkinImage(sale,"ER_SALE_TRACK",ERSkin.DemoLcdScreen,.155f,.18f,.962f,.49f);
+            var saleTrackRim=ERRound(sale,"ER_SALE_TRACK_RIM",new Color32(130,240,230,255),.155f,.16f,.962f,.48f);
+            saleTrackRim.pixelsPerUnitMultiplier=1.6f;
+            var saleTrack=ERRound(saleTrackRim.rectTransform,"ER_SALE_TRACK",new Color32(4,37,44,255),.012f,.12f,.988f,.88f);
+            saleTrack.pixelsPerUnitMultiplier=1.8f;
             erChargeTrack=saleTrack.rectTransform;ERMakeChargeSegments(initial.SaleThreshold);
 
             erBoard=ERFit(erContent,"ER_BOARD",.022f,.062f,.978f,.620f,1);
@@ -513,15 +520,16 @@ namespace SupermarketRush.Mobile
             float l=col/7f,b=(6-row)/7f,r=(col+1)/7f,t=(7-row)/7f;
             var root=Panel(erGrid,$"ER_CELL_R{row+1:00}_C{col+1:00}",Color.clear,false);
             Stretch(root,l,b,r,t);
-            var edge=ERSkinImage(root,"ER_CELL_EDGE",ERSkin.Tile,.020f,.020f,.980f,.980f,ERTeal);
-            var face=ERSkinImage(root,"ER_CELL_FACE",ERSkin.Tile,.038f,.038f,.962f,.962f,Color.white);
-            var threat=ERSkinImage(root,"ER_CELL_THREAT",ERSkin.Tile,.055f,.055f,.945f,.945f,Color.clear);
-            var selection=ERRound(root,"ER_CELL_SELECTION",new Color(1,.82f,.24f,.28f),.085f,.085f,.915f,.915f);
+            var edge=ERSkinImage(root,"ER_CELL_EDGE",ERSkin.Tile,.042f,.042f,.958f,.958f,new Color32(6,72,78,255));
+            var face=ERSkinImage(root,"ER_CELL_FACE",ERSkin.Tile,.058f,.058f,.942f,.942f,Color.white);
+            var threat=ERSkinImage(root,"ER_CELL_THREAT",ERSkin.Tile,.065f,.065f,.935f,.935f,Color.clear);
+            var selection=ERRound(root,"ER_CELL_SELECTION",new Color(1,.88f,.32f,.32f),.065f,.065f,.935f,.935f);
             selection.enabled=false;
-            var shadow=ERSkinImage(root,"ER_ITEM_SHADOW",ERSkin.ItemShadow,.06f,.02f,.94f,.90f);
-            float inset=(1-EndlessRushFeel.ProductVisualFactor)*.5f;
+            var shadow=ERSkinImage(root,"ER_ITEM_SHADOW",ERSkin.ItemShadow,.12f,.08f,.88f,.84f);
+            // Crisp 80% item fit inside each square teal cell so tiles read clearly without overlapping neighbors!
+            const float inset=0.10f;
             var product=ERArt(root,"ER_PRODUCT","ITEM_01",inset,inset,1-inset,1-inset);
-            var stamp=ERArt(root,"ER_STAMP","BOARD_SOLD_OUT_01",.04f,.04f,.96f,.96f);
+            var stamp=ERArt(root,"ER_STAMP","BOARD_SOLD_OUT_01",.10f,.10f,.90f,.90f);
             var urgency=ERSkinImage(root,"ER_WARNING_RAYS",ERSkin.Urgency,-.25f,-.25f,1.25f,1.25f);
             var glow=ERSkinImage(root,"ER_WARNING_HALO",ERSkin.NeonHalo,-.14f,-.14f,1.14f,1.14f);
             var core=ERSkinImage(root,"ER_WARNING_NEON",ERSkin.NeonCore,-.14f,-.14f,1.14f,1.14f);
