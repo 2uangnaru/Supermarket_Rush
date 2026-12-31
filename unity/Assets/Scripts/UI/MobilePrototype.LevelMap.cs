@@ -419,10 +419,10 @@ namespace SupermarketRush.Mobile
             if (mapLogo != null)
             {
                 mapLogo.anchorMin = new Vector2(.027f, 1f);
-                mapLogo.anchorMax = new Vector2(.321f, 1f);
+                mapLogo.anchorMax = new Vector2(.345f, 1f);
                 mapLogo.pivot = new Vector2(.5f, 1f);
-                mapLogo.anchoredPosition = new Vector2(0f, -mapWidth * .0089f);
-                mapLogo.sizeDelta = new Vector2(0f, mapWidth * .1280f);
+                mapLogo.anchoredPosition = new Vector2(0f, -mapWidth * .0060f);
+                mapLogo.sizeDelta = new Vector2(0f, mapWidth * .210f);
             }
             if (mapSettings != null)
             {
