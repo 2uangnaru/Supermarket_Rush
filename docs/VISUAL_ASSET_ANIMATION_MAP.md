@@ -33,7 +33,8 @@
 | HUD_06 | Bottom control strip | Sprite background; booster placeholders in normal mode and authoring controls in debug |
 | HUD_07 | Feedback/result text | Text node |
 | HUD_08 | Top-left logo | Optional sprite above the title fallback |
-| HUD_09 | Top-right gameplay Settings | Button with optional sprite and gear/text fallback |
+| HUD_09 | Footer right gameplay Settings (ĐÃ DUYỆT 31/12/2026, Option 2) | Nút bánh răng xanh ngồi ngang hàng cụm 3 Booster trên kệ mini xanh–kem riêng (`SETTINGS_SHELF_BLUE`) bên phải quầy hồng (`BOOSTER_SHELF_WOOD`). |
+| SETTINGS_SHELF_BLUE | Kệ mini xanh dương–kem bên phải quầy Booster (additive ID, 31/12/2026) | Sprite 260×400 đồng bộ ánh sáng và mặt bàn 2.5D với `BOOSTER_SHELF_WOOD` (1024×400), tự kéo bleed dưới Safe Area. |
 | HUD_10 | Turn counter below Settings | Panel with label and total valid turns played |
 | HUD_11 | VS strip above the board | Container for avatars, reaction labels, HUD_11_BADGE and two meters |
 | HUD_12 | Player progress track | Collected goal items divided by total goal items |

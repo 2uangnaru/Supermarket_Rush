@@ -46,7 +46,7 @@ namespace SupermarketRush.Mobile
         }
         private CatalogChoice loadedCatalogChoice=CatalogChoice.Production;
         private RectTransform saleBanner;
-        private RectTransform levelBadgeOuter, goalsInner, boosterCluster, boosterShelf, boosterShelfBleed;
+        private RectTransform levelBadgeOuter, goalsInner, boosterCluster, boosterShelf, boosterShelfBleed, settingsShelfBleed;
         private AspectRatioFitter levelBadgeFitter;
         private Image levelBadgeImage;
         private RectTransform rivalCountdownRoot;
@@ -221,9 +221,10 @@ namespace SupermarketRush.Mobile
             else
             {
                 BuildBoosterShelf();
-                AddBoosterSlot(Booster.Undo,VisualIds.BoosterLeft,.110f,.330f);
-                AddBoosterSlot(Booster.Shuffle,VisualIds.BoosterCenter,.390f,.610f);
-                AddBoosterSlot(Booster.Hammer,VisualIds.BoosterRight,.670f,.890f);
+                AddBoosterSlot(Booster.Undo,VisualIds.BoosterLeft,GameplayHudLayout.BoosterSlotLeftBox.X0,GameplayHudLayout.BoosterSlotLeftBox.X1);
+                AddBoosterSlot(Booster.Shuffle,VisualIds.BoosterCenter,GameplayHudLayout.BoosterSlotCenterBox.X0,GameplayHudLayout.BoosterSlotCenterBox.X1);
+                AddBoosterSlot(Booster.Hammer,VisualIds.BoosterRight,GameplayHudLayout.BoosterSlotRightBox.X0,GameplayHudLayout.BoosterSlotRightBox.X1);
+                AddFooterSettingsSlot(GameplayHudLayout.FooterSettingsSlotBox.X0,GameplayHudLayout.FooterSettingsSlotBox.X1);
             }
             reactionText=Label(reaction,"ReactionText",TypographyPresetId.ComboFeedback,maxSize:84f);Stretch(reactionText.rectTransform,.24f,0,.76f,1);
             playerPop=SpriteSlot(reaction,VisualIds.PlayerPop,0,0,.24f,1);rivalPop=SpriteSlot(reaction,VisualIds.RivalPop,.76f,0,1,1);
@@ -247,7 +248,7 @@ namespace SupermarketRush.Mobile
         }
         private void BuildGameplayHud()
         {
-            // Row 1 (Top): Aspect-locked Level Badge strictly centered on x=0.50 + Settings top-right.
+            // Row 1 (Top): Aspect-locked Level Badge strictly centered on x=0.50 (Settings sits on the Footer Blue Mini Counter).
             var badgeBox=GameplayHudLayout.LevelBadgeBox(LevelDifficultyClass.Normal);
             levelBadgeOuter=Panel(header,VisualIds.LevelBadge,Color.clear,false);
             Stretch(levelBadgeOuter,badgeBox.X0,badgeBox.Y0,badgeBox.X1,badgeBox.Y1);
@@ -265,23 +266,6 @@ namespace SupermarketRush.Mobile
             var txtBox=GameplayHudLayout.LevelBadgeTextBounds(LevelDifficultyClass.Normal);
             Stretch(title.rectTransform,txtBox.X0,txtBox.Y0,txtBox.X1,txtBox.Y1);
             VisualSlot.Mark(title,VisualIds.Title);
-
-            if(!debugPlayMode)
-            {
-                var setBox=GameplayHudLayout.SettingsBox;
-                var button=AddControl("Settings",header,setBox.X0,setBox.Y0,setBox.X1,setBox.Y1,()=>ShowSettings("game"));
-                var image=button.GetComponent<Image>();
-                VisualSlot.Mark(button,VisualIds.Settings);
-                VisualSlot.Skin(image,VisualIds.Settings,Blue,true);
-                var caption=button.GetComponentInChildren<TMP_Text>();
-                if(image.sprite!=null)caption.text="";
-                else if(caption.font!=null&&caption.font.HasCharacter('⚙'))
-                {
-                    caption.text="⚙";
-                    caption.fontSize=72;
-                    caption.fontSizeMax=72;
-                }
-            }
 
             // Row 2 (Middle): Aspect-locked Shopping List strictly centered on x=0.50; FLASH SALE hanging tag right.
             var shopBox=GameplayHudLayout.ShoppingListBox;
@@ -410,50 +394,73 @@ namespace SupermarketRush.Mobile
         }
         private void BuildBoosterShelf()
         {
-            // Elevated Option 1 solid 2.5D supermarket counter with sculpted rounded side ends and tall lower fascia
-            // (provides ~54-60dp safe Ad Banner clearance below the front pink rim without touching shadows or boosters).
-            // Aspect-locked to native 1024x400 so 2.5D perspective never squashes on 16:9 phones or 3:4 tablets,
-            // while a bottom-edge extrusion seamlessly fills any bottom Safe Area / Home Indicator inset.
+            // Approved Option 2 Dual Counter (31/12/2026):
+            // Left Pink Counter displays 3 symmetrically spaced Boosters; Right Sky-Blue Mini Counter holds Settings
+            // strictly level on the exact same countertop plane. Both share one aspect-locked stage so spacing and alignment
+            // never drift across phones (9:16..22.5:9) or tablets (3:4), with independent bottom Safe-Area bleeds.
             var shBox=GameplayHudLayout.BoosterShelfBox;
             var shelfOuter=Panel(footer,"BoosterShelfOuter",Color.clear,false);
             Stretch(shelfOuter,shBox.X0,shBox.Y0,shBox.X1,shBox.Y1);
-            boosterShelf=Panel(shelfOuter,VisualIds.BoosterShelf,new Color32(238,118,158,255));
+            boosterShelf=Panel(shelfOuter,"FooterCounterStage",Color.clear,false);
             Stretch(boosterShelf,0,0,1,1);
             var shelfFit=boosterShelf.gameObject.AddComponent<AspectRatioFitter>();
             shelfFit.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
             shelfFit.aspectRatio=GameplayHudLayout.BoosterShelfAspect;
-            var img=boosterShelf.GetComponent<Image>();
-            VisualSlot.Mark(img,VisualIds.BoosterShelf);
-            VisualSlot.Skin(img,VisualIds.BoosterShelf,img.color,false);
 
-            boosterShelfBleed=Panel(boosterShelf,"BOOSTER_SHELF_BLEED",Color.clear,false);
-            var bleedRaw=boosterShelfBleed.gameObject.AddComponent<RawImage>();
-            bleedRaw.raycastTarget=false;
-            if(img.sprite!=null)
+            var pinkBox=GameplayHudLayout.BoosterPinkShelfBox;
+            var pinkShelf=Panel(boosterShelf,VisualIds.BoosterShelf,new Color32(238,118,158,255));
+            Stretch(pinkShelf,pinkBox.X0,pinkBox.Y0,pinkBox.X1,pinkBox.Y1);
+            var pinkImg=pinkShelf.GetComponent<Image>();
+            VisualSlot.Mark(pinkImg,VisualIds.BoosterShelf);
+            VisualSlot.Skin(pinkImg,VisualIds.BoosterShelf,pinkImg.color,false);
+            boosterShelfBleed=CreateShelfBleed(pinkShelf,"BOOSTER_SHELF_BLEED",pinkImg);
+
+            var blueBox=GameplayHudLayout.SettingsBlueShelfBox;
+            var blueShelf=Panel(boosterShelf,VisualIds.SettingsShelf,new Color32(64,162,232,255));
+            Stretch(blueShelf,blueBox.X0,blueBox.Y0,blueBox.X1,blueBox.Y1);
+            var blueImg=blueShelf.GetComponent<Image>();
+            VisualSlot.Mark(blueImg,VisualIds.SettingsShelf);
+            VisualSlot.Skin(blueImg,VisualIds.SettingsShelf,blueImg.color,false);
+            settingsShelfBleed=CreateShelfBleed(blueShelf,"SETTINGS_SHELF_BLEED",blueImg);
+
+            // Unified cluster anchored directly to the dual-counter stage so Boosters and Settings stay locked 1:1 on their countertops.
+            var clBox=GameplayHudLayout.BoosterClusterBox;
+            boosterCluster=Panel(boosterShelf,"BoosterClusterAspect",Color.clear,false);
+            Stretch(boosterCluster,clBox.X0,clBox.Y0,clBox.X1,clBox.Y1);
+        }
+        private static RectTransform CreateShelfBleed(RectTransform shelf,string name,Image sourceImg)
+        {
+            var bleed=Panel(shelf,name,Color.clear,false);
+            var raw=bleed.gameObject.AddComponent<RawImage>();
+            raw.raycastTarget=false;
+            if(sourceImg.sprite!=null)
             {
-                bleedRaw.texture=img.sprite.texture;
-                bleedRaw.uvRect=new Rect(0f,0.002f,1f,0.008f);
-                bleedRaw.color=Color.white;
+                raw.texture=sourceImg.sprite.texture;
+                raw.uvRect=new Rect(0f,0.002f,1f,0.008f);
+                raw.color=Color.white;
             }
             else
             {
-                bleedRaw.color=img.color;
+                raw.color=sourceImg.color;
             }
-            boosterShelfBleed.gameObject.SetActive(false);
-
-            // Unified aspect-locked cluster so contact shadows and 3 boosters stay centered and evenly spaced on the countertop.
-            var clBox=GameplayHudLayout.BoosterClusterBox;
-            var outer=Panel(footer,"BoosterClusterOuter",Color.clear,false);
-            Stretch(outer,clBox.X0,clBox.Y0,clBox.X1,clBox.Y1);
-            boosterCluster=Panel(outer,"BoosterClusterAspect",Color.clear,false);
-            Stretch(boosterCluster,0,0,1,1);
-            var fitter=boosterCluster.gameObject.AddComponent<AspectRatioFitter>();
-            fitter.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
-            fitter.aspectRatio=GameplayHudLayout.BoosterClusterAspect;
+            bleed.gameObject.SetActive(false);
+            return bleed;
+        }
+        private static void ApplyShelfBleed(RectTransform bleed,float bleedHeight)
+        {
+            if(bleed==null)return;
+            bool show=bleedHeight>0.5f;
+            bleed.gameObject.SetActive(show);
+            if(!show)return;
+            bleed.anchorMin=new Vector2(0f,0f);
+            bleed.anchorMax=new Vector2(1f,0f);
+            bleed.pivot=new Vector2(0.5f,1f);
+            bleed.anchoredPosition=new Vector2(0f,2f);
+            bleed.sizeDelta=new Vector2(0f,bleedHeight+4f);
         }
         private void UpdateFooterShelfBleed()
         {
-            if(boosterShelf==null||boosterShelfBleed==null||canvas==null||footer==null||!footer.gameObject.activeInHierarchy)return;
+            if(boosterShelf==null||canvas==null||footer==null||!footer.gameObject.activeInHierarchy)return;
             var root=canvas.GetComponent<RectTransform>();
             if(root==null)return;
             LayoutRebuilder.ForceRebuildLayoutImmediate(footer);
@@ -461,14 +468,8 @@ namespace SupermarketRush.Mobile
             Vector3 rootBottomWorld=root.TransformPoint(new Vector3(0f,root.rect.yMin,0f));
             Vector3 rootBottomInShelf=boosterShelf.InverseTransformPoint(rootBottomWorld);
             float bleedHeight=boosterShelf.rect.yMin-rootBottomInShelf.y;
-            bool show=bleedHeight>0.5f;
-            boosterShelfBleed.gameObject.SetActive(show);
-            if(!show)return;
-            boosterShelfBleed.anchorMin=new Vector2(0f,0f);
-            boosterShelfBleed.anchorMax=new Vector2(1f,0f);
-            boosterShelfBleed.pivot=new Vector2(0.5f,1f);
-            boosterShelfBleed.anchoredPosition=new Vector2(0f,2f);
-            boosterShelfBleed.sizeDelta=new Vector2(0f,bleedHeight+4f);
+            ApplyShelfBleed(boosterShelfBleed,bleedHeight);
+            ApplyShelfBleed(settingsShelfBleed,bleedHeight);
         }
         private Image AddAvatar(RectTransform row,string id,string initial,Color fallback,float left,float right)
         {
@@ -527,18 +528,41 @@ namespace SupermarketRush.Mobile
             // Grounded warm oval contact shadow centered right beneath the booster bottom contact edge (y=0.22)
             // deep on the cream countertop, well clear of the glossy pink front overhang rim.
             var shadow=Panel(host,id+"_SHADOW",new Color(0.55f,0.22f,0.38f,0.72f));
-            Stretch(shadow,left-.016f,.135f,right+.016f,.365f);
+            Stretch(shadow,left-.014f,.145f,right+.014f,.355f);
             var shadowImg=shadow.GetComponent<Image>();
             VisualSlot.Skin(shadowImg,VisualIds.BoosterShadow,new Color(0.55f,0.22f,0.38f,0.72f),true);
             if(shadowImg.sprite!=null)shadowImg.color=new Color(0.55f,0.22f,0.38f,0.72f);
 
             var slot=Panel(host,id,new Color32(238,134,170,255));
-            Stretch(slot,left,.22f,right,1.00f);
+            Stretch(slot,left,.220f,right,.840f);
             VisualSlot.Mark(slot,id);
             var image=slot.GetComponent<Image>();
             VisualSlot.Skin(image,id,image.color,true);
             if(image.sprite!=null)image.color=Color.white;
             DressBoosterSlot(booster,image,id);
+        }
+        private void AddFooterSettingsSlot(float left,float right)
+        {
+            var host=boosterCluster!=null?boosterCluster:footer;
+            // Matching cool-blue contact shadow grounding Settings flush on its sky-blue mini counter, level with the 3 Boosters.
+            var shadow=Panel(host,VisualIds.Settings+"_SHADOW",new Color(0.16f,0.42f,0.70f,0.62f));
+            Stretch(shadow,left-.012f,.145f,right+.012f,.355f);
+            var shadowImg=shadow.GetComponent<Image>();
+            VisualSlot.Skin(shadowImg,VisualIds.BoosterShadow,new Color(0.16f,0.42f,0.70f,0.62f),true);
+            if(shadowImg.sprite!=null)shadowImg.color=new Color(0.16f,0.42f,0.70f,0.62f);
+
+            var button=AddControl("Settings",host,left,.220f,right,.840f,()=>ShowSettings("game"));
+            var image=button.GetComponent<Image>();
+            VisualSlot.Mark(button,VisualIds.Settings);
+            VisualSlot.Skin(image,VisualIds.Settings,Blue,true);
+            var caption=button.GetComponentInChildren<TMP_Text>();
+            if(image.sprite!=null)caption.text="";
+            else if(caption.font!=null&&caption.font.HasCharacter('⚙'))
+            {
+                caption.text="⚙";
+                caption.fontSize=72;
+                caption.fontSizeMax=72;
+            }
         }
         private static RectTransform Panel(RectTransform parent,string name,Color color,bool image=true)
         {

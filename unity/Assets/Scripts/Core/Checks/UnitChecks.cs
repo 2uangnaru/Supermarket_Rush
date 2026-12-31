@@ -626,7 +626,6 @@ namespace SupermarketRush.Checks
         private static void CheckHudLayout(MobileGeometry g,double safeHeight,Action<bool,string> check)
         {
             double centerAxis=g.Header.X+g.Header.W*0.5;
-            var setR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.SettingsBox),GameplayHudLayout.SettingsAspect);
             GameplayHudLayout.ComputeSaleRowPair(g.Header.W,g.Header.H,out var shopBox,out var saleBox);
             var shopR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,shopBox),GameplayHudLayout.ShoppingListAspect);
             var shopCenteredR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.ShoppingListCenteredBox),GameplayHudLayout.ShoppingListAspect);
@@ -635,24 +634,26 @@ namespace SupermarketRush.Checks
             var vsR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(vsRow,GameplayHudLayout.VsBadgeBox),GameplayHudLayout.VsBadgeAspect);
             var cdR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.RivalCountdownBox),GameplayHudLayout.CountdownAspect);
             var tutR=GameplayHudLayout.ResolveAnchor(g.Header,GameplayHudLayout.TutorialSplitBox);
-            var boostR=GameplayHudLayout.FitAspect(GameplayHudLayout.ResolveAnchor(g.Footer,GameplayHudLayout.BoosterClusterBox),GameplayHudLayout.BoosterClusterAspect);
+            GameplayHudLayout.ComputeFooterControls(g.Footer,out var shelfStage,out var boostR,out var setR);
 
             var shopInk=GameplayHudLayout.InkBounds(shopR,0.925,0.879);
             var saleInk=GameplayHudLayout.InkBounds(saleR,0.870,0.915);
             var cdInk=GameplayHudLayout.InkBounds(cdR,0.908,0.800);
 
             check(saleR.X+saleR.W<=g.Header.X+g.Header.W+1e-4,"FLASH SALE stays inside the header");
-            check(boostR.Y>=g.Footer.Y-1e-4,"Booster Cluster stays above the bottom safe edge");
+            check(boostR.Y>=g.Footer.Y-1e-4&&setR.Y>=g.Footer.Y-1e-4,"Booster Cluster and Footer Settings stay above the bottom safe edge");
+            check(setR.X+setR.W<=g.Footer.X+g.Footer.W+1e-4,"Footer Settings stays inside the right safe edge");
             check(shopR.X>=g.Header.X-1e-4&&shopR.X+shopR.W<=g.Header.X+g.Header.W+1e-4,
                 "Wide Shopping List stays cleanly within Safe Area header");
-            check(Math.Abs((shopCenteredR.X+shopCenteredR.W*0.5)-centerAxis)<1e-4&&Math.Abs((boostR.X+boostR.W*0.5)-centerAxis)<1e-4,
-                "Centered Shopping List (L1-3) and Booster Cluster stay centered on board axis");
+            check(Math.Abs((shopCenteredR.X+shopCenteredR.W*0.5)-centerAxis)<1e-4&&Math.Abs((shelfStage.X+shelfStage.W*0.5)-centerAxis)<1e-4,
+                "Centered Shopping List (L1-3) and Footer Dual-Counter Stage stay centered on board axis");
             check(!GameplayHudLayout.Overlaps(shopInk,saleInk,0.0),"Shopping List ink does not overlap FLASH SALE tag");
-            check(!GameplayHudLayout.Overlaps(setR,saleInk,0.0),"Settings does not overlap FLASH SALE tag");
+            check(!GameplayHudLayout.Overlaps(boostR,setR,0.0),"Footer Settings does not overlap 3-Booster cluster");
+            check(Math.Abs((boostR.Y+boostR.H*0.5)-(setR.Y+setR.H*0.5))<1e-4,"Footer Settings sits horizontally level with Boosters");
             check(!GameplayHudLayout.Overlaps(shopInk,vsR,0.0),"Shopping List ink does not overlap VS badge");
             check(!GameplayHudLayout.Overlaps(tutR,cdR,0.0),"Tutorial does not overlap Rival Countdown");
             check(cdInk.Y>=g.Board.Y+g.Board.H-1e-4,"Rival Countdown ink stays above Gameplay Board");
-            check(boostR.Y+boostR.H<=g.Board.Y+1e-4,"Booster Cluster stays below Gameplay Board");
+            check(boostR.Y+boostR.H<=g.Board.Y+1e-4&&setR.Y+setR.H<=g.Board.Y+1e-4,"Booster Cluster and Footer Settings stay below Gameplay Board");
 
             foreach(LevelDifficultyClass d in Enum.GetValues(typeof(LevelDifficultyClass)))
             {
@@ -660,7 +661,6 @@ namespace SupermarketRush.Checks
                 var bInk=GameplayHudLayout.InkBounds(bR,GameplayHudLayout.BadgeInkWidth,GameplayHudLayout.BadgeInkHeight);
                 check(Math.Abs((bR.X+bR.W*0.5)-centerAxis)<1e-4,"Level Badge stays centered");
                 check(bR.Y+bR.H<=safeHeight+1e-4,"Level Badge stays strictly inside Safe Area");
-                check(!GameplayHudLayout.Overlaps(bR,setR,0.0),"Level Badge does not overlap Settings");
                 check(!GameplayHudLayout.Overlaps(bInk,shopInk,0.0)&&
                     !GameplayHudLayout.Overlaps(bInk,GameplayHudLayout.InkBounds(shopCenteredR,0.925,0.879),0.0),
                     "Level Badge ink does not overlap Shopping List in either position");

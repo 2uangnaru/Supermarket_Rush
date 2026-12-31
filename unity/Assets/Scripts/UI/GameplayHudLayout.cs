@@ -30,9 +30,10 @@ namespace SupermarketRush.Mobile
         public const float CountdownAspect = 640f / 176f;
         public const float BoosterClusterAspect = 3.55f;
         public const float BoosterShelfAspect = 1024f / 400f;
+        public const float SettingsShelfAspect = 260f / 400f;
         public const float BoosterIconAspect = 297f / 268f;
 
-        // Header-relative anchors (Option 1 compact header without horizontal Warning pill; strictly inside Safe Area top Y1 <= 0.996)
+        // Header-relative anchors (Option 1 compact header; Settings moved to Footer Blue Mini Counter per Option 2 31/12/2026)
         public static readonly AnchorBox SettingsBox = new AnchorBox(0.875f, 0.830f, 0.988f, 0.988f);
         // Demo wide Shopping List span alongside FLASH SALE (Display Level 4+): aligns flush with Board left edge to beside FLASH SALE.
         public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.020f, 0.320f, 0.773f, 0.785f);
@@ -46,9 +47,27 @@ namespace SupermarketRush.Mobile
         public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, 0.000f, 0.285f, 0.095f);
         public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, 0.000f, 0.955f, 0.095f);
 
-        // Keep the contact shadows on the countertop. Only the decorative counter can bleed below the safe area.
+        // Dual Counter Footer (Approved Option 2, 31/12/2026):
+        // Left pink counter (0.000..0.742) holds 3 symmetrically spaced Boosters (28.5% inter-booster gap);
+        // Right sky-blue mini counter (0.768..1.000) holds Settings horizontally level on the same countertop plane.
         public static readonly AnchorBox BoosterShelfBox = new AnchorBox(0.015f, -0.180f, 0.985f, 0.820f);
-        public static readonly AnchorBox BoosterClusterBox = new AnchorBox(0.017f, 0.340f, 0.983f, 1.000f);
+        public static readonly AnchorBox BoosterPinkShelfBox = new AnchorBox(0.000f, 0.000f, 0.742f, 1.000f);
+        public static readonly AnchorBox SettingsBlueShelfBox = new AnchorBox(0.768f, 0.000f, 1.000f, 1.000f);
+        public static readonly AnchorBox BoosterClusterBox = new AnchorBox(0.000f, 0.520f, 1.000f, 1.180f);
+        public static readonly AnchorBox BoosterSlotLeftBox = new AnchorBox(0.064f, 0.220f, 0.236f, 0.840f);
+        public static readonly AnchorBox BoosterSlotCenterBox = new AnchorBox(0.285f, 0.220f, 0.457f, 0.840f);
+        public static readonly AnchorBox BoosterSlotRightBox = new AnchorBox(0.506f, 0.220f, 0.678f, 0.840f);
+        public static readonly AnchorBox FooterSettingsSlotBox = new AnchorBox(0.805f, 0.220f, 0.963f, 0.840f);
+
+        public static void ComputeFooterControls(LayoutRect footer, out LayoutRect shelfStage, out LayoutRect boosterSpan, out LayoutRect settingsRect)
+        {
+            shelfStage = FitAspect(ResolveAnchor(footer, BoosterShelfBox), BoosterShelfAspect);
+            var cluster = ResolveAnchor(shelfStage, BoosterClusterBox);
+            var left = FitAspect(ResolveAnchor(cluster, BoosterSlotLeftBox), BoosterIconAspect);
+            var right = FitAspect(ResolveAnchor(cluster, BoosterSlotRightBox), BoosterIconAspect);
+            boosterSpan = new LayoutRect(left.X, left.Y, (right.X + right.W) - left.X, left.H);
+            settingsRect = FitAspect(ResolveAnchor(cluster, FooterSettingsSlotBox), SettingsAspect);
+        }
 
         public static AnchorBox LevelBadgeBox(LevelDifficultyClass diff)
         {
