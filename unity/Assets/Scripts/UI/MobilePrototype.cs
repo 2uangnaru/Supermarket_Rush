@@ -306,17 +306,17 @@ namespace SupermarketRush.Mobile
             var versus=Panel(header,VisualIds.Versus,Color.clear,false);
             Stretch(versus,vsBox.X0,vsBox.Y0,vsBox.X1,vsBox.Y1);
             VisualSlot.Mark(versus,VisualIds.Versus);
-            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.110f,.442f,isRival:false,out playerFillImage);
-            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.558f,.890f,isRival:true,out rivalFillImage);
+            playerFill=AddProgress(versus,VisualIds.PlayerProgress,Blue,.088f,.436f,isRival:false,out playerFillImage);
+            rivalFill=AddProgress(versus,VisualIds.RivalProgress,Pink,.564f,.912f,isRival:true,out rivalFillImage);
             // V1 Fiery Dual-Clash FX layer (F1 compact translucent Player Pink Left <-> Rival Purple Right) behind bold VS badge.
             var vsBadgeBox=GameplayHudLayout.VsBadgeBox;
-            vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.372f,-.019f,.628f,1.101f);
+            vsClashFx=SpriteSlot(versus,VisualIds.VsClashFx,.364f,-.030f,.636f,1.110f);
             vsClashFx.preserveAspect=true;
             vsBadgeImage=SpriteSlot(versus,"HUD_11_BADGE",vsBadgeBox.X0,vsBadgeBox.Y0,vsBadgeBox.X1,vsBadgeBox.Y1);
             var badge=Label(versus,"VersusLabel",TypographyPresetId.ComboFeedback,vsBadgeImage.enabled?"":"VS",maxSize:48f);
             Stretch(badge.rectTransform,vsBadgeBox.X0,vsBadgeBox.Y0,vsBadgeBox.X1,vsBadgeBox.Y1);
-            playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,.000f,.220f);
-            rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.780f,1.000f);
+            playerAvatar=AddAvatar(versus,VisualIds.Player,"P",Blue,-.004f,.216f);
+            rivalAvatar=AddAvatar(versus,VisualIds.Rival,"R",Pink,.784f,1.004f);
             // M1 Leading-edge 3D Shopping Trolleys riding on each progress bar & filling progressively (0% empty -> 100% overflowing).
             playerCart=AddProgressCart(versus,isRival:false);
             rivalCart=AddProgressCart(versus,isRival:true);
@@ -473,7 +473,7 @@ namespace SupermarketRush.Mobile
         }
         private Image AddAvatar(RectTransform row,string id,string initial,Color fallback,float left,float right)
         {
-            var avatar=SpriteSlot(row,id,left,-.055f,right,1f);
+            var avatar=SpriteSlot(row,id,left,-.090f,right,1.070f);
             if(avatar.enabled)return avatar;
             var badge=Panel(avatar.rectTransform,"AvatarFallback",fallback);
             Stretch(badge,0,0,1,1);

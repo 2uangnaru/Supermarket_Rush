@@ -122,9 +122,9 @@ namespace SupermarketRush.Mobile
             return 3;
         }
 
-        // Exact TrackInterior X bounds in VersusRow normalized coordinates (HUD_12: 0.110..0.442, interior: 0.085..0.930).
-        private const float PlayerTrackMinX = 0.110f + 0.085f * (0.442f - 0.110f); // 0.13822f
-        private const float PlayerTrackMaxX = 0.110f + 0.930f * (0.442f - 0.110f); // 0.41876f
+        // Exact TrackInterior X bounds in VersusRow normalized coordinates (HUD_12: 0.088..0.436, interior: 0.085..0.930).
+        private const float PlayerTrackMinX = 0.088f + 0.085f * (0.436f - 0.088f); // 0.11758f
+        private const float PlayerTrackMaxX = 0.088f + 0.930f * (0.436f - 0.088f); // 0.41164f
         private const float CartBoxY0 = 0.262f;
         private const float CartBoxY1 = 0.722f; // center 0.492 matches HUD_12/HUD_13 (0.239..0.720) inner slot centerline
 
@@ -135,7 +135,7 @@ namespace SupermarketRush.Mobile
                 : (playerFill != null && playerFill.parent != null ? playerFill.parent.parent as RectTransform : null);
             if (versusRect != null && versusRect.rect.height > 1f && versusRect.rect.width > 1f)
                 return Mathf.Clamp(versusRect.rect.width / versusRect.rect.height, 3.8f, 12.0f);
-            return 6.8f;
+            return 6.2f;
         }
 
         // Computes aspect-aware [minCx..maxCx] for the Player P2 badge (Rival is exact mirror 1-x) so every screen
@@ -145,15 +145,15 @@ namespace SupermarketRush.Mobile
         private void ComputePlayerProgressBounds(out float minCx, out float maxCx, out float boxHalfW, out float minFill)
         {
             float aspect = GetVersusRowAspect();
-            float avatarSlotW = Mathf.Min(0.220f, 1.055f / aspect);
-            float avatarRight = 0.110f + 0.470f * avatarSlotW;
+            float avatarSlotW = Mathf.Min(0.220f, 1.160f / aspect);
+            float avatarRight = 0.106f + 0.470f * avatarSlotW;
 
             float cartHeight = CartBoxY1 - CartBoxY0; // 0.460
             float badgeSpriteW = cartHeight / aspect;
             float badgeVisR = badgeSpriteW * 0.406f; // opaque circle 24..232 of 256
             boxHalfW = Mathf.Max(0.039f, badgeSpriteW * 0.54f);
 
-            float vsSpriteW = Mathf.Min(0.172f, (0.82f * GameplayHudLayout.VsBadgeAspect) / aspect);
+            float vsSpriteW = Mathf.Min(0.196f, (0.88f * GameplayHudLayout.VsBadgeAspect) / aspect);
             float vsOpaqueLeft = 0.500f - 0.369f * vsSpriteW; // opaque letters 31..208 of 240
 
             minCx = avatarRight + badgeVisR + 0.006f;

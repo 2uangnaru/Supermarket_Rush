@@ -34,14 +34,16 @@ namespace SupermarketRush.Mobile
         public const float BoosterIconAspect = 297f / 268f;
 
         // Header-relative anchors (Option 1 compact header; Settings moved to Footer Blue Mini Counter per Option 2 31/12/2026)
+        // Enlarged Shopping List, FLASH SALE, and Versus/Avatars to balance full-width with the Board and Footer Dual Counter.
         public static readonly AnchorBox SettingsBox = new AnchorBox(0.875f, 0.830f, 0.988f, 0.988f);
-        // Demo wide Shopping List span alongside FLASH SALE (Display Level 4+): aligns flush with Board left edge to beside FLASH SALE.
-        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.020f, 0.320f, 0.773f, 0.785f);
+        // Wide Shopping List span alongside FLASH SALE (Display Level 4+): balances full-width with Board edges.
+        public static readonly AnchorBox ShoppingListBox = new AnchorBox(0.014f, 0.352f, 0.758f, 0.840f);
         // Centered Shopping List span when FLASH SALE tag is hidden (Display Level 1-3).
-        public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.121f, 0.320f, 0.879f, 0.785f);
-        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.793f, 0.365f, 0.988f, 0.835f);
-        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.012f, 0.008f, 0.988f, 0.308f);
-        public static readonly AnchorBox VsBadgeBox = new AnchorBox(0.409f, 0.131f, 0.591f, 0.951f);
+        public static readonly AnchorBox ShoppingListCenteredBox = new AnchorBox(0.080f, 0.352f, 0.920f, 0.840f);
+        // FLASH SALE tag uses freed top-right sky (compensates for 20% top eyelet alpha padding so visible tag feels bold & balanced).
+        public static readonly AnchorBox SaleTagBox = new AnchorBox(0.778f, 0.372f, 0.990f, 0.942f);
+        public static readonly AnchorBox VersusRowBox = new AnchorBox(0.010f, 0.004f, 0.990f, 0.348f);
+        public static readonly AnchorBox VsBadgeBox = new AnchorBox(0.402f, 0.080f, 0.598f, 0.960f);
         // Reserved HUD_04 bounds inside header (hidden in normal gameplay per Option 1; kept for debug/layout contract).
         public static readonly AnchorBox RivalCountdownBox = new AnchorBox(0.300f, 0.000f, 0.700f, 0.110f);
         public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, 0.000f, 0.285f, 0.095f);
@@ -71,8 +73,8 @@ namespace SupermarketRush.Mobile
 
         public static AnchorBox LevelBadgeBox(LevelDifficultyClass diff)
         {
-            // Same A2 capsule and center axis across the four measured classes (user-tuned sleek height Y: 0.802..0.996).
-            return new AnchorBox(0.280f, 0.802f, 0.720f, 0.996f);
+            // Same A2 capsule and center axis across the four measured classes (leaves roomy vertical band for bold Shopping List + Sale Tag).
+            return new AnchorBox(0.280f, 0.830f, 0.720f, 0.996f);
         }
 
         /// <summary>
@@ -94,13 +96,13 @@ namespace SupermarketRush.Mobile
             double saW = saFit.W / headerW;
             double gapX = 0.020;
             double totalW = shW + gapX + saW;
-            const double maxW = 0.968;
+            const double maxW = 0.976;
             if (totalW > maxW)
             {
                 gapX = Math.Max(0.010, maxW - shW - saW);
                 totalW = shW + gapX + saW;
             }
-            double startX = Math.Max(0.020, (1.0 - totalW) * 0.5 + 0.004);
+            double startX = Math.Max(0.012, (1.0 - totalW) * 0.5);
             double shopX1 = startX + shW;
             double saleX0 = shopX1 + gapX;
             double saleX1 = saleX0 + saW;
