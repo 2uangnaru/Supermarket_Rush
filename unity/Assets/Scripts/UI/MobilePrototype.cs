@@ -525,16 +525,17 @@ namespace SupermarketRush.Mobile
         private void AddBoosterSlot(Booster booster,string id,float left,float right)
         {
             var host=boosterCluster!=null?boosterCluster:footer;
-            // Grounded warm oval contact shadow centered right beneath the booster bottom contact edge (y=0.22)
+            var slotBox=GameplayHudLayout.BoosterSlotLeftBox;
+            // Grounded warm oval contact shadow centered right beneath the booster bottom contact edge
             // deep on the cream countertop, well clear of the glossy pink front overhang rim.
             var shadow=Panel(host,id+"_SHADOW",new Color(0.55f,0.22f,0.38f,0.72f));
-            Stretch(shadow,left-.014f,.145f,right+.014f,.355f);
+            Stretch(shadow,left-.014f,.065f,right+.014f,.285f);
             var shadowImg=shadow.GetComponent<Image>();
             VisualSlot.Skin(shadowImg,VisualIds.BoosterShadow,new Color(0.55f,0.22f,0.38f,0.72f),true);
             if(shadowImg.sprite!=null)shadowImg.color=new Color(0.55f,0.22f,0.38f,0.72f);
 
             var slot=Panel(host,id,new Color32(238,134,170,255));
-            Stretch(slot,left,.220f,right,.840f);
+            Stretch(slot,left,slotBox.Y0,right,slotBox.Y1);
             VisualSlot.Mark(slot,id);
             var image=slot.GetComponent<Image>();
             VisualSlot.Skin(image,id,image.color,true);
@@ -544,14 +545,15 @@ namespace SupermarketRush.Mobile
         private void AddFooterSettingsSlot(float left,float right)
         {
             var host=boosterCluster!=null?boosterCluster:footer;
+            var slotBox=GameplayHudLayout.FooterSettingsSlotBox;
             // Matching cool-blue contact shadow grounding Settings flush on its sky-blue mini counter, level with the 3 Boosters.
             var shadow=Panel(host,VisualIds.Settings+"_SHADOW",new Color(0.16f,0.42f,0.70f,0.62f));
-            Stretch(shadow,left-.012f,.145f,right+.012f,.355f);
+            Stretch(shadow,left-.012f,.065f,right+.012f,.285f);
             var shadowImg=shadow.GetComponent<Image>();
             VisualSlot.Skin(shadowImg,VisualIds.BoosterShadow,new Color(0.16f,0.42f,0.70f,0.62f),true);
             if(shadowImg.sprite!=null)shadowImg.color=new Color(0.16f,0.42f,0.70f,0.62f);
 
-            var button=AddControl("Settings",host,left,.220f,right,.840f,()=>ShowSettings("game"));
+            var button=AddControl("Settings",host,left,slotBox.Y0,right,slotBox.Y1,()=>ShowSettings("game"));
             var image=button.GetComponent<Image>();
             VisualSlot.Mark(button,VisualIds.Settings);
             VisualSlot.Skin(image,VisualIds.Settings,Blue,true);

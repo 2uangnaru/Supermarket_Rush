@@ -29,7 +29,7 @@ namespace SupermarketRush.Mobile
         public const float VsBadgeAspect = 240f / 220f;
         public const float CountdownAspect = 640f / 176f;
         public const float BoosterClusterAspect = 3.55f;
-        public const float BoosterShelfAspect = 1024f / 400f;
+        public const float BoosterShelfAspect = 2.92f;
         public const float SettingsShelfAspect = 260f / 400f;
         public const float BoosterIconAspect = 297f / 268f;
 
@@ -47,17 +47,17 @@ namespace SupermarketRush.Mobile
         public static readonly AnchorBox TutorialSplitBox = new AnchorBox(0.012f, 0.000f, 0.285f, 0.095f);
         public static readonly AnchorBox TutorialFullBox = new AnchorBox(0.045f, 0.000f, 0.955f, 0.095f);
 
-        // Dual Counter Footer (Approved Option 2, 31/12/2026):
-        // Left pink counter (0.000..0.742) holds 3 symmetrically spaced Boosters (28.5% inter-booster gap);
-        // Right sky-blue mini counter (0.768..1.000) holds Settings horizontally level on the same countertop plane.
-        public static readonly AnchorBox BoosterShelfBox = new AnchorBox(0.015f, -0.180f, 0.985f, 0.820f);
-        public static readonly AnchorBox BoosterPinkShelfBox = new AnchorBox(0.000f, 0.000f, 0.742f, 1.000f);
+        // Dual Counter Footer (Approved Option 2, 31/12/2026 — full-width balanced to Board):
+        // Left pink counter (0.000..0.744) holds 3 symmetrically spaced Boosters (~93-96% of a board cell, 24.4% gap);
+        // Right sky-blue mini counter (0.768..1.000) holds Settings horizontally level on the exact same countertop plane.
+        public static readonly AnchorBox BoosterShelfBox = new AnchorBox(0.025f, -0.320f, 0.975f, 0.820f);
+        public static readonly AnchorBox BoosterPinkShelfBox = new AnchorBox(0.000f, 0.000f, 0.744f, 1.000f);
         public static readonly AnchorBox SettingsBlueShelfBox = new AnchorBox(0.768f, 0.000f, 1.000f, 1.000f);
-        public static readonly AnchorBox BoosterClusterBox = new AnchorBox(0.000f, 0.520f, 1.000f, 1.180f);
-        public static readonly AnchorBox BoosterSlotLeftBox = new AnchorBox(0.064f, 0.220f, 0.236f, 0.840f);
-        public static readonly AnchorBox BoosterSlotCenterBox = new AnchorBox(0.285f, 0.220f, 0.457f, 0.840f);
-        public static readonly AnchorBox BoosterSlotRightBox = new AnchorBox(0.506f, 0.220f, 0.678f, 0.840f);
-        public static readonly AnchorBox FooterSettingsSlotBox = new AnchorBox(0.805f, 0.220f, 0.963f, 0.840f);
+        public static readonly AnchorBox BoosterClusterBox = new AnchorBox(0.000f, 0.560f, 1.000f, 1.150f);
+        public static readonly AnchorBox BoosterSlotLeftBox = new AnchorBox(0.058f, 0.140f, 0.238f, 0.960f);
+        public static readonly AnchorBox BoosterSlotCenterBox = new AnchorBox(0.282f, 0.140f, 0.462f, 0.960f);
+        public static readonly AnchorBox BoosterSlotRightBox = new AnchorBox(0.506f, 0.140f, 0.686f, 0.960f);
+        public static readonly AnchorBox FooterSettingsSlotBox = new AnchorBox(0.8015f, 0.140f, 0.9665f, 0.960f);
 
         public static void ComputeFooterControls(LayoutRect footer, out LayoutRect shelfStage, out LayoutRect boosterSpan, out LayoutRect settingsRect)
         {
