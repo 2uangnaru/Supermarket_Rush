@@ -721,7 +721,7 @@ Home, sequential local progress, Settings, Win/Lose flow and separate debug mode
 ## Decision Log — Shared Bottom Navigation Redesign (29/12/2026)
 - ĐÃ DUYỆT VÀ TRIỂN KHAI (chủ dự án chốt từ demo): thống nhất thanh Footer dùng chung **Basic 1 (Clean Divider Bar) • P5 Adaptive Theme** cho cả Home (`MobilePrototype.LevelMap.cs`) và Challenge (`MobilePrototype.EndlessRush.cs`) qua `MobilePrototype.BottomNav.cs` (`SharedNavHeightRatio = 0.182f`).
 - Ba tab bằng nhau **Shop — Home — Challenge** (đổi nhãn tab giữa từ `Play` thành `Home`, tách nút CTA `MAP_PLAY` lên trên thanh footer để hết nhảy layout và không trùng 2 chữ `PLAY` ở Endless Rush). Màu sắc thích ứng theo màn hình: Home tím mận hồng ấm (`#733282 → #411652`, viền `#FFC8DE`), Challenge xanh teal đậm (`#0D8280 → #05474A`, viền `#FFE28A`).
-- Bổ sung 3 sprite icon 512×512 RGBA trong suốt mới (không bake chữ, giữ toàn bộ ID cũ và smoke test IDs): `NAV_ICON_SHOP_01` (Túi mua sắm + Xu vàng), `NAV_ICON_HOME_01` (Xe đẩy siêu thị tím-vàng đầy rau củ), `NAV_ICON_CHALLENGE_01` (Cúp vàng 3D gắn sao đỏ).
+- Bổ sung 3 sprite icon 512×512 RGBA trong suốt mới (3D Clay không viền 2D, không bake chữ, giữ toàn bộ ID cũ và smoke test IDs — cập nhật bộ chủ dự án chốt 29/12/2026): `NAV_ICON_SHOP_01` (Hộp quà hồng dâu nơ vàng + xu vàng 3D), `NAV_ICON_HOME_01` (Nhà mái vàng mật ong 3D), `NAV_ICON_CHALLENGE_01` (Vương miện vàng 3D gắn ngọc ruby/teal).
 - CHƯA KIỂM CHỨNG: Unity Play Mode smoke (`EndlessRushPlaySmoke`) và kiểm tra mắt thực tế trong Unity Editor / thiết bị thật.
 
 
